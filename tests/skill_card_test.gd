@@ -35,7 +35,8 @@ const KEY_RULES: Dictionary[String, Array] = {
 	"antlion": ["3×3", "2~3칸", "아군도", "함정 위: 명중굴림 불리", "함정에서 출발: 이동력 절반(올림), 탈출 판정", "힘 10 이상", "탈출 실패: 그 턴의 이동력 0", "최대 3턴", "행동, 보조 행동, 반응 불가", "이동하거나 기절하면 종료", "★ 슬롯 1 (3/3)", "피해를 받아도 유지", "지나갈 때: 판정 없"],
 	"rock_sled": ["본인 포함", "거리 제한 없음", "걸어서 4칸 안의 빈 칸", "대상의 이동력: 소모하지 않", "기회 공격: 받지 않", "개미지옥, 기름: 판정 없이 탈출", "돌갑옷: 유지", "★ 슬롯 1 (3/3)"],
 	"stone_armor": ["아군 0~3칸(본인 포함), 높이 ±1", "AC +2", "이동력으로 이동: 해제", "강제 이동: 유지", "전투마다 2/2"],
-	"stone_fairy": ["1~3칸의 빈 칸, 높이 ±1", "HP 10", "AC 5", "이동력 3", "힘 d4", "이동과 근접 기본 공격만", "마법사 바로 뒤", "Tab", "전투마다 1/1", "소멸: 쓰러지거나 전투가 끝나면"],
+	"stone_fairy": ["1~3칸의 빈 칸, 높이 ±1", "HP 6", "AC 3", "이동력 3", "HP는 솜씨 주사위의 면 수", "힘 d12", "이동과 근접 기본 공격만", "동시에: 1마리", "마법사 바로 뒤", "Tab", "전투마다 1/1", "소멸: 쓰러지거나 전투가 끝나면"],
+	"crust_wave": ["한 줄 3칸을 공격하고 2칸", "아군도 맞고 밀립니다", "방향: 대각선 불가", "막혀서 2칸을 못 밀리면: 내성굴림", "기절 1턴", "멈추는 곳: 벽, 오브젝트, 높이 차 2 이상", "보스: 피해만", "전투마다 1/1", "민첩"],
 	"phalanx": ["인접한 아군이 있으면", "인접 1칸", "AC +1", "중첩: 없", "전사가 기절하면: 해제"],
 	"brawn": ["기회 공격", "명중하면: 대상의 이동력 0"],
 	"moving_shot": ["첫 행동 원거리 공격", "주변 빈 칸으로 이동", "이동력: 소모하지 않", "기회 공격: 받지 않", "바로 쓰지 않으면: 소멸"]
@@ -374,7 +375,8 @@ func _test_english_rules() -> void:
 			"trick_arrow": ["a hit deals the number rolled", "2–3 | Water", "4–6 | Fire", "ally's tile"],
 			"firework_arrow": ["! Allies and you are hit too."]},
 		CombatUnit.Kind.MAGE: {
-			"antlion": ["! Allies are caught too.", "On the pit: Disadvantage", "Movement halved (rounded up)", "Movement drops to 0 this turn", "Crossing: No roll"]}}
+			"antlion": ["! Allies are caught too.", "On the pit: Disadvantage", "Movement halved (rounded up)", "Movement drops to 0 this turn", "Crossing: No roll"],
+			"crust_wave": ["! Allies are hit and pushed too.", "Direction: No diagonals", "Save or be stunned for 1 turn", "Boss: Deals damage only"]}}
 	for kind: CombatUnit.Kind in units:
 		var unit: CombatUnit = _unit(kind)
 		for skill: String in units[kind]:
@@ -889,13 +891,13 @@ func _test_scroll() -> void:
 func _test_ability_uses() -> void:
 	var expected: Dictionary = {
 		CombatUnit.Kind.WARRIOR: ["공격: 명중과 피해|스킬: 밀치기|내성: 만능팔, 개미지옥|거리: 기름병 던지기",
-			"수치: AC, 차례 순서|스킬: 반격|내성: 회전회오리, 폭죽 화살, 바위 충돌", "내성: 기름 장판", "이 유닛은 쓰지 않음",
+			"수치: AC, 차례 순서|스킬: 반격|내성: 회전회오리, 폭죽 화살, 지각 해일, 바위 충돌", "내성: 기름 장판", "이 유닛은 쓰지 않음",
 			"스킬: 전투의 함성", "수치: 최대 HP|스킬: 성스러운 장막|내성: 독"],
 		CombatUnit.Kind.ARCHER: ["스킬: 활 후려치기, 밀치기|내성: 만능팔, 개미지옥|거리: 기름병 던지기",
-			"수치: AC, 차례 순서|내성: 회전회오리, 폭죽 화살, 바위 충돌", "공격: 명중과 피해|스킬: 폭죽 화살, 효시|내성: 기름 장판",
+			"수치: AC, 차례 순서|내성: 회전회오리, 폭죽 화살, 지각 해일, 바위 충돌", "공격: 명중과 피해|스킬: 폭죽 화살, 효시|내성: 기름 장판",
 			"스킬: 폭죽 화살", "이 유닛은 쓰지 않음", "수치: 최대 HP|내성: 독"],
 		CombatUnit.Kind.MAGE: ["스킬: 밀치기|내성: 만능팔|거리: 기름병 던지기",
-			"수치: AC, 차례 순서|내성: 회전회오리, 폭죽 화살, 바위 충돌", "스킬: 바위벽|내성: 기름 장판", "공격: 명중과 피해",
+			"수치: AC, 차례 순서|내성: 회전회오리, 폭죽 화살, 지각 해일, 바위 충돌", "스킬: 바위벽, 지각 해일, 돌멩이 요정|내성: 기름 장판", "공격: 명중과 피해|스킬: 지각 해일",
 			"이 유닛은 쓰지 않음", "수치: 최대 HP|내성: 독"],
 	}
 	for kind: CombatUnit.Kind in expected:

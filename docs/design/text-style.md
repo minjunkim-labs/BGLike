@@ -196,10 +196,10 @@
 | 폭죽 화살 | Firework Arrow | 반사신경 | Quick Reflexes |
 | 효시 | Whistling Arrow | 은신 | Stealth |
 | 무빙샷 | Moving Shot | 쐐기돌 | Keystone |
-| 바위벽 | Rock Wall | 바위벽 해제 | Drop Wall |
+| 바위벽 | Rock Wall | 지각 해일 | Crust Wave |
 | 개미지옥 | Antlion Pit | | |
 | 바위 썰매 | Rock Sled | 돌갑옷 | Stone Armor |
-| 두더지 발 | Mole Feet | 덩굴 끌기 | Vine Pull |
+| 덩굴 끌기 | Vine Pull | | |
 | 밀치기 | Shove | 점프 | Jump |
 | 숨 고르기 | Catch Breath | 물러서며 쏘기 | Fighting Retreat |
 | 새끼 낳기 | Spawn | 만능팔 | Utility Arm |

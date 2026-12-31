@@ -1727,6 +1727,7 @@ func _expected_costs() -> Dictionary[String, ActionCost]:
 		"holy_veil": ActionCost.new(0, 1, 0, 0, false),
 		"steel_charge": ActionCost.new(0, 1, 0, 1, true),
 		"vine_pull": ActionCost.new(0, 1, 0, 0, true),
+		"crust_wave": ActionCost.new(1, 0, 0, 0, true),
 		"stone_armor": ActionCost.new(0, 1, 0, 0, true),
 		"stone_fairy": ActionCost.new(0, 1, 0, 0, true),
 		"second_wind": ActionCost.new(0, 1, 0, 0, true),
@@ -1906,7 +1907,11 @@ func _test_action_range_superset_table() -> void:
 					for y: int in range(f.actions.grid.map_size.y):
 						for x: int in range(f.actions.grid.map_size.x):
 							var cell: Vector2i = Vector2i(x, y)
-							var ok: bool = f.actions.can_sweep(actor, cell) if action == "sweep" else f.actions.can_whistle(actor, cell)
+							var ok: bool = f.actions.can_sweep(actor, cell)
+							if action == "whistle":
+								ok = f.actions.can_whistle(actor, cell)
+							elif action == "crust_wave":
+								ok = f.actions.can_crust_wave(actor, cell)
 							if ok:
 								facings += 1
 								if action == "sweep":

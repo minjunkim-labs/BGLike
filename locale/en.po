@@ -560,11 +560,13 @@ msgstr ""
 
 #: scenes/combat/action_rules.gd
 msgid ""
+"아군도 맞고 밀립니다.\n"
 "방향: 대각선 불가\n"
 "막혀서 2칸을 못 밀리면: 내성굴림, 실패하면 기절 1턴\n"
 "멈추는 곳: 벽, 오브젝트, 높이 차 2 이상\n"
 "보스: 피해만"
 msgstr ""
+"Allies are hit and pushed too.\n"
 "Direction: No diagonals\n"
 "Blocked before 2 tiles: Save or be stunned for 1 turn\n"
 "Stops at: Walls, objects, height gaps of 2 or more\n"
