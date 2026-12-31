@@ -1641,6 +1641,19 @@ msgid "자세히"
 msgstr ""
 
 #: scenes/combat/item_comparison.gd
+msgid "필요"
+msgstr ""
+
+#: scenes/combat/item_comparison.gd
+#: scenes/combat/loot.gd
+msgid "(지금 d%d)"
+msgstr ""
+
+#: scenes/combat/item_comparison.gd
+msgid "%s d%d 필요"
+msgstr ""
+
+#: scenes/combat/item_comparison.gd
 #: scenes/combat/preparation_detail.gd
 msgid "강화 +%d"
 msgstr ""
@@ -5187,7 +5200,7 @@ msgstr ""
 
 #: scenes/combat/item_data.json
 msgid ""
-"행동: 모은 애기살을 한 대상에게 최대 %d발 발사 (막마다 1회)\n"
+"행동: 모은 애기살을 한 대상에게 최대 %d발 발사 (전투마다 1회)\n"
 "대상이 쓰러지면 남은 발 소멸"
 msgstr ""
 
@@ -5207,7 +5220,7 @@ msgid "지하수의 인도자"
 msgstr ""
 
 #: scenes/combat/item_data.json
-msgid "마법 슬롯이 막마다 4칸으로 증가"
+msgid "전투 시작 시 마법 슬롯 1칸 추가 회복"
 msgstr ""
 
 #: scenes/combat/item_data.json

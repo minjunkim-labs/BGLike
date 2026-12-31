@@ -316,7 +316,6 @@ func _test_dismantle() -> void:
 
 ## 부서지거나 분해한 유니크도 이번 런에 얻은 것이라 거점이 다시 내놓지 않는다(#1169).
 func _test_unique_once_a_run() -> void:
-	# 유니크 후보는 직업의 시작 주사위로 고른다.
 	MonsterBaseline.use_starting_dice()
 	var forge: ForgeRules = _forge([1], [8])
 	var loot: CombatLoot = forge.loot
@@ -346,8 +345,14 @@ func _test_item_data() -> void:
 	_check(loot.enhanceable_stats(honor) == WEAPON_STATS
 		and loot.effect_description_of(CombatLoot.with_enhancement(honor, {"attack_bonus": 3})) == loot.effect_description_of(honor),
 		"유니크는 네 수치만 올리고 효과 설명은 그대로")
-	var bracken: Dictionary = loot.make_item("bracken_armor", {"defense_bonus": 1, "max_hit_points": 2, "intelligence_modifier": 2})
-	_check(loot.enhanceable_stats(bracken) == (["defense_bonus", "max_hit_points"] as Array[String]), "능력치 가감은 올리지 않음")
+	# 지금은 능력치 가감이 있는 장비가 없어 방어구에 하나 넣은 데이터로 본다.
+	var data: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(CombatLoot.DATA_PATH))
+	for entry: Dictionary in data["items"]:
+		if entry["id"] == "trial_armor":
+			entry["stats"]["will_modifier"] = [[1, 1], [1, 1], [1, 1]]
+	var modified: CombatLoot = CombatLoot.new(data)
+	var willful: Dictionary = modified.make_item("trial_armor", {"defense_bonus": 1, "max_hit_points": 2, "will_modifier": 1})
+	_check(modified.enhanceable_stats(willful) == (["defense_bonus", "max_hit_points"] as Array[String]), "능력치 가감은 올리지 않음")
 	for broken: Variant in [{}, {"attack_bonus": 0}, {"attack_bonus": 5}, {"attack_bonus": 1.0}, {"defense_bonus": 1}, {1: 1}, "x"]:
 		var bad: Dictionary = _sword(forge)
 		bad["enhance"] = broken

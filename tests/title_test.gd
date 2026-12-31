@@ -660,11 +660,21 @@ func _check_debug_run(stage_index: int, picks: Array, before: PackedByteArray) -
 	_check(battle.get("waiting_for_start"), "%s: 정비 중에는 전투를 시작하지 않음" % place)
 	# 낄 수 있는 유니크를 칸마다 차례로 낀다. 못 끼는 직업의 버튼은 꺼져 있다.
 	for index: int in range(party.size()):
+		# 받은 강화를 제 유니크에 쓴 것처럼, 필요한 주사위까지 키운다.
+		var growth: CombatGrowth = party[index].growth
+		var kept: Array[int] = [growth.die_upgrades, growth.skill_points]
+		growth.earn(8)
+		for item: Dictionary in loot.bag.filter(func(each: Dictionary) -> bool: return loot.suits(party[index], each)):
+			var check: CombatLoot.WearCheck = loot.wear_check(party[index], item)
+			while party[index].get_ability_sides(check.ability) < check.needed_sides and party[index].upgrade_die(check.ability):
+				pass
+		growth.die_upgrades = kept[0]
+		growth.skill_points = kept[1]
 		for id: String in unique_ids:
 			var at: int = loot.bag.find_custom(func(item: Dictionary) -> bool: return item["id"] == id)
 			if at < 0:
 				continue
-			var wearable: bool = loot.can_equip(party[index], id)
+			var wearable: bool = loot.can_equip(party[index], loot.bag[at])
 			prep.select_cell("bag", at)
 			var button: Button = prep.find_child("Ally%d" % index, true, false) as Button
 			_check(button != null and button.disabled != wearable, "%s: %s 장착 버튼은 착용 조건대로" % [place, id])
@@ -691,7 +701,7 @@ func _check_debug_run(stage_index: int, picks: Array, before: PackedByteArray) -
 		"%s: 정비를 마치면 같은 스테이지의 전투 준비" % place)
 	_check(party.map(func(unit: CombatUnit) -> Array: return [unit.weapon, unit.armor]) == gear, "%s: 낀 장비를 유지" % place)
 	for unit: CombatUnit in party:
-		_check(unit.hit_points == unit.get_max_hit_points() and unit.spell_slots == CombatActionRules.max_spell_slots(unit)
+		_check(unit.hit_points == unit.get_max_hit_points() and unit.spell_slots == CombatActionRules.SPELL_SLOTS
 			and unit.movement_left == unit.get_movement(), "%s: 낀 장비의 HP·마법 슬롯·이동으로 시작" % place)
 	hud.start_button.pressed.emit()
 	for frame: int in range(5):

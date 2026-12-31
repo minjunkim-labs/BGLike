@@ -152,7 +152,7 @@ func _test_stock() -> void:
 			var item: Dictionary = shop.stock[slot]
 			_check(shop.loot.is_valid_item(item) and item.act == index % 2 + 1 and shop.loot.is_unique(item) == (slot == 2)
 				and (slot == 2 or shop.loot.kind_of(item) == ["weapon", "armor", "", "potion"][slot]), "%d번 칸은 정해진 종류의 이번 막 아이템: %s" % [slot, item])
-		_check(shop.party.any(func(unit: CombatUnit) -> bool: return shop.loot.can_equip(unit, shop.stock[0])), "무기는 파티가 낄 수 있는 것만")
+		_check(shop.party.any(func(unit: CombatUnit) -> bool: return shop.loot.suits(unit, shop.stock[0])), "무기는 파티의 직업이 쓰는 것만")
 		potions[shop.stock[3].id] = potions.get(shop.stock[3].id, 0) + 1
 		_free_party(shop)
 	_check(potions.size() == 2, "물약 칸에는 회복 물약과 기름병이 모두 나옴: %s" % potions)
@@ -204,7 +204,7 @@ func _test_unique_slot() -> void:
 			var shop: ShopRules = _shop(kinds, 1, index + 1)
 			var item: Dictionary = shop.stock[2]
 			seen[item.id] = true
-			_check(shop.party.any(func(unit: CombatUnit) -> bool: return shop.loot.can_equip(unit, item)), "파티가 쓸 수 있는 유니크만: %s" % item.id)
+			_check(shop.party.any(func(unit: CombatUnit) -> bool: return shop.loot.suits(unit, item)), "파티의 직업에 맞는 유니크만: %s" % item.id)
 			_free_party(shop)
 		_check(seen.size() == case[1], "파티 %s의 유니크 %d개가 모두 나옴: %s" % [kinds, case[1], seen.keys()])
 	var shop: ShopRules = _shop([WARRIOR, MAGE])
@@ -545,7 +545,7 @@ func _test_item_preview() -> void:
 	var loot: CombatLoot = battle.loot
 	await _win(battle)
 	_to_hub(battle)
-	var unique: Dictionary = loot.make_item("bracken_armor", {"defense_bonus": 3, "max_hit_points": 6, "intelligence_modifier": 1})
+	var unique: Dictionary = loot.make_item("bracken_armor", {"defense_bonus": 3, "max_hit_points": 6})
 	loot.bag.clear()
 	for index: int in range(ShopScreen.BAG_COLUMNS + 1):
 		loot.bag.append(unique)
@@ -586,13 +586,28 @@ func _test_item_preview() -> void:
 	_check(_texts(shop.detail).size() == folded and "자세히" in _texts(shop.detail), "F로 다시 접음")
 	(shop.find_child("Stock2", true, false) as Control).mouse_exited.emit()
 	# 아무도 못 끼는 장비는 착용 조건을 적는다.
-	var bow: Dictionary = loot.make_item("oji_bow")
+	var bow: Dictionary = loot.make_item("oji_bow", {"attack_bonus": 6, "damage_bonus": 7, "barrage_cap": 2})
 	loot.bag[0] = bow
 	(shop.find_child("Bag0", true, false) as Control).mouse_entered.emit()
 	_check(loot.equip_requirement_blocker(battle.party[0], bow) in _texts(shop.detail), "아무도 못 끼는 장비의 착용 조건: %s" % [_texts(shop.detail)])
 	(shop.find_child("Bag0", true, false) as Control).mouse_exited.emit()
+	# 거점의 물건은 필요한 주사위와 지금 주사위를 함께 적고, 모자란 캐릭터에만 `!`가 붙는다. 같은 물건의 비교는 그대로 선다.
+	for case: Array in [[2, "건강 d6 필요", 0], [4, "건강 d10 필요", 2]]:
+		shop.shop.stock[1] = loot.make_item("trial_armor", {"defense_bonus": case[0], "max_hit_points": 5})
+		shop.refresh()
+		(shop.find_child("Stock1", true, false) as Control).mouse_entered.emit()
+		var found: Array[String] = _texts(shop.detail)
+		_check(found.count(case[1]) == 2 and "(지금 d8)" in found and "(지금 d6)" in found, "두 캐릭터의 필요한 주사위와 지금 주사위: %s" % [found])
+		_check(_alerts(shop.detail.find_child("Conditions", true, false)) == case[2] and _alerts(shop.find_child("Stock1", true, false)) == case[2]
+			and shop.detail.find_child("Compare1", true, false) != null, "방어 +%d: 모자란 캐릭터 %d명에 !" % [case[0], case[2]])
+		(shop.find_child("Stock1", true, false) as Control).mouse_exited.emit()
 	_check(chosen in _texts(shop.detail) and shop.detail.find_child("Buy", true, false) != null, "떠나면 고른 것과 구매 버튼으로 돌아옴")
 	await _close(battle)
+
+
+func _alerts(top: Node) -> int:
+	return top.find_children("*", "Control", true, false).filter(func(node: Node) -> bool:
+		return node is UiType.Glyph and (node as UiType.Glyph).rows == UiType.GLYPHS["alert"]).size()
 
 
 func _texts(top: Node) -> Array[String]:

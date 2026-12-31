@@ -691,7 +691,7 @@ func _render_unit(index: int) -> void:
 		var cell: Button = _cell(area, item, unit.get_art_id(), ("Armor%d" if slot == 1 else "Weapon%d") % index)
 		cell.position = Vector2(CARD_SLOT_X + slot * 42.0, 7)
 		if item.is_empty():
-			var fitting: Array = loot.item_ids(kind).filter(func(id: String) -> bool: return loot.range_blocker(unit, id).is_empty())
+			var fitting: Array = loot.item_ids(kind).filter(func(id: String) -> bool: return loot.suits(unit, id))
 			_show_empty_slot(cell, ItemCell.icon(loot, loot.make_item(fitting[0]), unit.get_art_id()),
 				tr("방어구 없음") if slot == 1 else tr("무기 없음"))
 		_drag_slot(cell, kind, index)

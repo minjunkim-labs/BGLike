@@ -341,8 +341,10 @@ const USE_COUNTERS: Dictionary[String, StringName] = {
 	"rock_sled": &"spell_slots", "stone_armor": &"stone_armor_left", "stone_fairy": &"stone_fairy_left"
 }
 ## 마법 슬롯(마법사 문서). 슬롯을 쓰는 스킬은 스킬별 횟수 없이 마법사의 막당 슬롯 하나를 나눠 쓴다(USE_COUNTERS가 spell_slots를 가리킨다).
-## 장비가 없는 기본 칸 수다. 장비를 더한 최대치는 max_spell_slots()다.
+## 최대 칸 수다. 장비로 늘지 않는다.
 const SPELL_SLOTS: int = 3
+## 전투가 시작될 때 누구나 회복하는 칸 수. 지금은 막마다 가득 차서 0이다. 여기에 장비의 몫(CombatLoot.spell_slot_recovery)을 더한다.
+const SPELL_SLOT_RECOVERY: int = 0
 const SPELL_SLOT_ACTIONS: Array[String] = ["antlion", "rock_sled"]
 ## 바위 썰매로 옮기는 걸음 수(마법사 문서). 일반 이동 규칙으로 이만큼 걸어 닿는 빈 칸이 목적지다.
 const ROCK_SLED_DISTANCE: int = 4
@@ -357,11 +359,12 @@ const COOLDOWN_COUNTERS: Dictionary[String, StringName] = {"pull": &"pull_cooldo
 const POTION_ITEM: Dictionary[String, String] = {"potion": "healing_potion", "oil_bottle": "oil_bottle"}
 ## 막 시작에 회복하는 횟수. 물약은 보유 개수라서 회복하지 않는다.
 const USES_PER_ACT: Dictionary[String, int] = {
-	"second_wind": 1, "disengage": 2, "firework_arrow": 1, "arrow_barrage": 1
+	"second_wind": 1, "disengage": 2, "firework_arrow": 1
 }
 ## 새 전투(스테이지)가 시작될 때 회복하는 횟수 (5-3).
 const USES_PER_COMBAT: Dictionary[String, int] = {
-	"cross_slash": 1, "steel_charge": 1, "battle_cry": 1, "oil_throw": 1, "whistle": 1, "stealth": 1, "reflex": 2, "vine_pull": 1, "stone_armor": 2, "stone_fairy": 1
+	"cross_slash": 1, "steel_charge": 1, "battle_cry": 1, "oil_throw": 1, "whistle": 1, "stealth": 1, "reflex": 2, "vine_pull": 1,
+	"arrow_barrage": 1, "stone_armor": 2, "stone_fairy": 1
 }
 ## 돌갑옷의 AC 보너스(마법사 문서). 중첩하지 않는다.
 const STONE_ARMOR_BONUS: int = 2
@@ -390,7 +393,7 @@ const MELEE_ACTIONS: Array[String] = ["bow_bash"]
 const CAST_ABILITIES: Dictionary[String, CombatUnit.Ability] = {
 	"spin": CombatUnit.Ability.STRENGTH, "shove": CombatUnit.Ability.STRENGTH, "pull": CombatUnit.Ability.STRENGTH,
 	"fog": CombatUnit.Ability.HEALTH, "firework_arrow": CombatUnit.Ability.INTELLIGENCE, "whistle": CombatUnit.Ability.FINESSE,
-	"vine_pull": CombatUnit.Ability.INTELLIGENCE
+	"vine_pull": CombatUnit.Ability.WILL
 }
 ## 회전회오리는 대상이 민첩으로 막는다(#500 결정). DC는 시전 능력치(힘)라 그대로다.
 const SAVE_ABILITIES: Dictionary[String, CombatUnit.Ability] = {
@@ -558,20 +561,21 @@ static func spend_use(actor: CombatUnit, action: String) -> void:
 		actor.set(USE_COUNTERS[action], uses_left(actor, action) - 1)
 
 
-## 막당 마법 슬롯 최대치. 지하수의 인도자를 끼면 한 칸 는다(유니크 아이템 3-5).
-static func max_spell_slots(unit: CombatUnit) -> int:
-	return SPELL_SLOTS + (CombatLoot.spell_slot_bonus(unit.weapon) if unit.is_ally else 0)
-
-
 static func restore_uses(unit: CombatUnit) -> void:
 	for action: String in USES_PER_ACT:
 		unit.set(USE_COUNTERS[action], USES_PER_ACT[action])
-	unit.refill_spell_slots()
+	unit.spell_slots = SPELL_SLOTS
+
+
+## 전투가 시작될 때 unit이 회복하는 마법 슬롯 칸 수. 장비의 몫(지하수의 인도자)을 더한다.
+static func spell_slot_recovery(unit: CombatUnit) -> int:
+	return SPELL_SLOT_RECOVERY + CombatLoot.spell_slot_recovery(unit)
 
 
 static func restore_combat_uses(unit: CombatUnit) -> void:
 	for action: String in USES_PER_COMBAT:
 		unit.set(USE_COUNTERS[action], USES_PER_COMBAT[action])
+	unit.spell_slots = mini(SPELL_SLOTS, unit.spell_slots + spell_slot_recovery(unit))
 
 
 ## 복합 비용의 호버 문구. 자원 하나만 쓰는 동작은 빈 문자열이다 (5-3).
@@ -590,8 +594,8 @@ static func cost_text(action: String) -> String:
 ## 막당 횟수의 호버 문구. 전투 중에는 남은 횟수를 함께 보인다.
 static func act_uses_text(actor: CombatUnit, action: String) -> String:
 	if action in SPELL_SLOT_ACTIONS:
-		return TranslationServer.tr("마법 슬롯 1 · 막마다 %d칸 · %d칸 남음") % [max_spell_slots(actor), actor.spell_slots]
-	if action not in ["firework_arrow", "arrow_barrage"]:
+		return TranslationServer.tr("마법 슬롯 1 · 막마다 %d칸 · %d칸 남음") % [SPELL_SLOTS, actor.spell_slots]
+	if action != "firework_arrow":
 		return ""
 	return TranslationServer.tr("막마다 %d회 · %d회 남음") % [USES_PER_ACT[action], uses_left(actor, action)]
 

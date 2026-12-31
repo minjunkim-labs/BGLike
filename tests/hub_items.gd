@@ -4,8 +4,8 @@ extends RefCounted
 
 ## 기획(게임 구조 4-4, 유니크 3장)의 표. 거점에서 얻은 장비의 수치마다 [1막 뒤, 2막 뒤]에 나올 수 있는 값이고, 다음 막의 범위다(#1201).
 const GEAR_VALUES: Dictionary[String, Array] = {"attack_bonus": [[3, 4], [5, 6]], "damage_bonus": [[4, 5, 6], [7, 8, 9]],
-	"defense_bonus": [[3, 4], [5, 6, 7]], "max_hit_points": [[5, 6, 7, 8], [9, 10, 11, 12, 13, 14]],
-	"intelligence_modifier": [[3, 4], [4, 5, 6]], "heal_die": [[6, 8, 10], [8, 10, 12]], "barrage_cap": [[2, 3, 4], [2, 3, 4]]}
+	"defense_bonus": [[3, 4], [5, 6]], "max_hit_points": [[5, 6, 7, 8], [9, 10, 11, 12, 13, 14]],
+	"heal_die": [[6, 8, 10], [8, 10, 12]], "barrage_cap": [[2, 3, 4], [2, 3, 4]]}
 
 
 ## 거점이 내놓는 가장 큰 수치. 거점은 2막 뒤까지만 열리고 다음 막의 수치로 굴리므로 3막의 가장 큰 수치다(#1201).

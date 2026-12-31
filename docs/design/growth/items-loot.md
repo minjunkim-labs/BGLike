@@ -129,7 +129,7 @@ M5에서는 처음 배치한 새끼와 생성한 새끼 모두 추가 드랍에�
 - 오른쪽 판(가방): `받지 않은 보상 N개`(금색 테두리 칸, 한 줄 7칸)과 `가방 n/12`(6×2 격자, 빈 칸도 그림). 보고 있는 캐릭터가 못 끼는 장비 칸은 붉은 바탕과 `!`로 알린다. 보상 줄의 오른쪽 끝에는 이번 승리로 받은 골드(`+25`), 가방 줄의 오른쪽 끝에는 가진 골드를 보인다. 골드는 이긴 순간 이미 받은 것이라 누를 것이 없고, 받은 골드가 0인 3막에는 `+0`을 보이지 않는다([#1165](https://github.com/minjunkim-labs/BGLike/issues/1165)).
 - 오른쪽 판(스킬): 그 직업의 [스킬 트리](dice-growth.md#6-스킬-트리). 배운 길은 금색 줄, 배운 스킬은 밝게, 배울 수 있는 스킬은 조금 흐리게, 잠기거나 준비 중인 스킬은 더 흐리게 보인다. 지금 포인트를 쓸 수 있는 칸에는 초록 ▲, 강화한 스킬에는 반짝임이 붙는다.
 - 아래: 상세 패널. 고른 것에 따라 아래 셋 가운데 하나다. 내용이 넘치면 패널 안에서 스크롤하고, 포커스가 간 버튼을 따라간다. `Page Up`·`Page Down`과 컨트롤러 오른쪽 스틱으로도 넘긴다.
-  - 아이템: 왼쪽에 이름, 수치, 착용 조건, 가운데에 캐릭터마다 지금 장비와의 비교(초록 `▲2`, 빨강 `▼2`, 같으면 `=`)와 버튼, 오른쪽에 효과와 `버리기`. 이름 옆에는 착용 조건과 견줄 그 캐릭터의 지금 주사위를 적고, 모자라면 `!`와 붉은색이다. 주사위만 모자란 장비는 키운 뒤에 얼마나 나아지는지 보이게 비교를 남긴다. 무기 종류가 맞지 않으면 비교 대신 까닭을 적는다.
+  - 아이템: 왼쪽에 이름, 수치, 착용 조건, 가운데에 캐릭터마다 지금 장비와의 비교(초록 `▲2`, 빨강 `▼2`, 같으면 `=`)와 버튼, 오른쪽에 효과와 `버리기`. 이름 옆에는 착용 조건과 견줄 그 캐릭터의 지금 주사위를 적고, 모자라면 `!`와 붉은색이다. 주사위만 모자란 장비는 키운 뒤에 얼마나 나아지는지 보이게 비교를 남긴다. 무기 종류가 맞지 않으면 비교 대신 까닭을 적고, 착용 조건에는 그 무기를 쓰는 캐릭터에게 필요한 주사위를 보인다.
   - 능력치: 지금 주사위의 눈, 절대성공·절대실패 확률, 최대 HP나 AC를 강화한 뒤와 나란히 보인다. d12만 두 갈래다. 오른쪽 `쓰는 곳`에는 그 능력치를 굴리는 스킬을 적는다. 강화는 되돌릴 수 없어 누르기 전에 보여야 한다. `F`로 자세히 펼친다.
   - 스킬: 왼쪽에 전투와 같은 이름, 비용, 효과, 수치, 오른쪽에 강화하면 달라지는 점, 아군 피해와 집중의 경고, `배우기`나 `강화하기` 버튼. 누를 수 없으면 버튼 옆에 까닭을 적는다(`! 팔랑크스 먼저`). 준비 중인 스킬에는 버튼이 없다.
 - 맨 아래: 가방 공간 부족, 줍지 않은 아이템, 미배정 물약 안내와 `다음 스테이지`·`다음 막 시작`·`3막 졸업` 버튼.
@@ -141,7 +141,7 @@ M5에서는 처음 배치한 새끼와 생성한 새끼 모두 추가 드랍에�
 - 칸에 마우스를 올리거나 포커스를 두면 고르기 전에도 상세 패널에 설명이 나오고, 버튼 자리에는 `선택`과 마우스 그림을 둔다. 장비라면 받을 수 있는 캐릭터의 탭과 칸에 끌 때와 같은 초록 테두리를 두른다. 가리킨 것이 없으면 고른 것, 마지막에 가리킨 것, 첫 아이템, 낀 장비, 명중 능력치의 순서로 보여 패널이 비지 않는다.
 - 방어구 칸: `가방으로 해제`. 무기는 해제할 수 없어 같은 버튼이 꺼져 있다. 빈 칸에는 버튼이 없다.
 - 물약 칸: 채운 칸을 고르면 `<캐릭터>에게 건네기` 버튼이 나온다. 다른 캐릭터의 탭으로 끌어도 같은 규칙으로 넘긴다.
-- 꺼진 버튼은 호버·포커스 설명에 이유를 보인다(가방 빈 칸 없음, 물약 한도, 무기 해제 불가, `착용 조건: 힘 d8 · 건강 d8` 등, [#845](https://github.com/minjunkim-labs/BGLike/issues/845)).
+- 꺼진 버튼은 호버·포커스 설명에 이유를 보인다(가방 빈 칸 없음, 물약 한도, 무기 해제 불가, `착용 조건: 의지 d8` 등, [#845](https://github.com/minjunkim-labs/BGLike/issues/845)).
 - 키보드: 방향키로 칸과 버튼을 옮기고 Enter로 고르거나 누른다. 장비와 오른쪽 끝 능력치에서 오른쪽으로 가면 오른쪽 판의 첫 칸이다. 오른쪽 판의 아래 끝 칸에서 아래로 첫 동작 버튼, 다시 아래로 진행 버튼에 간다. 위로는 진행 버튼 → 첫 동작 버튼 → 고른 칸으로 돌아간다. 동작 버튼 사이는 좌우로 옮기고 끝에서 멈춘다([#272](https://github.com/minjunkim-labs/BGLike/issues/272)). 스킬 트리는 좌우로 같은 줄, 위아래로 앞뒤 스킬을 오간다. `combat_loot_test.gd`의 `_check_preparation_focus`가 1280×720·1920×1080·1440×900 창에서 이 이동과 모든 포커스 대상의 상호 도달을 검사한다.
 
 설명 표시 규칙([Issue #274](https://github.com/minjunkim-labs/BGLike/issues/274)):
@@ -167,10 +167,10 @@ Issue #61의 수치 범위는 M7에서 유지한다. 모든 무기의 명중 가
 | 종류와 이름 | 일반 5종(철검, 단궁, 방어구, 회복 물약, 기름병) + 전사 유니크 3종(놀부네 곳간, 명예 회복, 고사리 갑주, [#845](https://github.com/minjunkim-labs/BGLike/issues/845)) + 궁수 유니크 3종(바람 활, 오죽 통아 각궁, 유유자적, [#846](https://github.com/minjunkim-labs/BGLike/issues/846)) + 마법사 유니크 2종(지하수의 인도자, 흑요석 로브, [#1026](https://github.com/minjunkim-labs/BGLike/issues/1026)) + 공용 유니크 1종(아홉 번째 목숨, [#848](https://github.com/minjunkim-labs/BGLike/issues/848)) |
 | 무기 명중 가산 | 1막 +1~2, 2막 +3~4, 3막 +5~6 (2026-12-01 개정, 일반·유니크 무기 공통, [#846](https://github.com/minjunkim-labs/BGLike/issues/846) 반영) |
 | 무기 피해 | 1막 +1~3, 2막 +4~6, 3막 +7~9 (2026-12-01 개정, 일반·유니크 무기 공통, [#846](https://github.com/minjunkim-labs/BGLike/issues/846) 반영) |
-| 방어구 방어 가산 | 1막 +1~2, 2막 +3~4, 3막 +5~7 |
+| 방어구 방어 가산 | 1막 +1~2, 2막 +3~4, 3막 +5~6 |
 | 방어구 최대 HP | 1막 +2~4, 2막 +5~8, 3막 +9~14 |
 | 물약 수령 | 보상1개당 물약1개 |
-| 추첨 비중 | 일반 카테고리를 무기 2·방어구 2·회복 물약 3·기름병 1로 뽑고, 무기는 파티가 쓸 수 있는 일반 무기(철검·단궁) 중 균등 선택. 보장·추가·나무 상자가 같은 추첨. 파티 누구도 착용할 수 없는 무기(`range_type`)와 유니크는 후보에서 제외([#846](https://github.com/minjunkim-labs/BGLike/issues/846), [#1169](https://github.com/minjunkim-labs/BGLike/issues/1169)) |
+| 추첨 비중 | 일반 카테고리를 무기 2·방어구 2·회복 물약 3·기름병 1로 뽑고, 무기는 파티의 직업이 쓰는 일반 무기(철검·단궁) 중 균등 선택. 보장·추가·나무 상자가 같은 추첨. 파티의 어느 직업도 쓰지 못하는 무기(`range_type`)와 유니크는 후보에서 제외하고, 주사위가 모자라 아직 끼지 못하는 장비는 나옴([#846](https://github.com/minjunkim-labs/BGLike/issues/846), [#1169](https://github.com/minjunkim-labs/BGLike/issues/1169)) |
 | 유니크 | 떨어지지 않음. 상점·조개 수집 동아리의 후보 중 균등 선택. 한 런에 같은 유니크는 하나([#1169](https://github.com/minjunkim-labs/BGLike/issues/1169)) |
 | 몬스터당 추가 확률 | 0.35(35%) |
 | 물약 보유 한도 | 캐릭터당 **3칸, 회복 물약과 기름병이 공유**. 기획 확정값 |
@@ -181,19 +181,19 @@ Issue #61의 수치 범위는 M7에서 유지한다. 모든 무기의 명중 가
 지원 수치는 `attack_bonus`·`damage_bonus`·`defense_bonus`·`max_hit_points`와, 능력치 가감 `strength_modifier`·`agility_modifier`·`finesse_modifier`·`intelligence_modifier`·`will_modifier`·`health_modifier`, `max_movement`다. 가감과 `max_movement`는 범위에 음수를 쓸 수 있다. 아이템을 만들 때 후보 목록에서 하나를 고르는 인스턴스 수치는 `choice_stats`(예: 명예 회복의 `heal_die`, 유효 면 수 4·6·8·10·12 / 오죽 통아 각궁의 `barrage_cap`, 후보 2·3·4)로 정의한다([#845](https://github.com/minjunkim-labs/BGLike/issues/845), [#846](https://github.com/minjunkim-labs/BGLike/issues/846)).
 `max_hit_points`는 방어구 전용이다. 무기에 넣으면 디버그 실행의 데이터 검증에서 거부한다.
 장비의 두 수치를 독립 추첨한다. 얻은 장비는 다음 막에서도 수치를 유지한다.
-능력치 가감은 주사위 면 수를 바꾸지 않는다. 일반 능력치 굴림값은 `max(1, 눈 + 해당 능력치 가감)`이다. DC에는 표준값에 더하고, AC와 최대 HP에는 넣지 않는다. 최대 이동은 최소 1칸이다. 구현은 [#456](https://github.com/minjunkim-labs/BGLike/issues/456)이고, `item_data.json`의 기존 일반 아이템은 아직 가감을 쓰지 않으며 유니크 `고사리 갑주`가 `intelligence_modifier`를 처음 사용한다([#845](https://github.com/minjunkim-labs/BGLike/issues/845)). 게임 안 설명은 수치에서 자동으로 만들고, `effect_description`이 있는 유니크는 그 문장을 아래에 붙인다(`CombatLoot.describe`).
+능력치 가감은 주사위 면 수를 바꾸지 않는다. 일반 능력치 굴림값은 `max(1, 눈 + 해당 능력치 가감)`이다. DC에는 표준값에 더하고, AC와 최대 HP에는 넣지 않는다. 최대 이동은 최소 1칸이다. 구현은 [#456](https://github.com/minjunkim-labs/BGLike/issues/456)이고, 지금은 가감을 쓰는 아이템이 없다(고사리 갑주의 지능 가감은 [#1228](https://github.com/minjunkim-labs/BGLike/issues/1228)에서 없앴다). 게임 안 설명은 수치에서 자동으로 만들고, `effect_description`이 있는 유니크는 그 문장을 아래에 붙인다(`CombatLoot.describe`).
 명중 미리보기와 실제 공격·기회 공격은 같은 공격 굴림 식(`공격 능력치 굴림값 + 명중 가산 + 전투의 함성 가산`)과 대상의 AC를 쓴다. 대상의 방어 가산은 AC에 반영한다.
 일반 피해는 피해 능력치 주사위(기본은 공격 능력치)를 새로 한 번 굴려 `max(1, 굴림값 + 피해 보정)`으로 계산한다. [궁수](../characters/archer.md)의 애기살은 솜씨 주사위를 두 번 굴린다. 각 눈에 솜씨 가감을 반영한 두 굴림값 중 높은 값에 피해 보정을 한 번 더한다(최소 1). 폭죽 화살은 두 눈의 합에 솜씨 가감을 한 번 더하고 피해 보정은 더하지 않는다. 민첩 내성으로 피해를 줄이기 전의 값은 `max(1, 솜씨 첫째 눈 + 솜씨 둘째 눈 + 솜씨 가감)`이다. 피해 굴림에는 유리/불리를 적용하지 않는다. 치명타는 현재 없다.
 
 1. `items`에 아이템 종류를 넣는다. `id`는 식별자, `name`은 표시 이름이다.
 2. `kind`를 `weapon`, `armor`, `potion` 중 하나로 넣는다.
-3. `weight`에 양의 정수 추첨 비중을 넣는다. 일반 무기(`unique`가 아닌 무기)의 `weight`는 모두 같아야 하고, 그 값이 무기 카테고리 비중이다. 유니크의 `weight`는 추첨에 쓰지 않는다. `stats`의 각 수치는 `[[1막 최소, 최대], [2막 최소, 최대], [3막 최소, 최대]]`다. 물약과 수치가 없는 공용 방어구(아홉 번째 목숨)의 `stats`는 비운다. 유니크·착용 조건·무기 특성 아이템은 선택 필드로 `unique`, `effect_id`, `effect_description`, `equip_requirements`(`{"능력치": 면 수}`), `choice_stats`(막별 후보 배열 3개), `granted_action`, `range_type`(`melee`·`ranged`, 무기 전용), `attack_range_bonus`, `direct_fire`, `used_icon`을 쓸 수 있다([#845](https://github.com/minjunkim-labs/BGLike/issues/845), [#846](https://github.com/minjunkim-labs/BGLike/issues/846), [#848](https://github.com/minjunkim-labs/BGLike/issues/848)).
+3. `weight`에 양의 정수 추첨 비중을 넣는다. 일반 무기(`unique`가 아닌 무기)의 `weight`는 모두 같아야 하고, 그 값이 무기 카테고리 비중이다. 유니크의 `weight`는 추첨에 쓰지 않는다. `stats`의 각 수치는 `[[1막 최소, 최대], [2막 최소, 최대], [3막 최소, 최대]]`다. 물약과 수치가 없는 공용 방어구(아홉 번째 목숨)의 `stats`는 비운다. 유니크·착용 조건·무기 특성 아이템은 선택 필드로 `unique`, `effect_id`, `effect_description`, `equip_ability`(착용 조건으로 보는 능력치 id, 일반 무기는 `attack`), `classes`(거점 후보를 거르는 직업), `spell_slot_recovery`, `choice_stats`(막별 후보 배열 3개), `granted_action`, `range_type`(`melee`·`ranged`, 무기 전용), `attack_range_bonus`, `direct_fire`, `used_icon`을 쓸 수 있다([#845](https://github.com/minjunkim-labs/BGLike/issues/845), [#846](https://github.com/minjunkim-labs/BGLike/issues/846), [#848](https://github.com/minjunkim-labs/BGLike/issues/848)).
 4. `icon`에 `scenes/combat/art/icons/items/`의 파일 이름(확장자 제외)을 넣는다. 일반 무기는 근접 `철검`(`trial_weapon`)에 `sword`, 원거리 `단궁`(`shortbow`)에 `bow`를 직접 지정해 `unit_icons`를 쓰지 않는다(선택 필드 `unit_icons` 재정의 기능은 유지). 파일이 없으면 디버그 실행의 데이터 검증에서 거부한다. [아이콘 규격](../pixel-art.md#아이템-아이콘)을 따른다. 유니크 9종은 아이템 id와 같은 이름의 전용 아이콘을 쓰고, 아홉 번째 목숨의 `used_icon`은 `ninth_life_used`다([#1010](https://github.com/minjunkim-labs/BGLike/issues/1010), 마법사 몫 2종은 [#1026](https://github.com/minjunkim-labs/BGLike/issues/1026)).
 5. `extra_drop_chance`에 0~1 확률을 넣는다. `potion_limit`과 `bag_limit`에 양의 정수 한도를 넣는다.
 6. 메인 장면을 다시 실행한다. 변경한 값은 새 실행에서 읽는다.
 
 모든 캐릭터가 두 장비 칸을 사용한다. 모든 무기(일반 `철검`·`단궁`과 유니크 무기)는 거리 유형(`range_type`: `melee`·`ranged`)이 착용자의 기본 공격 거리 유형과 같아야 장착한다([#846](https://github.com/minjunkim-labs/BGLike/issues/846)).
-일반 방어구·물약과 공용 유니크 아홉 번째 목숨은 착용 조건과 등급을 두지 않는다([아이템 기획 폼의 미정](item-form.md#미정)). 전용 유니크는 직업 표시 없이 메인 능력치 주사위 모양(`equip_requirements`)으로 착용을 제한하며, 파티 중 누구도 착용할 수 없는 무기는 드랍 풀에서 제외한다. 상점·조개 수집 동아리의 유니크 후보는 파티 직업이 쓸 수 있고 이번 런에 얻은 적 없는 것이며 막 제한이 없다([골드와 거점](gold-hub.md)). 드랍 추첨에서 `party`가 비어 있으면 파티 필터를 생략한다([#845](https://github.com/minjunkim-labs/BGLike/issues/845), [#846](https://github.com/minjunkim-labs/BGLike/issues/846), [유니크 문서](unique-items.md)).
+등급은 두지 않는다([아이템 기획 폼의 미정](item-form.md#미정)). 물약과 공용 유니크 아홉 번째 목숨은 착용 조건이 없고, 그 밖의 장비는 모두 수치에 맞는 주사위가 필요하다([착용 조건 규칙](unique-items.md#착용-조건-규칙)). 파티의 어느 직업도 쓰지 못하는 거리 유형의 무기는 드랍 풀에서 제외한다. 상점·조개 수집 동아리의 유니크 후보는 파티의 직업에 맞고 이번 런에 얻은 적 없는 것이며 막 제한이 없다([골드와 거점](gold-hub.md)). 드랍 추첨에서 `party`가 비어 있으면 파티 필터를 생략한다([#845](https://github.com/minjunkim-labs/BGLike/issues/845), [#846](https://github.com/minjunkim-labs/BGLike/issues/846), [유니크 문서](unique-items.md)).
 비리소스 파일인 `item_data.json`은 내보내기 프리셋 세 개(`export_presets.cfg`)의 포함 필터에 모두 들어 있다.
 
 ## 검증 경계
@@ -252,6 +252,6 @@ Godot4.7.2의 실제 장면을640×360에서 렌더링했다.
 
 표시 변경([#349](https://github.com/minjunkim-labs/BGLike/issues/349)): 위 동작명과 분리 배치는 결과를 구분하기 위한 표시 변경이다. 드래그 중 목적지의 동작·교체 장비의 가방 복귀를 상단에서 미리 알린다. 허용되지 않는 칸은 놓을 수 없다고 표시한다. 기존 수치 비교·취소 기본 선택과 아이템 규칙은 유지한다.
 
-근접 무기 철검과 원거리 무기 단궁은 기본 공격 거리 유형에 맞는 유닛만 장착한다. 바람 활은 기본 공격 사거리 1칸을 줄이고, 각궁의 발수 상한은 아이템 인스턴스에 저장한다.
+근접 무기 철검과 원거리 무기 단궁은 기본 공격 거리 유형에 맞는 유닛만 장착한다. 무기와 방어구는 모두 장비 수치에 맞는 주사위가 있어야 낀다([착용 조건 규칙](unique-items.md#착용-조건-규칙), [#1228](https://github.com/minjunkim-labs/BGLike/issues/1228)). 바람 활은 기본 공격 사거리 1칸을 줄이고, 각궁의 발수 상한은 아이템 인스턴스에 저장한다.
 
 공용 방어구 아홉 번째 목숨은 수치와 착용 조건이 없다. 부활을 한 번 쓰면 장비 칸에 남고 정비 화면에서 `사용됨`으로 표시한다. 다른 장비처럼 가방에 넣거나 버릴 수 있다.

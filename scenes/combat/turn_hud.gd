@@ -1428,7 +1428,7 @@ func _refresh_spell_slots(shown: CombatUnit) -> void:
 		func(action: String) -> bool: return CombatActionRules.belongs_to(shown, action))
 	if not spell_slot_label.visible:
 		return
-	var slots: int = CombatActionRules.max_spell_slots(shown)
+	var slots: int = CombatActionRules.SPELL_SLOTS
 	var left: int = clampi(shown.spell_slots, 0, slots)
 	spell_slot_label.text = SPELL_SLOT_SYMBOL.repeat(left) + SPELL_SLOT_EMPTY_SYMBOL.repeat(slots - left)
 	# 이름표가 별보다 넓은 언어에서도 옆 그룹의 이름표와 겹치지 않게 한다.
