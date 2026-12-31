@@ -172,6 +172,17 @@ func _test_unwearable() -> void:
 	await _press("Item0")
 	await _press("Ally1")
 	_check(party[1].weapon.get("id", "") == "shortbow" and prep.rewards.is_empty() and prep.shown_unit() == party[0], "다른 캐릭터에게 바로 끼우고 보던 탭은 그대로")
+	# 전사의 탭에서 활을 골라도 활을 쓰는 궁수에게 필요한 주사위가 보인다. 명중 +4는 솜씨 d10이고 궁수는 d8이다(#1228).
+	_open([WARRIOR, ARCHER], 1, [CombatLoot.new().make_item("shortbow", {"attack_bonus": 4, "damage_bonus": 5})] as Array[Dictionary])
+	for locale: String in ["ko", "en"]:
+		TranslationServer.set_locale(locale)
+		prep.refresh()
+		await _press("Item0")
+		var line: Control = prep.detail.find_child("Need", true, false) as Control
+		_check("d10" in _words(line) and "d8" in _words(prep.detail.find_child("OwnDie", true, false)), "%s: 못 쓰는 무기에도 쓰는 캐릭터의 주사위: %s" % [locale, _words(line)])
+		_check(line.get_combined_minimum_size().x <= CombatPreparationDetail.FACT_WIDTH, "%s: 착용 조건이 옆 칸을 밀지 않음: %s" % [locale, line.get_combined_minimum_size().x])
+		await _press("Item0")
+	TranslationServer.set_locale("ko")
 	# 장비 수치에 맞는 주사위가 모자라면 붉은 칸이고, 필요한 주사위와 캐릭터마다의 지금 주사위를 적는다(#1228).
 	for case: Array in [[1, "의지d4", false], [3, "! 의지d8", true]]:
 		var bracken: Dictionary = CombatLoot.new().make_item("bracken_armor", {"defense_bonus": case[0], "max_hit_points": 5})

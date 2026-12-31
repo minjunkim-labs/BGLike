@@ -90,16 +90,24 @@ func _item_facts(item: Dictionary, rows: Array[ItemComparison.Row], with_need: b
 	return facts
 
 
-## 착용에 필요한 주사위. 지금 보는 캐릭터가 못 쓰는 무기면 무기 종류다. 조건이 없으면 null이다. 지금 보는 캐릭터가 모자란 주사위에는 `!`를 붙이고 붉게 적는다.
+## 착용에 필요한 주사위. 아무도 못 쓰는 무기면 무기 종류다. 조건이 없으면 null이다. 모자란 주사위에는 `!`를 붙이고 붉게 적는다.
 func _need_line(item: Dictionary) -> HBoxContainer:
 	var check: CombatLoot.WearCheck = _loot.wear_check(_screen.shown_unit(), item)
 	if not check.has_die() and check.wrong_range.is_empty():
 		return null
+	for unit: CombatUnit in _party:
+		# 못 쓰는 까닭은 그 캐릭터의 칸에 있다. 이 무기를 쓰는 다른 캐릭터에게 바로 줄 수 있으므로 그쪽의 주사위를 적는다.
+		if not check.wrong_range.is_empty():
+			check = _loot.wear_check(unit, item)
 	var line: HBoxContainer = UiType.row([_line_label(UiType.body(tr("착용")), UiType.DIM_COLOR)], 6)
 	line.name = "Need"
-	# 못 쓰는 종류의 무기면 주사위를 키워도 소용없으므로 종류만 적는다.
 	if check.wrong_range.is_empty():
-		line.add_child(_die_need(check.ability, check.needed_sides, check.lacks_die(), true))
+		var die: HBoxContainer = _die_need(check.ability, check.needed_sides, check.lacks_die(), true)
+		line.add_child(die)
+		if line.get_combined_minimum_size().x > FACT_WIDTH:
+			# 영어의 긴 이름은 옆 칸을 밀지 않게 그림만 둔다.
+			die.free()
+			line.add_child(_die_need(check.ability, check.needed_sides, check.lacks_die(), false))
 	else:
 		line.add_child(_line_label(UiType.body("! " + _loot.range_type_name(item)), UiType.BAD_COLOR))
 	return line
