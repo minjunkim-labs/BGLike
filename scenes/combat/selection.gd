@@ -458,7 +458,17 @@ func evaluate_cover_hover(actor: CombatUnit, actions: CombatActions, units: Arra
 	var hover: CoverHover = CoverHover.new()
 	var action: String = shot_action(actor, actions)
 	if action.is_empty():
-		return hover
+		if not is_direct_fire_active(actor):
+			return hover
+		# 행동을 썼거나 넘어져 쏘지 못해도 가려진 적은 회색이므로 막힌 까닭은 알린다.
+		hover = _aim_at(actor, actions, units, _selected_action, hovered_unit, hovered_prop, hovered_cell)
+		return hover if hover.active and hover.result.blocked else CoverHover.new()
+	return _aim_at(actor, actions, units, action, hovered_unit, hovered_prop, hovered_cell)
+
+
+func _aim_at(actor: CombatUnit, actions: CombatActions, units: Array[CombatUnit], action: String,
+		hovered_unit: CombatUnit, hovered_prop: CombatGrid.Prop, hovered_cell: Vector2i) -> CoverHover:
+	var hover: CoverHover = CoverHover.new()
 	hover.origin = actor.cell
 	hover.lob = CombatCover.is_lobbed(actor, action)
 	match CombatActionRules.target_mode(_selected_action):

@@ -610,6 +610,11 @@ func _test_ui_preview_and_selection_block() -> void:
 	var marks: Array = map.get("_aim_marks")
 	_check(marks.map(func(mark: Node2D) -> Vector2i: return map.local_to_map(mark.position)) == [actions.grid.props[0].cell],
 		"막는 바위가 선 칸에 붉은 테두리를 두른다: %s" % [marks])
+	# 행동을 쓴 뒤에도 가려진 적은 회색이므로 까닭은 남는다.
+	archer.action_left = 0
+	battle.call("_update_turn_ui")
+	_check(enemy.is_cover_blocked and _beam(map) == "cut" and tip.visible, "행동을 썼어도 가려진 적의 까닭은 보임")
+	archer.action_left = 1
 	# 바위 제거 뒤 즉시 해제 및 같은 좌표 좌클릭 시 미리보기 선택 가능
 	actions.grid.props.clear()
 	battle.call("_update_turn_ui")
@@ -685,6 +690,7 @@ func _test_ui_preview_and_selection_block() -> void:
 	_check(selection.preview_target == null, "바람 활 해제 시 바위 뒤 적은 다시 선택 불가")
 	await _check_aimed_cell_hover(battle, archer, enemy)
 	await _check_target_marks(battle, units[0], archer, enemy)
+	await _check_beam_gone_while_shooting(battle, archer, enemy)
 	battle.queue_free()
 	await process_frame
 
@@ -720,6 +726,43 @@ func _check_aimed_cell_hover(battle: Node2D, archer: CombatUnit, enemy: CombatUn
 	battle.call("_select_aim_cell", Vector2i(4, 5))
 	_check(selection.preview_cell == Vector2i(4, 5) and Vector2i(5, 4) in battle.get("action_range_cells") and not enemy.is_cover_blocked,
 		"폭죽 화살로 고른 폭발 범위 안의 적은 가려졌어도 회색이 아님")
+
+
+## 유닛·상자를 실제로 쏘는 동안에는 화살이 나는 내내 겨눈 표시가 없다.
+func _check_beam_gone_while_shooting(battle: Node2D, archer: CombatUnit, enemy: CombatUnit) -> void:
+	var map: CombatMap = battle.get_node("Map") as CombatMap
+	var actions: CombatActions = battle.get("actions") as CombatActions
+	actions.dice = CombatDice.new()
+	enemy.hit_points = 1000
+	enemy.reaction_left = 0
+	enemy.cell = Vector2i(9, 9)
+	archer.cell = Vector2i(5, 5)
+	actions.grid.props.clear()
+	var crate: CombatGrid.Prop = actions.create_prop(Vector2i(7, 5), "crate")
+	(battle.get("turns") as CombatTurns).current_unit = archer
+	for at_crate: bool in [true, false]:
+		if not at_crate:
+			actions.grid.props.clear()
+			enemy.cell = Vector2i(7, 5)
+		archer.action_left = 1
+		battle.call("_on_action_selected", "attack")
+		await _hover_cell(battle, Vector2i(7, 5))
+		_check(_beam(map) == "straight", "쏘기 전에는 겨눈 줄기가 있음")
+		var command: CombatSelection.Command = CombatSelection.Command.new()
+		command.kind = CombatSelection.Command.Kind.PROP if at_crate else CombatSelection.Command.Kind.TARGET
+		command.action = "attack"
+		if at_crate:
+			command.prop = crate
+		else:
+			command.target = enemy
+		var seen: Array[String] = []
+		var watch: Callable = func() -> void:
+			if actions.busy:
+				seen.append("표시" if _beam(map) != "none" or not (map.get("_aim_marks") as Array).is_empty() else "")
+		process_frame.connect(watch)
+		await battle.call("_execute_command", archer, command)
+		process_frame.disconnect(watch)
+		_check(not seen.is_empty() and "표시" not in seen, "%s 쏘는 동안 겨눈 표시가 없음: %d장" % ["상자를" if at_crate else "적을", seen.size()])
 
 
 ## 명중률 표는 화면 위쪽 적을 겨눌 때도 빛줄기를 덮지 않고, 빛줄기가 없는 근접 공격도 고른 적을 발밑 칸과 겹화살표로 짚는다.

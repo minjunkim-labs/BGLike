@@ -90,6 +90,8 @@ const ACTION_RANGE_COLOR: Color = Color(Color("f59e0b"), 0.12)
 const REACH_OUTLINE_COLOR: Color = Color(Color("f59e0b"), 0.85)
 ## 가리킨 이동 칸에서 닿는 칸의 옅은 면과, 거기서 맞힐 수 있는 적 칸의 면. 파란 이동 칸 위에 겹쳐도 보여야 한다.
 const STAND_REACH_COLOR: Color = Color(Color("f59e0b"), 0.24)
+## 효시의 겨눈 선이 바닥에서 뜬 높이(논리 px). 새끼 거미의 몸 가운데다.
+const AIM_LINE_HEIGHT: float = 7.0
 const STAND_TARGET_COLOR: Color = Color(Color("f59e0b"), 0.42)
 ## 이동 경로는 바닥 칸에 칠한 띠다(#1009). 유닛과 같은 y 정렬이라 앞에 선 유닛·높은 칸이 가린다.
 ## 맵 좌표 1px(논리 px)에 한 점씩 찍는다. 바닥·유닛 그림은 0.5배라 1점이 그림 텍셀 2×2다.
@@ -653,7 +655,7 @@ func _contains_sides(cell: Vector2i, point: Vector2) -> bool:
 
 func show_movement(cells: Array[Vector2i], reach_cells: Array[Vector2i],
 		path: Array[Vector2i], origin: Vector2i, warning_cells: Array[Vector2i] = [],
-		action_cells: Array[Vector2i] = [], ghost: CombatUnit = null, aim_line: Vector2i = Vector2i(-1, -1), muzzle: Vector2 = Vector2.ZERO) -> void:
+		action_cells: Array[Vector2i] = [], ghost: CombatUnit = null, aim_line: Vector2i = Vector2i(-1, -1)) -> void:
 	for overlay: Node2D in _overlays:
 		overlay.free()
 	_overlays.clear()
@@ -668,7 +670,7 @@ func show_movement(cells: Array[Vector2i], reach_cells: Array[Vector2i],
 	for cell: Vector2i in action_cells:
 		_add_tile_overlay(cell, half, ACTION_RANGE_COLOR, action_edge)
 	if aim_line != Vector2i(-1, -1):
-		_add_aim_line(origin, aim_line, muzzle)
+		_add_aim_line(origin, aim_line)
 	if not path.is_empty():
 		_add_floor_path(origin, path, ghost)
 	var warned: Array[Vector2i] = []
@@ -769,8 +771,8 @@ func _fill_reach_holes(inside: Dictionary[Vector2i, bool]) -> void:
 				inside[cell] = true
 
 
-## 효시의 겨눈 선. 활 높이(muzzle은 칸 윗면에서 활까지)로 고른 칸 쪽 맵 끝까지 곧게 쏜다. 지나는 적의 몸에 닿게 옆으로는 치우치지 않는다.
-func _add_aim_line(origin: Vector2i, aim: Vector2i, muzzle: Vector2) -> void:
+## 효시의 겨눈 선. 고른 칸 쪽 맵 끝까지, 지나는 적의 몸 높이로 곧게 쏜다.
+func _add_aim_line(origin: Vector2i, aim: Vector2i) -> void:
 	var direction: Vector2 = Vector2(aim - origin).normalized()
 	var reach: float = 0.0
 	while grid.is_inside(Vector2i((Vector2(origin) + direction * (reach + 0.25)).round())):
@@ -779,7 +781,7 @@ func _add_aim_line(origin: Vector2i, aim: Vector2i, muzzle: Vector2) -> void:
 		return
 	var base: Vector2 = map_to_local(Vector2i.ZERO)
 	var step: Vector2 = ((map_to_local(Vector2i.RIGHT) - base) * direction.x + (map_to_local(Vector2i.DOWN) - base) * direction.y)
-	var start: Vector2 = map_to_surface(origin) + Vector2(0, muzzle.y)
+	var start: Vector2 = map_to_surface(origin) - Vector2(0, AIM_LINE_HEIGHT)
 	var line: CombatAimView = CombatAimView.new()
 	line.name = "AimLine"
 	line.aim(start + step * 0.5, start + step * reach)

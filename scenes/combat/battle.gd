@@ -1135,7 +1135,7 @@ func _aim_open() -> bool:
 
 
 func _shot_open() -> bool:
-	return _aim_open() and not selection.shot_action(turns.current_unit, actions).is_empty()
+	return _aim_open() and (selection.is_direct_fire_active(turns.current_unit) or not selection.shot_action(turns.current_unit, actions).is_empty())
 
 
 func _hover_cover(screen_position: Vector2, world_position: Vector2, hovered_unit: CombatUnit) -> void:
@@ -1181,6 +1181,7 @@ func _refresh_cover_hover(recompute: bool = true) -> void:
 func _show_aim(hover: CombatSelection.CoverHover) -> void:
 	var actor: CombatUnit = turns.current_unit
 	var target: CombatUnit = null
+	var side: int = 0
 	map.clear_aim()
 	if _aim_open() and actor != null and actor.is_ally:
 		var picked: CombatSelection.CoverHover = selection.evaluate_chosen_shot(actor, actions, units)
@@ -1188,16 +1189,23 @@ func _show_aim(hover: CombatSelection.CoverHover) -> void:
 			hover = picked
 		target = hover.unit if hover.active else selection.chosen_unit(actor, actions)
 		if hover.active:
-			var aimed: Vector2 = CombatPresentation.body_of(target) if target != null else map.map_to_surface(hover.target_cell) + Vector2(0, -8)
+			# 밀려나는 중인 유닛은 도착할 칸에 선 것으로 겨눈다.
+			var aimed: Vector2 = map.map_to_surface(hover.target_cell) + (target.body_center() - Vector2(0, target.floor_offset_y) if target != null else Vector2(0, -8))
+			var turn: int = signi(roundi(aimed.x - actor.position.x))
 			if picked.active and picked.target_cell == hover.target_cell:
 				# 눌러 고른 쪽으로 몸을 돌려 활과 줄기가 이어지게 한다. 마우스가 스치기만 할 때는 돌지 않고, 등진 쪽이면 몸에서 시작한다.
-				actor.face_toward(aimed)
-			var away: bool = absf(aimed.x - actor.position.x) > 0.5 and (aimed.x < actor.position.x) != actor.facing_left
-			map.show_aim(CombatPresentation.body_of(actor) if away
-				else map.map_to_surface(actor.cell) + CombatPresentation.muzzle(actor, actor.facing_left), aimed,
+				side = turn
+			var left: bool = actor.facing_left if side == 0 else side < 0
+			var away: bool = turn != 0 and (turn < 0) != left
+			var surface: Vector2 = map.map_to_surface(actor.cell)
+			map.show_aim(surface + (actor.body_center() - Vector2(0, actor.floor_offset_y) if away else CombatPresentation.muzzle(actor, left)), aimed,
 				hover.target_cell, hover.result, CombatHitEffects.LOB_HEIGHT if hover.lob else 0.0, CombatPresentation.overhead_gaps(units))
 		if target != null and not (hover.active and hover.result.blocked):
-			map.mark_target(target.cell, target.position + Vector2(0, target.overhead_rect().position.y))
+			map.mark_target(target.cell, map.map_to_surface(target.cell) + Vector2(0, target.overhead_rect().position.y - target.floor_offset_y))
+	# 쏘기 시작한 뒤에는 공격 동작이 몸을 돌린다. 그 전에 되돌리면 한 번 번쩍 뒤돈다.
+	if not actions.busy:
+		for unit: CombatUnit in units:
+			unit.aim_side = side if unit == actor else 0
 	if target == _aimed_unit:
 		return
 	_aimed_unit = target
@@ -1650,6 +1658,7 @@ func _execute_command(actor: CombatUnit, command: CombatSelection.Command) -> vo
 	if moves:
 		move_undo.begin()
 	hud.prop_tag.clear()
+	map.clear_aim()
 	var executed: bool = await actions.execute_command(actor, command)
 	if generation != map.revision:
 		return
@@ -1901,8 +1910,7 @@ func _update_turn_ui() -> void:
 		if ghost == null:
 			ghost = turns.current_unit
 	map.show_movement(preview.movement_cells, preview.attack_reach_cells, preview.path, preview.origin,
-		preview.warning_cells, preview.action_range_cells, ghost, preview.aim_line,
-		CombatPresentation.muzzle(turns.current_unit, map.map_to_local(preview.aim_line).x < map.map_to_local(preview.origin).x) if preview.aim_line != Vector2i(-1, -1) else Vector2.ZERO)
+		preview.warning_cells, preview.action_range_cells, ghost, preview.aim_line)
 	_reach_stand = preview.stand_reach.stand
 	map.show_stand_reach(preview.stand_reach.cells, preview.stand_reach.target_cells(),
 		_reach_stand if selection.preview_path.is_empty() else Vector2i(-1, -1))
