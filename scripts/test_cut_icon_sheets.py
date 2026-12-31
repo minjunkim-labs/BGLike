@@ -13,7 +13,7 @@ SOURCES = ROOT / "scenes/combat/art/sources/icons"
 ICONS = ROOT / "scenes/combat/art/icons"
 OUTLINE = (9, 11, 14, 255)
 RECORD = json.loads((SOURCES / "icon_sheets.json").read_text(encoding="utf-8"))
-FILES = [name for sheet in RECORD["sheets"] for icon in sheet["icons"] for name in [*icon["files"], icon.get("used")] if name]
+FILES = [name for sheet in RECORD["sheets"] + RECORD["again"] for icon in sheet["icons"] for name in [*icon["files"], icon.get("used")] if name]
 
 
 class SheetRecordTest(unittest.TestCase):
@@ -22,7 +22,7 @@ class SheetRecordTest(unittest.TestCase):
         used = set()
         for name, colors in RECORD["materials"].items():
             used.update(colors.values() if name == "letters" else colors)
-        for sheet in RECORD["sheets"]:
+        for sheet in RECORD["sheets"] + RECORD["again"]:
             for icon in sheet["icons"]:
                 used.update(dot[-1] for dot in icon.get("touch", []) if dot[-1])
         self.assertEqual(used - palette, set())
