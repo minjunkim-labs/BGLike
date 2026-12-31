@@ -307,7 +307,7 @@ func _test_window() -> void:
 					tray.settle()
 					var boxes: Array = range(3).map(func(index: int) -> Rect2: return (tray.get_node("Word%d" % index) as Label).get_rect())
 					_check(not (boxes[0] as Rect2).intersects(boxes[1]) and not (boxes[1] as Rect2).intersects(boxes[2])
-						and boxes.all(func(box: Rect2) -> bool: return box.position.x >= opened.position.x and box.end.x <= opened.end.x and box.end.y <= opened.end.y + 4.0)
+						and boxes.all(func(box: Rect2) -> bool: return box.position.x >= opened.position.x and box.end.x <= opened.end.x and box.end.y <= opened.end.y)
 						and tray.rect() == opened, "결과 말이 겹치지 않음(%s, 더할 값 %d, 같은 면 %d명): %s" % [locale, added, alike, boxes])
 	TranslationServer.set_locale(began)
 	# 다음 굴림이 오면 묶음 창을 거두고 여느 창을 쓴다.
