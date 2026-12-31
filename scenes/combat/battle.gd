@@ -151,6 +151,7 @@ func _ready() -> void:
 	hud.result_confirmed.connect(_confirm_result)
 	hud.start_battle_requested.connect(start_battle)
 	hud.threat_toggled.connect(_toggle_threat)
+	hud.aim_tag.shot = map.aim_ends_on_screen
 	hud.undo_requested.connect(_undo_move)
 	hud.menu_requested.connect(_open_pause_menu)
 	preparation.menu_requested.connect(_open_pause_menu)
@@ -951,6 +952,8 @@ var _cover_hover_screen: Vector2 = Vector2.INF
 var _status_hovering: bool = false
 var _cover_hover_unit: CombatUnit
 var _cover_hover_prop: CombatGrid.Prop
+## 빛줄기나 겹화살표로 겨누고 있는 유닛.
+var _aimed_unit: CombatUnit
 ## 칸을 겨누는 동작을 고른 동안, 누르면 골라질 칸.
 var _cover_hover_cell: Vector2i = Vector2i(-1, -1)
 
@@ -1126,9 +1129,13 @@ func _leave_field() -> void:
 		_point_at(Vector2i(-1, -1))
 
 
-func _direct_fire_active() -> bool:
-	return (not waiting_for_start and not _is_screen_open() and not actions.is_over()
-		and selection.is_direct_fire_active(turns.current_unit))
+## 겨눈 것을 보일 때인지. 쏘기 시작하면(actions.busy) 모두 거둔다.
+func _aim_open() -> bool:
+	return not waiting_for_start and not _is_screen_open() and not actions.is_over() and not actions.busy and _skip_shown == null
+
+
+func _shot_open() -> bool:
+	return _aim_open() and (selection.is_direct_fire_active(turns.current_unit) or not selection.shot_action(turns.current_unit, actions).is_empty())
 
 
 func _hover_cover(screen_position: Vector2, world_position: Vector2, hovered_unit: CombatUnit) -> void:
@@ -1141,7 +1148,7 @@ func _find_cover_hover(world_position: Vector2, hovered_unit: CombatUnit) -> voi
 	_cover_hover_unit = hovered_unit
 	_cover_hover_prop = null
 	_cover_hover_cell = Vector2i(-1, -1)
-	if not _direct_fire_active():
+	if not _shot_open():
 		return
 	var local_point: Vector2 = map.to_local(world_position)
 	_cover_hover_prop = map.prop_at_point(local_point)
@@ -1151,27 +1158,63 @@ func _find_cover_hover(world_position: Vector2, hovered_unit: CombatUnit) -> voi
 
 ## 마우스 아래 유닛·사물을 다시 찾는다. 마우스가 막 움직여 호출자가 이미 구한 값이면 recompute를 false로 재사용한다(#840).
 func _refresh_cover_hover(recompute: bool = true) -> void:
-	if not _direct_fire_active() or _cover_hover_screen == Vector2.INF:
+	var hover: CombatSelection.CoverHover = CombatSelection.CoverHover.new()
+	if not _shot_open() or _cover_hover_screen == Vector2.INF:
 		_cover_hover_unit = null
 		_cover_hover_prop = null
 		_cover_hover_cell = Vector2i(-1, -1)
-		map.clear_cover_line()
+	else:
+		if recompute:
+			var world_position: Vector2 = get_canvas_transform().affine_inverse() * _cover_hover_screen
+			_find_cover_hover(world_position, _hovered_unit_at(world_position))
+		hover = selection.evaluate_cover_hover(
+			turns.current_unit, actions, units, _cover_hover_unit, _cover_hover_prop, _cover_hover_cell)
+	if hover.active and hover.result.blocked:
+		hud.show_cover_reason(hover.result.reason, _cover_hover_screen,
+			map.map_to_surface(hover.target_cell).x < map.map_to_surface(turns.current_unit.cell).x)
+	else:
 		hud.hide_cover_reason()
+	_show_aim(hover)
+
+
+## 마우스가 가리킨 것을, 없으면 눌러 고른 것을 빛줄기와 표시로 겨눈다. 근접 공격은 고른 유닛에만 표시를 단다.
+func _show_aim(hover: CombatSelection.CoverHover) -> void:
+	var actor: CombatUnit = turns.current_unit
+	var target: CombatUnit = null
+	var side: int = 0
+	map.clear_aim()
+	if _aim_open() and actor != null and actor.is_ally:
+		var picked: CombatSelection.CoverHover = selection.evaluate_chosen_shot(actor, actions, units)
+		if not hover.active:
+			hover = picked
+		target = hover.unit if hover.active else selection.chosen_unit(actor, actions)
+		if hover.active:
+			# 밀려나는 중인 유닛은 도착할 칸에 선 것으로 겨눈다.
+			var aimed: Vector2 = map.map_to_surface(hover.target_cell) + (target.body_center() - Vector2(0, target.floor_offset_y) if target != null else Vector2(0, -8))
+			var surface: Vector2 = map.map_to_surface(actor.cell)
+			if picked.active:
+				# 눌러 고른 쪽으로 몸을 돌려 활과 줄기가 이어지게 한다. 마우스가 스치기만 할 때는 돌지 않고, 등진 쪽이면 몸에서 시작한다.
+				side = signi(roundi(map.map_to_surface(picked.target_cell).x - surface.x))
+			var turn: int = signi(roundi(aimed.x - surface.x))
+			var left: bool = actor.facing_left if side == 0 else side < 0
+			var away: bool = turn != 0 and (turn < 0) != left
+			map.show_aim(surface + (actor.body_center() - Vector2(0, actor.floor_offset_y) if away else CombatPresentation.muzzle(actor, left)), aimed,
+				hover.target_cell, hover.result, CombatHitEffects.LOB_HEIGHT if hover.lob else 0.0, CombatPresentation.overhead_gaps(units, map))
+		if target != null and not (hover.active and hover.result.blocked):
+			map.mark_target(target.cell, map.map_to_surface(target.cell) + Vector2(0, target.overhead_rect().position.y - target.floor_offset_y))
+	# 쏘기 시작한 뒤에는 공격 동작이 몸을 돌린다. 그 전에 되돌리면 한 번 번쩍 뒤돈다.
+	if not actions.busy:
+		for unit: CombatUnit in units:
+			unit.aim_side = side if unit == actor else 0
+	# 행동을 써서 쏠 수 없으면 까닭만 알리는 것이라 겨눈 것으로 치지 않는다.
+	if hover.active and selection.shot_action(actor, actions).is_empty():
+		target = null
+	if target == _aimed_unit:
 		return
-	if recompute:
-		var world_position: Vector2 = get_canvas_transform().affine_inverse() * _cover_hover_screen
-		_find_cover_hover(world_position, _hovered_unit_at(world_position))
-	var hover: CombatSelection.CoverHover = selection.evaluate_cover_hover(
-		turns.current_unit, actions, units, _cover_hover_unit, _cover_hover_prop, _cover_hover_cell)
-	if hover.active:
-		map.show_cover_line(hover.origin, hover.target_cell, hover.result)
-		if hover.result.blocked:
-			hud.show_cover_reason(hover.result.reason, _cover_hover_screen)
-		else:
-			hud.hide_cover_reason()
-		return
-	map.clear_cover_line()
-	hud.hide_cover_reason()
+	_aimed_unit = target
+	# 겨누는 적의 공격 범위는 겨누는 동안 숨긴다.
+	if _threat_unit != null:
+		_refresh_threat()
 
 
 ## 유닛(몸통이나 순서 초상)에 THREAT_HOVER_DELAY초 머물면 유닛 정보 칸에 그 유닛을 보이고, 적이면 공격 범위도 그린다.
@@ -1225,7 +1268,8 @@ func _refresh_threat() -> void:
 	var counts: Dictionary[Vector2i, int] = {}
 	if not _is_screen_open() and not actions.is_over():
 		var picked: Array[CombatUnit] = []
-		if _threat_unit != null and _threat_unit.hit_points > 0 and _threat_unit in units:
+		if (_threat_unit != null and _threat_unit.hit_points > 0 and _threat_unit in units
+				and (_threat_unit != _aimed_unit or _portrait_hover_unit != null)):
 			picked.append(_threat_unit)
 			for cell: Vector2i in actions.strike_cells(_threat_unit):
 				cells[cell] = true
@@ -1617,6 +1661,7 @@ func _execute_command(actor: CombatUnit, command: CombatSelection.Command) -> vo
 	if moves:
 		move_undo.begin()
 	hud.prop_tag.clear()
+	map.clear_aim()
 	var executed: bool = await actions.execute_command(actor, command)
 	if generation != map.revision:
 		return

@@ -46,6 +46,7 @@ func _run() -> void:
 	await _test_restores_everything()
 	await _test_rolled_moves()
 	await _test_other_actions()
+	await _test_aiming_keeps_undo()
 	await _test_switching_units()
 	await _test_jumps()
 	await _test_input()
@@ -332,6 +333,25 @@ func _test_other_actions() -> void:
 		_turns.end_turn()
 	_turns.select_unit(actor)
 	_check(not _undo.can_undo(actor) and not _undo.is_locked(actor), "다음 라운드에는 지난 이동을 취소할 수 없음")
+	await _close()
+
+
+## 겨누기는 확정 전 입력이라 상태를 바꾸지 않는다.
+func _test_aiming_keeps_undo() -> void:
+	await _open(ARCHER, WARRIOR)
+	var actor: CombatUnit = _turns.current_unit
+	_actions.grid.props.clear()
+	await _walk(_calm_cell(1))
+	var enemy: CombatUnit = _units.filter(func(unit: CombatUnit) -> bool: return not unit.is_ally)[0]
+	var before: Vector2i = enemy.cell
+	var away: Vector2i = Vector2i(1, -1) if actor.facing_left else Vector2i(-1, 1)
+	enemy.cell = actor.cell + away * 2
+	_battle.call("_update_turn_ui")
+	_battle.call("preview_enemy", enemy)
+	_check(actor.looks_left() != actor.facing_left, "등진 적을 고르면 그림만 그쪽으로 돈다")
+	enemy.cell = before
+	_battle.call("_update_turn_ui")
+	_shows(true, false, "등진 적을 한 번 눌러 겨눠도 방금 한 이동을 취소할 수 있음")
 	await _close()
 
 

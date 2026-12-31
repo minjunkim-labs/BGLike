@@ -187,6 +187,12 @@ var facing_left: bool = false:
 	set(value):
 		facing_left = value
 		_update_animation()
+## 겨누는 동안 그림만 돌리는 쪽(-1 왼쪽, 1 오른쪽, 0은 facing_left대로). 저장하지 않아 겨누기만 해서는 유닛의 상태가 바뀌지 않는다.
+var aim_side: int = 0:
+	set(value):
+		if aim_side != value:
+			aim_side = value
+			_update_animation()
 # 깊이 정렬의 기준점은 높이를 빼기 전 바닥에 두고 그림만 올린다.
 var floor_offset_y: float = 0.0:
 	set(value):
@@ -639,6 +645,12 @@ func get_status_label_y() -> float:
 	return _art_top_y + body_offset_y - 9.0
 
 
+## 몸 가운데(유닛 좌표). 새끼 거미처럼 키가 작은 유닛은 그림의 높이에 맞춰 낮춘다.
+func body_center() -> Vector2:
+	var center: Vector2 = frame_offset(BODY_POINT)
+	return Vector2(center.x, floor_offset_y + maxf(center.y, _art_top_y * 0.55))
+
+
 ## 머리 위 HP 바의 화면 자리.
 func bar_screen_rect() -> Rect2:
 	return get_global_transform_with_canvas() * Rect2(-9, floor_offset_y + get_status_label_y() + 4, 18, 4)
@@ -646,9 +658,14 @@ func bar_screen_rect() -> Rect2:
 
 ## HP 바와 그 위 상태 아이콘이 함께 차지하는 화면 자리.
 func overhead_screen_rect() -> Rect2:
-	var result: Rect2 = bar_screen_rect()
+	return get_global_transform_with_canvas() * overhead_rect()
+
+
+## overhead_screen_rect의 유닛 좌표.
+func overhead_rect() -> Rect2:
+	var result: Rect2 = Rect2(-9, floor_offset_y + get_status_label_y() + 4, 18, 4)
 	for slot: Dictionary in get_status_layout(get_status_icons()):
-		result = result.merge(get_global_transform_with_canvas() * (slot["rect"] as Rect2))
+		result = result.merge(slot["rect"] as Rect2)
 	return result
 
 
@@ -1052,7 +1069,7 @@ func _update_animation() -> void:
 	var was_idle: bool = _sprite.is_playing() and previous.begins_with("idle")
 	var frame: int = _sprite.frame
 	var progress: float = _sprite.frame_progress
-	_sprite.play(state + ("_left" if facing_left else "_right"))
+	_sprite.play(state + ("_left" if looks_left() else "_right"))
 	if state == "idle":
 		if not was_idle:
 			# 함께 밀려난 유닛처럼 같은 순간에 대기로 돌아와도 유닛마다 다른 지점에서 시작한다.
@@ -1129,7 +1146,13 @@ func cancel_attack() -> void:
 		_update_animation()
 
 
+## 지금 그림이 왼쪽을 보는지.
+func looks_left() -> bool:
+	return facing_left if aim_side == 0 else aim_side < 0
+
+
 func face_toward(destination: Vector2) -> void:
+	aim_side = 0
 	if absf(destination.x - position.x) > 0.5:
 		facing_left = destination.x < position.x
 		queue_redraw()

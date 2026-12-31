@@ -35,10 +35,10 @@ var _occlude_columns: Dictionary[int, Array] = {}
 var _occlude_columns_ready: bool = false
 var _height_edges: Array[Node2D] = []
 var _grass_fringes: Array[Node2D] = []
-## 직사 호버 선분 표시(#358). 통과 구간은 초록, 막히는 지점부터는 빨강이다.
-var _cover_lines: Array[Line2D] = []
-## 막는 것이 선 칸의 붉은 테두리.
-var _cover_marks: Array[Node2D] = []
+## 겨눈 빛줄기와 머리 위 겹화살표. 하나를 계속 쓴다.
+var _aim_view: CombatAimView
+## 겨눈 칸의 주황 테두리와, 막는 것이 선 칸의 붉은 테두리.
+var _aim_marks: Array[Node2D] = []
 ## 낭떠러지 테두리와, T로 켜는 위험한 칸. 맵을 다시 만들어도 노드는 그대로 쓴다.
 var pit_rims: CombatPitRims
 var threat_counts: CombatThreatCounts
@@ -91,8 +91,8 @@ const REACH_OUTLINE_COLOR: Color = Color(Color("f59e0b"), 0.85)
 ## 가리킨 이동 칸에서 닿는 칸의 옅은 면과, 거기서 맞힐 수 있는 적 칸의 면. 파란 이동 칸 위에 겹쳐도 보여야 한다.
 const STAND_REACH_COLOR: Color = Color(Color("f59e0b"), 0.24)
 const STAND_TARGET_COLOR: Color = Color(Color("f59e0b"), 0.42)
-## 효시로 겨눈 방향의 선.
-const AIM_LINE_COLOR: Color = Color(Color("ffe59a"), 0.9)
+## 효시의 겨눈 선이 바닥에서 뜬 높이(논리 px). 새끼 거미(약 5)와 다른 적(약 9~10)의 몸 가운데 사이라 어느 몸에나 닿는다.
+const AIM_LINE_HEIGHT: float = 7.0
 ## 이동 경로는 바닥 칸에 칠한 띠다(#1009). 유닛과 같은 y 정렬이라 앞에 선 유닛·높은 칸이 가린다.
 ## 맵 좌표 1px(논리 px)에 한 점씩 찍는다. 바닥·유닛 그림은 0.5배라 1점이 그림 텍셀 2×2다.
 const PATH_COLOR: Color = Color("f2e9d8")
@@ -181,7 +181,7 @@ func build_grid(combat_grid: CombatGrid, floors: TileSet, stage: CombatStage = n
 	show_grounds([])
 	show_floor_loot({})
 	show_props([])
-	clear_cover_line()
+	clear_aim()
 	for marker: Node2D in _blocked_markers + _height_edges + _grass_fringes:
 		marker.free()
 	_blocked_markers.clear()
@@ -771,30 +771,20 @@ func _fill_reach_holes(inside: Dictionary[Vector2i, bool]) -> void:
 				inside[cell] = true
 
 
-## 효시의 겨눈 선. 궁수 칸에서 고른 칸 쪽으로 맵 끝까지, 지나는 칸의 높이를 따라 긋는다.
+## 효시의 겨눈 선. 고른 칸 쪽 맵 끝까지, 지나는 적의 몸 높이로 곧게 쏜다.
 func _add_aim_line(origin: Vector2i, aim: Vector2i) -> void:
 	var direction: Vector2 = Vector2(aim - origin).normalized()
-	var base: Vector2 = map_to_local(Vector2i.ZERO)
-	var right: Vector2 = map_to_local(Vector2i.RIGHT) - base
-	var down: Vector2 = map_to_local(Vector2i.DOWN) - base
-	var points: PackedVector2Array = []
-	var travelled: float = 0.5
-	while true:
-		var point: Vector2 = Vector2(origin) + direction * travelled
-		var cell: Vector2i = Vector2i(point.round())
-		if not grid.is_inside(cell):
-			break
-		points.append(base + right * point.x + down * point.y
-			- Vector2(0, grid.height_at(cell) * tile_set.tile_size.y / 2.0))
-		travelled += 0.25
-	if points.size() < 2:
+	var reach: float = 0.0
+	while grid.is_inside(Vector2i((Vector2(origin) + direction * (reach + 0.25)).round())):
+		reach += 0.25
+	if reach < 1.0:
 		return
-	var line: Line2D = Line2D.new()
+	var base: Vector2 = map_to_local(Vector2i.ZERO)
+	var step: Vector2 = ((map_to_local(Vector2i.RIGHT) - base) * direction.x + (map_to_local(Vector2i.DOWN) - base) * direction.y)
+	var start: Vector2 = map_to_surface(origin) - Vector2(0, AIM_LINE_HEIGHT)
+	var line: CombatAimView = CombatAimView.new()
 	line.name = "AimLine"
-	line.z_index = 4
-	line.width = 1.5
-	line.default_color = AIM_LINE_COLOR
-	line.points = points
+	line.aim(start + step * 0.5, start + step * reach)
 	add_child(line)
 	_overlays.append(line)
 
@@ -1218,47 +1208,54 @@ static func _art_image(texture: Texture2D) -> Image:
 	return _art_images[texture]
 
 
-func clear_cover_line() -> void:
-	for line: Line2D in _cover_lines:
-		line.free()
-	_cover_lines.clear()
-	for mark: Node2D in _cover_marks:
+func clear_aim() -> void:
+	if _aim_view != null:
+		_aim_view.clear()
+	for mark: Node2D in _aim_marks:
 		mark.free()
-	_cover_marks.clear()
+	_aim_marks.clear()
 
 
-## 직사 대상 호버 선분(#358): 통과 구간은 초록, 막히는 지점(hit_t)부터는 빨강으로 그린다.
-## 무엇에 막히는지 바로 보이게 막는 것이 선 칸에도 붉은 테두리를 두른다.
-func show_cover_line(origin_cell: Vector2i, target_cell: Vector2i, result: CombatCover.Result) -> void:
-	clear_cover_line()
-	if result == null or origin_cell == Vector2i(-1, -1) or target_cell == Vector2i(-1, -1):
-		return
-	var start: Vector2 = map_to_surface(origin_cell)
-	var end: Vector2 = map_to_surface(target_cell)
-	var clear_color: Color = Color(Color("4ade80"), 0.9)
-	var blocked_color: Color = Color(Color("ef4444"), 0.95)
+## 겨눈 빛줄기(#358). start는 쏘는 손, end는 맞을 몸, arc는 곡사가 솟는 높이다. 막히면 hit_t에서 끊기고 막는 것이 선 칸에 붉은 테두리를 두른다.
+## gaps는 줄기가 덮지 않을 HP 바와 상태 아이콘의 자리다.
+func show_aim(start: Vector2, end: Vector2, target_cell: Vector2i, result: CombatCover.Result,
+		arc: float = 0.0, gaps: Array[Rect2] = []) -> void:
+	clear_aim()
+	var view: CombatAimView = _ensure_aim_view()
+	view.gaps = gaps
+	view.aim(start, end, CombatAimView.ALLY_COLOR, arc)
 	if not result.blocked:
-		_add_cover_segment(start, end, clear_color, "CoverLineClear")
+		_mark_aim_cell(target_cell, STAND_TARGET_COLOR, Color(REACH_OUTLINE_COLOR, 1.0))
 		return
-	var split: Vector2 = start.lerp(end, clampf(result.hit_t, 0.0, 1.0))
-	if result.hit_t > 0.0:
-		_add_cover_segment(start, split, clear_color, "CoverLineClear")
-	_add_cover_segment(split, end, blocked_color, "CoverLineBlocked")
-	var half: Vector2 = Vector2(tile_set.tile_size) / 2.0
+	view.block_at(result.hit_t)
 	for cell: Vector2i in result.blocking_cells:
-		_add_tile_overlay(cell, half, Color(blocked_color, 0.2), blocked_color, _cover_marks)
-		_cover_marks.back().z_index = 4
+		_mark_aim_cell(cell, Color(CombatAimView.BLOCKED_COLOR, 0.2), Color(CombatAimView.BLOCKED_COLOR, 0.95))
+		_aim_marks.back().z_index = 4
 
 
-func _add_cover_segment(from_point: Vector2, to_point: Vector2, color: Color, line_name: String) -> void:
-	var line: Line2D = Line2D.new()
-	line.name = line_name
-	line.z_index = 4
-	line.width = 1.5
-	line.default_color = color
-	line.points = PackedVector2Array([from_point, to_point])
-	add_child(line)
-	_cover_lines.append(line)
+## 겨눈 유닛의 머리 위(top)에 겹화살표를 띄운다. 빛줄기가 없는 근접 공격이면 발밑 칸도 여기서 칠한다.
+func mark_target(cell: Vector2i, top: Vector2) -> void:
+	_ensure_aim_view().mark_above(top)
+	if not _aim_view.has_beam():
+		_mark_aim_cell(cell, STAND_TARGET_COLOR, Color(REACH_OUTLINE_COLOR, 1.0))
+
+
+## 겨눈 빛줄기의 두 끝(화면 자리). 없으면 비어 있다.
+func aim_ends_on_screen() -> PackedVector2Array:
+	if _aim_view == null or not _aim_view.has_beam():
+		return []
+	return get_global_transform_with_canvas() * PackedVector2Array([_aim_view.from, _aim_view.to])
+
+
+func _ensure_aim_view() -> CombatAimView:
+	if _aim_view == null:
+		_aim_view = CombatAimView.new()
+		add_child(_aim_view)
+	return _aim_view
+
+
+func _mark_aim_cell(cell: Vector2i, fill_color: Color, edge_color: Color) -> void:
+	_add_tile_overlay(cell, Vector2(tile_set.tile_size) / 2.0, fill_color, edge_color, _aim_marks)
 
 
 ## 환경 오브젝트를 다시 그린다. preview는 겨눈 물체이고 금색 윤곽을 두른다. 남은 내구도 숫자는 HUD의 이름표가 보인다.

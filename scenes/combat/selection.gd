@@ -7,12 +7,16 @@ extends RefCounted
 const Command = CombatActions.Command
 
 
-## 엄폐에 막히는 동작의 마우스 호버 엄폐 판정 결과.
+## 쏘거나 던지는 동작이 겨눈 곳과 엄폐 판정 결과.
 class CoverHover extends RefCounted:
 	var active: bool = false
 	var origin: Vector2i = Vector2i(-1, -1)
 	var target_cell: Vector2i = Vector2i(-1, -1)
 	var result: CombatCover.Result
+	## 겨눈 칸에 선 적. 빈 칸이나 사물이면 null이다.
+	var unit: CombatUnit
+	## 엄폐 위로 넘겨 쏘는 곡사인지.
+	var lob: bool = false
 
 
 ## 이동 칸 하나(stand)에 섰을 때 action으로 닿는 칸과 맞힐 수 있는 적. 볼 칸이 없으면 stand가 (-1, -1)이다.
@@ -437,44 +441,82 @@ func is_direct_fire_active(actor: CombatUnit) -> bool:
 	return (actor != null and actor.is_ally and CombatCover.is_direct_fire(actor, _selected_action))
 
 
-## 엄폐에 막히는 동작 중 마우스가 올라간 적 유닛이나 환경 오브젝트의 엄폐 판정을 돌려준다.
+## 지금 선택으로 쏘거나 던질 동작. 투사체가 없거나 지금 쓸 수 없는 동작이면 빈 문자열이다.
+func shot_action(actor: CombatUnit, actions: CombatActions) -> String:
+	if actor == null or not actor.is_ally or not actions.status_clock.can_act(actor):
+		return ""
+	var action: String = _click_action(actor)
+	if not CombatCover.is_direct_fire(actor, action) and not CombatCover.is_lobbed(actor, action):
+		return ""
+	return action if CombatActionRules.is_ready(actor, action) else ""
+
+
+## 쏘거나 던지는 동작 중 마우스가 올라간 적 유닛이나 환경 오브젝트를 겨눈 결과를 돌려준다.
 ## 칸을 겨누는 동작은 누르면 골라질 hovered_cell을 본다. 효시는 겨눈 선이 이미 보이므로 띠 안의 가려진 적만 알린다.
 func evaluate_cover_hover(actor: CombatUnit, actions: CombatActions, units: Array[CombatUnit],
 		hovered_unit: CombatUnit, hovered_prop: CombatGrid.Prop, hovered_cell: Vector2i = Vector2i(-1, -1)) -> CoverHover:
 	var hover: CoverHover = CoverHover.new()
-	if not is_direct_fire_active(actor):
-		return hover
+	var action: String = shot_action(actor, actions)
+	if action.is_empty():
+		if not is_direct_fire_active(actor):
+			return hover
+		# 행동을 썼거나 넘어져 쏘지 못해도 가려진 적은 회색이므로 막힌 까닭은 알린다.
+		hover = _aim_at(actor, actions, units, _selected_action, hovered_unit, hovered_prop, hovered_cell)
+		return hover if hover.active and hover.result.blocked else CoverHover.new()
+	return _aim_at(actor, actions, units, action, hovered_unit, hovered_prop, hovered_cell)
+
+
+func _aim_at(actor: CombatUnit, actions: CombatActions, units: Array[CombatUnit], action: String,
+		hovered_unit: CombatUnit, hovered_prop: CombatGrid.Prop, hovered_cell: Vector2i) -> CoverHover:
+	var hover: CoverHover = CoverHover.new()
+	hover.origin = actor.cell
+	hover.lob = CombatCover.is_lobbed(actor, action)
 	match CombatActionRules.target_mode(_selected_action):
 		CombatActionRules.TargetMode.AIM_CELL:
-			if hovered_cell != actor.cell and hovered_cell in actions.open_aim_cells(actor, _selected_action):
+			if hovered_cell != actor.cell and hovered_cell in actions.open_aim_cells(actor, action):
+				var occupant: CombatUnit = actions.grid.unit_at(hovered_cell)
 				hover.active = true
-				hover.origin = actor.cell
 				hover.target_cell = hovered_cell
-				hover.result = actions.cover_for_cell(actor, hovered_cell, _selected_action)
+				hover.unit = occupant if occupant != null and not occupant.is_ally and not occupant.stealthed else null
+				hover.result = actions.cover_for_cell(actor, hovered_cell, action)
 			return hover
 		CombatActionRules.TargetMode.FACING:
 			if hovered_unit != null and hovered_unit in actions.whistle_band_enemies(actor, _facing_cell(actor, actions)):
-				hover.origin = actor.cell
 				hover.target_cell = hovered_unit.cell
-				hover.result = actions.cover_for_unit(actor, hovered_unit, _selected_action)
+				hover.unit = hovered_unit
+				hover.result = actions.cover_for_unit(actor, hovered_unit, action)
 				hover.active = hover.result.blocked
 			return hover
 	if (hovered_unit != null and hovered_unit in units and hovered_unit.hit_points > 0
 			and not hovered_unit.is_ally and not hovered_unit.stealthed
-			and actions.grid.in_range(actor.cell, hovered_unit.cell, actor.get_attack_range())):
+			and (_can_hit_unit(actor, actions, hovered_unit, action) if hover.lob
+				else actions.grid.in_range(actor.cell, hovered_unit.cell, actor.get_attack_range()))):
 		hover.active = true
-		hover.origin = actor.cell
 		hover.target_cell = hovered_unit.cell
-		hover.result = actions.cover_for_unit(actor, hovered_unit, _selected_action)
+		hover.unit = hovered_unit
+		hover.result = actions.cover_for_unit(actor, hovered_unit, action)
 		return hover
 	if (_selected_action == "attack" and hovered_prop != null and hovered_prop in actions.grid.props and hovered_prop.hit_points > 0
-			and actions.grid.in_range(actor.cell, hovered_prop.cell, actor.get_attack_range())):
+			and (actions.can_attack_prop(actor, hovered_prop, action) if hover.lob
+				else actions.grid.in_range(actor.cell, hovered_prop.cell, actor.get_attack_range()))):
 		hover.active = true
-		hover.origin = actor.cell
 		hover.target_cell = hovered_prop.cell
-		hover.result = actions.cover_for_prop(actor, hovered_prop, "attack")
-		return hover
+		hover.result = actions.cover_for_prop(actor, hovered_prop, action)
 	return hover
+
+
+## 한 번 눌러 고른 적·사물·칸을 겨눈 결과. 마우스가 다른 곳에 있어도 무엇을 골랐는지 보이게 한다.
+func evaluate_chosen_shot(actor: CombatUnit, actions: CombatActions, units: Array[CombatUnit]) -> CoverHover:
+	if CombatActionRules.target_mode(_selected_action) == CombatActionRules.TargetMode.FACING:
+		return CoverHover.new()
+	return evaluate_cover_hover(actor, actions, units, _preview_target, _preview_prop, _preview_cell)
+
+
+## 한 번 눌러 고른 유닛. 지금 고른 동작으로 칠 수 없으면 null이다.
+func chosen_unit(actor: CombatUnit, actions: CombatActions) -> CombatUnit:
+	if actor == null or _preview_target == null or not _can_hit_unit(actor, actions, _preview_target, _click_action(actor)):
+		return null
+	return _preview_target
 
 
 ## 현재 선택과 전투 상태로 맵 강조·엄폐 차단·미리보기 안내 스냅샷을 계산한다.

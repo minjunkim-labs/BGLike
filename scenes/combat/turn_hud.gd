@@ -1922,7 +1922,8 @@ func _refresh_preview_place() -> void:
 	preview_label.visible = not _showing_move and not aim_tag.visible and not preview_label.text.is_empty()
 
 
-func show_cover_reason(reason: String, screen_position: Vector2 = Vector2.INF) -> void:
+## 막힌 까닭. to_left면 마우스 왼쪽에 둔다. 쏘는 쪽에 두면 끊긴 빛줄기를 덮는다.
+func show_cover_reason(reason: String, screen_position: Vector2 = Vector2.INF, to_left: bool = false) -> void:
 	if _cover_tooltip == null or reason.is_empty():
 		hide_cover_reason()
 		return
@@ -1930,7 +1931,7 @@ func show_cover_reason(reason: String, screen_position: Vector2 = Vector2.INF) -
 	_cover_tooltip.reset_size()
 	var tip_size: Vector2 = _cover_tooltip.get_combined_minimum_size()
 	var view_size: Vector2 = get_viewport_rect().size
-	var pos: Vector2 = screen_position + Vector2(10, -tip_size.y - 6) if screen_position != Vector2.INF else Vector2(8, 8)
+	var pos: Vector2 = screen_position + Vector2(-10 - tip_size.x if to_left else 10.0, -tip_size.y - 6) if screen_position != Vector2.INF else Vector2(8, 8)
 	pos.x = clampf(pos.x, 4.0, maxf(4.0, view_size.x - tip_size.x - 4.0))
 	pos.y = clampf(pos.y, 4.0, maxf(4.0, view_size.y - tip_size.y - 4.0))
 	_cover_tooltip.position = pos

@@ -1070,15 +1070,15 @@ func _test_whistle_input() -> void:
 		and overlays.size() == actions.grid.band_cells(actor.cell, facing).size() + 1 and units[2].is_previewed
 		and not units[0].is_previewed and not units[3].is_previewed and actor.action_left == 1,
 		"첫 좌클릭은 띠와 대상별 의지 내성 성공률 미리보기: " + hud.preview_label.text)
-	var aim_line: Line2D = map.get_node_or_null("AimLine") as Line2D
+	var aim_line: CombatAimView = map.get_node_or_null("AimLine") as CombatAimView
 	var toward: Vector2 = map.map_to_local(facing) - map.map_to_local(actor.cell)
-	_check(aim_line != null and aim_line in overlays and aim_line.points.size() >= 2
-		and (aim_line.points[-1] - aim_line.points[0]).normalized().is_equal_approx(toward.normalized()),
+	_check(aim_line != null and aim_line in overlays and aim_line.has_beam()
+		and (aim_line.to - aim_line.from).normalized().is_equal_approx(toward.normalized()),
 		"고정한 방향으로 겨눈 선을 그림")
-	var aim_line_points: PackedVector2Array = aim_line.points if aim_line != null else PackedVector2Array()
+	var aim_line_ends: Array[Vector2] = [aim_line.from, aim_line.to]
 	await _hover_point(map.get_global_transform_with_canvas() * map.map_to_surface(Vector2i(4, 2)))
 	_check(selection.preview_cell == facing and chance in hud.preview_label.text and map.has_node("AimLine")
-		and (map.get_node("AimLine") as Line2D).points == aim_line_points, "고정한 뒤에는 마우스를 옮겨도 겨눈 선이 그대로임")
+		and [(map.get_node("AimLine") as CombatAimView).from, (map.get_node("AimLine") as CombatAimView).to] == aim_line_ends, "고정한 뒤에는 마우스를 옮겨도 겨눈 선이 그대로임")
 	var saved_dice: CombatDice = actions.dice
 	actions.dice = ScriptedDice.new([2], [units[2].get_ability_sides(CombatUnit.Ability.WILL)])
 	await _click(point)

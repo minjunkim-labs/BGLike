@@ -368,9 +368,66 @@ func _test_ranged_release() -> void:
 		battle.child_entered_tree.disconnect(on_shot)
 		effects.child_entered_tree.disconnect(on_shot)
 		actions.struck.disconnect(on_struck)
+	await _test_shot_paths(units[0], target)
 	(battle.get("sounds") as CombatSounds).stop_all()
 	battle.queue_free()
 	await process_frame
+
+
+## 화살이 나는 길은 겨눈 빛줄기와 같다. 바람 활의 기본 공격만 엄폐를 넘는 곡선이고, 그 활로 쏘는 스킬은 곧게 난다.
+## 적 궁수는 시위를 당기는 동안에만 붉은 줄기로 누구를 겨누는지 보인다.
+func _test_shot_paths(archer: CombatUnit, target: CombatUnit) -> void:
+	var presentation: CombatPresentation = battle.get("presentation") as CombatPresentation
+	var enemy_kind: CombatUnit.Kind = target.kind
+	for case: String in ["wind", "wind_trick", "enemy"]:
+		for index: int in range(units.size()):
+			units[index].cell = Vector2i(index, 0)
+			units[index].hit_points = 1000
+			units[index].clear_unit_effects()
+			CombatActionRules.restore_combat_uses(units[index])
+		archer.cell = Vector2i(5, 5)
+		target.cell = Vector2i(8, 5)
+		target.reaction_left = 0
+		archer.reaction_left = 0
+		archer.reflex_left = 0
+		archer.weapon = actions.loot.make_item("wind_bow", {"attack_bonus": 0, "damage_bonus": 0}) if case != "enemy" else {}
+		target.kind = CombatUnit.Kind.ARCHER if case == "enemy" else enemy_kind
+		var actor: CombatUnit = target if case == "enemy" else archer
+		ScriptedDice.arrange_turns(turns, units, [actor])
+		battle.call("_update_turn_ui")
+		var best: int = ScriptedDice.attack_sides(actor)[0]
+		var rolls: Array[int] = [best, 3]
+		if case == "wind_trick":
+			rolls = [1]
+		actions.dice = ScriptedDice.new(rolls).then_seeded()
+		# [화살이 직선에서 솟은 높이의 최댓값, 날아가기 전에 본 붉은 줄기, 날아가는 동안 남은 줄기]
+		var seen: Array = [0.0, false, false]
+		var watch: Callable = func() -> void:
+			var shot: CombatAimView = presentation.get("_enemy_shot") as CombatAimView
+			var beam: bool = shot != null and shot.has_beam()
+			var arrow: Node2D = battle.get_node_or_null("Arrow") as Node2D
+			if arrow == null:
+				seen[1] = seen[1] or (beam and shot.color == CombatAimView.ENEMY_COLOR and shot.to.is_equal_approx(CombatPresentation.body_of(archer)))
+				return
+			seen[2] = seen[2] or beam
+			var origin: Vector2 = arrow.get_meta("origin")
+			var goal: Vector2 = CombatPresentation.body_of(archer if case == "enemy" else target)
+			var along: float = inverse_lerp(origin.x, goal.x, arrow.position.x)
+			seen[0] = maxf(seen[0], lerpf(origin.y, goal.y, along) - arrow.position.y)
+		process_frame.connect(watch)
+		if case == "wind_trick":
+			await actions.trick_arrow(actor, target.cell)
+		else:
+			await actions.attack(actor, archer if case == "enemy" else target)
+		process_frame.disconnect(watch)
+		if case == "wind":
+			_check(seen[0] > CombatHitEffects.LOB_HEIGHT * 0.5 and seen[0] <= CombatHitEffects.LOB_HEIGHT + 0.5, "바람 활의 화살은 엄폐를 넘는 곡선으로 난다: %s" % [seen])
+		else:
+			_check(seen[0] < 1.0, "%s: 화살은 곧게 난다: %s" % [case, seen])
+		_check(seen[1] == (case == "enemy") and not seen[2], "%s: 붉은 줄기는 적이 시위를 당기는 동안에만 보인다: %s" % [case, seen])
+		await create_timer(CombatPresentation.duration(actor.swing_time_left() + CombatPresentation.STRIKE_HOLD_TIME + CombatPresentation.RETURN_TIME) + 0.15).timeout
+	archer.weapon = {}
+	target.kind = enemy_kind
 
 
 func _test_action_animations() -> void:

@@ -106,6 +106,7 @@ var _miss_side: float = 1.0
 ## 칼을 치켜들거나 시위를 당기고 있는 유닛과 겨눈 자리. 굴림이 끝나면 내려치거나 쏜다(animate_roll).
 var _raised: CombatUnit
 var _raised_destination: Vector2
+var _enemy_shot: CombatAimView
 ## 활 후려치기로 치켜들었는가. 활을 쏘지 않고 휘두른다.
 var _raised_bash: bool = false
 ## 몸을 젖히거나 내미는 중인 유닛의 instance id와 그 Tween.
@@ -333,9 +334,24 @@ func _on_actions_changed() -> void:
 
 ## 치켜든 칼이나 당긴 시위를 때리거나 쏘지 않고 내린다.
 func _lower_swing() -> void:
+	_clear_enemy_shot()
 	if is_instance_valid(_raised):
 		_drop_pose(_raised)
 	_raised = null
+
+
+## 적이 쏘기 전에 시위를 당기는 동안 누구를 겨누는지 붉은 빛줄기로 보인다. 쏘는 순간 지운다.
+func _show_enemy_shot(actor: CombatUnit, destination: Vector2) -> void:
+	if _enemy_shot == null:
+		_enemy_shot = CombatAimView.new()
+		add_child(_enemy_shot)
+	_enemy_shot.gaps = overhead_gaps(_units(), _map)
+	_enemy_shot.aim(actor.position + Vector2(0, actor.floor_offset_y) + muzzle(actor, actor.facing_left), destination, CombatAimView.ENEMY_COLOR)
+
+
+func _clear_enemy_shot() -> void:
+	if _enemy_shot != null:
+		_enemy_shot.clear()
 
 
 ## 하던 몸짓을 끊고 제자리에 선다.
@@ -366,8 +382,8 @@ static func _toward(actor: CombatUnit, destination: Vector2) -> Vector2:
 
 
 ## 유닛의 몸 가운데(맵 좌표).
-static func _body_of(unit: CombatUnit) -> Vector2:
-	return unit.position + Vector2(0, unit.floor_offset_y) + CombatUnit.frame_offset(CombatUnit.BODY_POINT)
+static func body_of(unit: CombatUnit) -> Vector2:
+	return unit.position + unit.body_center()
 
 
 ## 밀리거나 끌려가는 중인가. 이 동안은 칸이 아니라 미끄러지는 자리에 보인다.
@@ -596,7 +612,7 @@ func _on_struck(attacker: CombatUnit, target: CombatUnit, cell: Vector2i, hit: b
 	elif target == null:
 		_hit_effects.play_hit(attacker, null, _map.map_to_surface(cell) + Vector2(0, -8))
 	else:
-		_hit_effects.play_hit(attacker, target, _body_of(target))
+		_hit_effects.play_hit(attacker, target, body_of(target))
 		# 맞은 순간의 멈춤이 끝난 뒤에 밀려난다.
 		_hitstop = get_tree().create_timer(duration(CombatHitEffects.HITSTOP_TIME), false)
 
@@ -687,13 +703,13 @@ func animate_counter(actor: CombatUnit, target: CombatUnit) -> void:
 ## rolls가 참이면 이어서 굴림이 온다. 아군의 굴림은 주사위가 보이므로 자세를 다 잡기를 기다리지 않고 구르는 동안 잡는다.
 func _animate_raise(actor: CombatUnit, target: CombatUnit, bash: bool, rolls: bool = true) -> void:
 	if _is_muted():
-		actor.face_toward(_body_of(target))
+		actor.face_toward(body_of(target))
 		return
 	if _callbacks.show_enemy_action.is_valid():
 		await _callbacks.show_enemy_action.call()
 	await _glides_done()
 	if is_instance_valid(actor) and is_instance_valid(target):
-		await _raise_swing(actor, _body_of(target), bash, rolls and actor.is_ally)
+		await _raise_swing(actor, body_of(target), bash, rolls and actor.is_ally)
 
 
 ## 여러 장으로 휘두르지 않는 공격인가. 두 장(준비, 타격)과 몸의 움직임으로 보인다.
@@ -714,6 +730,8 @@ func _raise_swing(actor: CombatUnit, destination: Vector2, bash: bool = false, d
 	actor.face_toward(destination)
 	actor.play_attack(bash)
 	_raised_lean = Vector2.ZERO
+	if not actor.is_ally and not bash and _shoots(actor):
+		_show_enemy_shot(actor, destination)
 	if during_roll or (not _is_simple(actor, bash) and _shoots(actor)):
 		_raised = actor
 		_raised_destination = destination
@@ -784,6 +802,7 @@ func _is_posing(unit: CombatUnit) -> bool:
 ## 치켜든 칼을 내려치거나 겨눈 것을 쏜다. 칼이 닿는 그림이 나오는 순간이나 화살·쐐기돌이 닿는 순간에 돌아가므로
 ## 뒤따르는 피해·소리·흔들림이 그 순간에 맞는다.
 func _strike() -> void:
+	_clear_enemy_shot()
 	var actor: CombatUnit = _raised
 	var bash: bool = _raised_bash
 	_raised = null
@@ -899,12 +918,29 @@ static func _shoots(actor: CombatUnit) -> bool:
 	return definition.has("lob_effect") or bool(definition.get("direct_fire", false))
 
 
+## 투사체가 떠나는 활이나 지팡이의 자리(유닛이 선 칸의 윗면에서).
+static func muzzle(actor: CombatUnit, to_left: bool) -> Vector2:
+	var definition: Dictionary = CombatUnitDefinitions.for_unit(actor.kind, actor.is_ally)
+	return CombatUnit.frame_offset(definition.get("lob_point", definition.get("arrow_point", DEFAULT_ARROW_POINT)), to_left)
+
+
+## 살아 있는 유닛의 HP 바와 상태 아이콘 자리(맵 좌표). 겨눈 빛줄기가 비켜 간다. 미끄러지는 유닛은 도착할 칸을 본다.
+static func overhead_gaps(units: Array[CombatUnit], map: CombatMap) -> Array[Rect2]:
+	var gaps: Array[Rect2] = []
+	for unit: CombatUnit in units:
+		if unit.hit_points > 0 and unit.visible:
+			var rect: Rect2 = unit.overhead_rect()
+			rect.position += map.map_to_surface(unit.cell) - Vector2(0, unit.floor_offset_y)
+			gaps.append(rect)
+	return gaps
+
+
 ## 그림 속 화살이나 쐐기돌이 있던 자리에서 투사체를 날리고 닿을 때까지 기다린다. 쏘지 않는 유닛이면 바로 돌아간다.
 func _shoot(actor: CombatUnit, destination: Vector2) -> void:
 	var definition: Dictionary = CombatUnitDefinitions.for_unit(actor.kind, actor.is_ally)
 	var surface: Vector2 = actor.position + Vector2(0, actor.floor_offset_y)
 	if definition.has("lob_effect"):
-		await _hit_effects.lob(surface + CombatUnit.frame_offset(definition["lob_point"], actor.facing_left), destination,
+		await _hit_effects.lob(surface + muzzle(actor, actor.facing_left), destination,
 			definition["lob_effect"], duration(LOB_FLIGHT_TIME))
 		return
 	if not bool(definition.get("direct_fire", false)):
@@ -917,13 +953,22 @@ func _shoot(actor: CombatUnit, destination: Vector2) -> void:
 	arrow.scale = Vector2(0.5, 0.5)
 	arrow.material = CombatUnit.UNIT_ART_MATERIAL
 	arrow.z_index = 1
-	arrow.position = surface + CombatUnit.frame_offset(definition.get("arrow_point", DEFAULT_ARROW_POINT), actor.facing_left)
+	arrow.position = surface + muzzle(actor, actor.facing_left)
 	arrow.rotation = (destination - arrow.position).angle()
 	arrow.set_meta("origin", arrow.position)
 	var arrow_host: Node = get_parent() if get_parent() != null else self
 	arrow_host.add_child(arrow)
+	var start: Vector2 = arrow.position
 	var tween: Tween = create_tween()
-	tween.tween_property(arrow, "position", destination, duration(arrow_flight(arrow.position.distance_to(destination))))
+	if CombatCover.is_lobbed(actor, _actions.performing_action):
+		# 엄폐 위로 넘기는 화살은 겨눈 빛줄기와 같은 곡선으로 난다.
+		tween.tween_method(func(progress: float) -> void:
+			var next: Vector2 = CombatHitEffects.lob_point(start, destination, progress)
+			if next != arrow.position:
+				arrow.rotation = (next - arrow.position).angle()
+			arrow.position = next, 0.0, 1.0, duration(arrow_flight(start.distance_to(destination))))
+	else:
+		tween.tween_property(arrow, "position", destination, duration(arrow_flight(start.distance_to(destination))))
 	await tween.finished
 	arrow.queue_free()
 
