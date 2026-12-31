@@ -65,9 +65,10 @@ func _run() -> void:
 		_test_drop_roll(loot)
 		MonsterBaseline.use_starting_dice()
 		_test_earned_uniques()
+		_test_wear_check()
 		MonsterBaseline.apply()
 		_test_unique_effect_hooks(loot)
-	# 유니크의 착용 조건은 직업의 시작 주사위다.
+	# 착용 조건은 시작 주사위로 본다.
 	MonsterBaseline.use_starting_dice()
 	await _test_archer_unique_preparation_ui()
 	await _test_preparation_badge_and_run_track()
@@ -1756,7 +1757,7 @@ func _test_scaled_combat() -> void:
 	actions.dice.seed = 321
 	# 방어구 최대 HP를 실제 물약 회복 상한에 적용한다.
 	var base_loot: CombatLoot = battle.get("loot") as CombatLoot
-	base_loot.receive(units[1], base_loot.make_item("trial_armor", {"defense_bonus": 7, "max_hit_points": 14}))
+	base_loot.receive(units[1], base_loot.make_item("trial_armor", {"defense_bonus": 1, "max_hit_points": 14}))
 	units[1].hit_points = 21
 	units[1].potions.assign(["healing_potion"])
 	var dice: CombatDice = CombatDice.new()
@@ -2072,6 +2073,59 @@ func _test_earned_uniques() -> void:
 		unit.free()
 
 
+## 착용 조건(성장 개편 7장): 장비 수치 +1~+6에 d4~d20이 필요하고, 재련은 세지 않는다. 능력치는 장비마다 정해져 있다.
+func _test_wear_check() -> void:
+	var loot: CombatLoot = CombatLoot.new()
+	var units: Array[CombatUnit] = []
+	for kind: CombatUnit.Kind in [CombatUnit.Kind.WARRIOR, CombatUnit.Kind.ARCHER, CombatUnit.Kind.MAGE]:
+		units.append(CombatUnit.new_ally(kind))
+	var warrior: CombatUnit = units[0]
+	var archer: CombatUnit = units[1]
+	var mage: CombatUnit = units[2]
+	# 문서의 표: 장비마다 보는 능력치. 아홉 번째 목숨은 조건이 없다.
+	for case: Array in [["trial_weapon", warrior, CombatUnit.Ability.STRENGTH], ["shortbow", archer, CombatUnit.Ability.FINESSE],
+			["shortbow", mage, CombatUnit.Ability.INTELLIGENCE], ["trial_armor", mage, CombatUnit.Ability.HEALTH],
+			["honor_recovery", warrior, CombatUnit.Ability.STRENGTH], ["oji_bow", archer, CombatUnit.Ability.FINESSE],
+			["wind_bow", archer, CombatUnit.Ability.FINESSE], ["groundwater_guide", mage, CombatUnit.Ability.INTELLIGENCE],
+			["obsidian_robe", mage, CombatUnit.Ability.INTELLIGENCE], ["nolbu_granary", warrior, CombatUnit.Ability.HEALTH],
+			["bracken_armor", warrior, CombatUnit.Ability.WILL], ["wanderer_armor", archer, CombatUnit.Ability.AGILITY]]:
+		var unit: CombatUnit = case[1]
+		var stat: String = "attack_bonus" if loot.kind_of({"id": case[0]}) == "weapon" else "defense_bonus"
+		for value: int in range(1, 7):
+			var item: Dictionary = loot.make_item(case[0], {stat: value})
+			var needed: int = [4, 6, 8, 10, 12, 20][value - 1]
+			var check: CombatLoot.WearCheck = loot.wear_check(unit, item)
+			var current: int = unit.get_ability_sides(case[2])
+			_check(check.wrong_range.is_empty() and check.ability == case[2] and check.needed_sides == needed and check.current_sides == current,
+				"%s +%d: %s d%d 필요, 지금 d%d" % [case[0], value, CombatUnit.ability_name(check.ability), check.needed_sides, check.current_sides])
+			_check(loot.can_equip(unit, item) == (current >= needed) and check.fits() == (current >= needed), "%s +%d: 필요한 주사위 이상이면 장착" % [case[0], value])
+			var refined: Dictionary = CombatLoot.with_enhancement(item, {stat: 4})
+			_check(CombatLoot.stat_of(refined, stat) == value + 4 and loot.wear_check(unit, refined).needed_sides == needed, "%s +%d: 재련 수치는 세지 않음" % [case[0], value])
+	var life: CombatLoot.WearCheck = loot.wear_check(mage, loot.make_item("ninth_life"))
+	_check(life.fits() and not life.has_die() and loot.can_equip(archer, loot.make_item("healing_potion")), "아홉 번째 목숨과 물약은 조건이 없음")
+	_check(not loot.can_equip(warrior, {}) and not loot.can_equip(warrior, {"id": "없는 장비", "stats": {}}), "모르는 아이템은 낄 수 없음")
+	# 카탈로그에서 나올 수 있는 가장 큰 수치까지 표에 있다.
+	for id: String in loot.item_ids("weapon") + loot.item_ids("armor"):
+		for stat: String in ["attack_bonus", "defense_bonus"]:
+			_check(loot.definition(id)["stats"].get(stat, [[0, 0]]).back()[1] <= 6, "%s의 3막 %s는 +6까지" % [id, stat])
+	# 능력치는 직업의 것이 아니다. 다른 직업도 주사위를 키우면 유니크 방어구를 끼지만, 무기는 거리 유형이 맞아야 한다.
+	var bracken: Dictionary = loot.make_item("bracken_armor", {"defense_bonus": 3, "max_hit_points": 5})
+	_check(not loot.can_equip(mage, bracken) and loot.equip_requirement_blocker(mage, bracken) == "착용 조건: 의지 d8"
+		and loot.equip_requirement_blocker(mage, bracken, true) == "착용 조건: 의지 d8 (지금 d6)", "까닭은 필요한 주사위, 거점은 지금 주사위도")
+	mage.growth.earn()
+	_check(mage.upgrade_die(CombatUnit.Ability.WILL) and loot.can_equip(mage, bracken) and not loot.suits(mage, bracken)
+		and loot.equip_requirement_blocker(mage, bracken).is_empty(), "의지 d8인 마법사는 고사리 갑주를 끼지만, 거점은 전사가 있어야 내놓음")
+	var honor: Dictionary = loot.make_item("honor_recovery", {"attack_bonus": 1, "damage_bonus": 1, "heal_die": 4})
+	_check(loot.wear_check(archer, honor).wrong_range == "melee" and loot.equip_requirement_blocker(archer, honor, true) == "착용 조건: 근접 무기", "거리 유형이 먼저")
+	# 아무도 아직 끼지 못하는 장비도 드랍과 거점에 나온다.
+	var pair: Array[CombatUnit] = [archer, mage]
+	var seen: Array[Dictionary] = loot.roll_rewards(60, ScriptedDice.new([]).then_seeded(), 3, pair)
+	_check(seen.any(func(item: Dictionary) -> bool: return loot.kind_of(item) == "armor" and not pair.any(func(unit: CombatUnit) -> bool: return loot.can_equip(unit, item))),
+		"3막 방어구는 아직 못 껴도 드랍")
+	for unit: CombatUnit in units:
+		unit.free()
+
+
 ## CombatPreparation UI: 오죽 통아 각궁 비교 문구, 무기 거리 유형·능력치 착용 조건 버튼/툴팁/드래그 거부.
 func _test_archer_unique_preparation_ui() -> void:
 	var loot: CombatLoot = CombatLoot.new()
@@ -2085,7 +2139,7 @@ func _test_archer_unique_preparation_ui() -> void:
 	var shortbow: Dictionary = loot.make_item("shortbow", {"attack_bonus": 1, "damage_bonus": 1})
 	var wind: Dictionary = loot.make_item("wind_bow", {"attack_bonus": 1, "damage_bonus": 2})
 	var oji: Dictionary = loot.make_item("oji_bow", {"attack_bonus": 1, "damage_bonus": 2, "barrage_cap": 4})
-	var wanderer: Dictionary = loot.make_item("wanderer_armor", {"defense_bonus": 1, "max_hit_points": 2})
+	var wanderer: Dictionary = loot.make_item("wanderer_armor", {"defense_bonus": 3, "max_hit_points": 5})
 	var items: Array[Dictionary] = [sword, shortbow, wind, oji, wanderer]
 	warrior.weapon = loot.make_item("trial_weapon", {"attack_bonus": 1, "damage_bonus": 1})
 	archer.weapon = loot.make_item("shortbow", {"attack_bonus": 1, "damage_bonus": 1})
@@ -2099,9 +2153,9 @@ func _test_archer_unique_preparation_ui() -> void:
 	var expected_blockers: Array[Dictionary] = [
 		{"index": 0, "blocked_ally": 1, "allowed_ally": 0, "reason": "착용 조건: 근접 무기"},
 		{"index": 1, "blocked_ally": 0, "allowed_ally": 1, "reason": "착용 조건: 원거리 무기"},
-		{"index": 2, "blocked_ally": 0, "allowed_ally": 1, "reason": "착용 조건: 솜씨 d8 · 민첩 d8"},
-		{"index": 3, "blocked_ally": 0, "allowed_ally": 1, "reason": "착용 조건: 솜씨 d8 · 민첩 d8"},
-		{"index": 4, "blocked_ally": 0, "allowed_ally": 1, "reason": "착용 조건: 솜씨 d8 · 민첩 d8"},
+		{"index": 2, "blocked_ally": 0, "allowed_ally": 1, "reason": "착용 조건: 원거리 무기"},
+		{"index": 3, "blocked_ally": 0, "allowed_ally": 1, "reason": "착용 조건: 원거리 무기"},
+		{"index": 4, "blocked_ally": 0, "allowed_ally": 1, "reason": "착용 조건: 민첩 d8"},
 	]
 	for spec: Dictionary in expected_blockers:
 		var idx: int = int(spec["index"])
@@ -2480,9 +2534,10 @@ func _test_preparation_detail_fits_catalog() -> void:
 			cell.pressed.emit()
 			await process_frame
 			var compares: Array[String] = _detail_compares(prep)
-			var expected: int = _check_receive_buttons(prep, loot, party, item)
+			_check_receive_buttons(prep, loot, party, item)
+			var expected: int = 0 if loot.kind_of(item) == "potion" else party.filter(func(unit: CombatUnit) -> bool: return loot.suits(unit, item)).size()
 			_check(compares.size() == expected,
-				"%s(%s): 비교 칸은 착용 가능한 캐릭터에게만 %d개, 실제 %d: %s" % [entry["id"], cell_name, expected, compares.size(), compares])
+				"%s(%s): 비교 칸은 쓰는 직업에게만, 주사위가 모자라도 %d개, 실제 %d: %s" % [entry["id"], cell_name, expected, compares.size(), compares])
 			await _check_preparation_layout(prep)
 			var window: Vector2i = root.size
 			root.size = Vector2i(1280, 720)

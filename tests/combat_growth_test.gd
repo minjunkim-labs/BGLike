@@ -169,7 +169,7 @@ func _test_equipment_stays() -> void:
 	var unit: CombatUnit = _unit(CombatUnit.Kind.WARRIOR, 9)
 	var worn: int = 0
 	for id: String in loot.item_ids("weapon") + loot.item_ids("armor"):
-		var item: Dictionary = loot.make_item(id)
+		var item: Dictionary = loot.make_item(id, {"attack_bonus": 5} if id in loot.item_ids("weapon") else {"defense_bonus": 5})
 		var before: bool = loot.can_equip(unit, item)
 		var grown: CombatUnit = _unit(CombatUnit.Kind.WARRIOR, 60)
 		for ability: CombatUnit.Ability in CombatUnit.Ability.values():

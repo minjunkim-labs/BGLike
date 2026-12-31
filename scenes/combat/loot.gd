@@ -501,7 +501,7 @@ func equip_requirement_blocker(unit: CombatUnit, item: Dictionary, with_current:
 	if not check.lacks_die():
 		return ""
 	var needed: String = TranslationServer.tr("착용 조건: %s") % ("%s d%d" % [CombatUnit.ability_name(check.ability), check.needed_sides])
-	return needed if not with_current else TranslationServer.tr("%s (지금 d%d)") % [needed, check.current_sides]
+	return needed if not with_current else "%s %s" % [needed, TranslationServer.tr("(지금 d%d)") % check.current_sides]
 
 
 ## 카탈로그의 id와 수치, 얻은 막으로 런타임·저장 형식 `{id, stats, act}` 아이템을 만든다. 모르는 id는 빈 Dictionary다.

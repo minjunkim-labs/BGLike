@@ -128,7 +128,7 @@ func _test_opening() -> void:
 	for act: int in [1, 2]:
 		# 다음 막의 범위다(#1201). 방어구는 그 위쪽 절반만 나온다.
 		var expected: Dictionary[String, Array] = {"attack_bonus": HubItems.GEAR_VALUES["attack_bonus"][act - 1],
-			"damage_bonus": HubItems.GEAR_VALUES["damage_bonus"][act - 1], "defense_bonus": [[4], [6, 7]][act - 1],
+			"damage_bonus": HubItems.GEAR_VALUES["damage_bonus"][act - 1], "defense_bonus": [[4], [6]][act - 1],
 			"max_hit_points": [[7, 8], [12, 13, 14]][act - 1]}
 		var seen: Dictionary[String, Dictionary] = {}
 		for seed_value: int in range(60):

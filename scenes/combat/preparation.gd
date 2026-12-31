@@ -366,7 +366,7 @@ func refresh() -> void:
 		reward_grid = _grid(content, 7)
 	for index: int in range(rewards.size()):
 		var reward: Button = _cell(reward_grid, rewards[index], "", "Item%d" % index, true)
-		ItemCell.compare_with(reward, loot, rewards[index], party)
+		ItemCell.compare_with(reward, loot, rewards[index], party, false)
 		_drag_slot(reward, "reward", index)
 		reward.pressed.connect(func() -> void: select_cell("reward", index))
 		if loot.bag.is_empty() and index + reward_grid.columns >= rewards.size():
@@ -378,7 +378,7 @@ func refresh() -> void:
 	for index: int in range(loot.bag_limit()):
 		if index < loot.bag.size():
 			var bag_cell: Button = _cell(bag_grid, loot.bag[index], "", "BagItem%d" % index)
-			ItemCell.compare_with(bag_cell, loot, loot.bag[index], party)
+			ItemCell.compare_with(bag_cell, loot, loot.bag[index], party, false)
 			_drag_slot(bag_cell, "bag", index)
 			bag_cell.pressed.connect(func() -> void: select_cell("bag", index))
 			if index + bag_grid.columns >= loot.bag.size():
@@ -661,7 +661,7 @@ func _render_detail() -> void:
 	info.add_theme_constant_override("separation", 2)
 	row.add_child(info)
 	if not item.is_empty():
-		info.add_child(ItemComparison.effect_block(loot, item, party if owner_unit == null else ([] as Array[CombatUnit]), _fold))
+		info.add_child(ItemComparison.effect_block(loot, item, party if owner_unit == null else ([] as Array[CombatUnit]), _fold, false))
 	if not picked:
 		# 고르면 나오는 버튼 자리에 고르는 법을 둔다.
 		var how: Label = UiType.body(tr("선택"))

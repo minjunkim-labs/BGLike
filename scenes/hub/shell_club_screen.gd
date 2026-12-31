@@ -450,7 +450,7 @@ func _prize_info(prize: ShellClubRules.Prize) -> Control:
 	if items.is_empty():
 		info.add_child(_dim(tr("유니크 없음")))
 	for item: Dictionary in items:
-		info.add_child(ItemComparison.summary(club.loot, item, club.party, fold))
+		info.add_child(ItemComparison.summary(club.loot, item, club.party, fold, items.size() > 1))
 	info.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	return info
 
@@ -505,6 +505,14 @@ func _fill_spot(spot: Vector2i) -> void:
 	else:
 		# 판의 그림에는 F로 펼칠 설명 창이 없어 조건과 예외를 함께 적는다.
 		info = ItemComparison.summary(club.loot, club.jackpot, club.party, ItemComparison.Detail.ALWAYS)
+		# 효과 글의 폭을 줄이지 않게 필요한 주사위와 지금 주사위를 두 줄로 둔다.
+		var conditions: VBoxContainer = ItemComparison.wear_conditions(club.loot, club.jackpot, club.party, true, true)
+		for line: Node in conditions.get_children():
+			var current: Node = line.get_child(-1)
+			line.remove_child(current)
+			conditions.add_child(current)
+			conditions.move_child(current, line.get_index() + 1)
+		odds.add_child(conditions)
 	info.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	var hints: VBoxContainer = UiType.column([], 4)
 	var reason: String = club.stake_blocker(spot)

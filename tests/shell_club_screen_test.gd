@@ -145,13 +145,13 @@ func _test_input() -> void:
 	# 두 개짜리 상품의 설명은 아이템마다 제 이름 아래에 제 효과나 견준 값이 온다.
 	for ids: Array in [["healing_potion", "oil_bottle"], ["oil_bottle", "healing_potion"], ["trial_weapon", "trial_armor"]]:
 		var cell: Button = Button.new()
-		var items: Array = ids.map(func(id: String) -> Dictionary: return loot.make_item(id, {"trial_weapon": {"attack_bonus": 6, "damage_bonus": 9},
-			"trial_armor": {"defense_bonus": 7, "max_hit_points": 14}}.get(id, {})))
+		var items: Array = ids.map(func(id: String) -> Dictionary: return loot.make_item(id, {"trial_weapon": {"attack_bonus": 5, "damage_bonus": 9},
+			"trial_armor": {"defense_bonus": 6, "max_hit_points": 14}}.get(id, {})))
 		cell.tooltip_text = loot.describe(items[0])
 		ItemCell.compare_pair(cell, loot, items, club.party)
 		var tip: String = ItemCell.format_tooltip(cell)
 		var second: int = tip.find(loot.name_of(items[1]))
-		var expected: Dictionary[String, String] = {"healing_potion": "보조 행동: HP", "oil_bottle": "십자", "trial_weapon": "▲6", "trial_armor": "▲7"}
+		var expected: Dictionary[String, String] = {"healing_potion": "보조 행동: HP", "oil_bottle": "십자", "trial_weapon": "▲5", "trial_armor": "▲6"}
 		_check(second > 0 and expected[ids[0]] in tip.left(second) and expected[ids[1]] in tip.substr(second)
 			and expected[ids[1]] not in tip.left(second), "두 개짜리 상품의 설명: " + tip)
 		cell.free()
