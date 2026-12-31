@@ -147,7 +147,7 @@ func _test_format_state() -> void:
 	var state: Dictionary = battle.call("combat_state")
 	_check(state.grounds.size() == 2 and state.grounds.all(func(ground: Array) -> bool:
 		return ground.size() == 7 and ground[6] == 0 and ground[5] == (8 if ground[2] == "fog" else 0)),
-		"장판은 여섯 값에 독안개 DC 8·화상 DC 0을 저장")
+		"장판은 일곱 값에 독안개 DC 8·화상 DC 0을 저장")
 	_check(state.units[0].statuses == [["poison", actions.units.find(source), 4, 4]]
 		and state.units[1].statuses.is_empty() and [state.units[1].burn_stacks, state.units[1].burn_limit, state.units[1].burn_turns] == [1, 3, 3],
 		"독은 시전자와 DC 4로, 화상은 중첩, 상한, 턴으로 저장")
@@ -210,7 +210,7 @@ func _test_oil_bottle_save() -> void:
 		return actions.oil_sites(target).size() == 9)[0]
 	(battle.get("turns") as CombatTurns).current_unit = party[0]
 	party[0].bonus_action_left = 1
-	_check(actions.throw_oil(party[0], cell, "oil_bottle"), "기름병 사용")
+	_check(actions.throw_bottle(party[0], cell, "oil_bottle"), "기름병 사용")
 	var state: Dictionary = battle.call("combat_state")
 	_check(state.units[0].potions == ["healing_potion"], "쓴 기름병 칸이 저장에서 빠짐")
 	var restored: Node2D = _battle(-1)

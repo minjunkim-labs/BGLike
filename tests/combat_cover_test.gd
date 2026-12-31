@@ -10,7 +10,7 @@ func _init() -> void:
 
 
 func _run() -> void:
-	# 기름병 사거리는 힘 면 수의 절반이다. 엄폐를 사이에 둘 만큼 먼 사거리로 본다.
+	# 기름병 던지기의 사거리는 민첩 면 수의 절반이다. 엄폐를 사이에 둘 만큼 먼 사거리로 본다.
 	preload("res://tests/monster_baseline.gd").use_grown_dice()
 	preload("res://tests/monster_baseline.gd").learn_all_skills()
 	_test_cover_20_cases()
@@ -345,7 +345,7 @@ func _test_direct_vs_indirect_actions() -> void:
 		_check(actions.can_aim(archer, action, Vector2i(2, 0)) and actions.can_aim(archer, action, Vector2i(3, 2)),
 			"%s: 바위 칸과 옆으로 비킨 칸은 겨눔" % action)
 	_check(not await actions.trick_arrow(archer, enemy.cell) and not await actions.firework_arrow(archer, enemy.cell)
-		and not actions.throw_oil(archer, Vector2i(3, 0)) and not actions.throw_oil(archer, Vector2i(3, 0), "oil_bottle")
+		and not actions.throw_oil(archer, Vector2i(3, 0)) and not actions.throw_bottle(archer, Vector2i(3, 0), "oil_bottle")
 		and archer.action_left == 1 and archer.bonus_action_left == 1 and archer.potions.size() == 3
 		and archer.firework_arrow_left == 1 and archer.oil_throw_left == 1, "가려진 칸에 쓰면 거부하고 아무것도 쓰지 않음")
 	_check(actions.can_aim(archer, "firework_arrow", archer.cell), "폭죽 화살은 자기 발밑을 겨눔")

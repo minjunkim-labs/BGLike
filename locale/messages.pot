@@ -802,10 +802,6 @@ msgid "%s %s 사용"
 msgstr ""
 
 #: scenes/combat/actions.gd
-msgid "%s 기름병 사용"
-msgstr ""
-
-#: scenes/combat/actions.gd
 #: scenes/pause_menu.gd
 #: scenes/pause_menu.tscn
 msgid "전투 포기"

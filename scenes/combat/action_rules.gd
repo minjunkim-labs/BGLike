@@ -271,6 +271,8 @@ const AIM_RADII: Dictionary[String, int] = {"fog": 1, "oil_throw": 1, "oil_bottl
 const AIM_ABILITIES: Dictionary[String, CombatUnit.Ability] = {"oil_throw": CombatUnit.Ability.AGILITY}
 ## 기름 장판을 3×3으로 까는 동작. 궁수의 스킬과 기름병 아이템이고, 깔 수 있는 칸의 규칙은 같다(#576).
 const OIL_ACTIONS: Array[String] = ["oil_throw", "oil_bottle"]
+## 바닥에 붓는 동작. 깔릴 칸을 기름과 같은 규칙(CombatGrounds.oil_sites)으로 고른다.
+const POURED_ACTIONS: Array[String] = ["oil_throw", "oil_bottle", "water_bottle"]
 ## 던지는 병 아이템. 물약 칸 하나를 쓰고 3×3칸에 장판을 3턴 깐다(#1229).
 const THROWN_BOTTLES: Array[String] = ["oil_bottle", "poison_fog_bottle", "water_bottle"]
 ## 독안개 병이 까는 독안개의 건강 내성 DC와, 그 독이 저절로 사라지기까지의 턴.

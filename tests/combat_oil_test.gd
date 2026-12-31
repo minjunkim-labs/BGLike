@@ -516,7 +516,7 @@ func _test_oil_bottle_item() -> void:
 	f.turns.current_unit = warrior
 	_check(CombatActionRules.uses_left(warrior, "oil_bottle") == 2 and CombatActionRules.uses_left(warrior, "potion") == 1
 		and CombatActionRules.uses_left(archer, "oil_bottle") == 0, "남은 수는 그 종류의 칸 수")
-	_check(not f.actions.can_use(archer, "oil_bottle") and not f.actions.throw_oil(archer, Vector2i(6, 4), "oil_bottle")
+	_check(not f.actions.can_use(archer, "oil_bottle") and not f.actions.throw_bottle(archer, Vector2i(6, 4), "oil_bottle")
 		and archer.bonus_action_left == 1 and _grounds_of(f, "oil") == 0, "기름병이 없으면 쓸 수 없고 자원을 쓰지 않음")
 	f.actions.grid.map_size = Vector2i(16, 16)
 	_check(f.actions.can_aim(warrior, "oil_bottle", Vector2i(7, 6)) and f.actions.can_aim(warrior, "oil_bottle", Vector2i(7, 10))
@@ -525,9 +525,9 @@ func _test_oil_bottle_item() -> void:
 		and warrior.potions == ["oil_bottle", "healing_potion"] and warrior.oil_throw_left == 1,
 		"전사가 4칸 거리에 던지면 3×3 9칸, 보조 행동 1과 기름병 한 칸만 소비")
 	warrior.bonus_action_left = 1
-	_check(not f.actions.throw_oil(warrior, Vector2i(3, 6), "oil_bottle") and warrior.potions == ["oil_bottle", "healing_potion"]
+	_check(not f.actions.throw_bottle(warrior, Vector2i(3, 6), "oil_bottle") and warrior.potions == ["oil_bottle", "healing_potion"]
 		and not f.actions.can_aim(warrior, "oil_bottle", Vector2i(3, 6)), "자기 칸은 던질 수 없고 거부하면 아무것도 쓰지 않음")
-	_check(not f.actions.throw_oil(warrior, Vector2i(7, 6), "potion") and not f.actions.throw_bottle(warrior, Vector2i(7, 6), "potion"), "병 동작이 아니면 거부")
+	_check(not f.actions.throw_bottle(warrior, Vector2i(7, 6), "potion"), "병 동작이 아니면 거부")
 	var g: Fixture = _fixture()
 	var shooter: CombatUnit = g.units[0]
 	shooter.potions.assign(["oil_bottle"])
@@ -535,13 +535,13 @@ func _test_oil_bottle_item() -> void:
 	_check(g.actions.throw_oil(shooter, Vector2i(6, 4)) and shooter.oil_throw_left == 0 and shooter.potions == ["oil_bottle"],
 		"스킬 던지기는 물약 칸을 쓰지 않음")
 	shooter.bonus_action_left = 1
-	_check(g.actions.can_use(shooter, "oil_bottle") and g.actions.throw_oil(shooter, Vector2i(5, 3), "oil_bottle")
+	_check(g.actions.can_use(shooter, "oil_bottle") and g.actions.throw_bottle(shooter, Vector2i(5, 3), "oil_bottle")
 		and shooter.potions.is_empty() and shooter.oil_throw_left == 0, "스킬을 쓴 뒤에도 아이템은 쓸 수 있고 스킬 횟수는 그대로")
 	var h: Fixture = _fixture()
 	h.units[0].moving_shot_ready = true
 	h.units[0].potions.assign(["oil_bottle"])
 	h.units[2].cell = Vector2i(5, 7)
-	_check(h.actions.throw_oil(h.units[0], Vector2i(6, 4), "oil_bottle") and not h.units[0].moving_shot_ready
+	_check(h.actions.throw_bottle(h.units[0], Vector2i(6, 4), "oil_bottle") and not h.units[0].moving_shot_ready
 		and h.units[0].oil_throw_left == 1, "아이템 던지기도 무빙샷 준비를 지우고 스킬 횟수는 그대로")
 	var k: Fixture = _fixture()
 	k.units[0].potions.assign(["oil_bottle"])
@@ -551,7 +551,7 @@ func _test_oil_bottle_item() -> void:
 		else:
 			k.actions.create_prop(cell, "crate")
 	_check(not k.actions.can_aim(k.units[0], "oil_bottle", Vector2i(5, 3))
-		and not k.actions.throw_oil(k.units[0], Vector2i(5, 3), "oil_bottle") and k.units[0].potions == ["oil_bottle"],
+		and not k.actions.throw_bottle(k.units[0], Vector2i(5, 3), "oil_bottle") and k.units[0].potions == ["oil_bottle"],
 		"깔릴 칸이 없는 목표는 고를 수 없음")
 
 
@@ -599,6 +599,15 @@ func _test_fog_bottle() -> void:
 	selection.choose_aim(p.units[0], p.actions, Vector2i(5, 4))
 	var note: String = selection.build_preview(p.units[0], p.actions, p.units).target_note
 	_check(note == "독안개 병\n3×3칸, 3턴\n대상: 아군 전사\n아군도 걸림\n좌클릭 한 번 더: 던지기", "독안개 병의 미리보기: " + note)
+	# 던졌다는 알림에서 전투가 새로 시작되면 새 전투에는 아무것도 깔지 않는다.
+	for action: String in CombatActionRules.THROWN_BOTTLES + (["oil_throw"] as Array[String]):
+		var r: Fixture = _fixture()
+		r.units[0].potions.assign([action])
+		r.units[0].oil_throw_left = 1
+		r.actions.acted.connect(func(_unit: CombatUnit, _action: String) -> void: r.actions.resolution.bump_revision())
+		_check(r.actions.throw_oil(r.units[0], Vector2i(5, 4)) if action == "oil_throw" else r.actions.throw_bottle(r.units[0], Vector2i(5, 4), action),
+			"%s: 던진다" % action)
+		_check(r.actions.get_grounds().is_empty(), "%s: 새 전투에 장판을 깔지 않는다" % action)
 	# 먼저 깔린 독안개로 굴리면 독의 기간도 그 독안개를 따른다. 거미의 독에는 기간이 없다.
 	var g: Fixture = _fixture()
 	var target: CombatUnit = g.units[1]
@@ -681,7 +690,7 @@ func _test_bottle_save() -> void:
 	g.actions.load_state(state)
 	_check(g.actions.save_state() == state and g.actions.grid.poured_cells == [Vector2i(5, 5)] and g.actions.get_grounds()[1].poison_turns == 3,
 		"물 칸과 독의 기간이 되돌아온다")
-	for change: Array in [[0, 3, 4], [0, 5, 4], [0, 4, [1]], [0, 6, 3], [1, 6, 2], [1, 6, -1], [1, 6, 3.0]]:
+	for change: Array in [[0, 3, 4], [0, 5, 4], [0, 4, [1]], [0, 6, 3], [1, 3, 4], [1, 6, 2], [1, 6, -1], [1, 6, 3.0]]:
 		var broken: Dictionary = state.duplicate(true)
 		broken.grounds[change[0]][change[1]] = change[2]
 		_check(not CombatActions.is_valid_state(broken, 4, Vector2i(10, 10)), "규칙에 없는 장판 값은 거부: %s" % [change])

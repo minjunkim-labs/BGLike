@@ -275,6 +275,7 @@ func _test_grass_fringes() -> void:
 	_check(map._ground_markers.size() == 1 and map._ground_markers[0].get_index() >= map._grass_fringes.size(),
 		"개미지옥은 가장자리 풀을 덮는다")
 	_test_hazard_grounds(map)
+	_test_poured_water(map)
 	_test_rock_preview(map)
 	map.build_grid(grid, load("res://scenes/combat/floor_tiles.tres") as TileSet)
 	_check(map._grass_fringes.is_empty(), "모두 풀이면 가장자리 풀이 없다")
@@ -328,6 +329,25 @@ func _test_pit_under_obstacles() -> void:
 
 
 ## 불·독안개·기름은 칸을 덮는 바닥 그림이고, 겹치면 기름, 불, 독안개 순서로 쌓인다. 겹친 독안개는 하나로 그리고 가장 오래 남는 기록을 센다.
+## 물병의 물 칸: 바닥이 맵의 물과 같은 그림으로 바뀌고, 사라지면 바닥과 가장자리 풀이 처음과 같다.
+func _test_poured_water(map: CombatMap) -> void:
+	map.show_grounds([] as Array[CombatGrounds.Ground])
+	var drawn: Callable = func() -> Array:
+		return [map.get_used_cells().map(func(cell: Vector2i) -> Vector2i: return map.get_cell_atlas_coords(cell)),
+			map._grass_fringes.map(func(marker: Node2D) -> Array: return [marker.position, (marker.get_node("Sprite") as Sprite2D).region_rect])]
+	var before: Array = drawn.call()
+	var cells: Array[Vector2i] = [Vector2i(1, 1), Vector2i(1, 2)]
+	var grounds: Array[CombatGrounds.Ground] = []
+	for cell: Vector2i in cells:
+		grounds.append(CombatGrounds.Ground.new(units[0], cell, "water"))
+	map.show_grounds(grounds)
+	for cell: Vector2i in cells:
+		_check(map.get_cell_atlas_coords(cell).x == CombatMap.ground_column(CombatMap.WATER_COLUMN, cell), "물을 부은 칸은 물 바닥: %s" % cell)
+	_check(map._ground_markers.size() == cells.size(), "물 칸마다 남은 턴을 센다: %d" % map._ground_markers.size())
+	map.show_grounds([] as Array[CombatGrounds.Ground])
+	_check(drawn.call() == before, "물이 사라지면 원래 바닥으로 돌아온다")
+
+
 func _test_hazard_grounds(map: CombatMap) -> void:
 	var cell: Vector2i = Vector2i(1, 1)
 	var grounds: Array[CombatGrounds.Ground] = []

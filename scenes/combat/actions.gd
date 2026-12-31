@@ -353,35 +353,42 @@ func create_oil(source: CombatUnit, center: Vector2i) -> bool:
 
 ## 던지는 병 아이템(물약 칸 1개, 보조 행동). 누가 던지든 사거리와 넓이, 지속이 같다(#1229).
 func throw_bottle(caster: CombatUnit, cell: Vector2i, action: String) -> bool:
-	if action == "oil_bottle":
-		return throw_oil(caster, cell, action)
-	if (action not in CombatActionRules.THROWN_BOTTLES or not status_clock.can_act(caster) or not CombatActionRules.is_ready(caster, action)
-		or not can_aim(caster, action, cell)):
+	if action not in CombatActionRules.THROWN_BOTTLES or not _can_throw(caster, cell, action):
 		return false
 	# 깔릴 칸은 물약을 쓰기 전에 정한다.
 	var area: Array[Vector2i] = aim_area(caster, action, cell)
-	CombatActionRules.pay(caster, action)
-	logged.emit(tr("%s %s 사용") % [caster.get_display_name(), CombatActionRules.NAMES[action]])
-	caster.moving_shot_ready = false
-	acted.emit(caster, action)
-	if action == "water_bottle":
-		return grounds.pour_water(caster, cell)
+	if not _start_throw(caster, action):
+		return true
+	match action:
+		"oil_bottle":
+			return create_oil(caster, cell)
+		"water_bottle":
+			return grounds.pour_water(caster, cell)
 	grounds.place_fog(caster, cell, area, CombatActionRules.BOTTLE_FOG_DC, CombatGrounds.TURNS, CombatActionRules.BOTTLE_POISON_TURNS)
 	return true
 
 
-## 기름병 던지기(궁수 스킬, 보조 행동)와 기름병 아이템(물약 칸 1개, #576).
-func throw_oil(caster: CombatUnit, cell: Vector2i, action: String = "oil_throw") -> bool:
-	if (action not in CombatActionRules.OIL_ACTIONS or not status_clock.can_act(caster) or not CombatActionRules.is_ready(caster, action)
-		or not can_aim(caster, action, cell)):
+## 기름병 던지기(궁수 스킬, 보조 행동).
+func throw_oil(caster: CombatUnit, cell: Vector2i) -> bool:
+	if not _can_throw(caster, cell, "oil_throw"):
 		return false
+	return create_oil(caster, cell) if _start_throw(caster, "oil_throw") else true
+
+
+func _can_throw(caster: CombatUnit, cell: Vector2i, action: String) -> bool:
+	return status_clock.can_act(caster) and CombatActionRules.is_ready(caster, action) and can_aim(caster, action, cell)
+
+
+## 비용을 내고 던졌음을 알린다. 알림을 받은 쪽이 전투를 새로 시작했으면 false라 새 전투에 장판을 깔지 않는다.
+func _start_throw(caster: CombatUnit, action: String) -> bool:
+	var start_revision: int = resolution.revision
 	CombatActionRules.pay(caster, action)
-	if action == "oil_bottle":
-		logged.emit(tr("%s 기름병 사용") % caster.get_display_name())
+	if action in CombatActionRules.THROWN_BOTTLES:
+		logged.emit(tr("%s %s 사용") % [caster.get_display_name(), CombatActionRules.NAMES[action]])
 	# 무빙샷 준비는 다른 동작을 실행하면 사라진다(궁수 문서).
 	caster.moving_shot_ready = false
 	acted.emit(caster, action)
-	return create_oil(caster, cell)
+	return start_revision == resolution.revision
 
 
 ## 넘어진 유닛이 지금 일어날 수 있는지. 자기 턴에 남은 이동력이 일어서기 비용 이상이어야 한다.
@@ -418,7 +425,7 @@ func execute_command(actor: CombatUnit, command: Command) -> bool:
 		Command.Kind.AIM:
 			match command.action:
 				"oil_throw":
-					return throw_oil(actor, command.cell, command.action)
+					return throw_oil(actor, command.cell)
 				"oil_bottle", "poison_fog_bottle", "water_bottle":
 					return throw_bottle(actor, command.cell, command.action)
 				"trick_arrow":
@@ -1006,7 +1013,7 @@ func open_aim_cells(actor: CombatUnit, action: String, from_cell: Vector2i = Vec
 	var cells: Array[Vector2i] = grid.aim_cells(actor.cell if from_cell == Vector2i(-1, -1) else from_cell,
 		CombatActionRules.aim_range(actor, action), CombatActionRules.aim_min_range(action),
 		action in CombatActionRules.FIRE_ACTIONS)
-	if action in CombatActionRules.OIL_ACTIONS or action == "water_bottle":
+	if action in CombatActionRules.POURED_ACTIONS:
 		# 깔릴 칸이 하나도 없는 목표는 고를 수 없다(자원만 쓰고 효과 없는 던지기를 막는다).
 		cells = cells.filter(func(cell: Vector2i) -> bool: return not oil_sites(cell).is_empty())
 	elif action == "keystone":
@@ -1094,7 +1101,7 @@ func aim_area(actor: CombatUnit, action: String, cell: Vector2i) -> Array[Vector
 		return sites
 	if actor == null or action not in CombatActionRules.AIM_RADII:
 		return []
-	if action in CombatActionRules.OIL_ACTIONS or action == "water_bottle":
+	if action in CombatActionRules.POURED_ACTIONS:
 		return oil_sites(cell)
 	return grid.area_cells(cell, CombatActionRules.AIM_RADII[action], false, action in CombatActionRules.FIRE_ACTIONS)
 
