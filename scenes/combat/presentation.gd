@@ -911,7 +911,6 @@ func animate_prop(actor: CombatUnit, prop: CombatGrid.Prop, roll: CombatProps.Ro
 	return true
 
 
-## 굴림 없이 한 자리를 치거나 쏜다.
 ## 지각 해일. 땅이 굽이쳐 나가며 위에 선 유닛을 들어 올리고, 물결이 줄 끝 칸에 닿으면 돌아온다. 이어서 피해와 밀림이 나온다.
 func animate_wave(actor: CombatUnit, cells: Array[Vector2i]) -> void:
 	if _is_muted() or cells.is_empty():
@@ -935,6 +934,7 @@ func animate_wave(actor: CombatUnit, cells: Array[Vector2i]) -> void:
 	await get_tree().create_timer(step_time * CombatGrid.distance(actor.cell, cells[-1]), false).timeout
 
 
+## 굴림 없이 한 자리를 치거나 쏜다.
 func animate_attack_at(actor: CombatUnit, destination: Vector2) -> void:
 	await _glides_done()
 	await _raise_swing(actor, destination)

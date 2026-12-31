@@ -81,7 +81,7 @@ static var _effects: LocalizedValue = LocalizedValue.new(func() -> Dictionary[St
 	"stealth": TranslationServer.tr("기회 공격: 받지 않음\n범위 공격, 장판: 맞음\n해제: 피해를 주는 공격을 쓰면"),
 	"vine_pull": TranslationServer.tr("도착: 내 주변의 빈 칸\n기절한 적: 판정 없이 끌려옴\n보스: 면역"),
 	"keystone": TranslationServer.tr("조준: 적, 오브젝트만\n주변에 적이 있으면: 명중굴림 불리 (기절한 적 제외)"),
-	"rock_wall": TranslationServer.tr("위치: 유닛, 오브젝트, 장판이 없는 땅\n개수: 최대 %d개, 넘으면 오래된 벽부터 소멸\n해제: 거리 제한 없음\n적: 길과 조준이 모두 막히면 벽 공격"),
+	"rock_wall": TranslationServer.tr("위치: 유닛, 오브젝트, 장판이 없는 땅\n개수: 최대 %d개, 넘으면 오래된 벽부터 소멸\n해제: 보조 행동, 거리 제한 없음\n적: 길과 조준이 모두 막히면 벽 공격"),
 	"antlion": TranslationServer.tr("아군도 걸립니다.\n함정 위: 명중굴림 불리\n함정에서 출발: 이동력 절반(올림), 탈출 판정\n탈출 실패: 그 턴의 이동력 0\n지나갈 때: 판정 없음\n나: 영향 없음\n늘리기: 내 턴마다 마법 슬롯 1로 1턴"),
 	"sandstorm": TranslationServer.tr("아군도 맞습니다.\n피해: 안에서 턴을 시작하면 판정 없이\n지나갈 때: 피해 없음\n시야: 막지 않음\n나: 영향 없음"),
 	"rock_sled": TranslationServer.tr("대상의 이동력: 소모하지 않음\n기회 공격: 받지 않음\n개미지옥, 기름: 판정 없이 탈출\n모래갑옷, 집중: 유지"),

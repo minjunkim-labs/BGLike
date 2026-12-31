@@ -309,6 +309,7 @@ func _exit_tree() -> void:
 	actions.counter_animation = Callable()
 	actions.cell_attack_animation = Callable()
 	actions.prop_animation = Callable()
+	actions.wave_animation = Callable()
 	actions.roll_animation = Callable()
 	Engine.time_scale = 1.0
 
@@ -651,7 +652,7 @@ func _delete_ended_save() -> void:
 
 func _finish_preparation() -> void:
 	if preparation.before_battle:
-		# 다음 스테이지로 넘기지 않는다. 막을 시작할 때처럼 낀 장비의 HP·스킬 횟수·마법 슬롯까지 채운다.
+		# 다음 스테이지로 넘기지 않는다. 막을 시작할 때처럼 낀 장비의 HP와 스킬 횟수를 채우고 마법 슬롯을 회복한다.
 		preparation.before_battle = false
 		hud.show()
 		_start_stage(true)

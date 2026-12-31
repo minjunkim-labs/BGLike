@@ -990,7 +990,7 @@ func _crust_wave_note(snapshot: Preview, actor: CombatUnit, actions: CombatActio
 		if not line.is_empty():
 			snapshot.unit_notes[push.unit] = line
 		if push.collided:
-			snapshot.stun_chances[push.unit] = 1.0 - CombatActionRules.save_chance(actor, push.unit, "crust_wave")
+			snapshot.stun_chances[push.unit] = 1.0 - CombatActionRules.save_chance(actor, push.unit, "crust_wave", push.save_bonus)
 	var allies: Array[String] = []
 	for unit: CombatUnit in targets:
 		if unit.is_ally:

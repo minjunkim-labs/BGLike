@@ -301,6 +301,17 @@ func _test_counter_when_hit() -> void:
 		_check(f.units[0].hit_points < HP and _lost(f) == ([4] if upgraded else [0]) and f.units[0].reaction_left == (0 if upgraded else 1),
 			"맞았을 때(강화 %s) 힘 굴림 9의 절반 4로 반격: %s" % [upgraded, _lost(f)])
 		_check(f.prompts.size() == int(upgraded) and (not upgraded or "피해 힘 d20의 절반" in f.prompts[0]), "묻는 창에 절반이라고 적음: " + str(f.prompts))
+	# 가산치까지 더한 값을 절반으로 나눈다: (9 + 함성 3) / 2.
+	var loud: Fixture = _fixture(["counter", "battle_cry"])
+	loud.units[0].battle_cry_bonus = 1
+	loud.units[0].battle_cry_turns = 2
+	loud.units[0].battle_cry_source = loud.units[0]
+	loud.turns.current_unit = loud.units[2]
+	ScriptedDice.start_turn(loud.units[2])
+	var loud_sides: Array[int] = ScriptedDice.attack_sides(loud.units[2]) + ScriptedDice.damage_sides(loud.units[2])
+	loud.actions.dice = _dice([loud_sides[0], 1, 5], loud_sides + ScriptedDice.damage_sides(loud.units[0], "counter"))
+	await loud.actions.attack(loud.units[2], loud.units[0])
+	_check(_lost(loud) == [6], "맞고 하는 반격은 함성까지 더한 12의 절반 6: " + str(_lost(loud)))
 	# 맞고 쓰러지면 반격하지 않는다. 빗나간 공격에는 강화해도 온전한 피해다.
 	var downed: Fixture = _fixture(["counter"])
 	downed.units[0].hit_points = 1
@@ -390,6 +401,25 @@ func _test_brawn() -> void:
 	runner.movement_left = 4
 	far.actions.dice = _dice([1], [12])
 	await far.actions.move_to(runner, Vector2i(9, 4))
+	# 줄어든 이동력을 다 쓴 칸이 다른 아군의 주변이어도, 떠나지 못하므로 그 아군에게는 묻지 않는다.
+	var stopped: Fixture = _fixture(["brawn"])
+	stopped.units[1].kind = CombatUnit.Kind.WARRIOR
+	stopped.units[1].cell = Vector2i(6, 5)
+	stopped.turns.current_unit = stopped.units[2]
+	ScriptedDice.start_turn(stopped.units[2])
+	stopped.units[2].movement_left = 4
+	stopped.actions.dice = _dice([1], [12])
+	await stopped.actions.move_to(stopped.units[2], Vector2i(9, 4))
+	_check(stopped.units[2].cell == Vector2i(7, 4) and stopped.prompts.size() == 1 and stopped.units[1].reaction_left == 1,
+		"멈춘 칸에서는 기회 공격을 묻지 않음: %s %s" % [stopped.units[2].cell, stopped.prompts])
+	# 1칸 남았으면 올림한 절반도 1칸이라 알리지 않는다.
+	var last: Fixture = _fixture(["brawn"])
+	last.turns.current_unit = last.units[2]
+	ScriptedDice.start_turn(last.units[2])
+	last.units[2].movement_left = 1
+	last.actions.dice = _dice([1], [12])
+	await last.actions.move_to(last.units[2], Vector2i(6, 4))
+	_check(last.units[2].cell == Vector2i(6, 4) and "2 slowed " not in last.feedback and not _logged(last, "이동력 절반"), "남은 1칸은 그대로: " + str(last.feedback))
 	# 점프 비용이 모자라면 뛰지 못한다.
 	for movement: int in [2, 4]:
 		var jumped: Fixture = _fixture(["brawn"])
@@ -402,6 +432,17 @@ func _test_brawn() -> void:
 		await jumped.actions.jump_to(jumper, Vector2i(7, 4))
 		_check(cost == 2 and jumper.bonus_action_left == 0 and jumper.cell == (Vector2i(5, 4) if movement == 2 else Vector2i(7, 4))
 			and jumper.movement_left == (1 if movement == 2 else 0) and not jumped.actions.busy, "이동력 %d로 뛴 점프: %s, 남은 이동력 %d" % [movement, jumper.cell, jumper.movement_left])
+	# 첫 기회 공격으로 비용이 모자라졌으면 뛰지 못하므로 다음 아군에게는 묻지 않는다.
+	var grounded: Fixture = _fixture(["brawn"])
+	grounded.units[1].kind = CombatUnit.Kind.WARRIOR
+	grounded.units[1].cell = Vector2i(4, 5)
+	grounded.turns.current_unit = grounded.units[2]
+	ScriptedDice.start_turn(grounded.units[2])
+	grounded.units[2].movement_left = 2
+	grounded.actions.dice = _dice([1], [12])
+	await grounded.actions.jump_to(grounded.units[2], Vector2i(7, 4))
+	_check(grounded.prompts.size() == 1 and grounded.units[1].reaction_left == 1 and grounded.units[2].cell == Vector2i(5, 4),
+		"취소된 점프는 남은 아군에게 묻지 않음: %d번" % grounded.prompts.size())
 	_check(runner.cell == Vector2i(7, 4) and runner.movement_left == 0 and not far.actions.busy, "이동력 4가 2로 줄어 2칸만 감: %s" % runner.cell)
 
 
@@ -424,6 +465,15 @@ func _test_battle_cry() -> void:
 	f.actions.dice = _dice([15, 1], [20, 20])
 	await f.actions.sweep(warrior, Vector2i(5, 4))
 	_check(_lost(f) == [9 + 3 + 3], "휩쓸기는 절반으로 나눈 뒤 +3: " + str(_lost(f)))
+	# 폭죽 화살도 내성에 성공해 절반이 된 뒤에 함성의 피해를 더한다.
+	var finesse: int = archer.get_ability_sides(CombatUnit.Ability.FINESSE)
+	var burst: int = 2 * CombatChecks.face_value(finesse, 3)
+	for saved: bool in [false, true]:
+		var before: int = f.units[2].hit_points
+		f.actions.dice = _dice([3, 3], [finesse, finesse])
+		f.actions.call("_firework_hit", archer, f.units[2], saved)
+		_check(before - f.units[2].hit_points == (CombatChecks.halve_damage(burst) if saved else burst) + 3, "폭죽 화살(내성 성공 %s)의 피해: %d" % [saved, before - f.units[2].hit_points])
+	_check(f.logs[-1].contains("→ %d + 3" % CombatChecks.halve_damage(burst)), "로그의 식도 절반 뒤에 +3: " + f.logs[-1])
 	for turn: int in range(2):
 		f.turns.turn_started.emit(warrior)
 	_check(archer.get_battle_cry_damage() == 0, "함성이 끝나면 피해도 돌아옴")

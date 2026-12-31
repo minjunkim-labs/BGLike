@@ -94,7 +94,7 @@ static func _validate_combat_with_meta(state: Dictionary, meta: StageMeta, loot:
 	var identities: Array = meta.identities
 	var saved_units: Array = state.units
 	var count: int = saved_units.size()
-	# 늘어나는 유닛은 새끼 거미와, 파티에 마법사가 있을 때의 돌멩이 요정 한 마리뿐이고 한 칸에 하나다.
+	# 늘어나는 유닛은 새끼 거미와, 파티에 마법사가 있을 때의 돌멩이 요정뿐이고 한 칸에 하나다.
 	if count < identities.size() or count > identities.size() + meta.map_size.x * meta.map_size.y:
 		return false
 	var fairy: Array = [CombatUnit.Kind.STONE_FAIRY, true]
@@ -121,14 +121,14 @@ static func _validate_combat_with_meta(state: Dictionary, meta: StageMeta, loot:
 		# 생성한 새끼는 굴리지 않고 엄마 앞에 삽입되므로 원본 값 0을 보존한다.
 		if saved.initiative_roll < (1 if index < identities.size() else 0) or saved.initiative_roll > highest_roll:
 			return false
-	# 돌멩이 요정을 부른 마법사는 횟수를 한 번 이상 썼다. 요정의 HP는 그 마법사의 솜씨 주사위 면 수를 넘지 않는다.
-	if fairies > 1:
-		return false
-	if fairies == 1:
+	# 쓰러진 요정도 스테이지가 끝날 때까지 남으므로, 요정은 마법사가 쓴 횟수까지 있고 살아 있는 것은 한 마리다.
+	# 요정의 HP는 그 마법사의 솜씨 주사위 면 수를 넘지 않는다.
+	if fairies > 0:
 		var caster: int = identities.find([CombatUnit.Kind.MAGE, true])
-		var called: int = saved_units.find_custom(func(saved: Dictionary) -> bool: return [saved.kind, saved.ally] == fairy)
-		if (saved_units[caster].get("stone_fairy_left", 1) >= CombatActionRules.combat_uses(growths[caster], "stone_fairy")
-				or saved_units[called].hit_points > growths[caster].sides(CombatUnit.Ability.FINESSE)):
+		var called: Array = saved_units.filter(func(saved: Dictionary) -> bool: return [saved.kind, saved.ally] == fairy)
+		var used: int = CombatActionRules.combat_uses(growths[caster], "stone_fairy") - int(saved_units[caster].get("stone_fairy_left", 1))
+		if (fairies > used or called.filter(func(saved: Dictionary) -> bool: return saved.hit_points > 0).size() > 1
+				or called.any(func(saved: Dictionary) -> bool: return saved.hit_points > growths[caster].sides(CombatUnit.Ability.FINESSE))):
 			return false
 	if not _valid_uniques(state, loot):
 		return false

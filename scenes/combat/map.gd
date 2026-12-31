@@ -625,7 +625,6 @@ func prop_impact(cell: Vector2i, broken: bool) -> String:
 	return kind
 
 
-## 칸 표면 중앙에서 효과를 한 번 재생한다. offset은 칸 표면 기준점에서 그림 중심까지(그림 px)다.
 ## 지각 해일: 땅이 굽이쳐 칸마다 이어서 지나간다. origin은 마법사 칸이다. 타일 위, 유닛 뒤에 그려 유닛이 물결을 타고 오른다.
 func play_crust_wave(origin: Vector2i, cells: Array[Vector2i]) -> void:
 	for cell: Vector2i in cells:
@@ -652,6 +651,7 @@ func play_crust_wave(origin: Vector2i, cells: Array[Vector2i]) -> void:
 		tween.tween_callback(ground.play.bind(&"play"))
 
 
+## 칸 표면 중앙에서 효과를 한 번 재생한다. offset은 칸 표면 기준점에서 그림 중심까지(그림 px)다.
 func _play_prop_effect(cell: Vector2i, folder: String, offset: Vector2) -> void:
 	var effect: Node2D = Node2D.new()
 	effect.position = map_to_local(cell)
