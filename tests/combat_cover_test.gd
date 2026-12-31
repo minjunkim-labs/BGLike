@@ -795,6 +795,17 @@ func _check_aim_behind_units(battle: Node2D, units: Array[CombatUnit], archer: C
 	enemies[0].position += view.cross_point() - (stood + enemies[0].body_center())
 	_check(_hidden_by_aim(view, units).is_empty(), "유닛이 움직이면 ×를 다시 정함")
 	enemies[0].position = stood
+	# 바로 옆에서 막혀 칸 안에만 ×가 있다가, 막던 유닛이 비켜 가면 점줄이 돌아온다.
+	enemies[0].cell = archer.cell + Vector2i(1, 0)
+	enemies[1].cell = archer.cell + Vector2i(3, 0)
+	battle.call("_update_turn_ui")
+	var beyond: Vector2 = map.to_global(map.map_to_surface(enemies[1].cell))
+	battle.call("_hover_cover", battle.get_canvas_transform() * beyond, beyond, enemies[1])
+	_check(_beam(map) == "cut" and view.dots().is_empty() and view.cross_point() != CombatAimView.NO_MARK, "붙어 서면 막는 칸 안에 ×만 있음")
+	var beside: Vector2 = enemies[0].position
+	enemies[0].position += Vector2(200, 0)
+	_check(not view.dots().is_empty(), "막던 유닛이 비켜 가면 점줄이 돌아옴")
+	enemies[0].position = beside
 	_check(cut >= 72 and crossed == cut and lined >= 24, "막히면 어느 방향이든 ×가 있음: 막힘 %d, × %d, 점줄 %d" % [cut, crossed, lined])
 
 

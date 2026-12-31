@@ -48,6 +48,8 @@ var blocked: bool = false
 var _gaps: Array[Rect2] = []
 ## 한 번 정한 ×의 자리. 유닛이 숨 쉴 때마다 옮겨 다니지 않게 다시 겨눌 때까지 둔다.
 var _cross: Vector2 = NO_MARK
+## ×의 자리를 이미 찾았는지. 빈자리가 없었어도(NO_MARK) 다시 훑지 않는다.
+var _searched: bool = false
 ## 줄 위에 빈자리가 없어 ×를 막는 칸에 찍었는지. 이때는 점줄이 없다.
 var _on_cell: bool = false
 ## ×를 정할 때 유닛들이 있던 자리. 밀려나는 유닛이 움직이면 ×를 다시 정한다.
@@ -80,8 +82,7 @@ func block(start: Vector2, end: Vector2, cells: Array[Vector2]) -> void:
 	to = end
 	fences = cells
 	blocked = true
-	_cross = NO_MARK
-	_on_cell = false
+	_searched = false
 	_wake()
 
 
@@ -143,8 +144,9 @@ func cross_point() -> Vector2:
 	for unit: Variant in units:
 		if is_instance_valid(unit):
 			places.append((unit as CombatUnit).position)
-	if _cross != NO_MARK and places == _places:
+	if _searched and places == _places:
 		return _cross
+	_searched = true
 	_places = places
 	_on_cell = false
 	_find_gaps()
