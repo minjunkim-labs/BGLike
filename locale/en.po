@@ -570,13 +570,13 @@ msgid ""
 "아군도 맞고 밀립니다.\n"
 "방향: 대각선 불가\n"
 "막혀서 2칸을 못 밀리면: 내성굴림, 실패하면 기절 1턴\n"
-"멈추는 곳: 벽, 오브젝트, 높이 차 2 이상\n"
+"물결이 멈추는 곳: 벽, 오브젝트, 높이 차 2 이상\n"
 "보스: 피해만"
 msgstr ""
 "Allies are hit and pushed too.\n"
 "Direction: No diagonals\n"
 "Blocked before 2 tiles: Save or be stunned for 1 turn\n"
-"Stops at: Walls, objects, height gaps of 2 or more\n"
+"Wave stops at: Walls, objects, height gaps of 2 or more\n"
 "Boss: Deals damage only"
 
 #: scenes/combat/action_rules.gd
@@ -2783,7 +2783,7 @@ msgstr "Throw a stone over cover."
 
 #: scenes/combat/skill_guide.gd
 msgid "길과 시야를 막는 벽을 세웁니다. 이미 내 바위벽이 있는 칸에 쓰면 바위벽을 해제합니다."
-msgstr "Raise a wall that blocks the way. Use it on your own Rock Wall to drop that wall."
+msgstr "Raise a wall that blocks the way and line of sight. Use it on your own Rock Wall to drop that wall."
 
 #: scenes/combat/skill_guide.gd
 msgid "빠져나오기 힘든 모래 함정을 만듭니다."
@@ -3162,7 +3162,7 @@ msgstr "Durability"
 
 #: scenes/combat/skill_guide.gd
 msgid "%d (솜씨 주사위의 면 수)"
-msgstr "%d (sides of the finesse die)"
+msgstr "%d (Finesse die size)"
 
 #: scenes/combat/skill_guide.gd
 msgid "높이"

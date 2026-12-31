@@ -749,7 +749,7 @@ python3 scenes/combat/art/sources/effects/draw_rock_wall_effects.py scenes/comba
 - 놓는 곳: 맵의 칸과 유닛 사이에 그린다. 유닛은 마루가 지날 때 12px 들렸다 내려온다(`CombatPresentation`의 `WAVE_LIFT`). 바위벽을 세우는 소리(`wall_rise`)와 화면 흔들림을 함께 쓴다.
 - 색은 [유닛 32색 팔레트](#유닛-이미지-납품-규격)의 흙·돌 색이고 반투명 픽셀이 없다. 덩어리와 먼지는 [착지 먼지와 파편](#착지-먼지와-파편-1047)의 도구를 함께 쓴다.
 
-`scenes/combat/art/sources/effects/draw_crust_wave_effect.py`가 표준 라이브러리만으로 찍고, 규격은 `crust_wave_effect_generation.json`에 기록한다. `scripts/test_draw_crust_wave.py`가 커밋한 그림이 스크립트 결과와 같은지, 팔레트와 여백, 옆 칸과 이어지는지를 검사한다.
+`scenes/combat/art/sources/effects/draw_crust_wave_effect.py`가 표준 라이브러리만으로 찍고, 규격은 `crust_wave_effect_generation.json`에 기록한다. `scripts/test_draw_crust_wave.py`가 커밋한 그림이 스크립트 결과와 같은지, 팔레트와 여백을 검사한다.
 
 ```sh
 python3 scenes/combat/art/sources/effects/draw_crust_wave_effect.py scenes/combat/art/effects
