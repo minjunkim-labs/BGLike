@@ -826,7 +826,27 @@ func _test_popup_spares_movers(presentation: CombatPresentation) -> void:
 		_check(is_instance_valid(number) and _near_head(mover), "%s로 걸어도 숫자는 읽을 때까지 머리 가까이에 남는다" % direction)
 		presentation.clear_feedback()
 		await create_timer(0.3).timeout
+	# 막는 것이 없으면 걷는 내내 깜빡이지 않는다. 다른 유닛은 멀리 둔다.
+	_place(units[1], Vector2i(1, 8))
+	_place(units[2], Vector2i(8, 1))
+	_place(mover, Vector2i(5, 7))
+	(battle.get("camera") as CombatCamera).pan(_head_point(mover) - root.get_visible_rect().size * Vector2(0.5, 0.6))
+	await process_frame
+	var steady: CombatPopup = presentation.show_feedback(mover, "7", presentation.call("_feedback_obstacles"))
+	_walk(presentation, mover, [Vector2i(4, 6), Vector2i(3, 5)])
+	var late: LateFrame = LateFrame.new()
+	late.process_priority = 1000
+	root.add_child(late)
+	var gone: int = 0
+	while is_instance_valid(steady):
+		if not steady.visible:
+			gone += 1
+		await late.passed
+	late.queue_free()
+	_check(gone == 0 and mover.cell == Vector2i(3, 5), "빈 곳에서 걸으면 숫자가 한 프레임도 꺼지지 않는다: %d" % gone)
+	(battle.get("camera") as CombatCamera).reset()
 	_place(units[1], Vector2i(5, 6))
+	_place(units[2], Vector2i(4, 4))
 	_place(mover, Vector2i(4, 7))
 	await process_frame
 	# 맞은 유닛과 이웃이 바로 휘두른다. 숫자는 읽을 만큼 남는다.
@@ -897,7 +917,9 @@ func _covered_units(popup: CombatPopup) -> Array[CombatUnit]:
 func _has_ink(unit: CombatUnit, rect: Rect2) -> bool:
 	var sprite: AnimatedSprite2D = unit.get_node("Sprite") as AnimatedSprite2D
 	var image: Image = sprite.sprite_frames.get_frame_texture(sprite.animation, sprite.frame).get_image()
-	var area: Rect2 = (unit.transform * sprite.transform).affine_inverse() * rect
+	# 곧 그릴 자리. 그림 노드의 자리는 그릴 때 바뀐다.
+	var place: Transform2D = Transform2D(0.0, sprite.scale, 0.0, Vector2(0, unit.floor_offset_y + unit.body_offset_y) + unit.recoil_offset + unit.pose_offset)
+	var area: Rect2 = (unit.transform * place).affine_inverse() * rect
 	area.position -= sprite.offset
 	var pixels: Rect2i = Rect2i(area.position.floor(), Vector2i.ZERO).expand(area.end.ceil()).intersection(Rect2i(Vector2i.ZERO, image.get_size()))
 	return pixels.has_area() and not image.get_region(pixels).is_invisible()
@@ -1078,7 +1100,7 @@ func _test_reaction_icons() -> void:
 	presentation.show_reaction(ally, "shock")
 	var raised: Sprite2D = presentation.reaction_icons()[0]
 	var raised_corner: Vector2 = presentation.get_global_transform_with_canvas() * (raised.position + Vector2(0, 5))
-	var status_top: float = ally.get_status_area(0.0).position.y
+	var status_top: float = ally.get_status_area().position.y
 	ally.status_effects = effects_before
 	_check(presentation.reaction_icons().size() == 1 and raised.position.y + 5.0 < plain_corner
 		and raised_corner.y <= status_top,
@@ -1765,7 +1787,7 @@ func _monitor() -> void:
 			for unit: CombatUnit in battle.get("units"):
 				if unit.get_status_icons().is_empty():
 					continue
-				var status_rect: Rect2 = unit.get_status_area(0.0)
+				var status_rect: Rect2 = unit.get_status_area()
 				var status_pair: String = "%s / %s 상태 아이콘" % [popup.text, unit.get_display_name()]
 				if rect.grow(2).intersects(status_rect) and status_pair not in collisions:
 					collisions.append(status_pair)

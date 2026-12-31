@@ -689,14 +689,19 @@ func body_shapes() -> Array[ArtShape]:
 	var shapes: Array[ArtShape] = [_art_shape(idle, rest)]
 	if _sprite.animation != idle:
 		shapes.append(_art_shape(_sprite.animation, rest))
-	if _sprite.transform != rest:
-		shapes.append(_art_shape(_sprite.animation, _sprite.transform))
+	if _art_place() != rest:
+		shapes.append(_art_shape(_sprite.animation, _art_place()))
 	return shapes
+
+
+## 이번 프레임에 그림이 그려질 자리(유닛 좌표). _sprite의 자리는 _draw()에서야 바뀐다.
+func _art_place() -> Transform2D:
+	return Transform2D(0.0, _sprite.scale, 0.0, Vector2(0, floor_offset_y + body_offset_y) + recoil_offset + pose_offset)
 
 
 ## 지금 그려진 그림 그대로 rect(맵 좌표)에 닿는지.
 func touches(rect: Rect2) -> bool:
-	return rect.intersects(Rect2(position, Vector2.ZERO).grow(TOUCH_REACH)) and _art_shape(_sprite.animation, _sprite.transform, _sprite.frame).meets(rect)
+	return rect.intersects(Rect2(position, Vector2.ZERO).grow(TOUCH_REACH)) and _art_shape(_sprite.animation, _art_place(), _sprite.frame).meets(rect)
 
 
 ## 상태 아이콘이 rect(맵 좌표)에 닿는지.
@@ -818,16 +823,15 @@ func get_status_layout(entries: Array[Dictionary]) -> Array[Dictionary]:
 	return slots
 
 
-## 상태 아이콘 줄이 차지할 화면 영역을 padding만큼 넓힌다. 팝업 배치가 피한다.
-## 아이콘이 없으면 빈 Rect2다.
-func get_status_area(padding: float) -> Rect2:
+## 상태 아이콘 줄이 차지하는 화면 영역. 아이콘이 없으면 빈 Rect2다.
+func get_status_area() -> Rect2:
 	var slots: Array[Dictionary] = get_status_layout(get_status_icons())
 	if slots.is_empty():
 		return Rect2()
 	var area: Rect2 = slots[0]["rect"]
 	for slot: Dictionary in slots:
 		area = area.merge(slot["rect"])
-	return (get_global_transform_with_canvas() * area).grow(padding)
+	return get_global_transform_with_canvas() * area
 
 
 ## local_point(유닛 좌표) 아래 상태 아이콘 칸. 없으면 빈 Dictionary다. 점 셋 칸은 숨은 상태 모두를 가진다.
