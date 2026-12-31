@@ -41,10 +41,8 @@ const GLIDE_STEP_TIME: float = 0.07
 ## 휘두르기 연출이 없는 동작 중 대상 쪽으로 몸을 내미는 동작. 나머지는 공격 그림을 한 번 보인다.
 const PUSH_ACTIONS: Array[String] = ["shove"]
 const FEEDBACK_RISE: float = 8.0
-## 팝업 아래쪽 끝과 get_status_label_y() 사이. 상태 아이콘 줄이 있을 때의 기준 높이다. 아이콘이 없으면 HP 바까지 내려온다.
-const FEEDBACK_STATUS_GAP: float = 8.4
-## 같은 동작에서 뒤이어 상태가 걸리지 않아 빈 상태 줄에 내려와도 새 아이콘과 겹치지 않는 팝업.
-const FEEDBACK_LOW_ICONS: Array[String] = ["heal", "phalanx", "aegisal"]
+## 팝업 아래쪽 끝과 HP 바(상태가 있으면 아이콘 줄) 위쪽 끝 사이.
+const FEEDBACK_GAP: float = 2.0
 ## 팝업 숫자 앞에 붙는 아이콘(16×16의 0.5배, CombatPopup.ICON_SIZE). 상태와 뜻이 같은 것은 상태 아이콘(CombatUnit.STATUS_ICON_ORDER)을 쓴다.
 const POPUP_ICONS: Array[String] = ["heal", "phalanx", "aegisal", "halt", "poison_cleared", "burn_cleared"]
 ## 화면이 옮겨 가는 동안 HUD가 지나는 자리를 나눠 재는 수.
@@ -110,6 +108,8 @@ var _raised_bash: bool = false
 var _poses: Dictionary[int, Tween] = {}
 ## 밀리거나 끌려가는 중인 유닛의 instance id. 이 동안 전투 화면은 유닛을 칸에 바로 놓지 않는다.
 var _gliding: Dictionary[int, bool] = {}
+## 팝업이 떠 있는 동안 살피는, 유닛마다 보이는 상태의 수.
+var _icon_counts: Dictionary[int, int] = {}
 ## 바위 연출이 이미 옮긴 유닛의 instance id와 마지막 칸. 판정이 뒤따라 한 칸씩 옮겨 그 칸에 닿을 때까지 다시 미끄러뜨리지 않는다.
 var _carried: Dictionary[int, Vector2i] = {}
 ## 결과가 아직 나오지 않은 굴림과 시작한 프레임. 결과보다 먼저 끌려가거나 팝업이 뜨지 않게 한다.
@@ -468,9 +468,7 @@ func _on_displaced(unit: CombatUnit) -> void:
 	var time: float = duration(GLIDE_STEP_TIME) * steps
 	# 맞으며 밀린 유닛의 피해 숫자가 떠난 칸에 남으면 그 칸으로 들어온 유닛이 맞은 것처럼 보인다.
 	var slide: Vector2 = _map.map_to_surface(unit.cell) - unit.position - Vector2(0, unit.floor_offset_y)
-	for popup: CombatPopup in feedback_popups():
-		if popup.get_meta("feedback_unit") == id:
-			popup.create_tween().tween_property(popup, "position", popup.position + slide, time)
+	_slide_feedback(unit, slide, time)
 	_map.slide_unit(tween, unit, unit.cell, time)
 	# 유닛이 사라지면 Tween은 끝났다는 신호 없이 무효가 된다.
 	while tween.is_valid() and tween.is_running():
@@ -543,7 +541,6 @@ func _on_status_applied(target: CombatUnit, kind: String) -> void:
 		return
 	_hit_effects.play_status(_map.map_to_surface(target.cell), kind)
 	target.flash_status(kind)
-	_clear_new_icons()
 
 
 func _on_status_ticked(unit: CombatUnit, kind: String, _amount: int) -> void:
@@ -676,6 +673,10 @@ func animate_jump(unit: CombatUnit, cell: Vector2i) -> void:
 	unit.face_toward(destination)
 	_sounds.play(&"jump")
 	unit.is_moving = true
+	# 회피 글자는 뛰는 몸이 지나간다. 내려앉은 뒤에 머리 위에 띄운다.
+	var dodges: Array[CombatPopup] = _popups_of(unit).filter(func(popup: CombatPopup) -> bool: return popup.kind == "dodge")
+	for popup: CombatPopup in dodges:
+		popup.free()
 	var tween: Tween = create_tween().set_parallel()
 	_map.slide_unit(tween, unit, cell, step_duration)
 	tween.tween_property(unit, "body_offset_y", apex, step_duration / 2.0).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
@@ -688,6 +689,8 @@ func animate_jump(unit: CombatUnit, cell: Vector2i) -> void:
 		_callbacks.follow_turn_tile.call(unit, cell)
 	_sounds.play(&"land")
 	_hit_effects.play_land(_map.map_to_surface(cell))
+	if not dodges.is_empty():
+		show_feedback(unit, tr("회피"), _feedback_obstacles())
 
 
 ## 대상 쪽으로 무기를 치켜들고 멈춘다. 때리거나 쏘는 것은 굴림이 끝난 뒤다(animate_roll).
@@ -1047,6 +1050,9 @@ func show_feedback(unit: CombatUnit, text: String, obstacles: Array[Rect2] = [],
 	# 반사신경의 회피는 공격자를 모르므로 몸이 향한 반대쪽으로 비켜난다.
 	popup.side = _miss_side if popup.kind == "miss" else (1.0 if unit.facing_left else -1.0)
 	_place_feedback(unit, popup, obstacles)
+	for other: CombatUnit in _standing_units():
+		if not _icon_counts.has(other.get_instance_id()):
+			_icon_counts[other.get_instance_id()] = other.get_status_icons().size()
 	return popup
 
 
@@ -1057,24 +1063,101 @@ func _place_feedback(unit: CombatUnit, popup: CombatPopup, obstacles: Array[Rect
 	popup.pose()
 
 
-func _process(_delta: float) -> void:
-	_clear_new_icons()
+func _popups_of(unit: CombatUnit) -> Array[CombatPopup]:
+	return feedback_popups().filter(func(popup: CombatPopup) -> bool: return popup.get_meta("feedback_unit") == unit.get_instance_id())
 
 
-## 상태가 없는 유닛의 팝업은 HP 바 바로 위에 뜬다. 같은 공격으로 상태가 걸려 그 자리에 아이콘이 생기면 한 번 비켜 준다.
-func _clear_new_icons() -> void:
-	var popups: Array[CombatPopup] = feedback_popups()
+func _standing_units() -> Array[CombatUnit]:
+	return _units().filter(func(unit: CombatUnit) -> bool: return unit.hit_points > 0 and unit.visible)
+
+
+## 밀리는 유닛의 팝업을 같은 빠르기로 함께 옮긴다. 도착한 자리에서 이웃의 몸이나 HUD를 덮을 팝업은 다시 찾은 자리에 두고, 유닛이 닿은 뒤에 보인다.
+func _slide_feedback(unit: CombatUnit, slide: Vector2, time: float) -> void:
+	var popups: Array[CombatPopup] = _popups_of(unit)
 	if popups.is_empty():
 		return
-	var bars: Array[Rect2] = []
-	for unit: CombatUnit in _units():
-		if unit.visible and not unit.get_status_icons().is_empty():
-			bars.append(Rect2(unit.overhead_rect().position + unit.position, unit.overhead_rect().size))
 	for popup: CombatPopup in popups:
-		var unit: CombatUnit = instance_from_id(popup.get_meta("feedback_unit")) as CombatUnit
-		if unit != null and not popup.is_queued_for_deletion() and not popup.has_meta("feedback_moved") and bars.any(func(bar: Rect2) -> bool: return bar.intersects(popup.get_rect().grow(1.0))):
-			popup.set_meta("feedback_moved", true)
-			_place_feedback(unit, popup, _feedback_obstacles())
+		popup.position += slide
+	# 자리는 유닛이 도착한 모습으로 찾는다. 화면에 그리기 전에 되돌린다.
+	unit.position += slide
+	var bodies: Array[CombatUnit] = _standing_units()
+	var panels: Array[Rect2] = _feedback_obstacles()
+	for popup: CombatPopup in popups:
+		var area: Rect2 = popup.path_rect()
+		var shown: Rect2 = get_global_transform_with_canvas() * area
+		if (not get_viewport().get_visible_rect().encloses(shown) or panels.any(func(panel: Rect2) -> bool: return panel.intersects(shown))
+			or bodies.any(func(body: CombatUnit) -> bool: return body.occupies(area))):
+			_place_feedback(unit, popup, panels)
+			popup.hide()
+			popup.create_tween().tween_callback(popup.show).set_delay(time)
+		else:
+			var goal: Vector2 = popup.position
+			popup.position -= slide
+			popup.create_tween().set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT).tween_property(popup, "position", goal, time)
+	unit.position -= slide
+
+
+func _process(_delta: float) -> void:
+	if feedback_popups().is_empty():
+		_icon_counts.clear()
+		return
+	_give_way_to_bodies()
+	_give_way_to_icons()
+
+
+## 팝업이 뜬 뒤에 움직이는 몸이 팝업을 지나게 되면 한 번 비켜 주고, 또 걸리거나 읽을 시간이 지났으면 거둔다.
+## 휘두르는 동작은 그림이 닿기 전에 미리 본다. 맞고 흔들리는 몸은 치지 않는다.
+func _give_way_to_bodies() -> void:
+	var movers: Array[CombatUnit] = _standing_units().filter(func(unit: CombatUnit) -> bool: return unit.is_acting() or is_gliding(unit))
+	if movers.is_empty():
+		return
+	for popup: CombatPopup in feedback_popups():
+		if not popup.visible:
+			continue
+		var drawn: Rect2 = popup.art_rect().grow(1.0)
+		drawn.position += popup.position
+		for unit: CombatUnit in movers:
+			var touched: bool = unit.touches(drawn)
+			if not touched and (not unit.is_acting() or unit.is_moving or not unit.occupies(drawn)):
+				continue
+			var target: CombatUnit = instance_from_id(popup.get_meta("feedback_unit")) as CombatUnit
+			if target != null and popup.is_fresh() and not popup.has_meta("feedback_moved") and not is_gliding(target):
+				popup.set_meta("feedback_moved", true)
+				_place_feedback(target, popup, _feedback_obstacles())
+			elif touched:
+				popup.free()
+			else:
+				popup.leave()
+			break
+
+
+## 팝업은 HP 바 바로 위에 뜬다. 같은 공격으로 상태가 걸려 그 자리에 아이콘이 새로 생기면 비켜 준다.
+## 쌓인 팝업은 순서가 바뀌지 않게 함께 올린다. 움직이는 유닛은 멈춘 뒤에 본다.
+func _give_way_to_icons() -> void:
+	for unit: CombatUnit in _standing_units():
+		var id: int = unit.get_instance_id()
+		var count: int = unit.get_status_icons().size()
+		if unit.is_moving or is_gliding(unit):
+			continue
+		var grown: bool = _icon_counts.has(id) and count > _icon_counts[id]
+		_icon_counts[id] = count
+		if not grown:
+			continue
+		var icons: Rect2 = unit.overhead_rect()
+		icons.position += unit.position
+		var own: Array[CombatPopup] = _popups_of(unit)
+		for popup: CombatPopup in feedback_popups():
+			var lift: float = popup.position.y + popup.size.y + 1.0 - icons.position.y
+			if not popup.get_rect().grow(1.0).intersects(icons):
+				continue
+			if popup in own and own.size() > 1:
+				for stacked: CombatPopup in own:
+					if stacked.position.y <= popup.position.y:
+						stacked.position.y -= lift
+			else:
+				var target: CombatUnit = instance_from_id(popup.get_meta("feedback_unit")) as CombatUnit
+				if target != null:
+					_place_feedback(target, popup, _feedback_obstacles())
 
 
 ## 유닛 머리 위에 이름표를 hold초(게임 시간, 4배속에서 짧아진다) 띄운 뒤 사라지게 한다(#1044 보스 등장).
@@ -1146,37 +1229,39 @@ func _feedback_position(unit: CombatUnit, popup: CombatPopup, obstacles: Array[R
 			area = area.grow_side(SIDE_TOP, existing.rise)
 		blocked.append(area.grow(CombatPopup.PADDING))
 	var own_bar: Rect2 = unit.overhead_rect()
-	blocked.append(Rect2(own_bar.position + unit.position, own_bar.size))
+	own_bar.position += unit.position
+	blocked.append(own_bar)
 	var search: SpotSearch = SpotSearch.new()
-	# 되도록 피할 자리: 다른 유닛의 HP 바, 대상에게 새로 걸릴 상태의 자리.
-	var spared: Array[Rect2] = [to_map * unit.get_status_area(0.0, true)]
-	var bodies: Array[CombatUnit] = [unit]
-	for other: CombatUnit in _units():
-		if other == unit or other.hit_points <= 0 or not other.visible:
+	search.head_bottom = home.end.y
+	search.bodies = [unit]
+	for other: CombatUnit in _standing_units():
+		if other == unit or other.position.distance_to(unit.position) > SpotSearch.NEIGHBOUR:
 			continue
-		bodies.append(other)
+		search.bodies.append(other)
 		search.rivals.append(other.head_rect())
 		var bar: Rect2 = other.overhead_rect()
-		(spared if other.get_status_icons().is_empty() else blocked).append(Rect2(bar.position + other.position, bar.size))
+		(search.bars if other.get_status_icons().is_empty() else blocked).append(Rect2(bar.position + other.position, bar.size))
 	search.size = popup.size
 	search.star = popup.star_size()
 	search.view = to_map * viewport
-	search.blocked = blocked
-	search.spared = spared
-	search.bodies = bodies
-	search.low = popup.get_meta("feedback_icon", "") in FEEDBACK_LOW_ICONS and unit.get_status_icons().is_empty()
-	var top: float = unit.position.y + unit.floor_offset_y + unit.get_status_label_y() - FEEDBACK_STATUS_GAP - popup.size.y
-	var base: Vector2 = Vector2(home.get_center().x - popup.size.x / 2.0, top)
+	# 둘레를 훑을 때는 둘레에 걸리는 것만 본다.
+	var around: Rect2 = (home.merge(stacked) if stacked.has_area() else home).grow(SpotSearch.AROUND)
+	search.blocked = blocked.filter(func(rect: Rect2) -> bool: return rect.intersects(around))
+	var base: Vector2 = Vector2(home.get_center().x - popup.size.x / 2.0, own_bar.position.y - FEEDBACK_GAP - popup.size.y)
 	if stacked.has_area():
-		search.run(stacked, Vector2(base.x, minf(top, stacked.position.y - CombatPopup.PADDING - popup.size.y - 1.0)), true)
+		search.run(stacked, Vector2(base.x, minf(base.y, stacked.position.y - CombatPopup.PADDING - popup.size.y - 1.0)), true)
 	if search.cost == INF:
 		search.run(home, base, false)
-	if search.cost == INF and popup.star_size() != Vector2.ZERO:
+	if search.cost == INF and search.star != Vector2.ZERO:
 		# 별빛까지 들어갈 자리가 없으면 숫자만 보인다.
 		popup.drop_star()
 		search.star = Vector2.ZERO
 		search.run(home, base, false)
 	if search.cost == INF:
+		search.run(home, base, false, SpotSearch.FINE_STEP, INF)
+	if search.cost == INF:
+		search.blocked = blocked
+		search.bodies.assign([unit] + _standing_units())
 		search.run_far(home)
 	popup.set_meta("feedback_rise", search.rise)
 	return search.spot if search.cost < INF else to_map * (canvas * base).clamp(viewport.position, viewport.end - (canvas * Rect2(Vector2.ZERO, popup.size)).size)
@@ -1184,58 +1269,63 @@ func _feedback_position(unit: CombatUnit, popup: CombatPopup, obstacles: Array[R
 
 ## 팝업 자리 찾기 한 번. 자리마다 값을 매겨 가장 싼 자리를 고른다. 값은 머리와의 틈에 가로로 비켜난 거리와 흠을 더한 것이다(논리 px).
 class SpotSearch extends RefCounted:
-	const STEP: float = 2.0
-	const REACH: Vector2i = Vector2i(16, 14)
+	## 훑는 간격. 넓게 훑어 자리가 없으면 좁게 다시 훑는다.
+	const STEP: float = 3.0
+	const FINE_STEP: float = 2.0
+	const REACH: Vector2 = Vector2(48, 48)
 	## 가로로 비켜난 거리 1px의 값. 머리 바로 옆은 머리 위에 자리가 없을 때만 쓴다.
 	const ASIDE: float = 0.75
-	## 떠오르지 못할 때, 새 상태의 자리를 쓸 때, 다른 유닛의 HP 바를 덮을 때, 다른 유닛의 머리에 더 가까워 그 유닛의 숫자로 보일 때의 흠.
+	## 머리보다 아래로 내려간 거리 1px의 값.
+	const BELOW: float = 1.0
+	## 떠오르지 못할 때, 다른 유닛의 HP 바를 덮을 때, 다른 유닛의 머리에 더 가까워 그 유닛의 숫자로 보일 때의 흠.
 	const STILL: float = 4.0
-	const SLOT: float = 6.0
 	const OTHER_BAR: float = 8.0
 	const MISTAKEN: float = 12.0
-	const FAR: float = 34.0
+	const FAR: float = 48.0
+	## 자리에 걸릴 수 있는 이웃까지의 거리. 이보다 먼 유닛은 보지 않는다.
+	const NEIGHBOUR: float = 110.0
+	## 머리나 쌓인 팝업에서 팝업이 닿을 수 있는 거리.
+	const AROUND: float = 80.0
 
 	var size: Vector2
 	## 큰 피해 뒤에 잠깐 터지는 별빛의 크기. 유닛의 몸만 비켜 준다.
 	var star: Vector2
 	var view: Rect2
 	var blocked: Array[Rect2] = []
-	## 첫째는 대상에게 새로 걸릴 상태의 자리다.
-	var spared: Array[Rect2] = []
-	var bodies: Array[CombatUnit] = []
-	## 다른 유닛들의 머리.
+	## 다른 유닛의 HP 바와 머리.
+	var bars: Array[Rect2] = []
 	var rivals: Array[Rect2] = []
-	var low: bool = false
+	var bodies: Array[CombatUnit] = []
+	## 대상의 머리 아래쪽 끝. 이보다 내려간 만큼 값을 더한다.
+	var head_bottom: float = INF
 	var spot: Vector2
 	var rise: float = FEEDBACK_RISE
 	var cost: float = INF
 
-	## home(머리나 아래 팝업) 둘레를 훑는다. above면 home보다 위만 본다.
-	func run(home: Rect2, base: Vector2, above: bool) -> void:
-		for column: int in range(2 * REACH.x + 1):
-			# 가운데에서 바깥으로 훑는다. 비켜난 값만으로 먼저 찾은 자리보다 비싸면 그 바깥은 볼 것이 없다.
-			if absf(_zigzag(column)) * STEP * ASIDE >= minf(cost, FAR):
+	## home(머리나 아래 팝업) 둘레를 가운데에서 바깥으로 훑는다. above면 home보다 위만 본다.
+	func run(home: Rect2, base: Vector2, above: bool, step: float = STEP, limit: float = FAR) -> void:
+		for column: int in range(2 * int(REACH.x / step) + 1):
+			var x: float = _zigzag(column) * step
+			# 비켜난 값만으로 먼저 찾은 자리보다 비싸면 그 바깥은 볼 것이 없다.
+			if absf(x) * ASIDE >= minf(cost, limit):
 				return
-			for row: int in range(2 * REACH.y + 1):
-				var offset: Vector2 = Vector2(_zigzag(column), _zigzag(row)) * STEP
-				var at: Vector2 = base + offset
-				if above and at.y + size.y > home.position.y:
+			for row: int in range(2 * int(REACH.y / step) + 1):
+				var at: Vector2 = base + Vector2(x, _zigzag(row) * step)
+				var above_home: float = home.position.y - at.y - size.y
+				if above_home + absf(x) * ASIDE >= minf(cost, limit) or (above and above_home < 0.0):
 					continue
 				var gap: float = _gap(Rect2(at, size), home)
-				var price: float = gap + absf(offset.x) * ASIDE
-				if price < minf(cost, FAR):
-					_try(at, price + (MISTAKEN if _nearer_rival(at, gap) else 0.0))
+				_try(at, gap + absf(x) * ASIDE, gap, limit)
 
-	## 머리 둘레가 모두 막혔다(유닛이 창 뒤에 있음). 화면 안에서 머리에 가장 가까운 빈자리를 쓴다.
+	## 머리 둘레가 모두 막혔다(유닛이 창 뒤에 있음). 화면 안에서 머리에 가장 가까운 빈자리를 쓴다. 그것도 없으면 몸은 보지 않는다.
 	func run_far(home: Rect2) -> void:
-		var step: Vector2 = Vector2(8, 8)
 		for crowded: bool in [false, true]:
 			if crowded:
 				bodies = []
-			for row: int in range(ceili(view.size.y / step.y)):
-				for column: int in range(ceili(view.size.x / step.x)):
-					var at: Vector2 = view.position + Vector2(column, row) * step
-					_try(at, _gap(Rect2(at, size), home), INF)
+			for y: float in range(ceili(view.position.y), floori(view.end.y), 8):
+				for x: float in range(ceili(view.position.x), floori(view.end.x), 8):
+					var gap: float = _gap(Rect2(Vector2(x, y), size), home)
+					_try(Vector2(x, y), gap, gap, INF)
 			if cost < INF:
 				return
 
@@ -1246,33 +1336,35 @@ class SpotSearch extends RefCounted:
 		return Vector2(maxf(0.0, maxf(home.position.x - rect.end.x, rect.position.x - home.end.x)),
 			maxf(0.0, maxf(home.position.y - rect.end.y, rect.position.y - home.end.y))).length()
 
-	func _try(at: Vector2, price: float, limit: float = FAR) -> void:
-		for share: float in [1.0, 0.5, 0.0]:
-			var total: float = price + (1.0 - share) * STILL
-			if total >= minf(cost, limit):
-				return
-			# 위로 뜨는 전체 경로를 예약한다. 글자 줄에는 위아래로 빈 줄이 있어 세로 여백은 1px이면 된다.
-			var area: Rect2 = Rect2(at - Vector2(0, FEEDBACK_RISE * share), size + Vector2(0, FEEDBACK_RISE * share)).grow_individual(CombatPopup.PADDING, 1.0, CombatPopup.PADDING, 1.0)
-			if not view.encloses(area) or _hits(area):
-				continue
-			for index: int in range(spared.size()):
-				if spared[index].intersects(area):
-					total += (0.0 if low else SLOT) if index == 0 else OTHER_BAR
-			if total >= minf(cost, limit) or _covers_body(area.merge(Rect2(at + (size - star) / 2.0, star))):
-				continue
-			spot = at
-			rise = FEEDBACK_RISE * share
-			cost = total
+	func _try(at: Vector2, price: float, gap: float, limit: float) -> void:
+		price += maxf(0.0, at.y + size.y - head_bottom) * BELOW
+		if price >= minf(cost, limit):
 			return
-
-	func _nearer_rival(at: Vector2, gap: float) -> bool:
 		for head: Rect2 in rivals:
 			if _gap(Rect2(at, size), head) <= gap:
-				return true
-		return false
+				price += MISTAKEN
+				break
+		if price >= minf(cost, limit):
+			return
+		# 떠오르지 않아도 막힌 자리면 더 볼 것이 없다. 글자 줄에는 위아래로 빈 줄이 있어 세로 여백은 1px이면 된다.
+		var still: Rect2 = Rect2(at, size).grow_individual(CombatPopup.PADDING, 1.0, CombatPopup.PADDING, 1.0)
+		if not _is_free(still) or (star != Vector2.ZERO and _covers_body(Rect2(at + (size - star) / 2.0, star).grow(1.0))):
+			return
+		# 위로 뜨는 전체 경로를 예약한다.
+		for share: float in [1.0, 0.5, 0.0]:
+			var area: Rect2 = still.grow_side(SIDE_TOP, FEEDBACK_RISE * share)
+			var total: float = price + (1.0 - share) * STILL + (OTHER_BAR if _hits(bars, area) else 0.0)
+			if total < minf(cost, limit) and (share == 0.0 or _is_free(area)):
+				spot = at
+				rise = FEEDBACK_RISE * share
+				cost = total
+				return
 
-	func _hits(area: Rect2) -> bool:
-		for rect: Rect2 in blocked:
+	func _is_free(area: Rect2) -> bool:
+		return view.encloses(area) and not _hits(blocked, area) and not _covers_body(area)
+
+	func _hits(rects: Array[Rect2], area: Rect2) -> bool:
+		for rect: Rect2 in rects:
 			if rect.intersects(area):
 				return true
 		return false

@@ -17,7 +17,7 @@ const ITEM_SIZE: float = 12.0
 const SLIDE: float = 3.0
 ## 큰 숫자가 찍히며 옆으로 커지는 자리. 양옆에 미리 비워 둔다.
 const BIG_MARGIN: float = 3.0
-## 배치가 팝업 둘레에 늘 비워 두는 여백(CombatPresentation._feedback_position의 padding). 커지는 그림은 여기까지만 나간다.
+## 배치가 팝업 둘레에 늘 비워 두는 여백(CombatPresentation.SpotSearch). 커지는 그림은 여기까지만 나간다.
 const PADDING: float = 2.0
 const FPS: float = 24.0
 ## 떠오르는 높이의 비율: 피해가 톡 튀는 높이와 회복이 떠오르는 높이.
@@ -125,6 +125,21 @@ func reach() -> float:
 ## 큰 피해 뒤의 별빛이 숫자를 가운데에 두고 차지하는 크기. 별빛이 없으면 0이다.
 func star_size() -> Vector2:
 	return Vector2(GLYPHS.data["burst"]["cell"][0], GLYPHS.data["burst"]["cell"][1]) * ART_SCALE if _burst != null else Vector2.ZERO
+
+
+## 떠오르는 동안 지나는 자리 전체(부모 좌표).
+func path_rect() -> Rect2:
+	return Rect2(position - Vector2(0, rise), size + Vector2(0, rise))
+
+
+## 아직 또렷하게 읽히는 동안인지.
+func is_fresh() -> bool:
+	return _time < HOLD
+
+
+## 움직이는 몸이 곧 지나가면 남은 시간을 기다리지 않고 바로 흐려진다.
+func leave() -> void:
+	_time = maxf(_time, HOLD + FADE * 0.6)
 
 
 func drop_star() -> void:

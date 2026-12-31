@@ -142,6 +142,7 @@ func _run() -> void:
 		_check(observer.last_error == OK and observer.frame_count > 0, "원본 프레임 저장")
 		observer.stop()
 	var problems: Array[String] = ScriptedDice.finish()
+	_check(collisions.is_empty(), "끝까지 팝업 겹침 없음: %s" % str(collisions))
 	_check(problems.is_empty(), "준비한 주사위 모두 소비: %s" % str(problems))
 	finished = true
 	print("Combat feedback: %d checks, %d failures; samples=%d; collisions=%s" % [
@@ -680,6 +681,7 @@ func _test_popup_under_hud(unit: CombatUnit) -> void:
 	unit.floor_offset_y = floor_offset
 	await _test_popup_spares_units(presentation)
 	await _test_popup_makes_room(presentation, unit)
+	await _test_popup_spares_movers(presentation)
 
 
 ## 유닛들이 여러 모양으로 붙어 서고, 여러 번 맞고, 화면 끝에 서도 팝업은 떠오르는 내내 살아 있는 유닛의 그림을 덮지 않고 맞은 유닛 가까이에 뜬다.
@@ -705,7 +707,7 @@ func _test_popup_spares_units(presentation: CombatPresentation) -> void:
 			for y: int in range(4, 8):
 				cells.append(Vector2i(x, y))
 		for unit: CombatUnit in units:
-			unit.cell = cells.pop_at(random.randi_range(0, cells.size() - 1))
+			_place(unit, cells.pop_at(random.randi_range(0, cells.size() - 1)))
 		var target: CombatUnit = units[trial % units.size()]
 		# 화면의 가운데와 네 끝. HUD가 머리 위에 걸리는 자리도 있다.
 		var spot: Vector2 = root.get_visible_rect().size * Vector2([0.5, 0.06, 0.94, 0.3, 0.7][trial % 5], [0.5, 0.4, 0.6, 0.2, 0.3][trial % 5])
@@ -719,7 +721,8 @@ func _test_popup_spares_units(presentation: CombatPresentation) -> void:
 		if root.get_visible_rect().has_point(head) and not obstacles.any(func(rect: Rect2) -> bool: return rect.grow(20.0).has_point(head)):
 			var scale: float = presentation.get_global_transform_with_canvas().get_scale().y
 			var shown: Rect2 = popups[0].get_global_transform_with_canvas() * Rect2(Vector2.ZERO, popups[0].size)
-			if shown.get_center().distance_to(head) > 45.0 * scale:
+			# 열한 유닛이 붙어 서고 위에 HUD까지 있는 자리가 가장 멀다(약 50).
+			if shown.get_center().distance_to(head) > 52.0 * scale:
 				distant.append("%d: %s, 머리 %s" % [trial, shown, head])
 		for popup: CombatPopup in popups:
 			for step: int in range(48):
@@ -731,7 +734,7 @@ func _test_popup_spares_units(presentation: CombatPresentation) -> void:
 	_check(covered.is_empty(), "팝업은 떠오르는 내내 유닛을 덮지 않는다: %s" % str(covered))
 	_check(distant.is_empty(), "보이는 유닛의 팝업은 머리 가까이에 뜬다: %s" % str(distant))
 	for index: int in range(units.size()):
-		units[index].cell = saved[index]
+		_place(units[index], saved[index])
 		units[index].hit_points = hit_points[index]
 	callbacks.camera_shift = camera_shift
 	camera.reset()
@@ -751,6 +754,104 @@ func _test_popup_makes_room(presentation: CombatPresentation, unit: CombatUnit) 
 	unit.fallen = false
 	presentation.clear_feedback()
 	await process_frame
+	# 쌓인 팝업은 순서를 지킨 채 함께 올라간다.
+	var stack: Array[CombatPopup] = [presentation.show_feedback(unit, "5"), presentation.show_feedback(unit, "3")]
+	unit.fallen = true
+	await process_frame
+	await process_frame
+	bar = Rect2(unit.overhead_rect().position + unit.position, unit.overhead_rect().size)
+	_check(stack.all(func(shown: CombatPopup) -> bool: return not shown.get_rect().intersects(bar)) and stack[1].get_rect().end.y <= stack[0].position.y,
+		"상태가 걸려도 쌓인 순서와 간격을 지킨다: %s, %s, %s" % [stack[0].get_rect(), stack[1].get_rect(), bar])
+	presentation.clear_feedback()
+	await process_frame
+	# 상태가 이미 있는 유닛이 지나갈 때는 남의 팝업이 튀지 않는다.
+	var other: CombatUnit = (battle.get("units") as Array[CombatUnit])[1]
+	popup = presentation.show_feedback(other, "7")
+	var before: Vector2 = popup.position
+	var place: Vector2 = unit.position
+	unit.is_moving = true
+	for step: int in range(12):
+		unit.position = other.position + Vector2(-30.0 + step * 5.0, -30.0)
+		await process_frame
+	_check(not is_instance_valid(popup) or popup.position.distance_to(before) <= 14.0, "지나가는 유닛의 상태 아이콘 때문에 팝업이 멀리 튀지 않는다")
+	unit.is_moving = false
+	unit.position = place
+	unit.fallen = false
+	presentation.clear_feedback()
+	await process_frame
+
+
+## 팝업이 뜬 뒤에 유닛이 밀리거나, 뛰어 피하거나, 휘둘러도 그림을 덮지 않는다.
+func _test_popup_spares_movers(presentation: CombatPresentation) -> void:
+	var units: Array[CombatUnit] = battle.get("units")
+	var saved: Array[Vector2i] = []
+	for unit: CombatUnit in units:
+		saved.append(unit.cell)
+	var mover: CombatUnit = units[0]
+	_place(units[1], Vector2i(5, 6))
+	_place(units[2], Vector2i(4, 4))
+	for goal: Vector2i in [Vector2i(5, 5), Vector2i(6, 6), Vector2i(4, 5), Vector2i(5, 7)]:
+		_place(mover, Vector2i(3, 6))
+		await process_frame
+		var popups: Array[CombatPopup] = [presentation.show_feedback(mover, "12", presentation.call("_feedback_obstacles"))]
+		mover.cell = goal
+		presentation.call("_on_displaced", mover)
+		_check(presentation.is_gliding(mover), "밀림 전제조건: 미끄러지는 중")
+		var covered: Array[String] = await _watch_covered(presentation, 0.45)
+		_check(covered.is_empty(), "%s로 밀려도 팝업은 유닛을 덮지 않는다: %s" % [goal, covered])
+		_check(is_instance_valid(popups[0]) and popups[0].get_rect().get_center().distance_to(mover.head_rect().get_center()) < 45.0, "%s로 밀린 유닛의 팝업은 새 자리의 머리 가까이에 남는다" % goal)
+		presentation.clear_feedback()
+		await process_frame
+	# 회피는 내려앉은 뒤에 뜬다.
+	_place(mover, Vector2i(3, 6))
+	await process_frame
+	presentation.show_feedback(mover, tr("회피"), presentation.call("_feedback_obstacles"))
+	mover.cell = Vector2i(4, 7)
+	presentation.animate_jump(mover, mover.cell)
+	await process_frame
+	_check(_popups().is_empty() and mover.is_moving, "뛰는 동안 회피 글자가 없다")
+	var hidden: Array[String] = await _watch_covered(presentation, 0.5)
+	_check(hidden.is_empty(), "회피 글자는 유닛을 덮지 않는다: %s" % str(hidden))
+	_check(_popups().size() == 1 and _popups()[0].kind == "dodge" and not mover.is_moving, "내려앉은 뒤 회피 글자가 뜬다")
+	presentation.clear_feedback()
+	await process_frame
+	# 맞은 유닛과 이웃이 바로 휘두른다. 숫자는 읽을 만큼 남는다.
+	for swinger: CombatUnit in units:
+		var popup: CombatPopup = presentation.show_feedback(mover, "12", presentation.call("_feedback_obstacles"))
+		await process_frame
+		swinger.play_attack()
+		var struck: Array[String] = await _watch_covered(presentation, 0.35)
+		_check(struck.is_empty(), "%s의 공격 그림도 팝업에 덮이지 않는다: %s" % [swinger.name, struck])
+		_check(is_instance_valid(popup), "%s가 휘둘러도 숫자를 읽을 수 있다" % swinger.name)
+		await create_timer(0.6).timeout
+		presentation.clear_feedback()
+		await process_frame
+	for index: int in range(units.size()):
+		_place(units[index], saved[index])
+	await process_frame
+
+
+func _place(unit: CombatUnit, cell: Vector2i) -> void:
+	unit.cell = cell
+	battle.get("map").call("place_unit", unit, cell)
+
+
+## seconds초 동안 그려지는 모습마다 팝업이 덮은 유닛을 모은다.
+func _watch_covered(presentation: CombatPresentation, seconds: float) -> Array[String]:
+	var covered: Array[String] = []
+	var late: LateFrame = LateFrame.new()
+	late.process_priority = 1000
+	root.add_child(late)
+	var deadline: int = Time.get_ticks_msec() + int(seconds * 1000.0)
+	while Time.get_ticks_msec() < deadline:
+		await late.passed
+		for popup: CombatPopup in presentation.feedback_popups():
+			for unit: CombatUnit in _covered_units(popup):
+				var line: String = "%s / %s" % [popup.text, unit.name]
+				if popup.visible and popup.modulate.a >= 0.1 and line not in covered:
+					covered.append(line)
+	late.queue_free()
+	return covered
 
 
 func _head_point(unit: CombatUnit) -> Vector2:
@@ -1630,7 +1731,7 @@ func _monitor() -> void:
 		for index: int in range(popups.size()):
 			var popup: CombatPopup = popups[index]
 			popup_styles[popup.text] = [popup.kind]
-			if popup.modulate.a < 0.1:
+			if not popup.visible or popup.modulate.a < 0.1:
 				continue
 			var rect: Rect2 = _drawn_rect(popup)
 			var outside: String = "화면 밖: %s" % popup.text

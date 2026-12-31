@@ -685,12 +685,23 @@ func occupies(rect: Rect2) -> bool:
 		and (_art_meets(_sprite.animation, _sprite.transform, rect) or _art_meets(_sprite.animation, rest, rect)))
 
 
-func _art_meets(animation: StringName, place: Transform2D, rect: Rect2) -> bool:
+## 지금 그려진 그림 그대로 rect(맵 좌표)에 닿는지.
+func touches(rect: Rect2) -> bool:
+	return _art_meets(_sprite.animation, _sprite.transform, rect, _sprite.frame)
+
+
+## 걷거나 휘두르는 그림인지.
+func is_acting() -> bool:
+	return not _sprite.animation.begins_with("idle")
+
+
+## frame이 -1이면 그 동작의 모든 장을 겹쳐 본다.
+func _art_meets(animation: StringName, place: Transform2D, rect: Rect2, frame: int = -1) -> bool:
 	var area: Rect2 = place.affine_inverse() * Rect2(rect.position - position, rect.size)
 	area.position -= _sprite.offset
-	var key: String = get_art_id() + animation
+	var key: String = "%s/%s/%d" % [get_art_id(), animation, frame]
 	if not _art_rows.has(key):
-		_art_rows[key] = _measure_rows(_sprite.sprite_frames, animation)
+		_art_rows[key] = _measure_rows(_sprite.sprite_frames, animation, frame)
 	var rows: Array[Vector2i] = _art_rows[key]
 	for y: int in range(maxi(floori(area.position.y), 0), mini(ceili(area.end.y), rows.size())):
 		if rows[y].x < area.end.x and rows[y].y > area.position.x:
@@ -698,12 +709,12 @@ func _art_meets(animation: StringName, place: Transform2D, rect: Rect2) -> bool:
 	return false
 
 
-## 동작의 모든 장을 겹쳤을 때 줄마다 칠해진 픽셀의 왼쪽 끝과 오른쪽 끝. 빈 줄은 어디에도 걸치지 않는 값이다.
-static func _measure_rows(frames: SpriteFrames, animation: StringName) -> Array[Vector2i]:
+## 동작의 모든 장(only가 있으면 그 장만)을 겹쳤을 때 줄마다 칠해진 픽셀의 왼쪽 끝과 오른쪽 끝. 빈 줄은 어디에도 걸치지 않는 값이다.
+static func _measure_rows(frames: SpriteFrames, animation: StringName, only: int) -> Array[Vector2i]:
 	var rows: Array[Vector2i] = []
 	for y: int in range(frames.get_frame_texture(animation, 0).get_height()):
 		var row: Vector2i = Vector2i(1 << 20, -(1 << 20))
-		for frame: int in range(frames.get_frame_count(animation)):
+		for frame: int in range(frames.get_frame_count(animation)) if only < 0 else [only]:
 			var image: Image = CombatMap.art_image(frames.get_frame_texture(animation, frame))
 			var line: Rect2i = image.get_region(Rect2i(0, y, image.get_width(), 1)).get_used_rect()
 			if line.has_area():
@@ -712,9 +723,10 @@ static func _measure_rows(frames: SpriteFrames, animation: StringName) -> Array[
 	return rows
 
 
-## 머리(그림 꼭대기에서 HEAD_SIZE만큼)의 자리(맵 좌표). 팝업이 여기 가까이에 뜬다.
+## 머리(그림 꼭대기에서 HEAD_SIZE만큼)와 그 위 HP 바·상태 아이콘의 자리(맵 좌표). 팝업이 여기 가까이에 뜬다.
 func head_rect() -> Rect2:
-	return Rect2(position + Vector2(-HEAD_SIZE.x / 2.0, floor_offset_y + body_offset_y + _art_top_y), HEAD_SIZE)
+	var head: Rect2 = Rect2(Vector2(-HEAD_SIZE.x / 2.0, floor_offset_y + body_offset_y + _art_top_y), HEAD_SIZE).merge(overhead_rect())
+	return Rect2(head.position + position, head.size)
 
 
 ## 머리 위 HP 바의 화면 자리.
