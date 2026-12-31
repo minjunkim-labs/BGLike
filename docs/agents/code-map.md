@@ -40,8 +40,8 @@
 | `scenes/combat/dice_roll.gd` | `CombatDiceRoll` | 머리 위 굴림 연출 데이터 |
 | `scenes/combat/dice_roll_view.gd` | `CombatDiceRollView` | 머리 위 주사위 굴림 UI·연출 |
 | `scenes/combat/dice_group_tray.gd` | `CombatDiceGroupTray` | 여러 명이 함께 하는 내성굴림을 한 창에 그림 |
-| `scenes/combat/grounds.gd` | `CombatGrounds` | 불·독안개·기름·개미지옥 장판, 점화·나무 불탐·저장 검증 |
-| `scenes/combat/ground_art.gd` | `CombatGroundArt` | 불·독안개·기름 장판, 개미지옥 구덩이의 바닥 그림. 규칙은 다루지 않음 |
+| `scenes/combat/grounds.gd` | `CombatGrounds` | 불·독안개·기름·개미지옥·모래폭풍 장판, 점화·나무 불탐·저장 검증 |
+| `scenes/combat/ground_art.gd` | `CombatGroundArt` | 불·독안개·기름 장판, 개미지옥 구덩이와 모래폭풍의 바닥 그림. 규칙은 다루지 않음 |
 | `scenes/combat/props.gd` | `CombatProps` | 나무 상자·바위·바위벽 생성·공격·바위 굴리기·바위벽 개수 제한 |
 | `scenes/combat/resolution.gd` | `CombatResolution` | 피해·회복·착지·전투 불능·내성굴림 해결 커널 |
 | `scenes/combat/status_clock.gd` | `CombatStatusClock` | 상태 이상·잔류 효과·시계 슬롯 생명주기·상태 투영 |
@@ -57,6 +57,7 @@
 | `scenes/combat/hit_effects.gd` | `CombatHitEffects` | 타격 섬광·히트스톱·빗나감 잔상·상태 효과 |
 | `scenes/combat/combat_sounds.gd` | `CombatSounds` | 전투 사건별 SFX 재생·4배속 간격 억제 |
 | `scenes/combat/turn_hud.gd` | `CombatTurnHud` | 전투 HUD·스킬 바·초상·상태 호버 |
+| `scenes/combat/concentration_panel.gd` | `CombatConcentrationPanel` | 마법사 턴에 유닛 카드 아래에 뜨는 집중 칸. 남은 턴, 끝내기, 개미지옥 늘리기 |
 | `scenes/combat/aim_view.gd` | `CombatAimView` | 겨눈 유닛 머리 위의 겹화살표와, 막힐 때의 점줄과 ×. 아군과 적이 함께 씀 |
 | `scenes/combat/aim_tag.gd` | `CombatAimTag` | 겨눈 적 옆의 명중률과 유리·불리의 까닭(F로 계산), 쉰 유닛 위의 까닭 |
 | `scenes/combat/threat_counts.gd` | `CombatThreatCounts` | T를 켜거나 적에 머물 때 갈 수 있는 칸 가운데 맞을 수 있는 칸 |
