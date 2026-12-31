@@ -473,7 +473,7 @@ func _test_battle_cry() -> void:
 		f.actions.dice = _dice([3, 3], [finesse, finesse])
 		f.actions.call("_firework_hit", archer, f.units[2], saved)
 		_check(before - f.units[2].hit_points == (CombatChecks.halve_damage(burst) if saved else burst) + 3, "폭죽 화살(내성 성공 %s)의 피해: %d" % [saved, before - f.units[2].hit_points])
-	_check(f.logs[-1].contains("→ %d +3" % CombatChecks.halve_damage(burst)), "로그의 식도 절반 뒤에 +3: " + f.logs[-1])
+	_check(f.logs[-1].contains("→ %d + 3" % CombatChecks.halve_damage(burst)), "로그의 식도 절반 뒤에 +3: " + f.logs[-1])
 	for turn: int in range(2):
 		f.turns.turn_started.emit(warrior)
 	_check(archer.get_battle_cry_damage() == 0, "함성이 끝나면 피해도 돌아옴")
