@@ -174,7 +174,8 @@ func _test_restores_everything() -> void:
 	actor.stone_armor_bonus = 2
 	actor.moving_shot_ready = true
 	actor.overloaded = false
-	actor.status_effects.append(CombatUnit.StatusEffect.new("burn", _units[2], 2, 0))
+	actor.burn_stacks = 1
+	actor.burn_turns = 2
 	_actions.grid.water_cells.append(cell)
 	_actions.grounds.add(_units[2], cell, "burn")
 	_actions.grounds.load_entries(_actions.save_state().grounds, _units)
@@ -218,7 +219,7 @@ func _test_restores_everything() -> void:
 
 	# 낙하 피해로 쓰러졌다가 부활하면 쓰러진 시전자의 시계까지 정리된다. 굴림이 없으므로 취소할 수 있어야 한다.
 	var enemy: CombatUnit = _units[4]
-	_actions.status_clock.apply_status(enemy, actor, "burn")
+	_actions.status_clock.apply_status(enemy, actor, "poison")
 	enemy.hit_points = 0
 	_actions.status_clock.keep_clock_slot(enemy)
 	_turns.remove_unit(enemy)

@@ -136,8 +136,7 @@ class StatusChip extends HoverTooltip.HoverButton:
 		var row: HBoxContainer = UiType.row([UiType.icon(CombatUnit.status_icon(entry["icon"]), STATUS_ICON_SIDE)], 3)
 		row.position = Vector2(5.0, 1.0)
 		var group: CombatStatusClock.Group = entry["group"]
-		var count: int = entry.get("count", 1)
-		var effect: Label = UiType.body(entry["name"] if count == 1 else "%s ×%d" % [entry["name"], count])
+		var effect: Label = UiType.body(("%s %s" % [entry["name"], CombatStatusClock.count_text(entry)]).strip_edges())
 		if "+" in effect.text:  # 이로운 수치는 초록이다(#457).
 			effect.add_theme_color_override("font_color", STRIPES[CombatStatusClock.Group.HELPFUL])
 		row.add_child(effect)

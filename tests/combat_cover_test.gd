@@ -734,7 +734,7 @@ func _check_aimed_cell_hover(battle: Node2D, archer: CombatUnit, enemy: CombatUn
 		await _hover_cell(battle, Vector2i(5, 4) if action == "whistle" else Vector2i(4, 4))
 		_check(_beam(map) == "cut" and tip.visible and tip_label.text == "바위에 가려짐",
 			"%s: 막힌 곳에 올리면 이유와 막는 곳까지의 점줄" % action)
-		_check(enemy.is_cover_blocked == (not action.begins_with("oil")), "%s: 사거리 안의 가려진 적만 회색" % action)
+		_check(enemy.is_cover_blocked == (action != "oil_bottle"), "%s: 사거리 안의 가려진 적만 회색" % action)
 		if action == "whistle":
 			continue
 		_check(battle.get("actions").can_use(archer, action), "%s: 일부 칸만 막혔으면 쓸 수 있음" % action)

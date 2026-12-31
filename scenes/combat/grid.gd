@@ -416,7 +416,7 @@ func crust_wave_cells(origin: Vector2i, direction: Vector2i) -> Array[Vector2i]:
 	return cells
 
 
-## target이 direction으로 최대 limit칸 밀리며 지나는 칸. 벽·오브젝트·유닛·오르막 앞에서 멈추고 낭떠러지에서 끝난다.
+## target이 주변 칸 쪽인 direction으로 최대 limit칸 밀리며 지나는 칸. 벽·벽 모서리·오브젝트·유닛·오르막 앞에서 멈추고 낭떠러지에서 끝난다.
 ## moved는 미리보기에서 먼저 옮긴 유닛의 칸이다. 낭떠러지로 떨어진 유닛은 자리를 비운다.
 func push_path(target: CombatUnit, direction: Vector2i, limit: int, moved: Dictionary[CombatUnit, Vector2i] = {}) -> Array[Vector2i]:
 	var path: Array[Vector2i] = []
@@ -425,7 +425,7 @@ func push_path(target: CombatUnit, direction: Vector2i, limit: int, moved: Dicti
 	var cell: Vector2i = moved.get(target, target.cell)
 	for _step: int in range(limit):
 		var next: Vector2i = cell + direction
-		if is_blocked(next) or (not pits.has(next) and height_at(next) > height_at(cell)):
+		if not _is_open_slide(cell, next):
 			break
 		if units.any(func(unit: CombatUnit) -> bool:
 				return unit != target and unit.hit_points > 0 and moved.get(unit, unit.cell) == next and not pits.has(next)):
@@ -508,8 +508,13 @@ func can_shove(actor: CombatUnit, target: CombatUnit, from_cell: Vector2i = Vect
 	if target.is_push_immune() or not are_surrounding(origin, target.cell):
 		return false
 	var destination: Vector2i = push_destination(origin, target.cell)
-	return (not is_blocked(destination) and not is_corner_blocked(target.cell, destination) and unit_at(destination) in [null, actor]
-		and (pits.has(destination) or height_at(destination) <= height_at(target.cell)))
+	return unit_at(destination) in [null, actor] and _is_open_slide(target.cell, destination)
+
+
+## 밀린 유닛이 from에서 주변 칸 to로 갈 수 있는 지형인지. 막힌 칸, 벽 모서리, 더 높은 칸이면 멈춘다. to의 유닛은 보지 않는다.
+func _is_open_slide(from: Vector2i, to: Vector2i) -> bool:
+	return (not is_blocked(to) and not is_corner_blocked(from, to)
+		and (pits.has(to) or height_at(to) <= height_at(from)))
 
 
 func nearest_distance(cell: Vector2i, targets: Array[CombatUnit]) -> int:
@@ -610,7 +615,7 @@ func attack_preview(attacker: CombatUnit, target: CombatUnit, action: String = "
 	preview.armor_class = armor_class(target)
 	if preview.in_range and preview.blocked_reason.is_empty():
 		fill_chances(preview, attacker, CombatActionRules.hit_ability(attacker, action))
-		preview.absolute_bonus = CombatActionRules.absolute_bonus_text(attacker, action)
+		preview.absolute_bonus = CombatActionRules.absolute_bonus_text(attacker, action, target)
 	return preview
 
 

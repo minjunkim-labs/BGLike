@@ -285,8 +285,7 @@ func _uses_text() -> String:
 	var per_combat: bool = _skill in CombatActionRules.USES_PER_COMBAT
 	if not per_combat and _skill not in CombatActionRules.USES_PER_ACT:
 		return ""
-	var total: int = CombatActionRules.combat_uses(_actor.growth, _skill) if per_combat else CombatActionRules.USES_PER_ACT[_skill]
-	var amount: String = "%d/%d" % [CombatActionRules.uses_left(_actor, _skill), total]
+	var amount: String = "%d/%d" % [CombatActionRules.uses_left(_actor, _skill), CombatActionRules.full_uses(_actor.growth, _skill)]
 	return (tr("전투마다 %s") if per_combat else tr("막마다 %s")) % amount
 
 

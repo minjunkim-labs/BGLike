@@ -111,13 +111,11 @@ func _boss_turn(boss: CombatUnit) -> void:
 	await create_timer(0.3).timeout
 
 
+## 화상의 [중첩, 남은 턴]. 타지 않으면 빈 배열이다.
 func _burns(unit: CombatUnit) -> Array[int]:
-	var result: Array[int] = []
-	for effect: CombatUnit.StatusEffect in unit.status_effects:
-		if effect.kind == "burn":
-			result.append(effect.turns_left)
-	result.sort()
-	return result
+	if unit.burn_stacks == 0:
+		return []
+	return [unit.burn_stacks, unit.burn_turns]
 
 
 func _has_log(part: String) -> bool:
@@ -146,7 +144,7 @@ func _core_flow(kind: CombatUnit.Kind) -> void:
 	# 항목 2: 다음 보스 턴 시작에 판정 없이 주변 아군에게 화상 1중첩, 로그, "화상" 팝업.
 	var hp_before: int = boss.hit_points
 	await _boss_turn(boss)
-	_check(_burns(warrior) == [2], "%s 다음 보스 턴: 전사 화상 1중첩, 기간 2: %s" % [tag, str(_burns(warrior))])
+	_check(_burns(warrior) == [1, 3], "%s 다음 보스 턴: 전사 화상 1중첩, 3턴: %s" % [tag, str(_burns(warrior))])
 	_check(boss.hit_points == hp_before - 2, "%s 과부하 자기 피해 2" % tag)
 	_check(_has_log("과부하: 자기 피해 2") and _has_log("과부하: ") and _has_log("화상 부여"),
 		"%s 과부하 자해·화상 부여 로그: %s" % [tag, str(log_lines)])
@@ -156,17 +154,17 @@ func _core_flow(kind: CombatUnit.Kind) -> void:
 	var burn: int = log_lines.find_custom(func(l: String) -> bool: return "화상 부여" in l)
 	_check(own >= 0 and burn > own, "%s 로그 순서: 자기 피해 다음 화상 부여" % tag)
 	# 항목 6: 주변은 대각선을 포함한 8칸이라(diagonal.md 1-3) 대각선 궁수도 걸리고, 보스 자신은 걸리지 않는다.
-	_check(_burns(archer) == [2] and _burns(boss).is_empty(), "%s 대각선 궁수도 화상, 보스 자신은 화상 없음" % tag)
-	# 항목 4: 대상 턴 시작에 1d4 틱, 보스 다음 턴에 기존 화상 기간이 줄어든다.
+	_check(_burns(archer) == [1, 3] and _burns(boss).is_empty(), "%s 대각선 궁수도 화상, 보스 자신은 화상 없음" % tag)
+	# 항목 4: 대상 턴 시작에 1d4 틱과 함께 1턴 줄고, 새 화상이 붙으면 다시 3턴이 된다(#1225).
 	var warrior_hp: int = warrior.hit_points
 	log_lines.clear()
 	turns.end_turn()  # 보스 턴 종료 → 라운드 2 아군 턴 시작(전사 틱)
 	await create_timer(0.3).timeout
 	var tick: int = warrior_hp - warrior.hit_points
 	_check(tick >= 1 and tick <= 4 and _has_log("화상: %d" % tick), "%s 전사 턴 시작 화상 틱 1d4: %d" % [tag, tick])
-	_check(_burns(warrior) == [2], "%s 틱 뒤에도 기간은 보스 턴이 줄임(아직 2)" % tag)
+	_check(_burns(warrior) == [1, 2], "%s 전사 자기 턴 시작에 1턴 줄어듦" % tag)
 	await _boss_turn(boss)
-	_check(_burns(warrior) == [1, 2], "%s 보스 다음 턴: 기존 화상 기간 감소, 새 화상 추가: %s" % [tag, str(_burns(warrior))])
+	_check(_burns(warrior) == [2, 3], "%s 보스 다음 턴: 2중첩이 되고 3턴으로 갱신: %s" % [tag, str(_burns(warrior))])
 
 
 func _edge_cases() -> void:
@@ -178,7 +176,7 @@ func _edge_cases() -> void:
 	for _i: int in range(3):
 		actions.apply_status(boss, warrior, "burn")
 	await _boss_turn(boss)
-	_check(_burns(warrior).size() == 3 and not _has_log("아군 전사 화상 부여"), "화상 상한 3: 방출이 더 걸지 않음")
+	_check(_burns(warrior) == [3, 3], "화상 상한 3: 방출은 중첩 없이 3턴으로만 갱신: %s" % str(_burns(warrior)))
 	# 항목 5: 물 위 유닛에게는 걸리지 않는다.
 	await _open_stage(8)
 	boss = units[2]
@@ -195,7 +193,7 @@ func _edge_cases() -> void:
 	_place(boss, 20)
 	archer.cell = Vector2i(6, 5)  # 2칸
 	await _boss_turn(boss)
-	_check(_burns(warrior).size() == 1 and _burns(archer).is_empty(), "2칸 떨어진 궁수는 화상 없음")
+	_check(_burns(warrior) == [1, 3] and _burns(archer).is_empty(), "2칸 떨어진 궁수는 화상 없음")
 	await _open_stage(8)
 	boss = units[2]
 	warrior = units[0]
@@ -206,7 +204,7 @@ func _edge_cases() -> void:
 	actions.grid.heights[warrior.cell] = 1
 	actions.grid.heights[archer.cell] = 2
 	await _boss_turn(boss)
-	_check(_burns(warrior).size() == 1 and _burns(archer).is_empty(), "높이 차 1 전사는 화상, 높이 차 2 궁수는 화상 없음")
+	_check(_burns(warrior) == [1, 3] and _burns(archer).is_empty(), "높이 차 1 전사는 화상, 높이 차 2 궁수는 화상 없음")
 	# 항목 7: 자기 피해로 전투가 끝나면 방출 없이 승리 처리된다.
 	await _open_stage(8)
 	boss = units[2]
@@ -231,13 +229,13 @@ func _save_resume() -> void:
 	var warrior: CombatUnit = units[0]
 	_place(boss, 20)
 	await _boss_turn(boss)
-	_check(_burns(warrior) == [2], "저장 전제조건: 방출 화상 중첩1·기간2")
+	_check(_burns(warrior) == [1, 3], "저장 전제조건: 방출 화상 1중첩, 3턴")
 	turns.end_turn()
 	await create_timer(0.3).timeout
 	await _boss_turn(boss)
 	var before: Array[int] = _burns(warrior)
 	var state: Dictionary = battle.call("combat_state")
-	_check(before == [1, 2], "저장 전제조건: 화상 2중첩 기간 [1, 2]")
+	_check(before == [2, 3], "저장 전제조건: 화상 2중첩, 3턴")
 	await _open_stage(8)
 	_check(battle.call("restore_combat", state), "저장 상태 복원")
 	var restored: CombatUnit = (battle.get("units") as Array[CombatUnit])[0]

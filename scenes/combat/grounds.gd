@@ -57,6 +57,18 @@ static func cross_cells(center: Vector2i) -> Array[Vector2i]:
 	return cells
 
 
+## 중심을 가운데로 한 3×3 9칸. 맵과 막힌 칸은 호출자가 거른다.
+static func square_cells(center: Vector2i) -> Array[Vector2i]:
+	var cells: Array[Vector2i] = [center]
+	cells.append_array(CombatGrid.surrounding_cells(center))
+	return cells
+
+
+## 기름을 까는 동작이 노리는 칸. 던지는 쪽, 미리보기, 설명 그림이 함께 쓴다.
+static func oil_pattern(action: String, center: Vector2i) -> Array[Vector2i]:
+	return square_cells(center) if action in CombatActionRules.SQUARE_OIL_ACTIONS else cross_cells(center)
+
+
 ## start에서 상하좌우로 이어진 기름 칸 전체. start가 기름 칸이 아니면 비어 있다.
 static func connected(start: Vector2i, oil_cells: Array[Vector2i]) -> Array[Vector2i]:
 	var found: Array[Vector2i] = []
@@ -175,23 +187,23 @@ func oil_site_ok(center: Vector2i, cell: Vector2i) -> bool:
 		and absi(grid.height_at(center) - grid.height_at(cell)) <= 1)
 
 
-## 목표 칸 center에 던졌을 때 실제로 기름이 깔리는 칸. 생성과 미리보기가 함께 쓴다.
+## action으로 목표 칸 center에 던졌을 때 실제로 기름이 깔리는 칸. 생성과 미리보기가 함께 쓴다.
 ## 중심이 박스·바위 칸이어도 고를 수 있고, 그 칸만 빠진 나머지가 깔린다. 중심이 고를 수 없는 칸이면 비어 있다.
-func oil_sites(center: Vector2i) -> Array[Vector2i]:
+func oil_sites(center: Vector2i, action: String) -> Array[Vector2i]:
 	var cells: Array[Vector2i] = []
 	var grid: CombatGrid = _resolution.grid
 	if not grid.is_aimable(center):
 		return cells
-	for cell: Vector2i in cross_cells(center):
+	for cell: Vector2i in oil_pattern(action, center):
 		if oil_site_ok(center, cell):
 			cells.append(cell)
 	return cells
 
 
-## 중심의 십자 5칸에 기름 장판을 깐다. 같은 칸은 하나이고 다시 깔면 기간만 3으로 갱신한다(원 시전자 유지).
+## 중심에 action의 모양(oil_pattern)으로 기름 장판을 깐다. 같은 칸은 하나이고 다시 깔면 기간만 3으로 갱신한다(원 시전자 유지).
 ## 시전자가 쓰러져도 남는다. 칸 위의 유닛에게는 즉시 효과가 없다.
-func create_oil(source: CombatUnit, center: Vector2i) -> bool:
-	var sites: Array[Vector2i] = oil_sites(center)
+func create_oil(source: CombatUnit, center: Vector2i, action: String) -> bool:
+	var sites: Array[Vector2i] = oil_sites(center, action)
 	var units: Array[CombatUnit] = _resolution.units
 	if not is_instance_valid(source) or source not in units or source.hit_points <= 0 or sites.is_empty():
 		return false
@@ -274,7 +286,7 @@ func touch_attribute(cell: Vector2i, attribute: String, source: CombatUnit) -> b
 
 
 ## 화염이 기름 칸에 닿았다: 이어진 기름 칸 전체가 타고, 그 칸 위의 모든 살아 있는 유닛(점화한 유닛 포함)이 화상 2중첩을 받는다.
-## 물 칸 위의 유닛은 화상을 받지 않는다(apply_status의 기존 규칙).
+## 그 화상은 불이 꺼질 때까지 상한도 높다. 물 칸 위의 유닛은 화상을 받지 않는다(CombatStatusClock.apply_burn).
 func ignite(cell: Vector2i, igniter: CombatUnit) -> bool:
 	var units: Array[CombatUnit] = _resolution.units
 	if (not is_instance_valid(igniter) or igniter not in units or igniter.hit_points <= 0 or _resolution.is_over()
@@ -294,9 +306,9 @@ func ignite(cell: Vector2i, igniter: CombatUnit) -> bool:
 	for unit: CombatUnit in units.duplicate():
 		if start_revision != _resolution.revision or _resolution.is_over():
 			return true
-		if unit.hit_points > 0 and unit.cell in burned and _status_clock.apply_status(igniter, unit, "burn"):
-			_status_clock.apply_status(igniter, unit, "burn")
-			_resolution.logged.emit(tr("%s 점화: 화상 2중첩") % unit.get_display_name())
+		if (unit.hit_points > 0 and unit.cell in burned
+				and _status_clock.apply_burn(unit, CombatActionRules.OIL_BURN_STACKS, CombatActionRules.OIL_BURN_LIMIT)):
+			_resolution.logged.emit(tr("%s 점화: 화상 %d중첩") % [unit.get_display_name(), CombatActionRules.OIL_BURN_STACKS])
 	if start_revision != _resolution.revision or _resolution.is_over():
 		return true
 	if not fire.is_empty():
@@ -389,7 +401,7 @@ func apply_to_unit(unit: CombatUnit, entering: bool, slip: bool = true) -> void:
 			if unit in ground.entered:
 				continue
 			ground.entered.append(unit)
-		if _status_clock.apply_status(ground.source, unit, "burn", 0, true):
+		if _status_clock.apply_burn(unit):
 			_resolution.logged.emit(tr("%s %s 장판: %s 부여") % [unit.get_display_name(), tr("불"), tr("화상")])
 
 
@@ -421,7 +433,7 @@ func _apply_fog_save(unit: CombatUnit, fogs: Array[Ground], saved: CombatChecks.
 	var start_revision: int = _resolution.revision
 	_resolution.log_save(unit, tr("독안개 건강 내성굴림"), CombatUnit.Ability.HEALTH, saved, fogs[0].dc,
 		CombatActionRules.save_factors(unit, CombatUnit.Ability.HEALTH))
-	if not _resolution.is_same_combat(unit, start_revision) or saved.success or unit.get_status_count("poison") >= 3:
+	if not _resolution.is_same_combat(unit, start_revision) or saved.success or unit.get_status_count("poison") >= CombatStatusClock.POISON_LIMIT:
 		return
 	# 독안개로 얻은 독 중첩은 기간이 없고(turns_left 0) 시전자가 쓰러져도 남는다. 제거 DC는 고정 4다.
 	_status_clock.apply_fog_poison(fogs[0].source, unit, POISON_DC)

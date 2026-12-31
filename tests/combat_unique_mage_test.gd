@@ -139,11 +139,11 @@ func _test_43_48_preparation_buttons() -> void:
 func _test_44_slot_recovery() -> void:
 	var loot: CombatLoot = CombatLoot.new()
 	var mage: CombatUnit = _unit(CombatUnit.Kind.MAGE)
-	mage.spell_slots = 1
+	mage.spell_slots = 0
 	mage.weapon = _staff(loot)
-	_check(mage.spell_slots == 1, "끼는 것만으로는 회복하지 않는다")
+	_check(mage.spell_slots == 0, "끼는 것만으로는 회복하지 않는다")
 	mage.begin_stage(false)
-	_check(mage.spell_slots == 2 + CombatActionRules.SPELL_SLOT_RECOVERY, "다음 전투가 시작될 때 1칸 더 회복한다")
+	_check(mage.spell_slots == 2, "다음 전투가 시작될 때 1칸 더해 2칸을 회복한다")
 	for _i: int in range(3):
 		mage.begin_stage(false)
 	_check(mage.spell_slots == CombatActionRules.SPELL_SLOTS, "3칸을 넘지 않는다")
@@ -152,8 +152,9 @@ func _test_44_slot_recovery() -> void:
 	mage.begin_stage(false)
 	_check(mage.spell_slots == CombatActionRules.SPELL_SLOT_RECOVERY, "다른 무기는 더 회복하지 않는다")
 	mage.weapon = _staff(loot)
+	mage.spell_slots = 0
 	mage.begin_stage(true)
-	_check(mage.spell_slots == CombatActionRules.SPELL_SLOTS, "막 시작에도 최대 3칸이다")
+	_check(mage.spell_slots == 2, "막이 바뀌어도 가득 채우지 않는다")
 
 
 func _test_45_three_casts() -> void:

@@ -148,16 +148,16 @@ func _test_create_oil() -> void:
 	var p: Fixture = _fixture()
 	p.actions.create_prop(Vector2i(4, 4), "crate")
 	p.actions.create_prop(Vector2i(4, 5), "rock")
-	_check(p.actions.oil_sites(Vector2i(4, 4)).size() == 3 and Vector2i(4, 4) not in p.actions.oil_sites(Vector2i(4, 4))
-		and Vector2i(4, 5) not in p.actions.oil_sites(Vector2i(4, 4)), "oil_sites: 박스·바위 칸은 중심이어도 십자 안이어도 빠짐")
+	_check(p.actions.oil_sites(Vector2i(4, 4), "oil_bottle").size() == 3 and Vector2i(4, 4) not in p.actions.oil_sites(Vector2i(4, 4), "oil_bottle")
+		and Vector2i(4, 5) not in p.actions.oil_sites(Vector2i(4, 4), "oil_bottle"), "oil_sites: 박스·바위 칸은 중심이어도 십자 안이어도 빠짐")
 	_check(p.actions.create_oil(p.units[0], Vector2i(4, 4)) and _oil_cells(p).size() == 3
-		and _oil_cells(p).all(func(cell: Vector2i) -> bool: return cell in p.actions.oil_sites(Vector2i(4, 4))),
+		and _oil_cells(p).all(func(cell: Vector2i) -> bool: return cell in p.actions.oil_sites(Vector2i(4, 4), "oil_bottle")),
 		"소품 칸 중심이면 그 칸을 뺀 나머지에만 깔리고 oil_sites와 같음")
 	var q: Fixture = _fixture()
 	q.actions.grid.water_cells = [Vector2i(4, 4)]
 	q.actions.grid.heights = {Vector2i(4, 5): 2}
-	_check(q.actions.oil_sites(Vector2i(4, 4)).size() == 4 and Vector2i(4, 5) not in q.actions.oil_sites(Vector2i(4, 4))
-		and q.actions.oil_sites(Vector2i(-1, 0)).is_empty(), "oil_sites: 물 칸 포함, 높이 차 2와 맵 밖 제외")
+	_check(q.actions.oil_sites(Vector2i(4, 4), "oil_bottle").size() == 4 and Vector2i(4, 5) not in q.actions.oil_sites(Vector2i(4, 4), "oil_bottle")
+		and q.actions.oil_sites(Vector2i(-1, 0), "oil_bottle").is_empty(), "oil_sites: 물 칸 포함, 높이 차 2와 맵 밖 제외")
 	var h: Fixture = _fixture()
 	h.actions.grid.heights = {Vector2i(4, 5): 2}
 	_check(h.actions.create_oil(h.units[0], Vector2i(4, 4)) and _grounds_of(h, "oil") == 4 and Vector2i(4, 5) not in _oil_cells(h),
@@ -176,8 +176,8 @@ func _test_ignite() -> void:
 		"기름이 없는 칸은 점화하지 않음")
 	_check(f.actions.ignite(Vector2i(4, 4), archer) and _grounds_of(f, "oil") == 0,
 		"점화하면 이어진 기름 칸이 모두 사라짐")
-	_check(archer.get_status_count("burn") == 2 and f.units[1].get_status_count("burn") == 2
-		and archer.status_effects[0].source == archer, "점화로 그 칸 위 유닛이 화상 2중첩, 화상 시전자는 점화한 유닛")
+	_check([archer, f.units[1]].all(func(unit: CombatUnit) -> bool:
+		return unit.burn_stacks == 2 and unit.burn_limit == 6 and unit.burn_turns == 3), "점화로 그 칸 위 유닛이 화상 2/6중첩 3턴")
 	_check(_grounds_of(f, "burn") == 6,
 		"점화한 기름 5칸에 불 장판이 생성되고 다른 칸의 기존 불 장판도 유지")
 	var g: Fixture = _fixture()
@@ -212,17 +212,17 @@ func _test_fire_ground_supply_and_persistence() -> void:
 	var archer: CombatUnit = f.units[0]
 	var enemy: CombatUnit = f.units[2]
 	enemy.cell = Vector2i(6, 4)
-	_check(f.actions.throw_oil(archer, Vector2i(5, 4)), "기름병 던지기로 십자 5칸 기름 장판 생성")
+	_check(f.actions.throw_oil(archer, Vector2i(5, 4)), "기름병 던지기로 3×3 9칸 기름 장판 생성")
 	# 장난스러운 화살(d6=5 화염)로 빈 기름 칸을 쏘아 점화한다.
 	f.actions.dice = _dice([5], [6])
 	_check(await f.actions.trick_arrow(archer, Vector2i(5, 4)) and _grounds_of(f, "oil") == 0
-		and _grounds_of(f, "burn") == 5, "화염 속성 장난스러운 화살이 기름을 점화해 불 장판 5칸을 만듦")
-	_check(f.logs.filter(func(message: String) -> bool: return "불 장판" in message or "→" in message) == ["%s 점화: 기름 5칸 → 불 5칸" % archer.get_display_name()],
+		and _grounds_of(f, "burn") == 9, "화염 속성 장난스러운 화살이 기름을 점화해 불 장판 9칸을 만듦")
+	_check(f.logs.filter(func(message: String) -> bool: return "불 장판" in message or "→" in message) == ["%s 점화: 기름 9칸 → 불 9칸" % archer.get_display_name()],
 		"점화는 사라진 기름과 생긴 불을 한 줄로 적음: " + str(f.logs))
 	_check(enemy.get_status_count("burn") == 2, "점화 순간 기름 위 적은 화상 2중첩만 받고 불 장판 추가 화상은 없음")
 	# 시전자가 쓰러져도 불 장판과 화상 상태 이상은 시계 슬롯으로 유지된다.
 	f.actions.incapacitate(archer)
-	_check(archer.hit_points == 0 and _grounds_of(f, "burn") == 5 and enemy.get_status_count("burn") == 2,
+	_check(archer.hit_points == 0 and _grounds_of(f, "burn") == 9 and enemy.get_status_count("burn") == 2,
 		"시전자 전투 불능 뒤에도 불 장판과 화상 상태 이상 유지")
 	# 시전자가 쓰러진 뒤에도 다른 유닛이 살아 있는 불 장판에 들어가면 화상을 받는다.
 	var walker: CombatUnit = f.turns.current_unit
@@ -232,11 +232,11 @@ func _test_fire_ground_supply_and_persistence() -> void:
 	_check(await f.actions.move_to(walker, Vector2i(5, 5)) and walker.get_status_count("burn") == 1,
 		"시전자 사후에도 살아 있는 불 장판 진입 시 화상 부여")
 	# 쓰러진 시전자의 시계 슬롯이 두 번 지나면 불 장판이 만료된다.
-	f.actions.dice = _dice([1, 1, 1, 1, 1, 1, 1, 1, 1], [4, 4, 4, 4, 4, 4, 4, 4, 4])
+	f.actions.dice = _dice([1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1], [4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4])
 	for turn: int in range(6):
 		f.turns.end_turn()
 	_check(_grounds_of(f, "burn") == 0 and f.logs.filter(func(message: String) -> bool: return "불 장판 종료" in message)
-		== ["%s 불 장판 종료: 5칸" % archer.get_display_name()],
+		== ["%s 불 장판 종료: 9칸" % archer.get_display_name()],
 		"쓰러진 시전자의 시계 슬롯 두 번째 순서에 불 장판 만료, 로그는 한 줄: " + str(f.logs))
 
 
@@ -430,14 +430,14 @@ func _test_oil_clock() -> void:
 		"시계 두 번째에 기름 장판이 사라짐(남은 기간 2)")
 
 
-## 기름병 사거리는 힘 면 수 ÷ 2라 시작 주사위로는 궁수(d4) 2칸, 전사(d8) 4칸이다(#1222).
+## 기름병 던지기의 사거리는 민첩, 기름병 아이템은 힘의 면 수 ÷ 2다. 시작 주사위로는 궁수(민첩 d8)와 전사(힘 d8)가 4칸이다(#1222, #1225).
 func _test_starting_range() -> void:
 	var f: Fixture = _fixture()
-	_check(CombatActionRules.aim_range(f.units[0], "oil_throw") == 2 and CombatActionRules.aim_range(f.units[1], "oil_bottle") == 4,
-		"시작 주사위의 기름병 사거리: 궁수 2, 전사 4")
+	_check(CombatActionRules.aim_range(f.units[0], "oil_throw") == 4 and CombatActionRules.aim_range(f.units[1], "oil_bottle") == 4,
+		"시작 주사위의 기름병 사거리: 궁수 4, 전사 4")
 
 
-## 기름병 던지기: 보조 행동, 전투마다 1, 사거리 = 힘 면 수 ÷ 2(궁수 3), 직사, 십자 5칸.
+## 기름병 던지기: 보조 행동, 전투마다 1, 사거리 = 민첩 면 수 ÷ 2(궁수 6), 직사, 3×3 9칸.
 func _test_oil_throw() -> void:
 	var f: Fixture = _fixture()
 	var archer: CombatUnit = f.units[0]
@@ -445,17 +445,17 @@ func _test_oil_throw() -> void:
 	f.units[2].cell = Vector2i(5, 7)
 	_check(CombatActionRules.belongs_to(archer, "oil_throw") and not CombatActionRules.belongs_to(f.units[3], "oil_throw"),
 		"기름병 던지기는 궁수만 씀")
-	_check(f.actions.can_aim(archer, "oil_throw", Vector2i(6, 4)) and not f.actions.can_aim(archer, "oil_throw", Vector2i(7, 4))
-		and f.actions.can_aim(archer, "oil_throw", Vector2i(6, 1)) and not f.actions.can_aim(archer, "oil_throw", Vector2i(7, 1))
-		and f.actions.can_aim(archer, "oil_throw", Vector2i(4, 4)), "사거리 1~3(체비쇼프 거리, 대각선 포함)")
+	archer.cell = Vector2i(2, 4)
+	_check(f.actions.can_aim(archer, "oil_throw", Vector2i(8, 1)) and not f.actions.can_aim(archer, "oil_throw", Vector2i(9, 1))
+		and f.actions.can_aim(archer, "oil_throw", Vector2i(3, 4)), "사거리 1~6(체비쇼프 거리, 대각선 포함)")
+	archer.cell = Vector2i(3, 4)
 	_check(not f.actions.can_aim(archer, "oil_throw", Vector2i(3, 4)) and not f.actions.throw_oil(archer, Vector2i(3, 4))
 		and archer.bonus_action_left == 1 and archer.oil_throw_left == 1 and _grounds_of(f, "oil") == 0,
 		"자기 칸(거리 0)은 고를 수 없고 던지면 거부되어 자원을 쓰지 않음")
 	_check(f.actions.can_aim(archer, "fog", Vector2i(3, 4)), "독안개 조준은 거리 0도 그대로")
-	_check(f.actions.throw_oil(archer, Vector2i(6, 4)) and _grounds_of(f, "oil") == 5 and archer.bonus_action_left == 0
-		and archer.oil_throw_left == 0, "던지면 십자 5칸 기름, 보조 행동 1과 전투 횟수 1 소비")
-	_check(Vector2i(6, 4) in _oil_cells(f) and Vector2i(7, 4) in _oil_cells(f) and Vector2i(6, 5) in _oil_cells(f),
-		"목표 칸 십자 5칸")
+	_check(f.actions.throw_oil(archer, Vector2i(6, 4)) and _grounds_of(f, "oil") == 9 and archer.bonus_action_left == 0
+		and archer.oil_throw_left == 0, "던지면 3×3 9칸 기름, 보조 행동 1과 전투 횟수 1 소비")
+	_check(_oil_cells(f).all(func(cell: Vector2i) -> bool: return maxi(absi(cell.x - 6), absi(cell.y - 4)) <= 1), "목표 칸 둘레 3×3")
 	archer.bonus_action_left = 1
 	_check(not f.actions.can_use(archer, "oil_throw") and not f.actions.throw_oil(archer, Vector2i(3, 4)),
 		"전투 횟수를 다 쓰면 다시 던질 수 없음")
@@ -469,18 +469,18 @@ func _test_oil_throw() -> void:
 	h.actions.grid.water_cells = [Vector2i(5, 2)]
 	var preview: Array[Vector2i] = h.actions.aim_area(shooter, "oil_throw", Vector2i(5, 3))
 	_check(h.actions.can_aim(shooter, "oil_throw", Vector2i(5, 3)) and Vector2i(5, 3) not in preview
-		and Vector2i(6, 3) not in preview and Vector2i(5, 2) in preview and preview.size() == 3,
+		and Vector2i(6, 3) not in preview and Vector2i(5, 2) in preview and preview.size() == 7,
 		"소품 칸을 목표로 고를 수 있고 미리보기는 깔리는 칸만(소품 칸 빠짐, 물 칸 포함)")
 	_check(h.actions.throw_oil(shooter, Vector2i(5, 3)) and _oil_cells(h).size() == preview.size()
 		and _oil_cells(h).all(func(cell: Vector2i) -> bool: return cell in preview) and shooter.oil_throw_left == 0,
 		"소품 칸 목표로 던지면 미리보기와 같은 칸에만 기름")
 	var k: Fixture = _fixture()
-	for cell: Vector2i in [Vector2i(5, 3), Vector2i(4, 3), Vector2i(6, 3), Vector2i(5, 2), Vector2i(5, 4)]:
+	for cell: Vector2i in CombatGrounds.square_cells(Vector2i(5, 3)):
 		if cell == Vector2i(5, 4):
 			k.actions.grid.blocked_cells.append(cell)
 		else:
 			k.actions.create_prop(cell, "crate")
-	_check(k.actions.oil_sites(Vector2i(5, 3)).is_empty() and not k.actions.can_aim(k.units[0], "oil_throw", Vector2i(5, 3))
+	_check(k.actions.oil_sites(Vector2i(5, 3), "oil_throw").is_empty() and not k.actions.can_aim(k.units[0], "oil_throw", Vector2i(5, 3))
 		and not k.actions.throw_oil(k.units[0], Vector2i(5, 3)), "깔릴 칸이 없는 목표는 고를 수 없음")
 	# 다른 동작을 실행하면 무빙샷 준비가 사라진다(궁수 문서).
 	var g: Fixture = _fixture()

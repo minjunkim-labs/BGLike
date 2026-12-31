@@ -3,6 +3,8 @@ extends RefCounted
 ## 상태 이상·잔류 효과·시계 슬롯 생명주기와 HUD/머리 위 상태 투영을 통합 관리한다.
 
 const POISON_DC: int = 4
+## 한 유닛에 쌓이는 독 중첩의 상한.
+const POISON_LIMIT: int = 3
 const SCRAP_ROBOTS: Array[CombatUnit.Kind] = [CombatUnit.Kind.SCRAP_ROBOT_1000,
 	CombatUnit.Kind.SCRAP_ROBOT_2000, CombatUnit.Kind.SCRAP_ROBOT_3000]
 ## 명예 회복: 자기 턴에 타격 명중 횟수를 세는 공격 동작.
@@ -96,6 +98,7 @@ func on_incapacitated(target: CombatUnit) -> void:
 	end_all_concentrations(target, tr("전투 불능"))
 	target.is_stunned = false
 	target.status_effects.clear()
+	target.clear_burn()
 	target.clear_unit_effects()
 	target.stealthed = false
 	keep_clock_slot(target)
@@ -104,6 +107,7 @@ func on_incapacitated(target: CombatUnit) -> void:
 ## 해제 정책 2: 아홉 번째 목숨 부활 시 상태 이상·기절·넘어짐·과부하·산만함을 지우고 시계 슬롯을 정리한다.
 func on_revived(unit: CombatUnit) -> void:
 	unit.status_effects.clear()
+	unit.clear_burn()
 	unit.is_stunned = false
 	unit.stun_source = null
 	unit.fallen = false
@@ -124,6 +128,7 @@ static func on_group_confirmed(group: Array[CombatUnit]) -> void:
 static func clear_on_stage_start(unit: CombatUnit) -> void:
 	unit.is_stunned = false
 	unit.status_effects.clear()
+	unit.clear_burn()
 	unit.clear_unit_effects()
 	unit.aegisal_left = 0
 	unit.stealthed = false
@@ -133,7 +138,7 @@ static func clear_on_stage_start(unit: CombatUnit) -> void:
 	unit.sandstorm_turns = 0
 
 
-## 해제 정책 3b: 턴 시작 순서에 따라 시계 슬롯 처리 → 기절·넘어짐·은신 해제 → 과부하·장판·화상/독 틱 → 기간 감소 → 과부하 화상 부여.
+## 해제 정책 3b: 턴 시작 순서에 따라 시계 슬롯 처리 → 기절·넘어짐·은신 해제 → 과부하·장판·화상·독 틱 → 기간 감소 → 과부하 화상 부여.
 func on_turn_started(unit: CombatUnit) -> void:
 	# 쓰러진 시전자의 자리는 이 유닛 바로 앞이라 이 유닛의 시작보다 먼저 줄인다.
 	for slot: ClockSlot in _clock_slots.duplicate():
@@ -169,14 +174,14 @@ func on_turn_started(unit: CombatUnit) -> void:
 		_resolution.icon_feedback.emit(unit, "overload", str(CombatActionRules.OVERLOAD_SELF_DAMAGE))
 	if _apply_ground_to_unit.is_valid():
 		_apply_ground_to_unit.call(unit, false)
+	_tick_burn(unit, start_revision)
 	var poison_checked: bool = false
 	for effect: CombatUnit.StatusEffect in unit.status_effects.duplicate():
 		if unit.hit_points <= 0 or _resolution.is_over():
 			break
 		if effect not in unit.status_effects:
 			continue
-		var status_name: String = tr("화상") if effect.kind == "burn" else tr("독")
-		if effect.kind == "poison" and not poison_checked:
+		if not poison_checked:
 			poison_checked = true
 			# 턴 시작 처리는 중간에 멈추지 않는다. 확정된 굴림을 보이기만 하고 기다리지 않는다.
 			var saved: CombatChecks.RollResult = _resolution.perform_background_save(unit, CombatUnit.Ability.HEALTH, effect.dc)
@@ -192,23 +197,42 @@ func on_turn_started(unit: CombatUnit) -> void:
 			if saved.success:
 				unit.status_effects.erase(effect)
 				continue
-		var amount: int = _resolution.dice.roll(4) if effect.kind == "burn" else CombatActionRules.poison_tick_damage
-		_resolution.ticking = effect.kind
-		_resolution.damage(unit, amount, false, status_name)
-		_resolution.logged.emit(tr("%s %s: %d · HP %d") % [unit.get_display_name(), status_name, amount, unit.hit_points])
-		_resolution.icon_feedback.emit(unit, effect.kind, str(amount))
-		if start_revision == _resolution.revision and is_instance_valid(unit):
-			_resolution.status_ticked.emit(unit, effect.kind, amount)
+		_tick(unit, effect.kind, tr("독"), CombatActionRules.poison_tick_damage, start_revision)
 	_pending_decrease = null
 	# 틱으로 쓰러졌으면 이번 몫은 쓰러질 때 이미 줄였다.
 	if start_revision == _resolution.revision and not _resolution.is_over() and unit.hit_points > 0:
 		decrease_durations(unit)
-	# 6-1의 7번: 기간 감소 뒤에 걸어 새 화상이 기간 2를 온전히 가진다.
+	# 6-1의 7번: 자기 턴 시작의 처리를 모두 마친 뒤에 주변을 태운다.
 	if (unit.overloaded and unit.kind in SCRAP_ROBOTS and _resolution.is_same_combat(unit, start_revision)
 			and unit.hit_points > 0 and not _resolution.is_over()):
 		_emit_overload_burn(unit, start_revision)
 	if start_revision == _resolution.revision:
 		_resolution.changed.emit()
+
+
+## 화상: 중첩마다 d4를 굴려 더한 피해를 한 번에 준다. 누가 붙였든 걸린 유닛의 턴 시작마다 1턴씩 줄고 한 번에 꺼진다(전투 시스템 기획서 6-3).
+func _tick_burn(unit: CombatUnit, start_revision: int) -> void:
+	if unit.burn_stacks == 0 or unit.hit_points <= 0 or not _resolution.is_same_combat(unit, start_revision) or _resolution.is_over():
+		return
+	var rolls: Array[int] = []
+	for _stack: int in unit.burn_stacks:
+		rolls.append(_resolution.dice.roll(CombatActionRules.BURN_SIDES))
+	var amount: int = rolls.reduce(func(sum: int, roll: int) -> int: return sum + roll)
+	# 피해를 받는 쪽이 전투를 바꿀 수 있으므로 시계를 먼저 줄인다.
+	unit.burn_turns -= 1
+	if unit.burn_turns == 0:
+		unit.clear_burn()
+	_tick(unit, "burn", tr("화상"), amount, start_revision, " (%s)" % " + ".join(rolls.map(str)) if rolls.size() > 1 else "")
+
+
+## 턴 시작의 지속 피해 하나와 그 로그·팝업. detail은 로그의 피해 뒤에 붙는 굴림이다.
+func _tick(unit: CombatUnit, kind: String, status_name: String, amount: int, start_revision: int, detail: String = "") -> void:
+	_resolution.ticking = kind
+	_resolution.damage(unit, amount, false, status_name)
+	_resolution.logged.emit(tr("%s %s: %s · HP %d") % [unit.get_display_name(), status_name, str(amount) + detail, unit.hit_points])
+	_resolution.icon_feedback.emit(unit, kind, str(amount))
+	if start_revision == _resolution.revision and is_instance_valid(unit):
+		_resolution.status_ticked.emit(unit, kind, amount)
 
 
 ## 과부하 고철로봇이 주변 8칸(높이 차 1 이하)의 모든 유닛에게 판정 없이 화상 1중첩을 건다.
@@ -238,7 +262,7 @@ func prune_clock_slots() -> void:
 	_clock_slots = kept
 
 
-## 시전자 기준 시계의 유닛 효과(기절, 성스러운 장막, 전투의 함성, 산만함, 화상, 기간이 있는 독)와 장판을 1턴 줄인다 (동작 유형 기획서 4-5).
+## 시전자 기준 시계의 유닛 효과(기절, 성스러운 장막, 전투의 함성, 산만함, 기간이 있는 독)와 장판을 1턴 줄인다 (동작 유형 기획서 4-5).
 func tick_unit_effects(caster: CombatUnit) -> void:
 	var units: Array[CombatUnit] = _resolution.units
 	# 살아 있는 시전자의 기절은 턴 시작 1단계(6-1)에서 이미 풀린다. 시전자가 쓰러졌으면 시계 슬롯이 여기서 푼다(#359).
@@ -268,7 +292,7 @@ func tick_unit_effects(caster: CombatUnit) -> void:
 				calmed.append(target.get_display_name())
 	if not calmed.is_empty():
 		_resolution.logged.emit(tr("산만함 종료: %s") % ", ".join(calmed))
-	# 화상과 기간이 있는 독 상태 이상도 시전자가 쓰러졌어도 시계 슬롯으로 줄인다(#698, #359). 장판 만료 로그 전에 정리한다.
+	# 기간이 있는 독도 시전자가 쓰러졌어도 시계 슬롯으로 줄인다(#698, #359). 장판 만료 로그 전에 정리한다.
 	for target: CombatUnit in units:
 		for effect: CombatUnit.StatusEffect in target.status_effects.duplicate():
 			if effect.source == caster and effect.turns_left > 0:
@@ -307,7 +331,7 @@ func _has_unit_effects(caster: CombatUnit) -> bool:
 
 
 ## 쓰러지는 target의 턴 자리를 시계 슬롯으로 보관하고, target 바로 뒤에 걸린 슬롯을 그다음 유닛으로 옮긴다.
-## 기절·화상·기간 있는 독도 시전자 전투 불능 뒤 시계 슬롯으로 유지한다 (동작 유형 기획서 4-5, #698, #359).
+## 기절과 기간 있는 독도 시전자 전투 불능 뒤 시계 슬롯으로 유지한다 (동작 유형 기획서 4-5, #698, #359).
 func keep_clock_slot(target: CombatUnit) -> void:
 	var turns: CombatTurns = _resolution.turns
 	if turns == null:
@@ -361,8 +385,8 @@ func apply_status(source: CombatUnit, target: CombatUnit, kind: String,
 		or kind not in ["stun", "burn", "poison"]
 		or kind == "poison" and (dc < 1 or dc > CombatUnit.SAVED_INT_LIMIT)):
 		return false
-	if kind == "burn" and target.cell in _resolution.grid.water_cells:
-		return false
+	if kind == "burn":
+		return apply_burn(target)
 	if kind == "poison" and target.is_poison_immune():
 		return false
 	if kind == "stun":
@@ -373,10 +397,24 @@ func apply_status(source: CombatUnit, target: CombatUnit, kind: String,
 		prune_clock_slots()
 		end_all_concentrations(target, tr("기절"))
 	else:
-		if target.get_status_count(kind) >= 3:
+		if target.get_status_count(kind) >= POISON_LIMIT:
 			return false
-		target.status_effects.append(CombatUnit.StatusEffect.new(kind, source, 2 if kind == "burn" else 4, dc))
+		target.status_effects.append(CombatUnit.StatusEffect.new(kind, source, 4, dc))
 	_resolution.status_applied.emit(target, kind)
+	_resolution.changed.emit()
+	return true
+
+
+## target에 화상을 stacks만큼 쌓고 시계를 처음부터 다시 돌린다. 상한에 닿아 더 쌓이지 않아도 시계는 돌아간다.
+## 기름불은 상한도 올린다(OIL_BURN_LIMIT). 불은 누가 붙여도 같으므로 시전자를 받지 않는다. 물 칸 위의 유닛은 타지 않는다.
+func apply_burn(target: CombatUnit, stacks: int = 1, limit: int = CombatActionRules.BURN_LIMIT) -> bool:
+	if (not is_instance_valid(target) or target not in _resolution.units or target.hit_points <= 0
+			or target.cell in _resolution.grid.water_cells):
+		return false
+	target.burn_limit = maxi(target.burn_limit, limit)
+	target.burn_stacks = mini(target.burn_stacks + stacks, target.burn_limit)
+	target.burn_turns = CombatActionRules.BURN_TURNS
+	_resolution.status_applied.emit(target, "burn")
 	_resolution.changed.emit()
 	return true
 
@@ -431,18 +469,11 @@ func mark_oil_slipped(unit: CombatUnit) -> void:
 	unit.oil_slipped = true
 
 
-## 유닛의 화상 중첩을 모두 지운다.
-func remove_burns(unit: CombatUnit) -> void:
-	for effect: CombatUnit.StatusEffect in unit.status_effects.duplicate():
-		if effect.kind == "burn":
-			unit.status_effects.erase(effect)
-
-
 func clear_burn_in_water(unit: CombatUnit) -> void:
-	if unit.cell not in _resolution.grid.water_cells or unit.get_status_count("burn") == 0:
+	if unit.cell not in _resolution.grid.water_cells or unit.burn_stacks == 0:
 		return
 	var start_revision: int = _resolution.revision
-	remove_burns(unit)
+	unit.clear_burn()
 	_resolution.changed.emit()
 	if not _resolution.is_same_combat(unit, start_revision):
 		return
@@ -607,51 +638,61 @@ static func _entry(id: String, group: Group, label: String, name: String, toolti
 		"icon": id if icon.is_empty() else icon}
 
 
-static func periodic_status_entry(unit: CombatUnit, kind_name: String) -> Dictionary:
-	var count: int = unit.get_status_count(kind_name)
-	if count <= 0:
+static func burn_entry(unit: CombatUnit) -> Dictionary:
+	if unit.burn_stacks == 0:
+		return {}
+	var amount: String = "%d/%d" % [unit.burn_stacks, unit.burn_limit]
+	var entry: Dictionary = _entry("burn", Group.HARMFUL, "%s %s · %s" % [TranslationServer.tr("화상"), amount, turns_text(unit.burn_turns)],
+		TranslationServer.tr("화상"), HoverTooltip.layered(
+			TranslationServer.tr("화상\n턴 시작 시 중첩당 피해 1d%d\n물 칸이나 물 속성에 닿으면 해제") % CombatActionRules.BURN_SIDES,
+			TranslationServer.tr("새 화상: 지속 %d턴으로 갱신\n상한 %d중첩, 기름이 탈 때 위에 있었으면 %d중첩") % [
+				CombatActionRules.BURN_TURNS, CombatActionRules.BURN_LIMIT, CombatActionRules.OIL_BURN_LIMIT]), unit.burn_turns)
+	entry["count"] = unit.burn_stacks
+	entry["limit"] = unit.burn_limit
+	return entry
+
+
+static func poison_entry(unit: CombatUnit) -> Dictionary:
+	var count: int = unit.get_status_count("poison")
+	if count == 0:
 		return {}
 	var indefinite: bool = false
-	var max_turns: int = 0
 	## 서로 다른 남은 턴.
 	var turns_left: Array[int] = []
 	var save_dc: int = POISON_DC
 	var dc_found: bool = false
 	for effect: CombatUnit.StatusEffect in unit.status_effects:
-		if effect.kind != kind_name:
+		if effect.kind != "poison":
 			continue
 		if effect.turns_left == 0:
 			indefinite = true
-		else:
-			max_turns = maxi(max_turns, effect.turns_left)
-			if effect.turns_left not in turns_left:
-				turns_left.append(effect.turns_left)
-		if kind_name == "poison" and not dc_found and effect.dc > 0:
+		elif effect.turns_left not in turns_left:
+			turns_left.append(effect.turns_left)
+		if not dc_found and effect.dc > 0:
 			save_dc = effect.dc
 			dc_found = true
-	var entry: Dictionary
-	var details: PackedStringArray = []
-	if kind_name == "burn":
-		entry = _entry("burn", Group.HARMFUL, TranslationServer.tr("화상%d") % count, TranslationServer.tr("화상"),
-			TranslationServer.tr("화상\n턴 시작 시 중첩당 피해 1d4\n물 칸이나 물 속성에 닿으면 해제"), max_turns)
-	else:
-		var label: String = TranslationServer.tr("독%d") % count
-		if indefinite:
-			label += "(%s)" % TranslationServer.tr("기간 없음")
-		details.append(TranslationServer.tr("턴 시작 시 건강 내성(%d 이상) 성공: 1중첩 해제") % save_dc)
-		if indefinite:
-			details.append(TranslationServer.tr("지속 시간 제한 없음"))
-		entry = _entry("poison", Group.HARMFUL, label, TranslationServer.tr("독"),
-			TranslationServer.tr("독\n턴 시작 시 중첩당 피해 %d") % CombatActionRules.poison_tick_damage,
-			0 if indefinite else max_turns)
-	# 그림 옆에는 가장 긴 턴만 보이므로, 중첩마다 다르면 나머지도 알린다.
-	if not indefinite and turns_left.size() > 1:
-		turns_left.sort()
-		turns_left.reverse()
+	turns_left.sort()
+	turns_left.reverse()
+	var details: PackedStringArray = [TranslationServer.tr("턴 시작 시 건강 내성(%d 이상) 성공: 1중첩 해제") % save_dc]
+	var label: String = TranslationServer.tr("독%d") % count
+	if indefinite:
+		label += "(%s)" % TranslationServer.tr("기간 없음")
+		details.append(TranslationServer.tr("지속 시간 제한 없음"))
+	elif turns_left.size() > 1:
+		# 그림 옆에는 가장 긴 턴만 보이므로, 중첩마다 다르면 나머지도 알린다.
 		details.append(TranslationServer.tr("남은 턴: %s") % ", ".join(turns_left.map(str)))
-	entry["tooltip"] = HoverTooltip.layered(entry["tooltip"], "\n".join(details))
+	var entry: Dictionary = _entry("poison", Group.HARMFUL, label, TranslationServer.tr("독"),
+		HoverTooltip.layered(TranslationServer.tr("독\n턴 시작 시 중첩당 피해 %d") % CombatActionRules.poison_tick_damage, "\n".join(details)),
+		0 if indefinite else turns_left[0])
 	entry["count"] = count
 	return entry
+
+
+## 상태 이름 옆에 붙는 중첩: 상한이 있으면 `4/6`, 없으면 2중첩부터 `×2`. 셀 것이 없으면 빈 글이다.
+static func count_text(entry: Dictionary) -> String:
+	if entry.has("limit"):
+		return "%d/%d" % [entry["count"], entry["limit"]]
+	return "×%d" % entry["count"] if entry.get("count", 1) > 1 else ""
 
 
 ## 개미지옥 칸에 선 유닛의 상태 항목. 유닛 정보 상태 줄과 유닛 위 호버 설명이 함께 쓴다(마법사 문서 「개미지옥」 표시).
@@ -704,8 +745,7 @@ static func status_entries(unit: CombatUnit, phalanx: int, ground: Array[String]
 		entries.append(concentration_entry(unit))
 	if unit.overloaded:
 		entries.append(_overload_entry(unit))
-	for kind_name: String in ["burn", "poison"]:
-		var periodic: Dictionary = periodic_status_entry(unit, kind_name)
+	for periodic: Dictionary in [burn_entry(unit), poison_entry(unit)]:
 		if not periodic.is_empty():
 			entries.append(periodic)
 	if unit.distracted_turns > 0:
@@ -817,13 +857,13 @@ static func turns_text(turns: int) -> String:
 	return TranslationServer.tr_n("%d턴", "%d턴", turns) % turns
 
 
-## 맵의 상태 아이콘에 올렸을 때의 설명. 아이콘 옆에는 수와 턴이 없으므로 제목에 붙이고(`화상 ×2 · 2턴`), 핵심만 적는다.
+## 맵의 상태 아이콘에 올렸을 때의 설명. 아이콘 옆에는 수와 턴이 없으므로 제목에 붙이고(`화상 4/6 · 3턴`), 핵심만 적는다.
 static func map_tip(entry: Dictionary) -> String:
 	var lines: PackedStringArray = HoverTooltip.brief_of(entry["tooltip"]).split("\n")
 	var name: String = entry["name"]
 	var title: String = name if name.begins_with(lines[0]) else "%s · %s" % [lines[0], name]
-	if entry.get("count", 1) > 1:
-		title += " ×%d" % entry["count"]
+	if not count_text(entry).is_empty():
+		title += " " + count_text(entry)
 	if entry["turns"] > 0:
 		title += " · " + turns_text(entry["turns"])
 	lines[0] = title

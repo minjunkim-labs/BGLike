@@ -743,7 +743,7 @@ func _fill_notes(snapshot: Preview, actor: CombatUnit, actions: CombatActions, u
 		mode: CombatActionRules.TargetMode, facing_preview: bool, sweep_targets: Array[CombatUnit]) -> void:
 	if _preview_target != null:
 		snapshot.preview_target = _preview_target
-		# 고른 동작의 명중 능력치·근접 여부를 따른다(활 후려치기는 힘 d6, 원거리 불리 없음).
+		# 고른 동작의 명중 능력치·근접 여부를 따른다(활 후려치기는 근접이라 원거리 불리 없음).
 		snapshot.attack_preview = actions.grid.attack_preview(actor, _preview_target, _click_action(actor))
 		if _selected_action == "shove":
 			snapshot.note = _shove_note(actor, actions, _preview_target)
@@ -805,10 +805,10 @@ func _aim_note(snapshot: Preview, actor: CombatUnit, actions: CombatActions, uni
 		"crust_wave":
 			return _crust_wave_note(snapshot, actor, actions, _preview_cell != Vector2i(-1, -1), sweep_targets)
 		"oil_throw", "oil_bottle":
-			var oil: CombatActionNote = CombatActionNote.of(_selected_action)
+			var oil: CombatActionNote = CombatActionNote.of(_selected_action, actor)
 			if not actions.can_aim(actor, _selected_action, _preview_cell):
 				return oil.pick(tr("기름을 깔 칸"))
-			return oil.fact(tr("십자 5칸, 3턴")).confirm(tr("던지기"))
+			return oil.fact((tr("3×3칸, %d턴") if _selected_action in CombatActionRules.SQUARE_OIL_ACTIONS else tr("십자 5칸, %d턴")) % CombatGrounds.TURNS).confirm(tr("던지기"))
 		"trick_arrow", "firework_arrow":
 			return _arrow_note(snapshot, actor, actions, units, _selected_action, _preview_cell)
 		"keystone":
@@ -824,14 +824,14 @@ func _aim_note(snapshot: Preview, actor: CombatUnit, actions: CombatActions, uni
 		"rock_sled":
 			return _rock_sled_note(actor, actions)
 		"vine_pull":
-			return (CombatActionNote.of("vine_pull").fact(tr("대상 %d명") % actions.vine_pull_targets(actor).size())
+			return (CombatActionNote.of("vine_pull", actor).fact(tr("대상 %d명") % actions.vine_pull_targets(actor).size())
 				.confirm(tr("끌어오기"), MOUSE_BUTTON_NONE))
 	return null
 
 
 ## 바위벽 안내. 빈 땅이면 세우기, 내 바위벽이 있는 칸이면 해제다.
 func _rock_wall_note(actor: CombatUnit, actions: CombatActions) -> CombatActionNote:
-	var note: CombatActionNote = CombatActionNote.of("rock_wall")
+	var note: CombatActionNote = CombatActionNote.of("rock_wall", actor)
 	var walls: int = actions.props.walls_of(actor).size()
 	if not actions.can_aim(actor, "rock_wall", _preview_cell):
 		if not CombatActionRules.is_ready(actor, "rock_wall"):
@@ -846,7 +846,7 @@ func _rock_wall_note(actor: CombatUnit, actions: CombatActions) -> CombatActionN
 
 
 func _shove_note(actor: CombatUnit, actions: CombatActions, target: CombatUnit) -> CombatActionNote:
-	var note: CombatActionNote = CombatActionNote.of("shove")
+	var note: CombatActionNote = CombatActionNote.of("shove", actor)
 	if target.is_push_immune():
 		return note.warn(tr("보스는 밀리지 않음"))
 	if not actions.can_target(actor, target, "shove"):
@@ -875,7 +875,7 @@ func _shove_corner_blocked(actor: CombatUnit, actions: CombatActions, target: Co
 
 
 func _steel_charge_note(actor: CombatUnit, actions: CombatActions, target: CombatUnit) -> CombatActionNote:
-	var note: CombatActionNote = CombatActionNote.of("steel_charge")
+	var note: CombatActionNote = CombatActionNote.of("steel_charge", actor)
 	if not actions.can_target(actor, target, "steel_charge"):
 		return note.warn(tr("벽 모서리가 막힘") if actions.grid.is_corner_blocked(actor.cell, target.cell)
 			else tr("강철 돌진을 사용할 수 없음"))
@@ -927,7 +927,7 @@ func _prop_note(actor: CombatUnit, actions: CombatActions, prop: CombatGrid.Prop
 
 
 func _jump_note(actor: CombatUnit, actions: CombatActions) -> CombatActionNote:
-	var note: CombatActionNote = CombatActionNote.of("jump")
+	var note: CombatActionNote = CombatActionNote.of("jump", actor)
 	if _preview_path.is_empty():
 		return note.pick(tr("점프할 칸"))
 	var cell: Vector2i = _preview_cell
@@ -956,7 +956,7 @@ func _leap_note(actor: CombatUnit, actions: CombatActions) -> CombatActionNote:
 
 func _sweep_note(snapshot: Preview, actor: CombatUnit, actions: CombatActions, facing_preview: bool,
 		sweep_targets: Array[CombatUnit]) -> CombatActionNote:
-	var note: CombatActionNote = CombatActionNote.of("sweep")
+	var note: CombatActionNote = CombatActionNote.of("sweep", actor)
 	if not facing_preview:
 		return note.pick(tr("공격할 방향"))
 	note.confirm(tr("베기"))
@@ -969,7 +969,7 @@ func _sweep_note(snapshot: Preview, actor: CombatUnit, actions: CombatActions, f
 
 ## 효시는 누른 칸이 목표가 아니라 방향만 정하므로, 방향을 고정하기 전에는 그 사실과 띠 안에서 맞을 적 수를 보인다(대각 이동 문서 2장).
 func _whistle_note(actor: CombatUnit, facing_preview: bool, locked: bool, sweep_targets: Array[CombatUnit]) -> CombatActionNote:
-	var note: CombatActionNote = CombatActionNote.of("whistle")
+	var note: CombatActionNote = CombatActionNote.of("whistle", actor)
 	if not locked:
 		return note.fact(tr("대상 %d명") % sweep_targets.size() if facing_preview else "").pick(tr("쏠 방향"))
 	note.confirm(tr("쏘기"))
@@ -984,7 +984,7 @@ func _whistle_note(actor: CombatUnit, facing_preview: bool, locked: bool, sweep_
 ## 지각 해일: 도착 칸과 부딪힘은 맵이, 유닛마다의 기절 확률은 그 유닛 위의 표가 보인다. 안내에는 아군이 맞는지만 적는다.
 func _crust_wave_note(snapshot: Preview, actor: CombatUnit, actions: CombatActions, locked: bool,
 		targets: Array[CombatUnit]) -> CombatActionNote:
-	var note: CombatActionNote = CombatActionNote.of("crust_wave")
+	var note: CombatActionNote = CombatActionNote.of("crust_wave", actor)
 	for push: CombatActions.WavePush in snapshot.wave_pushes:
 		var line: String = _push_result(actions, push)
 		if not line.is_empty():
@@ -1018,7 +1018,7 @@ func _push_result(actions: CombatActions, push: CombatActions.WavePush) -> Strin
 
 ## 쐐기돌은 칸을 겨누지만 기본 공격이라 확정 전에 명중률과 유리·불리 요인을 보인다(전투 기획서 4-2).
 func _keystone_note(snapshot: Preview, actor: CombatUnit, actions: CombatActions, cell: Vector2i) -> CombatActionNote:
-	var note: CombatActionNote = CombatActionNote.of("keystone")
+	var note: CombatActionNote = CombatActionNote.of("keystone", actor)
 	if not actions.can_aim(actor, "keystone", cell):
 		return note.pick(tr("적이나 오브젝트가 있는 칸"))
 	note.confirm(tr("던지기"))
@@ -1032,7 +1032,7 @@ func _keystone_note(snapshot: Preview, actor: CombatUnit, actions: CombatActions
 ## 개미지옥과 모래폭풍 안내. 누가 걸리거나 맞을지와 아군이 끼었는지를 시전하기 전에 보인다(마법사 문서).
 ## 두 번째 집중이면 더 쓰는 마법 슬롯도 알린다.
 func _sand_note(actor: CombatUnit, actions: CombatActions, cell: Vector2i) -> CombatActionNote:
-	var note: CombatActionNote = CombatActionNote.of(_selected_action)
+	var note: CombatActionNote = CombatActionNote.of(_selected_action, actor)
 	if CombatActionRules.second_concentration_slots(actor, _selected_action) > 0:
 		note.fact(tr("두 번째 집중: 마법 슬롯 1"))
 	var reason: String = actions.sand_reason(actor, _selected_action, cell)
@@ -1069,7 +1069,7 @@ func _names_of(found: Array[CombatUnit]) -> String:
 
 ## 모래갑옷 안내. 사거리 안의 아군인데 고를 수 없으면 그 이유(이미 걸림, 높이 차)를 보인다.
 func _stone_armor_note(actor: CombatUnit, actions: CombatActions, cell: Vector2i) -> CombatActionNote:
-	var note: CombatActionNote = CombatActionNote.of("stone_armor")
+	var note: CombatActionNote = CombatActionNote.of("stone_armor", actor)
 	var reason: String = actions.stone_armor_reason(actor, cell)
 	if not reason.is_empty():
 		return note.warn("" if reason == tr("%d칸 안의 아군만 고를 수 있음") % CombatActionRules.aim_range(actor, "stone_armor") else reason).pick(tr("아군 (본인 포함)"))
@@ -1080,7 +1080,7 @@ func _stone_armor_note(actor: CombatUnit, actions: CombatActions, cell: Vector2i
 
 ## 돌멩이 요정 안내. 고를 수 없는 칸이면 그 이유(높이 차, 빈 칸 아님)를 보인다.
 func _stone_fairy_note(actor: CombatUnit, actions: CombatActions, cell: Vector2i) -> CombatActionNote:
-	var note: CombatActionNote = CombatActionNote.of("stone_fairy")
+	var note: CombatActionNote = CombatActionNote.of("stone_fairy", actor)
 	var reason: String = "" if cell == Vector2i(-1, -1) else actions.stone_fairy_reason(actor, cell)
 	if cell == Vector2i(-1, -1) or not reason.is_empty():
 		return note.warn(reason).pick(tr("빈 칸"))
@@ -1089,7 +1089,7 @@ func _stone_fairy_note(actor: CombatUnit, actions: CombatActions, cell: Vector2i
 
 ## 바위 썰매 안내. 대상과 목적지를 고르는 순서를 보이고, 목적지를 고르면 옮겨 가는 걸음 수를 보인다(마법사 문서).
 func _rock_sled_note(actor: CombatUnit, actions: CombatActions) -> CombatActionNote:
-	var note: CombatActionNote = CombatActionNote.of("rock_sled")
+	var note: CombatActionNote = CombatActionNote.of("rock_sled", actor)
 	var target: CombatUnit = _sled_target(actor, actions)
 	if target == null:
 		return note.pick(tr("옮길 아군 (본인 포함)"))
@@ -1102,7 +1102,7 @@ func _rock_sled_note(actor: CombatUnit, actions: CombatActions) -> CombatActionN
 ## 두 화살의 안내. 칸을 고르기 전에는 고를 칸을, 고른 뒤에는 확률과 맞는 유닛을 보인다.
 func _arrow_note(snapshot: Preview, actor: CombatUnit, actions: CombatActions, units: Array[CombatUnit],
 		action: String, cell: Vector2i) -> CombatActionNote:
-	var note: CombatActionNote = CombatActionNote.of(action)
+	var note: CombatActionNote = CombatActionNote.of(action, actor)
 	if not actions.can_aim(actor, action, cell):
 		return note.pick(tr("조준할 칸"))
 	note.confirm(tr("쏘기"))
@@ -1111,7 +1111,7 @@ func _arrow_note(snapshot: Preview, actor: CombatUnit, actions: CombatActions, u
 		if target != null and target.hit_points > 0:
 			snapshot.chances[target] = actions.grid.attack_preview(actor, target, action)
 			note.warn(tr("아군을 조준 중") if target.is_ally else "")
-		note.fact(tr("삐끗 17%  물 33%  화염 50%"))
+		note.fact("" if actor.has_upgrade("trick_arrow") else tr("삐끗 17%  물 33%  화염 50%"))
 		return note.fact(tr("화염: 나무가 타서 길이 열림") if actions.grid.is_tree(cell) else "")
 	var area: Array[Vector2i] = actions.aim_area(actor, action, cell)
 	var chances: Array[String] = []

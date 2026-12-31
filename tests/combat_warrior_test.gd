@@ -398,12 +398,13 @@ func _test_holy_veil() -> void:
 	f.actions.use_self(warrior, "holy_veil")
 	_check(warrior.shield_points == 6 and warrior.shield_turns == 3, "재시전은 남은 방어막과 새 굴림 중 큰 값, 기간은 3으로 갱신")
 	f.actions.resolution.damage(warrior, 3)
-	warrior.status_effects.append(CombatUnit.StatusEffect.new("burn", f.units[2], 2))
+	warrior.burn_stacks = 1
+	warrior.burn_turns = 2
 	f.actions.dice = _dice([4], [4])
 	f.turns.turn_started.emit(warrior)
 	_check(warrior.shield_turns == 0 and warrior.shield_points == 0 and warrior.hit_points == 10,
 		"화상 틱도 방어막이 먼저 받고, 다 흡수하면 방어막이 사라짐")
-	warrior.status_effects.clear()
+	warrior.clear_burn()
 	warrior.bonus_action_left = 1
 	f.actions.dice = _dice([6], [12])
 	f.actions.use_self(warrior, "holy_veil")
@@ -522,12 +523,17 @@ func _test_battle_cry_clock_slot() -> void:
 	wrap.turns.end_turn()
 	_check(wrap.turns.current_unit == wrap.units[3] and wrap.turns.round_number == 2
 		and wrap.units[1].battle_cry_turns == 2, "옮긴 유닛의 다음 라운드 시작은 이미 줄인 자리라 건너뜀")
-	# 화상 상태 이상은 시전자 전투 불능 뒤에도 시계 슬롯으로 유지한다(#698).
+	# 기간이 있는 독은 시전자 전투 불능 뒤에도 시계 슬롯으로 유지한다(#698). 화상은 걸린 유닛이 세므로 슬롯이 필요 없다(#1225).
+	var poison: Fixture = _fixture()
+	poison.units[0].status_effects.append(CombatUnit.StatusEffect.new("poison", poison.units[2], 2, CombatStatusClock.POISON_DC))
+	poison.actions.incapacitate(poison.units[2])
+	_check(poison.units[0].get_status_count("poison") == 1 and not poison.actions.save_state().clock_slots.is_empty(),
+		"독은 시전자 전투 불능 뒤에도 시계 슬롯으로 유지됨")
 	var burn: Fixture = _fixture()
-	burn.units[0].status_effects.append(CombatUnit.StatusEffect.new("burn", burn.units[2], 2))
+	burn.actions.apply_status(burn.units[2], burn.units[0], "burn")
 	burn.actions.incapacitate(burn.units[2])
-	_check(burn.units[0].get_status_count("burn") == 1 and not burn.actions.save_state().clock_slots.is_empty(),
-		"화상은 시전자 전투 불능 뒤에도 시계 슬롯으로 유지됨")
+	_check(burn.units[0].get_status_count("burn") == 1 and burn.actions.save_state().clock_slots.is_empty(),
+		"화상은 붙인 유닛이 쓰러져도 시계 슬롯 없이 이어짐")
 	_test_clock_slot_with_spawn()
 	_test_clock_slot_in_group()
 
@@ -538,7 +544,8 @@ func _test_turn_start_order() -> void:
 	var warrior: CombatUnit = f.units[0]
 	warrior.shield_points = 9
 	warrior.shield_turns = 3
-	warrior.status_effects.append(CombatUnit.StatusEffect.new("burn", f.units[2], 3))
+	warrior.burn_stacks = 1
+	warrior.burn_turns = 3
 	f.actions.dice = _dice([1, 1, 1], [4, 4, 4])
 	for count: int in range(3):
 		f.turns.turn_started.emit(warrior)
@@ -550,7 +557,8 @@ func _test_turn_start_order() -> void:
 	var archer: CombatUnit = downed.units[1]
 	_give_battle_cry(caster, archer)
 	caster.hit_points = 1
-	caster.status_effects.append(CombatUnit.StatusEffect.new("burn", downed.units[2], 2))
+	caster.burn_stacks = 1
+	caster.burn_turns = 2
 	downed.actions.dice = _dice([4], [4])
 	var seen: Array[int] = []
 	downed.turns.turn_started.connect(func(unit: CombatUnit) -> void:
@@ -569,7 +577,8 @@ func _test_turn_start_order() -> void:
 	_give_battle_cry(back.units[0], cried)
 	cried.battle_cry_turns = 1
 	back.units[0].hit_points = 1
-	back.units[0].status_effects.append(CombatUnit.StatusEffect.new("burn", back.units[2], 2))
+	back.units[0].burn_stacks = 1
+	back.units[0].burn_turns = 2
 	back.actions.dice = _dice([4], [4])
 	back.turns.select_unit(back.units[0])
 	_check(back.units[0].hit_points == 0 and back.turns.current_unit == cried and cried.battle_cry_turns == 0

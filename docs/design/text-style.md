@@ -193,6 +193,7 @@
 | 애기살 | baby arrow | 애기살 급조 | Whittle Arrows |
 | 애기살 퍼붓기 | Baby Arrow Barrage | 활 후려치기 | Bow Bash |
 | 기름병 던지기 | Oil Toss | 장난스러운 화살 | Trick Arrow |
+| 장난 아닌 화살 | No-Joke Arrow | | |
 | 폭죽 화살 | Firework Arrow | 반사신경 | Quick Reflexes |
 | 효시 | Whistling Arrow | 은신 | Stealth |
 | 무빙샷 | Moving Shot | 쐐기돌 | Keystone |

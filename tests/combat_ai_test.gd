@@ -1312,7 +1312,8 @@ func _test_water_positions() -> void:
 			f.actions.grid.map_size = Vector2i(4, 3)
 			f.actions.grid.water_cells.assign(case[0])
 			if burning:
-				actor.status_effects.append(CombatUnit.StatusEffect.new("burn", f.units[0], 2, 0))
+				actor.burn_stacks = 1
+				actor.burn_turns = 2
 			_check(ai.approach_cell(actor, f.actions) == case[2],
 				"%s%s: %s" % [case[3], " (화상이어도 같음)" if burning else "", ai.approach_cell(actor, f.actions)])
 	# 비용이 같고 물도 없으면 지금 자리에서 가까운 칸이 맵 순서보다 먼저다(diagonal.md 1-6). 물이 아닌 칸은 그보다 먼저다.
