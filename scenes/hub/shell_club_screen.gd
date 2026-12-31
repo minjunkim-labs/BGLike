@@ -38,6 +38,8 @@ var _dice: Dictionary[int, HubDie] = {}
 ## 땄지만 아직 받지 않아 지갑에 더해 보이지 않는 조개. 규칙에는 이미 들어 있다.
 var _due: int = 0
 var _collecting: bool = false
+## 받기 버튼에 포커스를 줘도 되는 때. 딴 조개를 보일 틈이 지난 뒤부터 받을 때까지다.
+var _can_collect: bool = false
 var _step_button: Button
 var _clear_button: Button
 
@@ -71,9 +73,22 @@ func refresh() -> void:
 	_show_leave_note()
 
 
-## 받을 조개가 있으면 가리키는 동안만 상품을 보인다. 떠난 뒤에도 남기면 받기 버튼이 돌아오지 않아 화면에서 나가지 못한다.
+## 상품은 가리키는 동안만 보인다. 떠난 뒤에도 남기면 받기 버튼이 돌아오지 않아 화면에서 나가지 못한다.
 func shown_cell() -> String:
-	return pointed if _due > 0 else super()
+	return pointed if not pointed.is_empty() else selected
+
+
+## 상품에서 떠나 받기 버튼이 돌아오면 포커스도 돌려주어 Enter로 받게 한다.
+func point_at(cell_name: String) -> void:
+	super(cell_name)
+	if _can_collect and cell_name.is_empty():
+		_focus_collect()
+
+
+func _focus_collect() -> void:
+	var button: Button = foot.find_child("Collect", true, false) as Button
+	if button != null:
+		button.grab_focus()
 
 
 func choose(cell_name: String) -> void:
@@ -316,11 +331,9 @@ func roll() -> void:
 		_play_cue(&"jackpot")
 		# 받을 때까지 잠가 둔다. 연달아 누르던 손이 딴 조개를 보지도 않고 받지 않게 버튼은 조금 뒤에 고른다.
 		await get_tree().create_timer(RESULT_HOLD, false).timeout
-		if is_inside_tree() and _due > 0:
-			# 마우스가 상품을 가리키는 동안에는 받기 버튼 대신 그 상품의 설명이 있다. 떠나면 버튼이 돌아온다.
-			var button: Button = foot.find_child("Collect", true, false) as Button
-			if button != null:
-				button.grab_focus()
+		if is_inside_tree() and _due > 0 and not _collecting:
+			_can_collect = true
+			_focus_collect()
 	else:
 		locked = false
 
@@ -330,6 +343,7 @@ func collect() -> void:
 	if _due <= 0 or _collecting:
 		return
 	_collecting = true
+	_can_collect = false
 	(foot.find_child("Collect", true, false) as Button).disabled = true
 	var purse: Control = body.find_child("Purse", true, false) as Control
 	var count: Label = body.find_child("Shells", true, false) as Label

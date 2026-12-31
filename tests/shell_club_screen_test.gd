@@ -364,6 +364,10 @@ func _test_collect() -> void:
 	await create_timer(ShellClubScreen.RESULT_HOLD * 2.0).timeout
 	screen.point_at("")
 	_check(_button("Collect") != null and not _button("Collect").disabled, "떠나면 받기 버튼이 돌아옴")
+	_check(_button("Collect").has_focus(), "돌아온 받기 버튼에 포커스가 있음")
+	screen.point_at(ShellClubScreen.PRIZE % 0)
+	screen.point_at("")
+	_check(_button("Collect").has_focus(), "포커스가 있던 버튼도 상품을 보고 오면 포커스를 되찾음")
 	_check(club.shells == 6 and club.save_state().shells == 6 and screen._due == 2, "딴 조개는 받기 전에 이미 규칙과 저장에 있음")
 	_check((screen.find_child("Shells", true, false) as Label).text == "4", "지갑에는 받기 전의 수가 보임")
 	_check(_die_reads(0, "success") and _die_reads(1, "failure") and _heard == [CombatDiceRollView.SUCCESS_SOUND, CombatDiceRollView.FAILURE_SOUND],
@@ -381,6 +385,10 @@ func _test_collect() -> void:
 		await process_frame
 	_check((screen.find_child("Shells", true, false) as Label).text == "6" and club.shells == 6 and _button("Collect") == null
 		and not screen.leave_button.disabled and screen.leave_button.tooltip_text.is_empty(), "두 번 눌러도 한 번만 받고, 받은 뒤 다시 누를 수 있음")
+	screen.point_at(ShellClubScreen.PRIZE % 0)
+	_check(_detail_texts().has("회복 물약"), "받은 뒤 아까 본 상품을 다시 가리켜도 그 상품을 보임: %s" % [_detail_texts()])
+	screen.point_at("")
+	_check(not _detail_texts().has("회복 물약"), "떠나면 안내로 돌아감: %s" % [_detail_texts()])
 	_check(screen._result == null and screen.board._landed().is_empty() and screen.roll_button.disabled, "받은 조개는 판에 남아 보이지 않음")
 	_check(screen.leave_note.visible and (screen.leave_note.get_child(1) as Label).text == "떠나면 조개 모두 소멸", "나가면 조개가 사라지는 것을 버튼 옆에 보임")
 	club.shells = 0
