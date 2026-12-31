@@ -1849,12 +1849,12 @@ msgstr "Potions in the bag: %d. Move them to a potion slot to use them."
 #: scenes/combat/preparation.gd
 #: scenes/combat/turn_hud.gd
 msgid "주사위 강화"
-msgstr "Die Upgrade"
+msgstr "Die Upgrades"
 
 #: scenes/combat/preparation.gd
 #: scenes/combat/turn_hud.gd
 msgid "스킬 포인트"
-msgstr "Skill Point"
+msgstr "Skill Points"
 
 #: scenes/combat/preparation.gd
 msgid "다음 정비로"
@@ -1867,6 +1867,10 @@ msgstr "Unclaimed Rewards"
 #: scenes/combat/preparation.gd
 msgid "가방으로"
 msgstr "To Bag"
+
+#: scenes/combat/preparation.gd
+msgid "가방 %d칸 부족"
+msgstr "Bag short by %d"
 
 #: scenes/combat/preparation.gd
 msgid "가방 아이템 버리기"
@@ -2073,7 +2077,7 @@ msgstr "Roll"
 
 #: scenes/combat/preparation_detail.gd
 msgid "절대성공 추가"
-msgstr "Add Absolute"
+msgstr "Add Absolute Success"
 
 #: scenes/combat/preparation_detail.gd
 msgid "남은 주사위 강화 없음"
@@ -3035,7 +3039,7 @@ msgstr "Height"
 
 #: scenes/combat/skill_guide.gd
 msgid "명중굴림 불리 · 이동력 절반"
-msgstr "Attack disadvantage · half movement"
+msgstr "Attack disadvantage · half move"
 
 #: scenes/combat/skill_guide.gd
 msgid "탈출"
@@ -4158,12 +4162,12 @@ msgid "스테이지마다 능력치 주사위 하나를 강화할 수 있습니�
 msgstr "Upgrade one ability die after each stage."
 
 #: scenes/combat/tutorial_content.gd
-msgid "스킬 포인트로 새 스킬을 배웁니다."
-msgstr "Spend skill points to learn new skills."
-
-#: scenes/combat/tutorial_content.gd
 msgid "아이템을 캐릭터에게 끌어다 놓으세요."
 msgstr "Drag an item onto a character."
+
+#: scenes/combat/tutorial_content.gd
+msgid "스킬 포인트로 새 스킬을 배웁니다."
+msgstr "Spend skill points to learn new skills."
 
 #: scenes/combat/tutorial_content.gd
 msgid "막이 바뀌면 HP가 가득 찹니다."

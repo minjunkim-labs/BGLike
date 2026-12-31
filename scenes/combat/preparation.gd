@@ -139,6 +139,8 @@ var _fold: ItemComparison.Detail = ItemComparison.Detail.FOLDED
 ## 지금 보는 캐릭터의 번호와, 오른쪽에 스킬 트리를 보이는지.
 var _shown_ally: int = 0
 var _skills_open: bool = false
+## 한 픽셀이 되지 못해 다음 프레임으로 넘긴 스크롤.
+var _scroll_rest: float = 0.0
 var _last_spent: int = -SPEND_GUARD_MSEC
 ## 런 트랙이 3막 전체를 보이는지. 꺼지면 다음에 갈 막만 보인다.
 var _whole_run: bool = true
@@ -298,6 +300,8 @@ func open_rewards(
 	gold_earned = earned
 	_shown_ally = 0
 	_skills_open = false
+	_last_pointed = []
+	_fold = ItemComparison.Detail.FOLDED
 	show()
 	refresh()
 	# 거점에서 얻은 것을 끼는 정비는 `정비로 이동`을 두 번 눌러 지나치지 않게 가방부터 가리킨다.
@@ -350,13 +354,16 @@ func _list_leftovers() -> void:
 		_add_leftover(counts, tr("다음 정비로"))
 	if not rewards.is_empty():
 		_add_leftover([UiType.icon(item_icon(rewards[0], null), ItemComparison.FACE_SIDE), _dim(tr("받지 않은 보상")),
-			UiType.value(str(rewards.size()))], tr("가방으로"))
+			UiType.value(str(rewards.size()))], tr("가방으로"), state.bag_shortage())
 
 
-func _add_leftover(parts: Array[Control], goes_to: String) -> void:
+## 가방에 다 들어가지 않으면 가는 곳 대신 모자란 칸 수를 적는다. 이때 마치기는 정비를 끝내지 않는다.
+func _add_leftover(parts: Array[Control], goes_to: String, missing: int = 0) -> void:
 	var left: HBoxContainer = UiType.row(parts, 6)
 	left.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	var target: Label = UiType.body(goes_to)
+	var target: Label = UiType.body(goes_to if missing <= 0 else "! " + tr("가방 %d칸 부족") % missing)
+	if missing > 0:
+		target.add_theme_color_override("font_color", UiType.BAD_COLOR)
 	# 화살표가 줄마다 같은 자리에 서게 한다.
 	for words: String in [tr("다음 정비로"), tr("가방으로")]:
 		target.custom_minimum_size.x = maxf(target.custom_minimum_size.x, UI_THEME.default_font.get_string_size(words, HORIZONTAL_ALIGNMENT_LEFT, -1, 12).x)
@@ -431,13 +438,13 @@ func _show_bag_shortage() -> void:
 ## 화면을 다시 그리고 자동 저장을 알린다. 상태를 바꾼 동작과 화면 단계 전환에서만 부른다.
 func refresh() -> void:
 	state.clear_selection()
+	bag_notice.hide()
 	_render()
 	changed.emit()
 
 
 ## 지금 상태로 모두 다시 그린다. 고른 칸은 그대로 둔다.
 func _render() -> void:
-	bag_notice.hide()
 	_drag_targets.clear()
 	_pointed = null
 	for parent: Node in [tabs, unit_panel, content]:
@@ -460,9 +467,10 @@ func _render() -> void:
 	else:
 		_render_bag()
 	var unassigned_potions: int = state.unassigned_bag_potion_count()
-	potion_notice.visible = unassigned_potions > 0 and not _skills_open
+	# 가방이 모자란다는 안내는 탭을 바꿔도 남아 자리를 비울 때까지 보인다.
+	potion_notice.visible = unassigned_potions > 0 and not bag_notice.visible
 	potion_notice.text = tr("가방의 물약 %d개: 물약 칸에 넣어야 사용 가능") % unassigned_potions
-	lost_notice.visible = lost_floor_items > 0
+	lost_notice.visible = lost_floor_items > 0 and not bag_notice.visible
 	lost_notice.text = tr_n("줍지 않은 아이템 %d개가 사라졌습니다", "줍지 않은 아이템 %d개가 사라졌습니다", lost_floor_items) % lost_floor_items
 	_press_selected()
 	_link_side_focus()
@@ -880,7 +888,13 @@ func _input(event: InputEvent) -> void:
 	if not is_visible_in_tree() or discard_dialog.visible or not HoverTooltip.is_detail_key(event) or (detail.find_child(ItemComparison.FOLD, true, false) == null and _shown_slot[0] != "skill"):
 		return
 	_fold = ItemComparison.Detail.OPEN if _fold == ItemComparison.Detail.FOLDED else ItemComparison.Detail.FOLDED
+	var focused: Control = get_viewport().gui_get_focus_owner()
+	var acting: String = str(focused.name) if focused != null and detail.is_ancestor_of(focused) else ""
 	_render_detail()
+	if not acting.is_empty():
+		# 다시 그린 같은 버튼으로 포커스를 돌려준다.
+		var again: Control = detail.find_child(acting, true, false) as Control
+		(again if again != null else continue_button).grab_focus()
 	get_viewport().set_input_as_handled()
 
 
@@ -1007,8 +1021,12 @@ func _spend(action: Callable) -> void:
 	(kept if kept != null else continue_button).grab_focus()
 
 
-func _process(_delta: float) -> void:
-	if not visible or not get_viewport().gui_is_dragging():
+func _process(delta: float) -> void:
+	if not visible:
+		return
+	if not discard_dialog.visible:
+		_scroll_detail(delta)
+	if not get_viewport().gui_is_dragging():
 		return
 	var data: Variant = get_viewport().gui_get_drag_data()
 	if not data is Dictionary or data.get("owner") != get_instance_id():
@@ -1017,6 +1035,16 @@ func _process(_delta: float) -> void:
 	# 끄는 동안에는 줄이기만 한다. 칸을 지날 때마다 넓혔다 좁히면 어지럽다. 놓으면 다시 넓힌다.
 	if _whole_run and not _header_fits():
 		_refresh_run_track()
+
+
+## 넘친 설명은 호버 설명처럼 Page Up·Page Down이나 오른쪽 스틱으로도 넘긴다.
+func _scroll_detail(delta: float) -> void:
+	var scroll: ScrollContainer = detail.find_child("SkillWords", true, false) as ScrollContainer
+	if scroll == null:
+		scroll = detail.get_parent() as ScrollContainer
+	_scroll_rest += Input.get_axis(&"description_up", &"description_down") * HoverTooltip.SCROLL_SPEED * delta / Engine.time_scale
+	scroll.scroll_vertical += int(_scroll_rest)
+	_scroll_rest -= int(_scroll_rest)
 
 
 func _show_drag_hint(data: Dictionary) -> void:

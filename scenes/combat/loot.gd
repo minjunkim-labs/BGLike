@@ -879,9 +879,13 @@ func _drop_pool(party: Array[CombatUnit]) -> Array[Dictionary]:
 	return pool
 
 
+## 직업의 시작 주사위로 본다. 키운 주사위로 보면 후보가 런 도중에 바뀌고, 그 직업에 쓸모없는 다른 직업의 유니크가 섞인다.
 func _party_can_equip(party: Array[CombatUnit], entry: Dictionary) -> bool:
 	for member: CombatUnit in party:
-		if can_equip(member, entry):
+		var starting: CombatGrowth = CombatGrowth.new()
+		starting.kind = member.kind
+		starting.is_ally = member.is_ally
+		if can_growth_equip(starting, entry):
 			return true
 	return false
 

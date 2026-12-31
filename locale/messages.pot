@@ -1742,6 +1742,10 @@ msgid "가방으로"
 msgstr ""
 
 #: scenes/combat/preparation.gd
+msgid "가방 %d칸 부족"
+msgstr ""
+
+#: scenes/combat/preparation.gd
 msgid "가방 아이템 버리기"
 msgstr ""
 
@@ -3922,11 +3926,11 @@ msgid "스테이지마다 능력치 주사위 하나를 강화할 수 있습니�
 msgstr ""
 
 #: scenes/combat/tutorial_content.gd
-msgid "스킬 포인트로 새 스킬을 배웁니다."
+msgid "아이템을 캐릭터에게 끌어다 놓으세요."
 msgstr ""
 
 #: scenes/combat/tutorial_content.gd
-msgid "아이템을 캐릭터에게 끌어다 놓으세요."
+msgid "스킬 포인트로 새 스킬을 배웁니다."
 msgstr ""
 
 #: scenes/combat/tutorial_content.gd

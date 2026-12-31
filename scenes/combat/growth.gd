@@ -230,8 +230,7 @@ func save_state() -> Dictionary:
 static func restore(data: Variant, unit_kind: CombatUnit.Kind, earned: int) -> CombatGrowth:
 	if not (data is Dictionary and data.size() == 6 and _is_counts(data.get("die_steps")) and _is_counts(data.get("absolutes"))
 			and data.get("learned") is Array and data.get("upgraded") is Array
-			and data.get("die_upgrades") is int and data.die_upgrades >= 0
-			and data.get("skill_points") is int and data.skill_points >= 0):
+			and _is_count(data.get("die_upgrades")) and _is_count(data.get("skill_points"))):
 		return null
 	var growth: CombatGrowth = CombatGrowth.new()
 	growth.kind = unit_kind
@@ -265,6 +264,10 @@ static func restore(data: Variant, unit_kind: CombatUnit.Kind, earned: int) -> C
 	return growth
 
 
+## 더하다 넘치지 않도록 다른 저장 정수처럼 위도 막는다.
+static func _is_count(value: Variant) -> bool:
+	return value is int and value >= 0 and value <= CombatUnit.SAVED_INT_LIMIT
+
+
 static func _is_counts(value: Variant) -> bool:
-	return (value is Array and value.size() == CombatUnit.Ability.size()
-		and value.all(func(count: Variant) -> bool: return count is int and count >= 0))
+	return value is Array and value.size() == CombatUnit.Ability.size() and value.all(_is_count)

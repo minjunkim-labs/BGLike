@@ -135,17 +135,20 @@ func _test_target_used_up() -> void:
 	var game: Node = await _open(TutorialContent.PREPARATION)
 	var guide: ScreenGuide = _guide(game)
 	var prep: CombatPreparation = guide.get_parent() as CombatPreparation
-	for passed: int in range(2):
-		await create_timer(0.6).timeout
-		guide.overlay.next_button.pressed.emit()
-		await _settle()
-	_check(guide.step() == TutorialContent.GUIDES[TutorialContent.PREPARATION][2], "주사위 강화와 스킬 걸음 다음이 아이템 걸음")
+	await create_timer(0.6).timeout
+	guide.overlay.next_button.pressed.emit()
+	await _settle()
+	_check(guide.step() == TutorialContent.GUIDES[TutorialContent.PREPARATION][1], "주사위 강화 다음이 아이템 걸음")
 	(game.get_node("Battle").get("loot") as CombatLoot).bag.clear()
 	prep.refresh()
 	for frame: int in range(12):
 		await process_frame
-	_check(guide.is_showing() and guide.overlay.panel.visible and guide.step() == TutorialContent.GUIDES[TutorialContent.PREPARATION][3],
-		"아이템이 없어지면 HP 걸음으로 감")
+	_check(guide.is_showing() and guide.overlay.panel.visible and guide.step() == TutorialContent.GUIDES[TutorialContent.PREPARATION][2],
+		"아이템이 없어지면 스킬 걸음으로 감")
+	await _click((prep.find_child("SkillTab", true, false) as Control).get_global_rect().get_center())
+	for frame: int in range(12):
+		await process_frame
+	_check(guide.is_showing() and guide.step() == TutorialContent.GUIDES[TutorialContent.PREPARATION][3], "짚은 스킬 탭을 직접 눌러도 다음 걸음이 남음")
 	var health: Control = prep.find_child("Health0", true, false) as Control
 	health.visible = false
 	for frame: int in range(12):

@@ -31,6 +31,8 @@ func _run() -> void:
 	await _test_unwearable()
 	await _test_downed()
 	await _test_leftovers()
+	await _test_reopen()
+	await _test_detail_keys()
 	await _test_layout()
 	print("Growth screen: %d checks, %d failures" % [checks, failures])
 	quit(0 if failures == 0 else 1)
@@ -198,9 +200,55 @@ func _test_leftovers() -> void:
 	prep.discard_dialog.confirmed.emit()
 	_check(finished[0] == 1 and party.all(func(unit: CombatUnit) -> bool: return unit.growth.die_upgrades == 1 and unit.growth.skill_points == 1)
 		and loot.bag.size() == 1, "마치면 강화와 포인트가 남고 보상은 가방으로")
+	# 가방에 다 들어가지 않으면 들어간다고 말하지 않고, 부족 안내는 자리를 비우러 탭을 바꿔도 남는다.
+	_open([WARRIOR, MAGE], 1, [potion] as Array[Dictionary])
+	while loot.bag.size() < loot.bag_limit():
+		loot.bag.append(loot.make_item("healing_potion"))
+	await _press("SkillTab")
+	prep.advance()
+	await process_frame
+	_check(_words(prep.confirmation_rows.get_child(-1)) == "받지 않은 보상 1 ! 가방 1칸 부족", "모자란 칸 수를 적음: " + _words(prep.confirmation_rows.get_child(-1)))
+	prep.discard_dialog.confirmed.emit()
+	await _press("BagTab")
+	_check(prep.visible and prep.bag_notice.visible, "가방 탭을 열어도 부족 안내가 남음")
 	# 런의 끝에는 쓸 곳이 없으므로 묻지 않는다.
 	_open([WARRIOR, MAGE], 1, [], true)
 	_check(prep.state.units_with_leftovers().is_empty(), "마지막 정비는 남은 강화를 묻지 않음")
+
+
+## 전투 장면은 정비 화면 하나를 스테이지마다 다시 연다. 지난번에 가리킨 스킬 대신 새 보상을 보인다.
+func _test_reopen() -> void:
+	_open([WARRIOR, MAGE])
+	await _press("SkillTab")
+	_button("Skill3").grab_focus()
+	await process_frame
+	prep.advance()
+	prep.discard_dialog.confirmed.emit()
+	prep.hide()
+	prep.open_rewards(loot, party, [loot.make_item("healing_potion")] as Array[Dictionary], false, false)
+	await process_frame
+	_check(prep.visible and "회복 물약" in _words(prep.detail), "다시 열면 첫 보상부터 설명함: " + _words(prep.detail))
+
+
+## F로 펼쳐도 누르던 버튼에 포커스가 남고, 넘친 글은 키로도 넘긴다.
+func _test_detail_keys() -> void:
+	_open([MAGE, WARRIOR], 3)
+	await _press("SkillTab")
+	await _press("Skill2")
+	_check(prep.detail.find_children("Warning*", "Label", true, false).size() == 2, "개미지옥의 아군 피해와 집중 경고를 버튼 위에 모두 보임")
+	_button("SpendPoint").grab_focus()
+	var key: InputEventKey = InputEventKey.new()
+	key.physical_keycode = KEY_F
+	key.pressed = true
+	prep._input(key)
+	await process_frame
+	await process_frame
+	_check(_button("SpendPoint").has_focus(), "F로 펼친 뒤에도 배우기 버튼에 포커스")
+	var scroll: ScrollContainer = prep.detail.find_child("SkillWords", true, false) as ScrollContainer
+	Input.action_press(&"description_down")
+	await create_timer(0.4).timeout
+	Input.action_release(&"description_down")
+	_check(scroll.scroll_vertical > 0, "펼친 설명을 Page Down으로 넘김")
 
 
 ## 한국어와 영어 모두 어느 능력치나 스킬을 골라도 화면이 밀리지 않고 버튼이 다 보인다.
@@ -222,6 +270,9 @@ func _test_layout() -> void:
 				await _press("Skill%d" % index)
 				_check_fits("%s %d %s" % [locale, kind, party[0].growth.tree().skills[index]], screen)
 				var label: Label = prep.find_child("SkillName%d" % index, true, false) as Label
+				var words: ScrollContainer = prep.detail.find_child("SkillWords", true, false) as ScrollContainer
+				_check((words.get_child(0) as Control).size.y <= words.size.y, "%s %s: 접힌 스킬 설명이 스크롤 없이 다 보임: %s / %s" % [locale,
+					party[0].growth.tree().skills[index], (words.get_child(0) as Control).size.y, words.size.y])
 				_check(not HoverTooltip.is_trimmed(label), "%s: 스킬 이름이 잘리지 않음: %s" % [locale, label.text])
 	_close()
 	TranslationServer.set_locale(kept)
