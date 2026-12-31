@@ -348,7 +348,8 @@ func _test_05_nolbu_damage_sources() -> void:
 	w_burn.hit_points = w_burn.get_max_hit_points()
 	w_burn.shield_points = 10
 	w_burn.shield_turns = 3
-	w_burn.status_effects.append(CombatUnit.StatusEffect.new("burn", burn_f.units[2], 2))
+	w_burn.burn_stacks = 1
+	w_burn.burn_turns = 2
 	burn_f.actions.dice = _dice([2], [4])
 	burn_f.turns.turn_started.emit(w_burn)
 	_check(w_burn.hit_points == 15 and w_burn.shield_points == 0 and w_burn.shield_turns == 0

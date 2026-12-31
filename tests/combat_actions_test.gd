@@ -776,10 +776,12 @@ func _test_boss_push_immunity() -> void:
 				_check((actor.bonus_action_left == 1) == boss_target, label + ": 보스에게는 보조 행동을 쓰지 않음")
 			else:
 				var sides: int = actor.get_ability_sides(CombatUnit.Ability.STRENGTH)
+				if action == "bow_bash":
+					sides = actor.get_ability_sides(CombatUnit.Ability.FINESSE)
 				f.actions.dice = _dice_for([sides, 1], [sides, sides])
 				await f.actions.call(action, actor, target)
-				# 피해는 가장 낮은 눈이다. 전사의 힘 d20은 6, 궁수의 힘 d6은 2.
-				var damage: int = 2 if action == "bow_bash" else 6
+				# 피해는 가장 낮은 눈이다. 전사의 힘 d20도 궁수의 솜씨 d20도 6이다.
+				var damage: int = 6
 				_check(not boss_target or (target.hit_points == target.get_max_hit_points() - damage and actor.cell == Vector2i(4, 4)),
 					label + ": 보스는 피해만 받고 전사는 전진하지 않음 HP %d" % target.hit_points)
 			_check((target.hit_points > 0 and target.cell == start) if boss_target else target.hit_points == 0,
@@ -1603,6 +1605,7 @@ func _test_execute_command_dispatch() -> void:
 		and archer.aegisal_left == 0, "execute_command: TARGET(arrow_barrage) 실행")
 	archer.bonus_action_left = 1
 	a_enemy.cell = Vector2i(3, 6)
+	a_enemy.hit_points = a_enemy.get_max_hit_points()
 	var bash_hit_sides: int = archer.get_ability_sides(CombatActionRules.hit_ability(archer, "bow_bash"))
 	var bash_dmg_sides: int = archer.get_ability_sides(CombatActionRules.damage_ability(archer, "bow_bash"))
 	af.actions.dice = _dice_for([bash_hit_sides, 2], [bash_hit_sides, bash_dmg_sides])
@@ -2105,8 +2108,10 @@ func _run() -> void:
 	await _test_finished_stun_removal()
 	_test_burn_turn_start()
 	_test_status_signals()
-	_test_burn_caster_duration()
-	_test_burn_stack_limit()
+	_test_burn_clock()
+	_test_burn_refresh_and_limit()
+	_test_burn_oil_limit()
+	_test_burn_save_values()
 	_test_poison_tick()
 	_test_status_fifo()
 	_test_poison_save_oldest()
@@ -3018,20 +3023,16 @@ func _test_scrap_robot_turn_damage() -> void:
 			and dying.turns.current_unit != doomed, "전투 불능 보스는 그 턴과 이후 턴에 행동 불가")
 
 
-## 과부하 고철로봇의 턴 시작 화상 방출: 기간 감소 뒤, 반경 1(높이 차 1 이하), 판정 없음 (#464).
+## 과부하 고철로봇의 턴 시작 화상 방출: 반경 1(높이 차 1 이하), 판정 없음 (#464).
 func _test_scrap_robot_overload_burn() -> void:
 	for kind: CombatUnit.Kind in CombatActions.SCRAP_ROBOTS:
 		var f: Fixture = _burn_fixture(kind, true)
 		var boss: CombatUnit = f.units[2]
 		var warrior: CombatUnit = f.units[0]
 		f.actions.apply_status(boss, warrior, "burn")
+		warrior.burn_turns = 2
 		_start_boss_turn(f)
-		var durations: Array[int] = []
-		for effect: CombatUnit.StatusEffect in warrior.status_effects:
-			durations.append(effect.turns_left)
-		durations.sort()
-		_check(warrior.get_status_count("burn") == 2 and durations == [1, 2],
-			"방출은 기간 감소 뒤라 새 화상이 기간 2를 가짐 (%d)" % kind)
+		_check(warrior.burn_stacks == 2 and warrior.burn_turns == 3, "방출한 화상은 쌓이고 3턴으로 갱신 (%d)" % kind)
 		_check(f.units[1].get_status_count("burn") == 0 and f.units[3].get_status_count("burn") == 0
 			and boss.get_status_count("burn") == 0, "반경 밖 유닛과 로봇 자신은 화상을 받지 않음")
 		var before: Fixture = _burn_fixture(kind, false)
@@ -4249,7 +4250,8 @@ func _test_status_signals() -> void:
 	f.actions.apply_status(source, dry, "burn")
 	f.actions.apply_status(source, dry, "burn")
 	applied.clear()
-	_check(not f.actions.apply_status(source, dry, "burn") and applied.is_empty(), "3중첩 초과 거부에서는 신호가 없다")
+	_check(f.actions.apply_status(source, dry, "burn") and applied == [[dry, "burn"]] and dry.burn_stacks == 3,
+		"상한에서도 화상 부여는 시계를 갱신하고 status_applied(burn)를 알린다")
 	# 틱: 대상 실제 턴 시작에 화상 d4(3)와 독(건강 d4의 눈 3은 실패) 고정 1.
 	f.actions.dice = _dice_for([3, 4], [4, 4])
 	var hits_before: int = f.hits.size()
@@ -4295,7 +4297,7 @@ func _test_status_signals() -> void:
 	i.actions.oil_ignited.connect(func(cells: Array[Vector2i]) -> void: i_ignited.append(cells))
 	_check(not i.actions.ignite(Vector2i(4, 4), i.units[1]) and i_ignited.is_empty(), "기름이 없는 칸의 점화는 신호가 없다")
 	i.actions.create_oil(i.units[1], Vector2i(7, 7))
-	var laid: Array[Vector2i] = i.actions.oil_sites(Vector2i(7, 7))
+	var laid: Array[Vector2i] = i.actions.oil_sites(Vector2i(7, 7), "oil_bottle")
 	_check(i.actions.ignite(laid[0], i.units[1]) and i_ignited.size() == 1 and i_ignited[0].size() == laid.size()
 		and laid.all(func(cell: Vector2i) -> bool: return cell in i_ignited[0]), "점화는 이어진 기름 칸 전체로 oil_ignited 한 번")
 
@@ -4316,41 +4318,91 @@ func _test_burn_turn_start() -> void:
 	_check(target.hit_points == 9, "묶음 재선택은 화상 틱을 반복하지 않음")
 
 
-func _test_burn_caster_duration() -> void:
-	var f: Fixture = _fixture()
-	var source: CombatUnit = f.units[1]
-	var target: CombatUnit = f.units[2]
-	f.turns.select_unit(source)
-	f.actions.apply_status(source, target, "burn")
-	f.actions.dice = _dice_for([3, 2], [4, 4])
-	for expected_hp: int in [9, 7, 7]:
-		f.turns.end_turn()
-		f.turns.end_turn()
-		_check(f.turns.current_unit == target and target.hit_points == expected_hp,
-			"화상은 대상 차례가 아니라 시전자 두 번째 시작에 만료: HP" + str(expected_hp))
-		f.turns.end_turn()
-		f.turns.end_turn()
-		f.turns.select_unit(source)
-
-
-func _test_burn_stack_limit() -> void:
+## 화상 시계(#1225): 누가 붙였든 걸린 유닛의 턴 시작마다 한 번 타고, 세 번 탄 뒤 모든 중첩이 함께 꺼진다.
+func _test_burn_clock() -> void:
 	var f: Fixture = _fixture()
 	var target: CombatUnit = f.units[2]
+	target.hit_points = 40
 	f.turns.select_unit(f.units[1])
-	_check(f.actions.apply_status(f.units[1], target, "burn"), "첫 화상 중첩")
-	_check(f.actions.apply_status(f.units[0], target, "burn"), "다른 시전자의 화상도 같은 상한에 포함")
-	_check(f.actions.apply_status(f.units[1], target, "burn"), "세 번째 화상 중첩")
-	_check(not f.actions.apply_status(f.units[0], target, "burn"), "화상 상한3 이후 부여 거부")
+	f.actions.apply_status(f.units[1], target, "burn")
+	f.actions.apply_status(f.units[0], target, "burn")
+	_check(target.burn_stacks == 2 and target.burn_turns == 3, "붙인 유닛이 달라도 한 시계 3턴")
+	f.actions.incapacitate(f.units[1])
+	f.actions.dice = _dice_for([1, 2, 3, 4, 1, 2], [4, 4, 4, 4, 4, 4])
+	for expected: Array in [[37, 2], [30, 1], [27, 0]]:
+		_next_turn_of(f, target)
+		_check(target.hit_points == expected[0] and target.burn_turns == expected[1] and target.burn_stacks == (2 if expected[1] > 0 else 0),
+			"중첩마다 d4, 세 번째에 모두 꺼짐: HP %d, %d중첩, %d턴" % [target.hit_points, target.burn_stacks, target.burn_turns])
+	_next_turn_of(f, target)
+	_check(target.hit_points == 27, "꺼진 뒤에는 타지 않음")
+
+
+## 새 화상은 남은 턴을 3으로 되돌린다. 상한이라 쌓이지 않아도 되돌린다.
+func _test_burn_refresh_and_limit() -> void:
+	var f: Fixture = _fixture()
+	var target: CombatUnit = f.units[2]
+	target.hit_points = 40
+	f.turns.select_unit(f.units[1])
+	for stacks: int in [1, 2, 3, 3]:
+		target.burn_turns = mini(target.burn_turns, 1)
+		_check(f.actions.apply_status(f.units[1], target, "burn") and target.burn_stacks == stacks and target.burn_turns == 3,
+			"화상 %d중첩, 3턴으로 갱신" % stacks)
 	var messages: Array[String] = []
 	f.actions.icon_feedback.connect(func(unit: CombatUnit, icon: String, text: String) -> void:
 		if unit == target:
 			messages.append((icon + " " + text).strip_edges())
 	)
 	f.actions.dice = _dice_for([1, 2, 3], [4, 4, 4])
-	f.turns.end_turn()
-	f.turns.end_turn()
-	_check(target.hit_points == 6 and messages == ["burn 1", "burn 2", "burn 3"],
-		"서로 다른 시전자의 화상3중첩은 각각 한 번씩 부여 순서로 피해")
+	_next_turn_of(f, target)
+	_check(target.hit_points == 34 and messages == ["burn 6"], "3중첩의 피해는 더해서 한 번에: %s" % str(messages))
+	_check(f.logs.any(func(line: String) -> bool: return "화상: 6 (1 + 2 + 3)" in line), "로그에는 굴림도 적음: " + str(f.logs))
+
+
+## 기름이 탈 때 위에 있던 유닛은 2중첩이 붙고 꺼질 때까지 상한이 6이다. 물에 들어가면 상한도 3으로 돌아온다.
+func _test_burn_oil_limit() -> void:
+	var f: Fixture = _fixture()
+	var target: CombatUnit = f.units[2]
+	target.hit_points = 40
+	var clock: CombatStatusClock = f.actions.status_clock
+	clock.apply_burn(target, 1)
+	f.actions.grounds.add(f.units[1], target.cell, "oil")
+	f.actions.ignite(target.cell, f.units[1])
+	_check([target.burn_stacks, target.burn_limit, target.burn_turns] == [3, 6, 3], "점화는 2중첩을 더하고 상한을 6으로")
+	for stacks: int in [4, 5, 6, 6]:
+		clock.apply_burn(target)
+		_check(target.burn_stacks == stacks and target.burn_limit == 6, "보통 화상도 6까지 쌓임: %d" % target.burn_stacks)
+	_check(CombatStatusClock.burn_entry(target)["label"] == "화상 6/6 · 3턴", "표시: " + str(CombatStatusClock.burn_entry(target)["label"]))
+	var water: Vector2i = target.cell + Vector2i(0, 1)
+	f.actions.grid.water_cells = [water]
+	target.cell = water
+	clock.clear_burn_in_water(target)
+	_check([target.burn_stacks, target.burn_limit, target.burn_turns] == [0, 3, 0], "물 칸은 화상을 끄고 상한도 3으로")
+	_check(not clock.apply_burn(target) and target.burn_stacks == 0, "물 칸 위에서는 타지 않음")
+
+
+## 저장의 화상: 있을 수 없는 중첩, 상한, 턴은 거부한다.
+func _test_burn_save_values() -> void:
+	var f: Fixture = _fixture()
+	var target: CombatUnit = f.units[2]
+	f.actions.status_clock.apply_burn(target, 2, CombatActionRules.OIL_BURN_LIMIT)
+	var saved: Dictionary = target.save_state(f.units)
+	_check(CombatUnit.is_valid_state(saved, 4, Vector2i(10, 10)), "기름불 화상 저장")
+	var copy: CombatUnit = f.units[3]
+	copy.load_state(saved, f.units)
+	_check([copy.burn_stacks, copy.burn_limit, copy.burn_turns] == [2, 6, 3], "중첩, 상한, 턴을 되돌림")
+	for broken: Dictionary in [{"burn_stacks": 7}, {"burn_stacks": -1}, {"burn_stacks": 0}, {"burn_turns": 0}, {"burn_turns": 4},
+			{"burn_limit": 5}, {"burn_limit": 3, "burn_stacks": 4}, {"burn_stacks": 0, "burn_turns": 0}, {"burn_turns": "3"}]:
+		var bad: Dictionary = saved.duplicate(true)
+		bad.merge(broken, true)
+		_check(not CombatUnit.is_valid_state(bad, 4, Vector2i(10, 10)), "깨진 화상 거부: " + str(broken))
+
+
+func _next_turn_of(f: Fixture, unit: CombatUnit) -> void:
+	for _turn: int in f.units.size():
+		f.turns.end_turn()
+		if f.turns.current_unit == unit:
+			return
+	_check(false, "%s의 턴이 돌아옴" % unit.get_display_name())
 
 
 func _test_poison_tick() -> void:
@@ -4390,11 +4442,11 @@ func _test_status_fifo() -> void:
 		if unit == target:
 			messages.append((icon + " " + text).strip_edges())
 	)
-	f.actions.dice = _dice_for([2, 3, 3], [4, 4, 4])
+	f.actions.dice = _dice_for([2, 2, 3], [4, 4, 4])
 	f.turns.end_turn()
 	f.turns.end_turn()
-	_check(target.hit_points == 5 and messages == ["burn 2", "poison 1", "burn 3", "poison 1"],
-		"다른 상태도 전체 FIFO: 첫 독 DC 4로 건강 내성 한 번만 굴리고 각 중첩 피해")
+	_check(target.hit_points == 6 and messages == ["burn 4", "poison 1", "poison 1"],
+		"화상이 먼저, 독은 부여 순서로: 첫 독 DC 4로 건강 내성 한 번만 굴리고 각 중첩 피해 %d %s" % [target.hit_points, str(messages)])
 
 
 func _test_poison_save_oldest() -> void:
@@ -4439,7 +4491,8 @@ func _test_status_caster_incapacitation() -> void:
 	f.turns.end_turn()
 	_check(f.turns.current_unit == target and target.hit_points == 9
 		and target.get_status_count("burn") == 1 and target.get_status_count("poison") == 1,
-		"시전자 전투 불능 뒤에도 화상과 기간 있는 독 모두 시계 슬롯으로 유지됨")
+		"시전자 전투 불능 뒤에도 화상과 기간 있는 독이 이어짐")
+	target.clear_burn()
 	# 독은 남은 2·3번째 시전자 슬롯 동안 계속 틱한 뒤 4번째 슬롯 처리에서 만료한다.
 	f.actions.dice = _dice_for([1, 1], [4, 4])
 	for expected_hp: int in [8, 7, 7]:
@@ -4548,7 +4601,7 @@ func _test_fog_cast() -> void:
 	_check(f.units[0].get_status_count("poison") == 1 and f.units[1].get_status_count("poison") == 0
 		and f.units[2].get_status_count("poison") == 1, "시전 즉시 영역 안 유닛이 굴리고 실패하면 독 +1")
 	_check(f.units[0].status_effects[0].turns_left == 0 and f.units[0].status_effects[0].dc == CombatGrounds.Ground.POISON_DC
-		and "기간 없음" in str(CombatStatusClock.periodic_status_entry(f.units[0], "poison").get("label", "")), "독안개 중첩은 기간이 없고 제거 DC는 고정 4, 상태 줄에 기간 없음")
+		and "기간 없음" in str(CombatStatusClock.poison_entry(f.units[0]).get("label", "")), "독안개 중첩은 기간이 없고 제거 DC는 고정 4, 상태 줄에 기간 없음")
 	_check(_fog_rolls(f) == 3, "시전 즉시 굴림 3번")
 	# 같은 칸에 다시 시전하면 기록이 겹치고, 새 시전의 즉시 굴림은 칸 단위로 한 번이다.
 	f.actions.dice = _dice_for([8, 8, 4], [12, 10, 4])
@@ -4673,12 +4726,13 @@ func _test_ground_cleanup_observers() -> void:
 func _test_ground_expiry_observers() -> void:
 	var f: Fixture = _fixture()
 	f.actions.create_ground(f.units[1], Vector2i.ZERO, "burn")
-	f.actions.apply_status(f.units[1], f.units[0], "burn")
-	f.actions.dice = _dice_for([2], [4])
+	f.actions.apply_status(f.units[1], f.units[2], "poison")
+	f.units[2].status_effects[0].turns_left = 2
+	f.actions.dice = _dice_for([1], [4])
 	var observed: Array[int] = []
 	var observer: Callable = func(message: String) -> void:
 		if "장판 종료" in message:
-			observed.append(f.units[0].get_status_count("burn"))
+			observed.append(f.units[2].get_status_count("poison"))
 	f.actions.logged.connect(observer)
 	for index: int in range(5):
 		f.turns.end_turn()
@@ -4808,21 +4862,23 @@ func _test_ground_fifo() -> void:
 			messages.append((icon + " " + text).strip_edges()))
 	f.turns.end_turn()
 	f.turns.end_turn()
-	_check(messages == ["poison 1", "burn 2"] and target.hit_points == 9,
-		"겹친 독안개와 불 장판은 독안개 부여 후 불 장판 순서로 FIFO 처리")
+	_check(messages.size() == 2 and messages[0].begins_with("burn ") and messages[1] == "poison 1",
+		"겹친 독안개와 불 장판은 둘 다 걸고 화상, 독 순서로 피해: " + str(messages))
 
 
 func _test_self_ground_expiry() -> void:
 	var f: Fixture = _fixture()
 	var target: CombatUnit = f.units[0]
+	target.hit_points = 9
 	f.actions.create_ground(target, target.cell, "burn")
-	f.actions.dice = _dice_for([2, 1, 3, 1], [4, 4, 4, 4])
-	# 발동 먼저, 기간 감소 나중(#437): 기간 1이 남은 자기 장판도 소멸 전에 한 번 더 화상을 부여한다.
-	for expected_hp: int in [9, 5, 4]:
-		for index: int in range(4):
-			f.turns.end_turn()
-		_check(target.hit_points == expected_hp, "자기 장판은 틱 뒤에 만료, 이미 부여한 화상은 자기 기간 유지: " + str(expected_hp))
-	_check(f.actions.get_grounds().is_empty() and target.status_effects.is_empty(), "자기 장판과 뒤늦게 받은 화상 모두 정상 만료")
+	f.actions.dice = _dice_for([1, 1, 1, 1, 1, 1, 1], [4, 4, 4, 4, 4, 4, 4])
+	# 발동 먼저, 기간 감소 나중(#437): 기간 1이 남은 자기 장판도 소멸 전에 한 번 더 화상을 부여한다. 그때부터 두 번 더 탄다.
+	var seen: Array[Array] = []
+	for turn: int in range(4):
+		_next_turn_of(f, target)
+		seen.append([target.burn_stacks, target.burn_turns])
+	_check(seen == [[1, 2], [2, 2], [2, 1], [0, 0]], "자기 장판은 틱 뒤에 만료, 화상은 마지막에 붙은 때부터 3턴: %s" % str(seen))
+	_check(f.actions.get_grounds().is_empty(), "자기 장판 만료")
 
 
 func _test_ground_fall_and_water() -> void:
@@ -6437,8 +6493,8 @@ func _test_scene_bow_bash() -> void:
 	_check(bash_button.visible and not bash_button.disabled, "실제 장면의 활 후려치기 버튼 활성화")
 	bash_button.pressed.emit()
 	var before_miss: int = units[3].hit_points
-	# 힘 d6의 첫 면은 절대실패라 빗나간다.
-	actions.dice = _dice_for([1], [6])
+	# 솜씨 d20의 첫 면은 절대실패라 빗나간다.
+	actions.dice = _dice_for([1], [20])
 	var map: CombatMap = battle.get_node("Map") as CombatMap
 	var point: Vector2 = map.get_global_transform_with_canvas() * map.map_to_surface(units[3].cell)
 	await _click(point)

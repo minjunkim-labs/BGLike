@@ -71,8 +71,8 @@ static var _effects: LocalizedValue = LocalizedValue.new(func() -> Dictionary[St
 	"potion": TranslationServer.tr("회복량: 최대 HP까지"),
 	"opportunity": TranslationServer.tr("강제 이동: 공격하지 않음\n주변 안에서 이동: 공격하지 않음"),
 	"counter": TranslationServer.tr("조건: 나를 노린 명중굴림이 빗나감"),
-	"oil_throw": TranslationServer.tr("조준 불가: 가려진 칸\n진입, 이탈: 턴마다 한 번 내성굴림\n기름병 아이템: 소모하지 않음"),
-	"oil_bottle": TranslationServer.tr("조준 불가: 가려진 칸\n진입, 이탈: 턴마다 한 번 내성굴림\n소모: 기름병 1개"),
+	"oil_throw": TranslationServer.tr("조준 불가: 가려진 칸\n진입, 이탈: 턴마다 한 번 내성굴림\n불이 닿으면: 위의 대상에게 화상 %d중첩, 최대 %d중첩\n기름병 아이템: 소모하지 않음") % [OIL_BURN_STACKS, OIL_BURN_LIMIT],
+	"oil_bottle": TranslationServer.tr("조준 불가: 가려진 칸\n진입, 이탈: 턴마다 한 번 내성굴림\n불이 닿으면: 위의 대상에게 화상 %d중첩, 최대 %d중첩\n소모: 기름병 1개") % [OIL_BURN_STACKS, OIL_BURN_LIMIT],
 	"trick_arrow": TranslationServer.tr("눈 | 속성 | 명중 | 칸 (빗나가도)\n1 | 삐끗 | 피해만 | -\n2~3 | 물 | 화상 해제 | 기름, 불 제거\n4~6 | 화염 | 화상 1중첩 | 기름에 점화\n아군이 있는 칸: 조준 가능\n조준 불가: 가려진 칸"),
 	"firework_arrow": TranslationServer.tr("아군과 자신도 맞습니다.\n조준 불가: 가려진 칸\n폭발: 가려진 칸에도 닿음\n기름: 점화"),
 	"reflex": TranslationServer.tr("사용 불가: 명중굴림이 없는 공격, 넘어진 동안"),
@@ -260,10 +260,13 @@ const FIXED_RANGES: Dictionary[String, Vector2i] = {
 }
 const AIM_MIN_RANGES: Dictionary[String, int] = {"oil_throw": 1, "oil_bottle": 1, "trick_arrow": 1, "keystone": 1, "rock_wall": 1, "antlion": 2, "stone_fairy": 1}
 const AIM_RADII: Dictionary[String, int] = {"fog": 1, "oil_throw": 1, "oil_bottle": 1, "firework_arrow": 1}
-## 사거리가 시전자의 힘 주사위 면 수 ÷ 2인 칸 조준 동작 (궁수 문서, 기름병 던지기).
-const AIM_BY_STRENGTH: Array[String] = ["oil_throw", "oil_bottle"]
-## 기름 장판을 까는 동작. 기름병 던지기(스킬)와 기름병 아이템은 칸 규칙이 같다(#576).
+## 사거리가 시전자의 능력치 주사위 면 수 ÷ 2인 칸 조준 동작과 그 능력치 (궁수 문서, 기름병 던지기).
+const AIM_ABILITIES: Dictionary[String, CombatUnit.Ability] = {
+	"oil_throw": CombatUnit.Ability.AGILITY, "oil_bottle": CombatUnit.Ability.STRENGTH
+}
+## 기름 장판을 까는 동작. 3×3으로 까는 것(SQUARE_OIL_ACTIONS)과 십자로 까는 것이 있고, 깔 수 있는 칸의 규칙은 같다(#576).
 const OIL_ACTIONS: Array[String] = ["oil_throw", "oil_bottle"]
+const SQUARE_OIL_ACTIONS: Array[String] = ["oil_throw"]
 
 
 ## 칸 조준 동작의 최소 사거리. 정하지 않은 동작은 0이다.
@@ -273,8 +276,8 @@ static func aim_min_range(action: String) -> int:
 
 ## 칸 조준 동작의 사거리. 칸 조준이 아니면 -1이다.
 static func aim_range(actor: CombatUnit, action: String) -> int:
-	if action in AIM_BY_STRENGTH:
-		return actor.get_ability_sides(CombatUnit.Ability.STRENGTH) / 2
+	if action in AIM_ABILITIES:
+		return actor.get_ability_sides(AIM_ABILITIES[action]) / 2
 	return AIM_RANGES.get(action, -1)
 
 
@@ -317,8 +320,10 @@ static func sums_two_damage_rolls(actor: CombatUnit, action: String, hit: Combat
 		and action in BASIC_ATTACKS and actor.is_ally and not actor.is_summon())
 
 
-## 이 동작의 명중굴림이 절대성공이면 얻는 보너스 한 줄. 없으면 빈 글이다.
-static func absolute_bonus_text(actor: CombatUnit, action: String) -> String:
+## 이 동작의 명중굴림이 절대성공이면 얻는 보너스 한 줄. 없으면 빈 글이다. 보스는 활 후려치기에 넘어지지 않는다.
+static func absolute_bonus_text(actor: CombatUnit, action: String, target: CombatUnit = null) -> String:
+	if action == "bow_bash" and target != null and target.is_boss():
+		return ""
 	if actor.is_summon():
 		return CombatGrowth.tree_of(CombatUnit.Kind.MAGE).bonus_text("stone_fairy") if action == "attack" else ""
 	var tree: CombatSkillTree = actor.growth.tree()
@@ -380,12 +385,8 @@ const USES_PER_ACT: Dictionary[String, int] = {
 }
 ## 새 전투(스테이지)가 시작될 때 회복하는 횟수 (5-3).
 const USES_PER_COMBAT: Dictionary[String, int] = {
-	"cross_slash": 1, "steel_charge": 1, "battle_cry": 1, "oil_throw": 1, "whistle": 1, "stealth": 1, "reflex": 2, "vine_pull": 1,
+	"cross_slash": 1, "steel_charge": 1, "battle_cry": 1, "oil_throw": 1, "whistle": 1, "stealth": 1, "reflex": 1, "vine_pull": 1,
 	"arrow_barrage": 1, "stone_armor": 2, "stone_fairy": 1, "crust_wave": 1
-}
-## 강화하면 늘어나는 전투마다의 횟수. 실제 횟수는 combat_uses()로 읽는다.
-const UPGRADED_USES_PER_COMBAT: Dictionary[String, int] = {
-	"stone_fairy": 2, "crust_wave": 2
 }
 ## 돌갑옷의 AC 보너스(마법사 문서). 중첩하지 않는다.
 const STONE_ARMOR_BONUS: int = 2
@@ -398,23 +399,27 @@ const BATTLE_CRY_ABSOLUTE_TURNS: int = 3
 const HOLY_VEIL_HIT_BONUS: int = 2
 ## 산만함(효시)의 기간. 시전자(궁수) 턴 시작마다 1씩 준다.
 const DISTRACTION_TURNS: int = 2
-## 애기살 급조 한 번에 더하는 발수.
-const AEGISAL_SHOTS: int = 2
-## 피해 능력치를 명중 능력치와 다르게 지정한 동작 (능력치 기획서 4-9).
+## 화상(전투 시스템 기획서 6-3). 걸린 유닛의 턴 시작마다 중첩마다 이 주사위만큼 피해를 주고, 이 턴이 지나면 한 번에 꺼진다.
+## 능력치 주사위가 아니라 면은 1부터 면 수까지다.
+const BURN_SIDES: int = 4
+const BURN_TURNS: int = 3
+const BURN_LIMIT: int = 3
+## 기름이 탈 때 그 위에 있던 유닛이 받는 화상. 불이 꺼질 때까지 상한도 이만큼 높다.
+const OIL_BURN_STACKS: int = 2
+const OIL_BURN_LIMIT: int = 6
+## 피해 능력치를 명중 능력치와 다르게 지정한 동작 (능력치 기획서 4-9). 지금은 없다.
 ## 동작 이름으로 찾으므로 기회 공격("opportunity")은 "attack"과 따로 지정한다.
 static var DAMAGE_ABILITIES: Dictionary[String, CombatUnit.Ability] = {
-	"bow_bash": CombatUnit.Ability.STRENGTH,
-	"firework_arrow": CombatUnit.Ability.FINESSE, "crust_wave": CombatUnit.Ability.INTELLIGENCE,
-	"stone_fairy": CombatUnit.Ability.INTELLIGENCE
+	"crust_wave": CombatUnit.Ability.INTELLIGENCE, "stone_fairy": CombatUnit.Ability.INTELLIGENCE
 }
-## 명중 능력치를 공격 능력치와 다르게 지정한 동작. 활 후려치기는 힘 d6이다 (궁수 문서).
-const HIT_ABILITIES: Dictionary[String, CombatUnit.Ability] = {"bow_bash": CombatUnit.Ability.STRENGTH}
+## 명중 능력치를 공격 능력치와 다르게 지정한 동작 (궁수 문서).
+const HIT_ABILITIES: Dictionary[String, CombatUnit.Ability] = {"trick_arrow": CombatUnit.Ability.AGILITY}
 ## 원거리 요인(옆에 적 불리, 고지대 유리)을 받지 않는 근접 동작. 원거리 공격자가 써도 근접이다.
 const MELEE_ACTIONS: Array[String] = ["bow_bash"]
 ## 내성굴림 동작의 시전 능력치(DC)와 대상의 내성 능력치 (4-3, 8장). 기존 동작은 현행(힘)을 유지한다.
 const CAST_ABILITIES: Dictionary[String, CombatUnit.Ability] = {
 	"spin": CombatUnit.Ability.STRENGTH, "shove": CombatUnit.Ability.STRENGTH, "pull": CombatUnit.Ability.STRENGTH,
-	"fog": CombatUnit.Ability.HEALTH, "firework_arrow": CombatUnit.Ability.INTELLIGENCE, "whistle": CombatUnit.Ability.FINESSE,
+	"fog": CombatUnit.Ability.HEALTH, "firework_arrow": CombatUnit.Ability.FINESSE, "whistle": CombatUnit.Ability.FINESSE,
 	"vine_pull": CombatUnit.Ability.WILL, "crust_wave": CombatUnit.Ability.FINESSE
 }
 ## 회전회오리는 대상이 민첩으로 막는다(#500 결정). DC는 시전 능력치(힘)라 그대로다.
@@ -594,14 +599,16 @@ static func spend_use(actor: CombatUnit, action: String) -> void:
 		actor.set(USE_COUNTERS[action], uses_left(actor, action) - 1)
 
 
+## 막이나 전투를 시작할 때 채우는 횟수. 강화가 횟수를 늘리는 스킬(CombatSkillTree.upgraded_uses)은 강화했으면 그 수다. 횟수가 없는 동작은 -1이다.
+static func full_uses(growth: CombatGrowth, action: String) -> int:
+	if growth.is_upgraded(action) and growth.tree().upgraded_uses.has(action):
+		return growth.tree().upgraded_uses[action]
+	return USES_PER_COMBAT.get(action, USES_PER_ACT.get(action, -1))
+
+
 static func restore_uses(unit: CombatUnit) -> void:
 	for action: String in USES_PER_ACT:
-		unit.set(USE_COUNTERS[action], USES_PER_ACT[action])
-
-
-## 이만큼 자란 유닛이 전투마다 쓰는 횟수. 강화한 스킬은 더 많다.
-static func combat_uses(growth: CombatGrowth, action: String) -> int:
-	return UPGRADED_USES_PER_COMBAT.get(action, USES_PER_COMBAT[action]) if growth.is_upgraded(action) else USES_PER_COMBAT[action]
+		unit.set(USE_COUNTERS[action], full_uses(unit.growth, action))
 
 
 ## 전투가 시작될 때 이 유닛이 회복하는 마법 슬롯 칸 수. 장비의 몫을 더한다.
@@ -611,7 +618,7 @@ static func spell_slot_recovery(unit: CombatUnit) -> int:
 
 static func restore_combat_uses(unit: CombatUnit) -> void:
 	for action: String in USES_PER_COMBAT:
-		unit.set(USE_COUNTERS[action], combat_uses(unit.growth, action))
+		unit.set(USE_COUNTERS[action], full_uses(unit.growth, action))
 	unit.spell_slots = mini(SPELL_SLOTS, unit.spell_slots + spell_slot_recovery(unit))
 	unit.free_sled_left = 1
 
@@ -637,18 +644,30 @@ static func act_uses_text(actor: CombatUnit, action: String) -> String:
 		return TranslationServer.tr("마법 슬롯 1 · %d/%d칸 남음") % [actor.spell_slots, SPELL_SLOTS]
 	if action != "firework_arrow":
 		return ""
-	return TranslationServer.tr("막마다 %d회 · %d회 남음") % [USES_PER_ACT[action], uses_left(actor, action)]
+	return TranslationServer.tr("막마다 %d회 · %d회 남음") % [full_uses(actor.growth, action), uses_left(actor, action)]
 
 
 ## 전투마다 횟수의 호버 문구. 전투 중에는 남은 횟수를 함께 보인다 (5-3).
 static func combat_uses_text(actor: CombatUnit, action: String) -> String:
 	if action not in USES_PER_COMBAT:
 		return ""
-	return TranslationServer.tr("전투마다 %d회 · %d회 남음") % [combat_uses(actor.growth, action), uses_left(actor, action)]
+	return TranslationServer.tr("전투마다 %d회 · %d회 남음") % [full_uses(actor.growth, action), uses_left(actor, action)]
 
 
-## 장난스러운 화살의 d6 눈 → 속성 (궁수 문서). 1은 삐끗(빈 문자열), 2~3 물, 4~6 화염.
-static func trick_attribute(face: int) -> String:
+## 애기살 급조 한 번에 더하는 발수.
+static func aegisal_shots(actor: CombatUnit) -> int:
+	return 2 if actor.has_upgrade("aegisal") else 1
+
+
+## 활 후려치기가 명중한 적을 미는 칸 수.
+static func bash_distance(actor: CombatUnit) -> int:
+	return 2 if actor.has_upgrade("bow_bash") else 1
+
+
+## 장난스러운 화살의 d6 눈 → 속성 (궁수 문서). 1은 삐끗(빈 문자열), 2~3 물, 4~6 화염. 강화하면 늘 화염이고 눈은 피해만 정한다.
+static func trick_attribute(actor: CombatUnit, face: int) -> String:
+	if actor.has_upgrade("trick_arrow"):
+		return "fire"
 	if face <= 1:
 		return ""
 	return "water" if face <= 3 else "fire"
@@ -670,7 +689,14 @@ static func phalanx_value(warrior: CombatUnit) -> int:
 	return maxi(1, CombatChecks.step(warrior.get_ability_sides(CombatUnit.Ability.HEALTH)) - 2)
 
 
-## 적 전용 스킬처럼 아이콘이 없으면 null이다. 기본 공격은 actor가 활을 쓰면 활 그림이다.
+## 화면에 적는 동작 이름. actor가 강화한 스킬이면 강화한 이름이다.
+static func name_of(action: String, actor: CombatUnit = null) -> String:
+	if actor != null:
+		return skill_name(action, actor.growth)
+	return NAMES[action] if action in NAMES else PASSIVE_NAMES[action]
+
+
+## 적 전용 스킬처럼 아이콘이 없으면 null이다. 기본 공격은 actor가 활을 쓰면 활 그림이고, 강화한 스킬은 `_plus` 그림이 있으면 그것이다.
 static func icon_of(action: String, actor: CombatUnit = null) -> Texture2D:
 	var icon_id: String = "aegisal" if action == "arrow_barrage" else action
 	if action == "attack" and actor != null and actor.is_ranged_attack():
@@ -820,6 +846,8 @@ static func effect(actor: CombatUnit, action: String) -> String:
 		return EFFECTS[action] % barrage_cap(actor)
 	if action == "rock_wall":
 		return EFFECTS[action] % CombatProps.wall_limit(actor)
+	if action == "trick_arrow" and actor.has_upgrade(action):
+		return TranslationServer.tr("명중하면: 화상 1중첩\n기름이 있는 칸: 빗나가도 점화\n아군이 있는 칸: 조준 가능\n조준 불가: 가려진 칸")
 	return EFFECTS.get(action, "")
 
 

@@ -149,11 +149,14 @@ const SAVED_FIELDS: Dictionary[String, int] = {
 	"fallen": TYPE_BOOL,
 	"oil_slipped": TYPE_BOOL,
 	"oil_throw_left": TYPE_INT,
+	"burn_stacks": TYPE_INT,
+	"burn_limit": TYPE_INT,
+	"burn_turns": TYPE_INT,
 }
 ## SAVED_FIELDS 밖의 선택 필드와 기본값(#528). 형식 5를 그대로 두려고, 이 필드가 없는 옛 저장은 기본값으로 읽는다.
 const OPTIONAL_FIELDS: Dictionary[String, Variant] = {"aegisal_left": 0, "moving_shot_ready": false, "moving_shot_spent": false,
 	"firework_arrow_left": 1, "arrow_barrage_left": 1, "whistle_left": 1, "distracted_turns": 0,
-	"stealthed": false, "stealth_left": 1, "reflex_left": 2,
+	"stealthed": false, "stealth_left": 1, "reflex_left": 1,
 	"honor_recovery_hits": 0, "vine_pull_uses": 1, "spell_slots": 3, "concentration_turns": 0,
 	"stone_armored": false, "stone_armor_left": 2, "stone_fairy_left": 1, "crust_wave_left": 1,
 	"free_sled_left": 1, "bonus_shove": false}
@@ -165,14 +168,14 @@ class StatusEffect extends RefCounted:
 	var kind: String
 	var source: CombatUnit
 	var turns_left: int
-	## 독 중첩 제거의 건강 내성 DC. 부여한 장판 정의의 고정값을 보존하고, 화상은 0이다.
+	## 독 중첩 제거의 건강 내성 DC. 부여한 장판 정의의 고정값을 보존한다.
 	var dc: int
 
 	func _init(effect_kind: String, caster: CombatUnit, duration: int, save_dc: int = 0) -> void:
 		kind = effect_kind
 		source = caster
 		turns_left = duration
-		dc = save_dc if kind == "poison" else 0
+		dc = save_dc
 
 
 @export var kind: Kind = Kind.WARRIOR
@@ -240,7 +243,13 @@ var hit_points: int = 12:
 		if is_boss() and hit_points <= overload_threshold():
 			overloaded = true
 var stun_source: CombatUnit
+## 중첩마다 시전자와 기간이 따로인 상태(독).
 var status_effects: Array[StatusEffect] = []
+## 화상(전투 시스템 기획서 6-3). 누가 붙였든 중첩이 모두 시계 하나로 타고 함께 꺼진다. CombatStatusClock.apply_burn이 붙인다.
+var burn_stacks: int = 0
+var burn_limit: int = CombatActionRules.BURN_LIMIT
+## 앞으로 화상 피해를 받을 내 턴의 수.
+var burn_turns: int = 0
 var is_stunned: bool = false:
 	set(value):
 		is_stunned = value
@@ -286,7 +295,7 @@ var stealthed: bool = false:
 ## 은신의 전투마다 남은 횟수.
 var stealth_left: int = 1
 ## 반사신경의 전투마다 남은 횟수.
-var reflex_left: int = 2
+var reflex_left: int = 1
 ## 명예 회복: 이번 내 턴에 유닛에게 명중한 공격 타격 수. 턴 묶음 확정·전투 시작·전투 불능에서 0으로 돌아간다.
 var honor_recovery_hits: int = 0
 ## 고사리 갑주 덩굴 끌기의 전투마다 남은 횟수.
@@ -397,6 +406,17 @@ func preview_die(ability: Ability, choice: int) -> Vector2i:
 ## 강화한 스킬인지. 강화의 효과는 그 스킬을 처리하는 곳이 이것을 보고 정한다.
 func has_upgrade(skill: String) -> bool:
 	return growth.is_upgraded(skill)
+
+
+## 스킬을 강화한다. 강화로 는 횟수는 다음 막을 기다리지 않고 바로 받는다.
+func upgrade_skill(skill: String) -> bool:
+	var before: int = CombatActionRules.full_uses(growth, skill)
+	if not growth.upgrade_skill(skill):
+		return false
+	var gained: int = CombatActionRules.full_uses(growth, skill) - before
+	if gained > 0:
+		set(CombatActionRules.USE_COUNTERS[skill], CombatActionRules.uses_left(self, skill) + gained)
+	return true
 
 
 ## 그 능력치 주사위에서 절대성공이 되는 면의 수. 강화로만 생기며(#1223), 기본 주사위에는 없다 (4-11).
@@ -872,6 +892,8 @@ static func status_icon(status_id: String) -> Texture2D:
 
 
 func get_status_count(kind_name: String) -> int:
+	if kind_name == "burn":
+		return burn_stacks
 	var count: int = 0
 	for effect: StatusEffect in status_effects:
 		if effect.kind == kind_name:
@@ -955,6 +977,13 @@ func begin_stage(restore_act: bool) -> void:
 	is_previewed = false
 	begin_turn()
 	refill_turn_resources()
+
+
+## 화상을 끈다. 기름불로 오른 상한도 함께 돌아간다.
+func clear_burn() -> void:
+	burn_stacks = 0
+	burn_limit = CombatActionRules.BURN_LIMIT
+	burn_turns = 0
 
 
 ## 방어막·전투의 함성·산만함·돌갑옷. 전투 전환과 전투 불능에서 지운다.
@@ -1042,7 +1071,7 @@ static func is_valid_state(data: Variant, count: int, map_size: Vector2i, growth
 			and data.lost_hit_points <= SAVED_HIT_POINT_LIMIT and data.get("stunned") is bool
 			and _valid_index(data.get("stun_source"), count, true) and (not data.stunned or data.stun_source >= 0)
 			and _valid_index(data.get("battle_cry_source"), count, true)
-			and data.get("statuses") is Array and data.statuses.size() <= 6
+			and data.get("statuses") is Array and data.statuses.size() <= CombatStatusClock.POISON_LIMIT
 			and data.get("potions") is Array and data.potions.size() <= SAVED_INT_LIMIT
 			and data.potions.all(func(id: Variant) -> bool: return id is String)):
 		return false
@@ -1059,10 +1088,10 @@ static func is_valid_state(data: Variant, count: int, map_size: Vector2i, growth
 	if (data.get("arrow_barrage_left", 1) > 1 or data.get("spell_slots", 0) > CombatActionRules.SPELL_SLOTS
 			or data.get("concentration_turns", 0) > CombatActionRules.CONCENTRATION_TURNS
 			or data.get("concentration_turns", 0) > 0 and (data.hit_points <= 0 or data.stunned)
-			or data.get("stone_armor_left", 0) > CombatActionRules.combat_uses(growth_state, "stone_armor")
-			or data.get("reflex_left", 0) > CombatActionRules.combat_uses(growth_state, "reflex")
-			or data.get("stone_fairy_left", 0) > CombatActionRules.combat_uses(growth_state, "stone_fairy")
-			or data.get("crust_wave_left", 0) > CombatActionRules.combat_uses(growth_state, "crust_wave")
+			or data.get("stone_armor_left", 0) > CombatActionRules.full_uses(growth_state, "stone_armor")
+			or data.get("reflex_left", 0) > CombatActionRules.full_uses(growth_state, "reflex")
+			or data.get("stone_fairy_left", 0) > CombatActionRules.full_uses(growth_state, "stone_fairy")
+			or data.get("crust_wave_left", 0) > CombatActionRules.full_uses(growth_state, "crust_wave")
 			or data.get("free_sled_left", 0) > 1
 			or data.get("bonus_shove", false) and not (data.kind == Kind.STONE_FAIRY and data.ally)
 			or data.get("stone_armored", false) and data.hit_points <= 0):
@@ -1084,11 +1113,14 @@ static func is_valid_state(data: Variant, count: int, map_size: Vector2i, growth
 	if (not _valid_index(distracted_from, count, true) or data.get("distracted_turns", 0) > CombatActionRules.DISTRACTION_TURNS
 			or (data.get("distracted_turns", 0) == 0) != (distracted_from == -1)):
 		return false
+	# 타지 않는 유닛은 상한이 평소 값이고, 기름불의 상한은 불이 꺼질 때 함께 돌아간다.
+	if (data.burn_stacks > data.burn_limit or data.burn_turns > CombatActionRules.BURN_TURNS or (data.burn_stacks == 0) != (data.burn_turns == 0)
+			or data.burn_limit != CombatActionRules.BURN_LIMIT and (data.burn_stacks == 0 or data.burn_limit != CombatActionRules.OIL_BURN_LIMIT)):
+		return false
 	return (data.statuses as Array).all(func(saved: Variant) -> bool:
-		return (saved is Array and saved.size() == 4 and saved[0] in ["burn", "poison"]
-			and _valid_index(saved[1], count, false) and saved[2] is int and saved[2] >= (0 if saved[0] == "poison" else 1) and saved[2] <= 4
-			and saved[3] is int and saved[3] >= 0 and saved[3] <= SAVED_INT_LIMIT
-			and (saved[3] == 0 if saved[0] == "burn" else saved[3] > 0)))
+		return (saved is Array and saved.size() == 4 and saved[0] == "poison"
+			and _valid_index(saved[1], count, false) and saved[2] is int and saved[2] >= 0 and saved[2] <= 4
+			and saved[3] is int and saved[3] > 0 and saved[3] <= SAVED_INT_LIMIT))
 
 
 ## 저장한 유닛의 성장. 몬스터와 소환수는 자라지 않아 저장에도 없다. 저장이 잘못됐거나 깬 스테이지 수(earned)보다 많이 자랐으면 null이다.

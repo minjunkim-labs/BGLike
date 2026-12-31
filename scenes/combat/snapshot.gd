@@ -126,7 +126,7 @@ static func _validate_combat_with_meta(state: Dictionary, meta: StageMeta, loot:
 	if fairies > 0:
 		var caster: int = identities.find([CombatUnit.Kind.MAGE, true])
 		var called: Array = saved_units.filter(func(saved: Dictionary) -> bool: return [saved.kind, saved.ally] == fairy)
-		var used: int = CombatActionRules.combat_uses(growths[caster], "stone_fairy") - int(saved_units[caster].get("stone_fairy_left", 1))
+		var used: int = CombatActionRules.full_uses(growths[caster], "stone_fairy") - int(saved_units[caster].get("stone_fairy_left", 1))
 		if (fairies > used or called.filter(func(saved: Dictionary) -> bool: return saved.hit_points > 0).size() > 1
 				or called.any(func(saved: Dictionary) -> bool: return saved.hit_points > growths[caster].sides(CombatUnit.Ability.FINESSE))):
 			return false

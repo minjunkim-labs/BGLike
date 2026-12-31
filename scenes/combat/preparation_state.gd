@@ -101,8 +101,8 @@ func upgrade_die(ally: int, ability: CombatUnit.Ability, choice: int) -> bool:
 func spend_point(ally: int, skill: String) -> bool:
 	if not active or is_confirming() or ally < 0 or ally >= party.size():
 		return false
-	var growth: CombatGrowth = party[ally].growth
-	return growth.upgrade_skill(skill) if growth.knows(skill) else growth.learn(skill)
+	var unit: CombatUnit = party[ally]
+	return unit.upgrade_skill(skill) if unit.growth.knows(skill) else unit.growth.learn(skill)
 
 
 func should_confirm_finish() -> bool:

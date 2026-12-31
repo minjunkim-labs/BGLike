@@ -65,6 +65,9 @@ func _run() -> void:
 	await _test_spin_save()
 	await _test_aegisal()
 	await _test_bow_bash()
+	await _test_bow_bash_upgrade()
+	await _test_bow_bash_absolute()
+	await _test_bow_bash_stale_battle()
 	await _test_moving_shot()
 	await _test_unique_items()
 	_test_barrage_roll_and_save()
@@ -85,6 +88,8 @@ func _run() -> void:
 	await _test_reflex_replay()
 	_test_trick_attribute()
 	await _test_trick_arrow()
+	await _test_trick_arrow_upgrade()
+	_test_upgraded_uses()
 	await _test_firework_arrow()
 	await _test_battle_ends_during_arrows()
 	_test_arrow_usability()
@@ -192,19 +197,23 @@ func _test_spin_save() -> void:
 	_check(warrior.hit_points == 11 - 8, "실패하면 피해 전부")
 
 
-## 애기살 급조: 보조 행동으로 +2(누적), 기본 공격마다 1발을 쓰고 피해 굴림 2번 중 높은 값.
+## 애기살 급조: 보조 행동으로 +1(누적, 강화 +2), 기본 공격마다 1발을 쓰고 피해 굴림 2번 중 높은 값.
 func _test_aegisal() -> void:
 	var f: Fixture = _fixture()
 	var archer: CombatUnit = f.units[0]
 	var target: CombatUnit = f.units[3]
-	_check(f.actions.can_use(archer, "aegisal") and "애기살: +2발 (지금 0발)" in CombatActionRules.details(archer, "aegisal"),
+	_check(f.actions.can_use(archer, "aegisal") and "애기살: +1발 (지금 0발)" in CombatActionRules.details(archer, "aegisal"),
 		"보조 행동이 있으면 애기살 급조 사용 가능")
-	_check(f.actions.use_self(archer, "aegisal") and archer.aegisal_left == 2 and archer.bonus_action_left == 0
-		and archer.action_left == 1, "애기살 급조는 보조 행동을 쓰고 2발")
+	_check(f.actions.use_self(archer, "aegisal") and archer.aegisal_left == 1 and archer.bonus_action_left == 0
+		and archer.action_left == 1, "애기살 급조는 보조 행동을 쓰고 1발")
 	_check(not f.actions.can_use(archer, "aegisal"), "보조 행동을 쓰면 비활성")
-	archer.bonus_action_left = 1
-	f.actions.use_self(archer, "aegisal")
-	_check(archer.aegisal_left == 4, "다시 쓰면 누적해 4발, 상한 없음")
+	_upgrade(archer, "aegisal")
+	_check("애기살: +2발 (지금 1발)" in CombatActionRules.details(archer, "aegisal"), "강화하면 2발")
+	for expected: int in [3, 5]:
+		archer.bonus_action_left = 1
+		f.actions.use_self(archer, "aegisal")
+		_check(archer.aegisal_left == expected, "강화하면 2발씩 누적, 상한 없음: %d발" % archer.aegisal_left)
+	archer.aegisal_left = 4
 	_check("애기살: 4발" in CombatActionRules.details(archer, "attack"), "기본 공격 호버에 남은 애기살")
 	# 명중 19, 피해 굴림 6과 9 중 높은 9.
 	f.units[2].cell = Vector2i(5, 6)
@@ -235,7 +244,7 @@ func _test_aegisal() -> void:
 	_check(plain.actions.last_damage_rolls == [7] and plain.units[0].aegisal_left == 0, "애기살이 없으면 한 번 굴림")
 
 
-## 활 후려치기: 보조 행동, 주변의 적에게 힘 d6 명중·피해, 명중하면 1칸 밀침(내성 없음).
+## 활 후려치기: 보조 행동, 주변의 적에게 솜씨 d20 명중·피해, 명중하면 1칸 밀침(내성 없음).
 func _test_bow_bash() -> void:
 	var f: Fixture = _fixture()
 	var archer: CombatUnit = f.units[0]
@@ -245,26 +254,26 @@ func _test_bow_bash() -> void:
 	_check(f.actions.can_target(archer, barbarian, "bow_bash") and not f.actions.can_target(archer, f.units[3], "bow_bash"),
 		"주변의 적만 대상")
 	var preview: CombatChecks.AttackPreview = f.actions.grid.attack_preview(archer, barbarian, "bow_bash")
-	_check(preview.mode == CombatChecks.RollMode.NORMAL and is_equal_approx(preview.chance, 0.5)
+	_check(preview.mode == CombatChecks.RollMode.NORMAL and is_equal_approx(preview.chance, 0.95)
 		and f.actions.grid.attack_preview(archer, barbarian).mode == CombatChecks.RollMode.DISADVANTAGE,
-		"근접 동작이라 주변 적 불리가 없고 명중률은 힘 d6 대 AC 4 = 50%")
+		"근접 동작이라 주변 적 불리가 없고 명중률은 솜씨 d20 대 AC 4 = 95%")
 	var details: String = CombatActionRules.details(archer, "bow_bash")
-	_check("힘 d6" in details and "사거리: 주변 1칸" in details, "호버의 힘 d6 판정 " + details)
-	f.actions.dice = _dice([4, 3], [6, 6])
+	_check("힘 d6" not in details and "솜씨 d20" in details and "사거리: 주변 1칸" in details, "호버의 솜씨 d20 판정 " + details)
+	f.actions.dice = _dice([10, 2], [20, 20])
 	var played: Array[String] = []
 	f.actions.attack_animation = func(_actor: CombatUnit, _target: CombatUnit) -> void: played.append("shoot")
 	f.actions.bash_animation = func(_actor: CombatUnit, _target: CombatUnit) -> void: played.append("bash")
 	_check(await f.actions.bow_bash(archer, barbarian), "활 후려치기 실행")
 	_check(played == ["bash"], "활 후려치기는 쏘는 연출을 쓰지 않음: %s" % [played])
-	_check(barbarian.hit_points == 12 - 3 and barbarian.cell == Vector2i(5, 4), "명중하면 힘 d6 3 + 0 피해 뒤 1칸 밀침")
+	_check(barbarian.hit_points == 12 - 6 and barbarian.cell == Vector2i(5, 4), "명중하면 솜씨 눈 6 + 0 피해 뒤 1칸 밀침")
 	_check(archer.bonus_action_left == 0 and archer.action_left == 1 and archer.aegisal_left == 2,
 		"보조 행동만 쓰고 애기살은 쓰지 않음")
 	var blocked: Fixture = _fixture()
 	blocked.units[2].cell = Vector2i(4, 4)
 	blocked.actions.create_prop(Vector2i(5, 4), "crate")
-	blocked.actions.dice = _dice([4, 3], [6, 6])
+	blocked.actions.dice = _dice([10, 2], [20, 20])
 	await blocked.actions.bow_bash(blocked.units[0], blocked.units[2])
-	_check(blocked.units[2].hit_points == 9 and blocked.units[2].cell == Vector2i(4, 4), "밀려날 칸이 막히면 피해만")
+	_check(blocked.units[2].hit_points == 6 and blocked.units[2].cell == Vector2i(4, 4), "밀려날 칸이 막히면 피해만")
 	# 대각선 대상은 대각선으로 밀리고, 밀려나는 길의 두 옆 칸이 모두 막히면 피해만 준다(diagonal.md 1-5).
 	for corner: bool in [false, true]:
 		var diagonal: Fixture = _fixture()
@@ -272,19 +281,19 @@ func _test_bow_bash() -> void:
 		if corner:
 			diagonal.actions.create_prop(Vector2i(5, 5), "crate")
 			diagonal.actions.create_prop(Vector2i(4, 6), "crate")
-		diagonal.actions.dice = _dice([4, 3], [6, 6])
+		diagonal.actions.dice = _dice([10, 2], [20, 20])
 		await diagonal.actions.bow_bash(diagonal.units[0], diagonal.units[2])
-		_check(diagonal.units[2].hit_points == 9 and diagonal.units[2].cell == (Vector2i(4, 5) if corner else Vector2i(5, 6)),
+		_check(diagonal.units[2].hit_points == 6 and diagonal.units[2].cell == (Vector2i(4, 5) if corner else Vector2i(5, 6)),
 			"벽 모서리에 막힌 대각선 밀침은 피해만" if corner else "대각선 적은 대각선으로 1칸 밀침")
 	var killed: Fixture = _fixture()
 	killed.units[2].cell = Vector2i(4, 4)
 	killed.units[2].hit_points = 2
-	killed.actions.dice = _dice([4, 3], [6, 6])
+	killed.actions.dice = _dice([10, 2], [20, 20])
 	await killed.actions.bow_bash(killed.units[0], killed.units[2])
 	_check(killed.units[2].hit_points == 0 and killed.units[2].cell == Vector2i(4, 4), "쓰러지면 밀지 않음")
 	var missed: Fixture = _fixture()
 	missed.units[2].cell = Vector2i(4, 4)
-	missed.actions.dice = _dice([1], [6])
+	missed.actions.dice = _dice([1], [20])
 	await missed.actions.bow_bash(missed.units[0], missed.units[2])
 	_check(missed.units[2].hit_points == 12 and missed.units[2].cell == Vector2i(4, 4)
 		and missed.units[0].bonus_action_left == 0, "빗나가면 피해·밀침 없이 보조 행동만 씀")
@@ -292,10 +301,103 @@ func _test_bow_bash() -> void:
 	fall.units[2].cell = Vector2i(4, 4)
 	fall.actions.grid.heights[Vector2i(3, 4)] = 3
 	fall.actions.grid.heights[Vector2i(4, 4)] = 3
-	fall.actions.dice = _dice([4, 3], [6, 6])
+	fall.actions.dice = _dice([10, 2], [20, 20])
 	await fall.actions.bow_bash(fall.units[0], fall.units[2])
-	_check(fall.units[2].cell == Vector2i(5, 4) and fall.units[2].hit_points == 12 - 3 - 2,
+	_check(fall.units[2].cell == Vector2i(5, 4) and fall.units[2].hit_points == 12 - 6 - 2,
 		"높이 차 3 아래로 밀리면 낙하 피해 2")
+
+
+## 활 후려치기 강화: 2칸을 한 칸씩 밀고 막히면 거기서 멈춘다. 지나는 칸마다 낙하와 칸 효과를 받는다.
+func _test_bow_bash_upgrade() -> void:
+	var f: Fixture = _bash_fixture(true)
+	_check("2칸 밀칩니다" in CombatSkillGuide.intro("bow_bash", f.units[0]) and "1칸 밀칩니다" in CombatSkillGuide.intro("bow_bash"),
+		"설명의 밀치는 칸 수")
+	await f.actions.bow_bash(f.units[0], f.units[2])
+	_check(f.units[2].cell == Vector2i(6, 4) and f.units[2].hit_points == 6, "강화하면 2칸 밀침")
+	var blocked: Fixture = _bash_fixture(true)
+	blocked.actions.create_prop(Vector2i(6, 4), "crate")
+	await blocked.actions.bow_bash(blocked.units[0], blocked.units[2])
+	_check(blocked.units[2].cell == Vector2i(5, 4), "둘째 칸이 막히면 첫 칸에서 멈춤")
+	var pit: Fixture = _bash_fixture(true)
+	pit.actions.grid.pits = [Vector2i(5, 4)]
+	await pit.actions.bow_bash(pit.units[0], pit.units[2])
+	_check(pit.units[2].hit_points == 0 and pit.units[2].cell == Vector2i(5, 4) and not pit.actions.busy,
+		"첫 칸이 낭떠러지면 건너뛰지 않고 떨어짐")
+	var wet: Fixture = _bash_fixture(true)
+	wet.actions.grid.water_cells = [Vector2i(5, 4)]
+	wet.actions.apply_status(wet.units[0], wet.units[2], "burn")
+	await wet.actions.bow_bash(wet.units[0], wet.units[2])
+	_check(wet.units[2].cell == Vector2i(6, 4) and _burns(wet.units[2]) == 0, "지나가는 물 칸도 화상을 끔")
+	var cliff: Fixture = _bash_fixture(true)
+	cliff.actions.grid.heights = {cliff.units[0].cell: 3, Vector2i(4, 4): 3}
+	cliff.units[2].hit_points = 7
+	var lines: Array[String] = []
+	cliff.actions.logged.connect(func(line: String) -> void: lines.append(line))
+	await cliff.actions.bow_bash(cliff.units[0], cliff.units[2])
+	_check(cliff.units[2].hit_points == 0 and cliff.units[2].cell == Vector2i(5, 4)
+		and lines.any(func(line: String) -> bool: return "1칸 밀침" in line) and not lines.any(func(line: String) -> bool: return "2칸 밀침" in line),
+		"첫 칸에서 쓰러지면 1칸 밀침으로 기록: %s" % str(lines))
+
+
+## 활 후려치기 절대성공: 밀린 뒤 넘어진다. 쓰러진 대상과 보스는 넘어지지 않는다.
+func _test_bow_bash_absolute() -> void:
+	for upgraded: bool in [false, true]:
+		var f: Fixture = _bash_fixture(upgraded, true)
+		await f.actions.bow_bash(f.units[0], f.units[2])
+		_check(f.units[2].fallen and f.units[2].cell == Vector2i(6 if upgraded else 5, 4),
+			"절대성공: 밀린 칸에서 넘어짐 (강화 %s)" % upgraded)
+	var plain: Fixture = _bash_fixture()
+	await plain.actions.bow_bash(plain.units[0], plain.units[2])
+	_check(not plain.units[2].fallen, "보통 명중은 넘어뜨리지 않음")
+	var blocked: Fixture = _bash_fixture(false, true)
+	blocked.actions.create_prop(Vector2i(5, 4), "crate")
+	await blocked.actions.bow_bash(blocked.units[0], blocked.units[2])
+	_check(blocked.units[2].fallen and blocked.units[2].cell == Vector2i(4, 4), "밀려날 칸이 막혀도 넘어짐")
+	var killed: Fixture = _bash_fixture(false, true)
+	killed.units[2].hit_points = 1
+	await killed.actions.bow_bash(killed.units[0], killed.units[2])
+	_check(killed.units[2].hit_points == 0 and not killed.units[2].fallen, "쓰러진 대상은 넘어지지 않음")
+	var boss: Fixture = _bash_fixture(false, true)
+	boss.units[2].kind = CombatUnit.Kind.SCRAP_ROBOT_1000
+	boss.units[2].hit_points = 40
+	await boss.actions.bow_bash(boss.units[0], boss.units[2])
+	_check(boss.actions.grid.attack_preview(boss.units[0], boss.units[2], "bow_bash").absolute_bonus.is_empty()
+		and CombatActionRules.absolute_bonus_text(plain.units[0], "bow_bash", plain.units[2]) == "대상이 넘어짐",
+		"조준 설명: 보스에게는 넘어짐 보너스를 적지 않음")
+	_check(boss.units[2].hit_points < 40 and not boss.units[2].fallen and boss.units[2].cell == Vector2i(4, 4), "보스는 피해만 받음")
+
+
+## 신호를 받은 쪽이 전투를 갈아 끼우면 활 후려치기는 새 전투의 유닛을 밀거나 넘어뜨리지 않는다.
+func _test_bow_bash_stale_battle() -> void:
+	var hit: Fixture = _bash_fixture(true, true)
+	hit.actions.struck.connect(func(_actor: CombatUnit, _target: CombatUnit, _cell: Vector2i, _hit: bool) -> void:
+		hit.actions.resolution.revision += 1)
+	await hit.actions.bow_bash(hit.units[0], hit.units[2])
+	_check(hit.units[2].cell == Vector2i(4, 4) and not hit.units[2].fallen, "피해 신호에서 바뀐 전투는 밀지 않음")
+	var logged: Fixture = _bash_fixture(true, true)
+	logged.actions.logged.connect(func(line: String) -> void:
+		if "밀침" in line:
+			logged.actions.resolution.revision += 1)
+	await logged.actions.bow_bash(logged.units[0], logged.units[2])
+	_check(logged.units[2].cell == Vector2i(6, 4) and not logged.units[2].fallen, "밀침 로그에서 바뀐 전투는 넘어뜨리지 않음")
+
+
+## 궁수(3,4)가 야만인(4,4)을 후려친다. absolute면 명중굴림이 절대성공이다.
+func _bash_fixture(upgraded: bool = false, absolute: bool = false) -> Fixture:
+	var f: Fixture = _fixture()
+	f.units[2].cell = Vector2i(4, 4)
+	f.units[3].cell = Vector2i(9, 9)
+	if upgraded:
+		_upgrade(f.units[0], "bow_bash")
+	if absolute:
+		f.units[0].absolute_faces[CombatUnit.Ability.FINESSE] = 1
+	f.actions.dice = _dice([20 if absolute else 10, 2], [20, 20])
+	return f
+
+
+func _upgrade(archer: CombatUnit, skill: String) -> void:
+	archer.growth.skill_points = 1
+	_check(archer.upgrade_skill(skill), "강화: " + skill)
 
 
 ## 무빙샷: 이번 턴 첫 행동 원거리 공격 뒤 주변 빈 칸으로 1칸 도약. 이동력·기회 공격 없음.
@@ -359,13 +461,13 @@ func _test_moving_shot() -> void:
 ## d6 눈 → 속성 구간 (궁수 문서 장난스러운 화살).
 func _test_trick_attribute() -> void:
 	var archer: CombatUnit = _fixture().units[0]
-	archer.weapon = {"stats": {"finesse_modifier": -1, "intelligence_modifier": 3, "attack_bonus": 4}}
+	archer.weapon = {"stats": {"agility_modifier": -1, "intelligence_modifier": 3, "attack_bonus": 4}}
 	var details: String = CombatActionRules.details(archer, "trick_arrow")
-	_check("피해: d6" in details and "명중: 솜씨 d20-1 +4" in details,
-		"장난스러운 화살은 d6 눈 그대로 피해를 주고 솜씨 명중에만 보정을 표시: " + details)
+	_check("피해: d6" in details and "명중: 민첩 d12-1 +4" in details,
+		"장난스러운 화살은 d6 눈 그대로 피해를 주고 민첩 명중에만 보정을 표시: " + details)
 	var got: Array[String] = []
 	for face: int in range(1, 7):
-		got.append(CombatActionRules.trick_attribute(face))
+		got.append(CombatActionRules.trick_attribute(archer, face))
 	_check(got == ["", "water", "water", "fire", "fire", "fire"], "d6 눈 1 삐끗, 2~3 물, 4~6 화염: " + str(got))
 
 
@@ -383,7 +485,7 @@ func _test_trick_arrow() -> void:
 	f.units[2].cell = Vector2i(5, 7)
 	archer.weapon = {"stats": {"intelligence_modifier": 2, "damage_bonus": 4}}
 	# 속성과 피해는 능력치와 상관없는 d6 눈 그대로 쓴다. 장비 지능 가감 +2, 피해 보정 +4는 제외한다.
-	f.actions.dice = _dice([5, 15], [6, 20])
+	f.actions.dice = _dice([5, 12], [6, 12])
 	_check(await f.actions.trick_arrow(archer, Vector2i(7, 4)), "장난스러운 화살을 적 칸에 쏨")
 	_check(target.hit_points == 14 - 5 and _burns(target) == 1 and f.actions.last_damage == 5,
 		"화염 명중: 피해는 굴림 눈 5, 화상 1중첩")
@@ -393,18 +495,18 @@ func _test_trick_arrow() -> void:
 	# 물(눈 3): 피해 3, 화상 모두 제거.
 	archer.action_left = 1
 	f.actions.apply_status(archer, target, "burn")
-	f.actions.dice = _dice([3, 15], [6, 20])
+	f.actions.dice = _dice([3, 12], [6, 12])
 	await f.actions.trick_arrow(archer, Vector2i(7, 4))
 	_check(target.hit_points == 9 - 3 and _burns(target) == 0, "물 명중: 피해 3, 화상 모두 제거")
 	# 삐끗(눈 1): 피해 1, 속성 없음. 기름은 그대로.
 	archer.action_left = 1
 	f.actions.create_oil(archer, Vector2i(7, 4))
-	f.actions.dice = _dice([1, 15], [6, 20])
+	f.actions.dice = _dice([1, 12], [6, 12])
 	await f.actions.trick_arrow(archer, Vector2i(7, 4))
 	_check(target.hit_points == 6 - 1 and _burns(target) == 0 and _oil_count(f) == 5, "삐끗: 피해 1, 장판 변화 없음")
 	# 빗나가도 속성은 칸에 닿는다: 화염이 기름을 점화하고 칸 위 유닛에 화상 2중첩. 유닛 효과(피해)는 없음.
 	archer.action_left = 1
-	f.actions.dice = _dice([5, 1], [6, 20])
+	f.actions.dice = _dice([5, 1], [6, 12])
 	await f.actions.trick_arrow(archer, Vector2i(7, 4))
 	_check(target.hit_points == 5 and _oil_count(f) == 0 and _burns(target) == 2, "빗나가도 점화: 기름 사라지고 화상 2중첩, 피해 없음")
 	# 물은 기름 칸 하나만 지운다(빈 칸이라 d6 하나만 굴림).
@@ -425,13 +527,13 @@ func _test_trick_arrow() -> void:
 	var ally: CombatUnit = h.units[1]
 	_check(h.actions.can_aim(h.units[0], "trick_arrow", ally.cell) and not h.actions.can_aim(h.units[0], "trick_arrow", h.units[0].cell),
 		"아군 칸은 고를 수 있고 자기 칸은 못 고름")
-	h.actions.dice = _dice([4, 15], [6, 20])
+	h.actions.dice = _dice([4, 12], [6, 12])
 	await h.actions.trick_arrow(h.units[0], ally.cell)
 	_check(ally.hit_points == ally.get_max_hit_points() - 4 and _burns(ally) == 1, "아군 조준: 화염이 나오면 아군이 피해와 화상")
 	# 아군의 화살에 쓰러져도 누가 무엇으로 쏘았는지 남긴다.
 	h.units[0].action_left = 1
 	ally.hit_points = 1
-	h.actions.dice = _dice([2, 15], [6, 20])
+	h.actions.dice = _dice([2, 12], [6, 12])
 	await h.actions.trick_arrow(h.units[0], ally.cell)
 	_check(h.actions.resolution.fallen_causes == {ally: "%s · 장난스러운 화살" % h.units[0].get_display_name()},
 		"아군 화살에 쓰러진 까닭: %s" % h.actions.resolution.fallen_causes)
@@ -439,9 +541,50 @@ func _test_trick_arrow() -> void:
 	var armed: Fixture = _fixture()
 	armed.units[0].aegisal_left = 2
 	armed.units[2].cell = Vector2i(5, 7)
-	armed.actions.dice = _dice([5, 15], [6, 20])
+	armed.actions.dice = _dice([5, 12], [6, 12])
 	await armed.actions.trick_arrow(armed.units[0], Vector2i(7, 4))
 	_check(armed.units[0].aegisal_left == 2 and armed.actions.last_damage == 5, "애기살을 쓰지도 소모하지도 않음")
+
+
+## 장난 아닌 화살(강화): 눈과 상관없이 화염이고 피해는 그대로 d6 눈이다. 이름, 그림, 설명도 바뀐다.
+func _test_trick_arrow_upgrade() -> void:
+	var f: Fixture = _fixture()
+	var archer: CombatUnit = f.units[0]
+	var target: CombatUnit = f.units[3]
+	f.units[2].cell = Vector2i(5, 7)
+	_check(CombatActionRules.name_of("trick_arrow", archer) == "장난스러운 화살", "강화 전 이름")
+	_upgrade(archer, "trick_arrow")
+	_check(range(1, 7).all(func(face: int) -> bool: return CombatActionRules.trick_attribute(archer, face) == "fire"), "강화하면 모든 눈이 화염")
+	_check(CombatActionRules.name_of("trick_arrow", archer) == "장난 아닌 화살", "강화한 이름: " + CombatActionRules.name_of("trick_arrow", archer))
+	_check("장난 아닌 화살" in "\n".join(CombatSkillGuide.ability_uses(archer, CombatUnit.Ability.AGILITY)), "민첩 설명도 강화한 이름")
+	var text: String = CombatSkillGuide.plain(CombatActionRules.effect(archer, "trick_arrow"))
+	_check("화상 1중첩" in text and "삐끗" not in text and "물" not in text, "강화한 효과 글에는 화염만: " + text)
+	f.actions.dice = _dice([1, 12], [6, 12])
+	await f.actions.trick_arrow(archer, target.cell)
+	_check(target.hit_points == 14 - 1 and _burns(target) == 1, "눈 1도 화염: 피해 1과 화상 1중첩")
+	_check(f.logs.any(func(line: String) -> bool: return "장난 아닌 화살" in line) and not f.logs.any(func(line: String) -> bool: return "장난스러운" in line),
+		"로그도 강화한 이름: " + str(f.logs))
+	archer.action_left = 1
+	f.actions.create_oil(archer, Vector2i(5, 2))
+	f.actions.dice = _dice([2], [6])
+	await f.actions.trick_arrow(archer, Vector2i(5, 2))
+	_check(_oil_count(f) == 0, "눈 2로도 기름을 점화")
+
+
+## 강화로 횟수가 느는 스킬: 강화한 순간 한 번 더 쓸 수 있고, 새 막이나 새 전투에서 늘어난 만큼 돌아온다.
+func _test_upgraded_uses() -> void:
+	for skill: String in ["firework_arrow", "whistle", "stealth", "oil_throw", "reflex"]:
+		var archer: CombatUnit = _fixture().units[0]
+		_check(CombatActionRules.uses_left(archer, skill) == 1 and CombatActionRules.full_uses(archer.growth, skill) == 1, skill + ": 강화 전 1회")
+		CombatActionRules.spend_use(archer, skill)
+		_upgrade(archer, skill)
+		_check(CombatActionRules.uses_left(archer, skill) == 1, skill + ": 다 쓴 뒤 강화하면 1회가 생김")
+		archer.begin_stage(true)
+		_check(CombatActionRules.uses_left(archer, skill) == 2, skill + ": 다음 막에는 2회")
+		CombatActionRules.spend_use(archer, skill)
+		archer.begin_stage(false)
+		_check(CombatActionRules.uses_left(archer, skill) == (1 if skill == "firework_arrow" else 2), skill + ": 막마다와 전투마다를 구분")
+		_check("2회" in CombatActionRules.details(archer, skill), skill + ": 설명의 횟수 " + CombatActionRules.details(archer, skill))
 
 
 ## 은신: 보조 행동·전투마다 1회, 궁수만 쓴다(궁수 문서 「은신」).
@@ -516,7 +659,7 @@ func _test_stealth_breaks() -> void:
 	var bash: Fixture = _fixture()
 	bash.units[0].stealthed = true
 	bash.units[2].cell = Vector2i(4, 4)
-	bash.actions.dice = _dice([1], [6])
+	bash.actions.dice = _dice([1], [20])
 	await bash.actions.bow_bash(bash.units[0], bash.units[2])
 	_check(not bash.units[0].stealthed, "활 후려치기는 풂")
 
@@ -621,7 +764,7 @@ func _oil_count(f: Fixture) -> int:
 	return f.actions.get_grounds().filter(func(ground: CombatGrounds.Ground) -> bool: return ground.kind == "oil").size()
 
 
-## 폭죽 화살: 막당 1, 3×3칸 안의 모두에게 민첩 내성(장비 없는 궁수의 DC 4), 성공 시 피해 절반, 점화.
+## 폭죽 화살: 막당 1, 3×3칸 안의 모두에게 민첩 내성(장비 없는 궁수의 DC 15), 성공 시 피해 절반, 점화.
 ## 솜씨 d20 두 눈의 합에 장비의 솜씨 보너스를 한 번씩 더한다(최소 1).
 func _test_firework_arrow() -> void:
 	var f: Fixture = _fixture()
@@ -629,6 +772,8 @@ func _test_firework_arrow() -> void:
 	archer.armor = _wanderer_armor()
 	var ally: CombatUnit = f.units[1]
 	var barbarian: CombatUnit = f.units[2]
+	archer.armor.stats["agility_modifier"] = 5
+	ally.armor = {"stats": {"agility_modifier": 8}}
 	ally.cell = Vector2i(4, 5)
 	for unit: CombatUnit in f.units:
 		unit.hit_points = 40
@@ -636,8 +781,8 @@ func _test_firework_arrow() -> void:
 		and not f.actions.can_aim(archer, "firework_arrow", Vector2i(8, 1)), "사거리 0~4, 자기 발밑도 고름")
 	_check(f.actions.aim_area(archer, "firework_arrow", Vector2i(4, 4)).size() == 9, "반경 1은 3×3 9칸")
 	# 중심 (4,4): 궁수 자신, 아군 전사 (4,5), 적 (5,4)가 모두 맞는다. 내성(민첩 d12, d8, d6)을 함께 굴린 뒤(#1224) 유닛 순서대로 d20 두 번.
-	# 궁수 내성 15(성공) 뒤 피해 8,6 → 14 절반 7 / 전사 내성 6(성공) 피해 6,6 → 12 절반 6 / 적 내성 ×(절대실패) 피해 7,6 → 13.
-	f.actions.dice = _dice([12, 5, 1, 4, 2, 2, 2, 3, 2], [12, 8, 6, 20, 20, 20, 20, 20, 20])
+	# 궁수 내성 11 + 장비 5(성공) 뒤 피해 8,6 → 14 절반 7 / 전사 내성 7 + 장비 8(성공) 피해 6,6 → 12 절반 6 / 적 내성 ×(절대실패) 피해 7,6 → 13.
+	f.actions.dice = _dice([12, 8, 1, 4, 2, 2, 2, 3, 2], [12, 8, 6, 20, 20, 20, 20, 20, 20])
 	var acts: Array[String] = []
 	f.actions.acted.connect(func(_unit: CombatUnit, action: String) -> void: acts.append(action))
 	_check(await f.actions.firework_arrow(archer, Vector2i(4, 4)) and acts == ["firework_arrow"], "폭죽 화살을 쏘고 터지는 순간을 한 번 알림: %s" % [acts])
@@ -661,6 +806,7 @@ func _test_firework_arrow() -> void:
 		"두 눈 8과 6의 합에 장비 솜씨 가감 +3만 한 번 더함(피해 보정 제외): " + str(40 - foe.hit_points))
 	# 내성 성공 시 절반 내림.
 	var m: Fixture = _fixture()
+	m.units[3].armor = {"stats": {"agility_modifier": 10}}
 	m.units[3].hit_points = 40
 	m.units[2].cell = Vector2i(5, 7)
 	m.actions.dice = _dice([10, 2, 2], [10, 20, 20])
@@ -1090,7 +1236,7 @@ func _test_reflex_rules() -> void:
 		and not CombatActionRules.belongs_to(f.units[3], "reflex"), "반사신경은 아군 궁수만")
 	_check(CombatActionRules.resource_of("reflex") == CombatUnit.TurnResource.REACTION, "반사신경은 반응 묶음")
 	_check(CombatActionRules.cost_text("reflex") == "비용: 반응 1 + 이동력 1", "호버 비용: " + CombatActionRules.cost_text("reflex"))
-	_check(CombatActionRules.uses_left(f.units[0], "reflex") == 2, "반사신경은 전투마다 2회")
+	_check(CombatActionRules.uses_left(f.units[0], "reflex") == 1, "반사신경은 전투마다 1회")
 
 
 ## 반응 스킬 호버의 넘어짐·반사신경 이동력 부족 사유와 기존 우선순위(#784).
@@ -1155,11 +1301,11 @@ func _test_reflex_dodge() -> void:
 	f.actions.dice = _dice([ScriptedDice.attack_sides(f.units[2])[0]], ScriptedDice.attack_sides(f.units[2]))
 	_check(await f.actions.attack(f.units[2], archer), "야만인이 궁수를 공격")
 	_check(f.actions.last_attack.success and prompts.size() == 1 and prompts[0][0] == "reflex"
-		and "공격을 피합니다" in prompts[0][1] and "이동력 1 소모 · 남은 횟수 2 → 1" in prompts[0][1], "명중 확정 뒤 반사신경 창: " + str(prompts))
+		and "공격을 피합니다" in prompts[0][1] and "이동력 1 소모 · 남은 횟수 1 → 0" in prompts[0][1], "명중 확정 뒤 반사신경 창: " + str(prompts))
 	_check(archer.cell == Vector2i(2, 4) and archer.hit_points == archer.get_max_hit_points()
 		and archer.reaction_left == 0 and archer.movement_left == 3 and f.actions.last_damage == 0,
 		"고른 칸으로 회피하고 피해 없음, 반응·이동력 1 소비")
-	_check(archer.reflex_left == 1, "회피하면 전투마다 횟수 1 소비")
+	_check(archer.reflex_left == 0, "회피하면 전투마다 횟수 1 소비")
 	_check(f.logs.any(func(line: String) -> bool: return "반사신경" in line and "회피" in line), "회피 로그: " + str(f.logs))
 	_check(not f.actions.busy and f.actions.pending_reactor == null, "회피 뒤 잠금·대기 해제")
 	# 대각선으로도 피한다(diagonal.md 1-1).
@@ -1175,7 +1321,7 @@ func _test_reflex_dodge() -> void:
 	await declined.actions.attack(declined.units[2], declined.units[0])
 	_check(prompts.size() == 1 and declined.units[0].cell == Vector2i(3, 4) and declined.units[0].hit_points < 9
 		and declined.units[0].reaction_left == 1 and declined.units[0].movement_left == 4
-		and declined.units[0].reflex_left == 2, "넘기면 피해, 반응·이동력·횟수 그대로")
+		and declined.units[0].reflex_left == 1, "넘기면 피해, 반응·이동력·횟수 그대로")
 	# 참으로만 답하면 첫 후보 칸으로 회피한다.
 	prompts.clear()
 	var first: Fixture = _reflex_fixture(true, prompts)
@@ -1325,19 +1471,25 @@ func _test_reflex_next_turn() -> void:
 	f.turns.end_turn()
 	f.turns.end_turn()
 	_check(f.turns.current_unit == f.units[3] and archer.reaction_left == 1 and archer.movement_left == archer.get_movement()
-		and archer.reflex_left == 1, "자기 묶음 확정 뒤 반응과 이동력만 회복하고 횟수는 그대로")
-	# 저장에 담고, 이 필드가 없는 옛 저장은 2회로 읽는다. 2를 넘는 값은 거부한다.
+		and archer.reflex_left == 0, "자기 묶음 확정 뒤 반응과 이동력만 회복하고 횟수는 그대로")
+	# 저장에 담고, 이 필드가 없는 저장은 1회로 읽는다. 강화한 만큼을 넘는 값은 거부한다.
 	var data: Dictionary = archer.save_state(f.units)
-	_check(data.get("reflex_left") == 1 and CombatUnit.is_valid_state(data, 4, Vector2i(10, 10)), "남은 횟수를 저장")
+	_check(data.get("reflex_left") == 0 and CombatUnit.is_valid_state(data, 4, Vector2i(10, 10)), "남은 횟수를 저장")
 	var old: Dictionary = data.duplicate(true)
 	old.erase("reflex_left")
 	archer.load_state(old, f.units)
-	_check(CombatUnit.is_valid_state(old, 4, Vector2i(10, 10)) and archer.reflex_left == 2, "횟수가 없는 옛 저장은 2회")
-	data.reflex_left = 3
-	_check(not CombatUnit.is_valid_state(data, 4, Vector2i(10, 10)), "남은 횟수 3 거부")
+	_check(CombatUnit.is_valid_state(old, 4, Vector2i(10, 10)) and archer.reflex_left == 1, "횟수가 없는 저장은 1회")
+	data.reflex_left = 2
+	_check(not CombatUnit.is_valid_state(data, 4, Vector2i(10, 10)), "강화 없이 남은 횟수 2 거부")
 	archer.reflex_left = 0
 	CombatActionRules.restore_combat_uses(archer)
-	_check(archer.reflex_left == 2, "새 전투에서 2회로 회복")
+	_check(archer.reflex_left == 1, "새 전투에서 1회로 회복")
+	_upgrade(archer, "reflex")
+	_check(archer.reflex_left == 2 and CombatUnit.is_valid_state(archer.save_state(f.units), 4, Vector2i(10, 10), archer.growth),
+		"강화하면 바로 1회 늘고 저장도 받음")
+	archer.reflex_left = 0
+	CombatActionRules.restore_combat_uses(archer)
+	_check(archer.reflex_left == 2, "강화한 뒤 새 전투에서 2회로 회복")
 
 
 ## 이어하기가 다시 실행하는 적 턴: 저장한 반사신경 답(칸 또는 false)을 묻지 않고 쓴다. 후보 밖 칸과 bool은 넘기기다.

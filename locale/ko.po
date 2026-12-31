@@ -459,20 +459,24 @@ msgstr "조건: 나를 노린 명중굴림이 빗나감"
 msgid ""
 "조준 불가: 가려진 칸\n"
 "진입, 이탈: 턴마다 한 번 내성굴림\n"
+"불이 닿으면: 위의 대상에게 화상 %d중첩, 최대 %d중첩\n"
 "기름병 아이템: 소모하지 않음"
 msgstr ""
 "조준 불가: 가려진 칸\n"
 "진입, 이탈: 턴마다 한 번 내성굴림\n"
+"불이 닿으면: 위의 대상에게 화상 %d중첩, 최대 %d중첩\n"
 "기름병 아이템: 소모하지 않음"
 
 #: scenes/combat/action_rules.gd
 msgid ""
 "조준 불가: 가려진 칸\n"
 "진입, 이탈: 턴마다 한 번 내성굴림\n"
+"불이 닿으면: 위의 대상에게 화상 %d중첩, 최대 %d중첩\n"
 "소모: 기름병 1개"
 msgstr ""
 "조준 불가: 가려진 칸\n"
 "진입, 이탈: 턴마다 한 번 내성굴림\n"
+"불이 닿으면: 위의 대상에게 화상 %d중첩, 최대 %d중첩\n"
 "소모: 기름병 1개"
 
 #: scenes/combat/action_rules.gd
@@ -814,6 +818,18 @@ msgstr "괴력의 사내: 명중 시 이동력 0"
 msgid "괴력의 사내: 빗나가도 이동력 절반"
 msgstr "괴력의 사내: 빗나가도 이동력 절반"
 
+#: scenes/combat/action_rules.gd
+msgid ""
+"명중하면: 화상 1중첩\n"
+"기름이 있는 칸: 빗나가도 점화\n"
+"아군이 있는 칸: 조준 가능\n"
+"조준 불가: 가려진 칸"
+msgstr ""
+"명중하면: 화상 1중첩\n"
+"기름이 있는 칸: 빗나가도 점화\n"
+"아군이 있는 칸: 조준 가능\n"
+"조준 불가: 가려진 칸"
+
 #: scenes/combat/actions.gd
 msgid "%s 기름병 사용"
 msgstr "%s 기름병 사용"
@@ -1134,10 +1150,6 @@ msgid "%s 바위 썰매: %s 이동 · 마법 슬롯 %d칸 남음"
 msgstr "%s 바위 썰매: %s 이동 · 마법 슬롯 %d칸 남음"
 
 #: scenes/combat/actions.gd
-msgid "%s 장난스러운 화살: d%d = %d · %s"
-msgstr "%s 장난스러운 화살: d%d = %d · %s"
-
-#: scenes/combat/actions.gd
 msgid "삐끗"
 msgstr "삐끗"
 
@@ -1163,8 +1175,8 @@ msgid "내성 성공으로 절반"
 msgstr "내성 성공으로 절반"
 
 #: scenes/combat/actions.gd
-msgid "%s 활 후려치기: %s 1칸 밀침"
-msgstr "%s 활 후려치기: %s 1칸 밀침"
+msgid "%s 활 후려치기: %s %d칸 밀침"
+msgstr "%s 활 후려치기: %s %d칸 밀침"
 
 #: scenes/combat/actions.gd
 msgid "%s 활 후려치기: 보스는 밀리지 않아 피해만"
@@ -1643,8 +1655,8 @@ msgid "%s 점화: 기름 %d칸 → 불 %d칸"
 msgstr "%s 점화: 기름 %d칸 → 불 %d칸"
 
 #: scenes/combat/grounds.gd
-msgid "%s 점화: 화상 2중첩"
-msgstr "%s 점화: 화상 2중첩"
+msgid "%s 점화: 화상 %d중첩"
+msgstr "%s 점화: 화상 %d중첩"
 
 #: scenes/combat/grounds.gd
 msgid "기름 장판 솜씨 내성굴림"
@@ -2404,8 +2416,12 @@ msgid "기름을 깔 칸"
 msgstr "기름을 깔 칸"
 
 #: scenes/combat/selection.gd
-msgid "십자 5칸, 3턴"
-msgstr "십자 5칸, 3턴"
+msgid "3×3칸, %d턴"
+msgstr "3×3칸, %d턴"
+
+#: scenes/combat/selection.gd
+msgid "십자 5칸, %d턴"
+msgstr "십자 5칸, %d턴"
 
 #: scenes/combat/selection.gd
 msgid "던지기"
@@ -2978,8 +2994,8 @@ msgid "대각선을 뺀 4칸"
 msgstr "대각선을 뺀 4칸"
 
 #: scenes/combat/skill_guide.gd
-msgid "걸린 유닛의 턴 시작 시 중첩마다 피해. 물에 들어가면 해제"
-msgstr "걸린 유닛의 턴 시작 시 중첩마다 피해. 물에 들어가면 해제"
+msgid "턴 시작 시 중첩마다 피해 1d%d, %d턴 지속. 물에 들어가면 해제"
+msgstr "턴 시작 시 중첩마다 피해 1d%d, %d턴 지속. 물에 들어가면 해제"
 
 #: scenes/combat/skill_guide.gd
 msgid "명중굴림이 이 값 이상이면 명중"
@@ -2992,6 +3008,14 @@ msgstr "대상이 피하려고 굴림"
 #: scenes/combat/skill_guide.gd
 msgid "주변의 적을 모두 공격합니다."
 msgstr "주변의 적을 모두 공격합니다."
+
+#: scenes/combat/skill_guide.gd
+msgid "화염 화살을 쏩니다."
+msgstr "화염 화살을 쏩니다."
+
+#: scenes/combat/skill_guide.gd
+msgid "주변의 적을 공격하고 2칸 밀칩니다."
+msgstr "주변의 적을 공격하고 2칸 밀칩니다."
 
 #: scenes/combat/skill_guide.gd
 msgid "강화: %s"
@@ -3043,8 +3067,8 @@ msgid "내성: %s"
 msgstr "내성: %s"
 
 #: scenes/combat/skill_guide.gd
-msgid "거리: 기름병 던지기"
-msgstr "거리: 기름병 던지기"
+msgid "거리: %s"
+msgstr "거리: %s"
 
 #: scenes/combat/skill_guide.gd
 msgid "이 유닛은 쓰지 않음"
@@ -3293,12 +3317,12 @@ msgid "%s 곡사, 범위 3×3"
 msgstr "%s 곡사, 범위 3×3"
 
 #: scenes/combat/skill_guide.gd
-msgid "%s, 십자 5칸"
-msgstr "%s, 십자 5칸"
-
-#: scenes/combat/skill_guide.gd
 msgid "%s, 범위 3×3"
 msgstr "%s, 범위 3×3"
+
+#: scenes/combat/skill_guide.gd
+msgid "%s, 십자 5칸"
+msgstr "%s, 십자 5칸"
 
 #: scenes/combat/skill_guide.gd
 msgid "주변 1칸"
@@ -3340,8 +3364,8 @@ msgid "한 번에 2발"
 msgstr "한 번에 2발"
 
 #: scenes/combat/skill_trees/archer_skill_tree.gd
-msgid "막마다 2회"
-msgstr "막마다 2회"
+msgid "막마다 %d회"
+msgstr "막마다 %d회"
 
 #: scenes/combat/skill_trees/archer_skill_tree.gd
 msgid "2칸 밀침"
@@ -3461,8 +3485,8 @@ msgid "독 제거 건강 내성굴림"
 msgstr "독 제거 건강 내성굴림"
 
 #: scenes/combat/status_clock.gd
-msgid "%s %s: %d · HP %d"
-msgstr "%s %s: %d · HP %d"
+msgid "%s %s: %s · HP %d"
+msgstr "%s %s: %s · HP %d"
 
 #: scenes/combat/status_clock.gd
 msgid "%s 과부하: %s 화상 부여"
@@ -3537,18 +3561,26 @@ msgid "명예 회복: 회복 d%d [%d] → HP +%d"
 msgstr "명예 회복: 회복 d%d [%d] → HP +%d"
 
 #: scenes/combat/status_clock.gd
-msgid "화상%d"
-msgstr "화상%d"
-
-#: scenes/combat/status_clock.gd
 msgid ""
 "화상\n"
-"턴 시작 시 중첩당 피해 1d4\n"
+"턴 시작 시 중첩당 피해 1d%d\n"
 "물 칸이나 물 속성에 닿으면 해제"
 msgstr ""
 "화상\n"
-"턴 시작 시 중첩당 피해 1d4\n"
+"턴 시작 시 중첩당 피해 1d%d\n"
 "물 칸이나 물 속성에 닿으면 해제"
+
+#: scenes/combat/status_clock.gd
+msgid ""
+"새 화상: 지속 %d턴으로 갱신\n"
+"상한 %d중첩, 기름이 탈 때 위에 있었으면 %d중첩"
+msgstr ""
+"새 화상: 지속 %d턴으로 갱신\n"
+"상한 %d중첩, 기름이 탈 때 위에 있었으면 %d중첩"
+
+#: scenes/combat/status_clock.gd
+msgid "턴 시작 시 건강 내성(%d 이상) 성공: 1중첩 해제"
+msgstr "턴 시작 시 건강 내성(%d 이상) 성공: 1중첩 해제"
 
 #: scenes/combat/status_clock.gd
 msgid "독%d"
@@ -3559,12 +3591,12 @@ msgid "기간 없음"
 msgstr "기간 없음"
 
 #: scenes/combat/status_clock.gd
-msgid "턴 시작 시 건강 내성(%d 이상) 성공: 1중첩 해제"
-msgstr "턴 시작 시 건강 내성(%d 이상) 성공: 1중첩 해제"
-
-#: scenes/combat/status_clock.gd
 msgid "지속 시간 제한 없음"
 msgstr "지속 시간 제한 없음"
+
+#: scenes/combat/status_clock.gd
+msgid "남은 턴: %s"
+msgstr "남은 턴: %s"
 
 #: scenes/combat/status_clock.gd
 msgid ""
@@ -3573,10 +3605,6 @@ msgid ""
 msgstr ""
 "독\n"
 "턴 시작 시 중첩당 피해 %d"
-
-#: scenes/combat/status_clock.gd
-msgid "남은 턴: %s"
-msgstr "남은 턴: %s"
 
 #: scenes/combat/status_clock.gd
 msgid ""
