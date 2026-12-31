@@ -742,7 +742,7 @@ func jump_to(actor: CombatUnit, destination: Vector2i) -> bool:
 	var origin: Vector2i = actor.cell
 	for reactor: CombatUnit in jump_reactors(actor, destination):
 		await _opportunity_attack(reactor, actor)
-		if actor.hit_points <= 0 or actor.movement_left == 0 or is_over() or _dodged(actor, origin):
+		if actor.hit_points <= 0 or actor.movement_left < cells[destination] or is_over() or _dodged(actor, origin):
 			break
 	if actor.hit_points <= 0:
 		# 기회 공격으로 쓰러져도 점프 비용은 소비한다 (#407 개발 결정).
@@ -1082,6 +1082,7 @@ func sweep_preview(actor: CombatUnit, target: CombatUnit) -> CombatChecks.Attack
 	if preview.blocked_reason.is_empty():
 		preview.in_range = true
 		grid.fill_chances(preview, actor, CombatActionRules.hit_ability(actor, "sweep"))
+		preview.absolute_bonus = CombatActionRules.absolute_bonus_text(actor, "sweep")
 	return preview
 
 
@@ -1234,6 +1235,9 @@ func move_to(actor: CombatUnit, destination: Vector2i) -> bool:
 	for index: int in range(path.size()):
 		var step: Vector2i = path[index]
 		if actor.hit_points <= 0 or is_over():
+			break
+		# 빗나간 괴력의 사내(강화)로 줄어든 이동력을 다 썼으면 다음 칸으로 떠나지 못하므로 기회 공격도 묻지 않는다.
+		if moved > 0 and actor.movement_left == 0:
 			break
 		# 개미지옥 칸에서 시작한 이동은 출발 칸을 떠나기 직전에만 탈출을 굴린다. 걸어 들어온 칸에서는 굴리지 않는다.
 		if index == 0 and not grounds.try_leave_antlion(actor):
@@ -1719,20 +1723,21 @@ func firework_arrow(actor: CombatUnit, cell: Vector2i) -> bool:
 
 
 ## 폭죽 화살 대상 하나의 피해 = max(1, 솜씨 주사위 두 눈의 합 + 장비의 솜씨 가감).
-## 장비의 피해 보정은 더하지 않는다. 내성에 성공하면 절반(내림, 최소 1)이다.
+## 장비의 피해 보정은 더하지 않는다. 내성에 성공하면 절반(내림, 최소 1)이고, 전투의 함성(강화)의 피해는 그 뒤에 더한다.
 func _firework_hit(actor: CombatUnit, target: CombatUnit, saved: bool) -> void:
 	last_damage_rolls.clear()
 	var ability: CombatUnit.Ability = CombatActionRules.damage_ability(actor, "firework_arrow")
 	var sides: int = actor.get_ability_sides(ability)
 	for _roll: int in 2:
 		last_damage_rolls.append(CombatChecks.damage_roll(sides, dice, 0, actor.get_absolute_faces(ability)))
-	var modifier: int = actor.get_ability_modifier(ability) + CombatActionRules.damage_bonus(actor, "firework_arrow")
+	var modifier: int = actor.get_ability_modifier(ability)
+	var bonus: int = CombatActionRules.damage_bonus(actor, "firework_arrow")
 	var total: int = maxi(1, int(last_damage_rolls[0]) + int(last_damage_rolls[1]) + modifier)
-	last_damage = CombatChecks.halve_damage(total) if saved else total
+	last_damage = (CombatChecks.halve_damage(total) if saved else total) + bonus
 	resolution.damage(target, last_damage, false, CombatResolution.cause_text(actor, "firework_arrow"))
 	var note: String = CombatActionRules.NAMES["firework_arrow"] + (" · " + tr("내성 성공으로 절반") if saved else "")
 	logged.emit(CombatResolution.damage_text(target, last_damage, "%s · %s" % [note,
-		CombatResolution.dice_text("%s d%d" % [CombatUnit.ability_name(ability), sides], last_damage_rolls, modifier)]))
+		CombatResolution.dice_text("%s d%d" % [CombatUnit.ability_name(ability), sides], last_damage_rolls, modifier + bonus)]))
 	feedback.emit(target, str(last_damage))
 	struck.emit(actor, target, target.cell, true)
 
@@ -2373,7 +2378,8 @@ func _opportunity_attack(reactor: CombatUnit, actor: CombatUnit) -> void:
 	if not brawn or not _can_continue_attack(reactor, actor, revision):
 		return
 	if not hit:
-		if reactor.has_upgrade("brawn") and last_attack != null and not last_attack.success and actor.movement_left > 0:
+		# 1칸은 올림한 절반도 1칸이라 바뀌지 않는다.
+		if reactor.has_upgrade("brawn") and last_attack != null and not last_attack.success and actor.movement_left > 1:
 			actor.movement_left = ceili(actor.movement_left / 2.0)
 			logged.emit(tr("%s 괴력의 사내: %s 이동력 절반, %d 남음") % [reactor.get_display_name(), actor.get_display_name(), actor.movement_left])
 			icon_feedback.emit(actor, "slowed", "")

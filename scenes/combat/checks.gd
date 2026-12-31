@@ -189,7 +189,7 @@ static func _roll_against(sides: int, bonus: int, target: int, mode: RollMode, d
 	return result
 
 
-## 고른 눈으로 합계와 성패를 정한다.
+## 고른 눈으로 합계와 성패를 정한다. 합계 = max(1, 고른 눈 + 장비의 해당 능력치 가감) + 가산. 절대면은 가감과 무관하게 눈 기준이다.
 static func _settle(result: RollResult, sides: int, bonus: int, target: int, modifier: int, absolutes: int) -> void:
 	result.total = maxi(1, result.selected_roll + modifier) + bonus
 	result.face = face_kind(sides, result.faces[result.selected], absolutes)
@@ -224,18 +224,9 @@ static func _hits(face: Face, total: int, target: int) -> bool:
 	return total >= target
 
 
-## 능력치 주사위로 눈을 고른다(유리/불리면 두 번 굴림). 합계 = max(1, 고른 눈 + 장비의 해당 능력치 가감) + 가산.
-## 기준값 비교는 호출자가 한다. 절대면은 가감과 무관하게 눈 기준이다.
-static func attack_roll(sides: int, bonus: int, mode: RollMode, dice: CombatDice, modifier: int = 0,
-		absolutes: int = 0) -> RollResult:
-	assert(sides > 0)
-	var result: RollResult = _roll_die(sides, mode, dice, absolutes)
-	result.total = maxi(1, result.selected_roll + modifier) + bonus
-	return result
-
-
 ## 유리면 높은 면을, 불리면 낮은 면을 고른다. 숫자가 같으면 절대실패보다 일반면이, 일반면보다 절대성공면이 높다.
 static func _roll_die(sides: int, mode: RollMode, dice: CombatDice, absolutes: int) -> RollResult:
+	assert(sides > 0)
 	var faces: Array[int] = [dice.roll(sides)]
 	if mode != RollMode.NORMAL:
 		faces.append(dice.roll(sides))

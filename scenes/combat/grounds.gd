@@ -411,6 +411,8 @@ func place_fog(caster: CombatUnit, cell: Vector2i, area: Array[Vector2i], dc: in
 		_entries.append(Ground.new(caster, area_cell, "fog", dc))
 	var start_revision: int = _resolution.revision
 	_resolution.logged.emit(tr("%s 독안개 시전: 내성 %d 이상") % [caster.get_display_name(), dc])
+	if start_revision != _resolution.revision:
+		return
 	# 이미 다른 독안개가 깔린 칸은 먼저 깔린 것의 DC로 굴리므로, DC가 같은 유닛끼리 한 번에 굴린다.
 	var entered: Dictionary[CombatUnit, Array] = {}
 	var by_dc: Dictionary[int, Array] = {}
@@ -421,6 +423,8 @@ func place_fog(caster: CombatUnit, cell: Vector2i, area: Array[Vector2i], dc: in
 			by_dc.get_or_add(fogs[0].dc, []).append(unit)
 	var saves: Dictionary[CombatUnit, CombatChecks.RollResult] = {}
 	for fog_dc: int in by_dc:
+		if start_revision != _resolution.revision:
+			return
 		var together: Array[CombatUnit] = []
 		together.assign(by_dc[fog_dc])
 		saves.merge(_resolution.perform_background_saves(together, CombatUnit.Ability.HEALTH, fog_dc))

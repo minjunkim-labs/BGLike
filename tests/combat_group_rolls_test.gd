@@ -43,6 +43,7 @@ func _run() -> void:
 	_test_together()
 	await _test_saves_are_rolled_before_any_effect()
 	_test_fog_is_rolled_together()
+	_test_fog_stops_with_the_battle()
 	await _test_window()
 	for f: Fixture in _fixtures:
 		f.actions.roll_animation = Callable()
@@ -218,6 +219,31 @@ func _test_fog_is_rolled_together() -> void:
 	f.actions.dice = _dice([2, 2, 2], health)
 	_check(f.actions.cast_fog(f.units[3], Vector2i(4, 4)) and f.rolls.size() == 1 and f.rolls[0].members.size() == 3,
 		"독안개는 세 명의 내성을 한 창으로 보냄: %s" % str(f.rolls.map(func(roll: CombatDiceRoll) -> int: return roll.members.size())))
+
+
+## 시전 로그나 앞 묶음의 굴림 연출이 전투를 새로 시작하면 지난 독안개는 더 굴리지 않는다.
+func _test_fog_stops_with_the_battle() -> void:
+	for at_log: bool in [true, false]:
+		var f: Fixture = _fixture(CombatUnit.Kind.WARRIOR)
+		var area: Array[Vector2i] = [Vector2i(4, 4), Vector2i(3, 4)]
+		# 먼저 깔린 독안개의 DC로 굴리는 전사와 새 독안개의 DC로 굴리는 궁수가 두 묶음이 된다.
+		f.actions.grounds.add(f.units[2], Vector2i(4, 4), "fog", 9)
+		var restart: Callable = func() -> void: f.actions.initialize(f.units, f.turns)
+		if at_log:
+			f.actions.logged.connect(func(_message: String) -> void: restart.call(), CONNECT_ONE_SHOT)
+		else:
+			f.actions.roll_animation = func(roll: CombatDiceRoll) -> void:
+				f.rolls.append(roll)
+				restart.call()
+		var faces: Array[int] = []
+		var sides: Array[int] = []
+		if not at_log:
+			faces.append(2)
+			sides.append(f.units[0].get_ability_sides(CombatUnit.Ability.HEALTH))
+		f.actions.dice = _dice(faces, sides)
+		f.actions.grounds.place_fog(f.units[2], Vector2i(4, 4), area, 5)
+		_check(f.rolls.size() == int(not at_log) and f.units[0].get_status_count("poison") == 0 and f.units[1].get_status_count("poison") == 0,
+			"새 전투에 지난 독안개의 굴림이 없음(로그에서 %s): %d번 굴림" % [at_log, f.rolls.size()])
 
 
 func _test_window() -> void:
