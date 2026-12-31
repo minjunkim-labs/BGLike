@@ -39,6 +39,7 @@ func _run() -> void:
 	_test_textures()
 	_test_rolling_frames()
 	_test_numbers_stay_on_the_front_facet()
+	_test_numbers_stand_in_the_middle()
 	_test_bounce_height()
 	_test_die_offset()
 	_test_effect_pixels()
@@ -111,6 +112,22 @@ func _test_numbers_stay_on_the_front_facet() -> void:
 							covered += int(under.a < 1.0 or under in seams)
 				at.x += DiceArt.DIGIT_WIDTHS[int(digit)] - 1
 			_check(covered == 0, "d%d의 %s이 앞면 안에 다 들어간다: 이음선이나 바깥을 %d칸 덮음" % [sides, text, covered])
+
+
+## 눈이 주사위의 정중앙에 온다. ×는 scripts/test_draw_dice.py가 잰다. 폭이 다른 눈(1, 10, 11, 24)도 1칸 넘게 벗어나지 않는다.
+## d4만 세 변에서 같은 거리인 점을 가운데로 본다. 삼각형은 높이의 절반에 두면 위로 치우쳐 보인다.
+func _test_numbers_stand_in_the_middle() -> void:
+	for sides: int in CombatChecks.DIE_SIDES:
+		var body: Rect2i = DiceArt.resting(sides).get_image().get_used_rect()
+		var middle: Vector2 = Vector2(body.position) + Vector2(body.size) * 0.5
+		if sides == 4:
+			var slope: float = Vector2(body.size.x * 0.5, body.size.y).length()
+			middle.y = body.end.y - body.get_area() / (body.size.x + 2.0 * slope)
+		for face: int in range(2, sides + 1):
+			var text: String = CombatChecks.face_text(sides, face)
+			var rect: Rect2i = DiceArt.number_rect(sides, text)
+			var away: Vector2 = Vector2(rect.position) + Vector2(rect.size) * 0.5 - middle
+			_check(maxf(absf(away.x), absf(away.y)) <= 1.0, "d%d의 %s이 정중앙에 있다: %s 벗어남" % [sides, text, away])
 
 
 ## 윤곽, 이음선, 이음선 옆의 그늘. 그림에서 가장 어두운 세 색이다.

@@ -4,6 +4,7 @@ from pathlib import Path
 import hashlib
 import importlib.util
 import itertools
+import math
 import re
 import struct
 import subprocess
@@ -25,6 +26,7 @@ GOLD = (0xF4, 0xCF, 0x69)
 PURPLE = (0x7A, 0x4A, 0x94)
 OUTLINE = (0x09, 0x0B, 0x0E)
 TRAIL = (0x9A, 0xA3, 0xB2)
+CROSS = ((0xF2, 0xE9, 0xD8), (0xB4, 0xBC, 0xC8))
 
 
 def run_generator(*args):
@@ -81,6 +83,26 @@ ROLLING_FRAMES = ("rolling", "rolling_1", "rolling_2", "rolling_3")
 ART = ROOT / "scenes/combat/art/dice"
 
 
+def middle(cells):
+    """Middle of the box around the cells, in pixels."""
+    return tuple((min(p[i] for p in cells) + max(p[i] for p in cells) + 1) / 2 for i in (0, 1))
+
+
+def number_spot(body, sides):
+    """Where a number looks centered: the middle of the outline, on the d4 the point equally far from its three sides."""
+    x, y = middle(body)
+    if sides == 4:
+        wide, high = (max(p[i] for p in body) - min(p[i] for p in body) + 1 for i in (0, 1))
+        y = max(p[1] for p in body) + 1 - wide * high / (wide + 2 * math.hypot(wide / 2, high))
+    return x, y
+
+
+def badge_ink(generator, canvas):
+    """The number's pixels: outline colored cells that are not on the rim."""
+    rim = generator.around({(x, y) for x in range(-1, 25) for y in range(-1, 25)} - set(canvas))
+    return {p for p, color in canvas.items() if color == OUTLINE and p not in rim}
+
+
 def names():
     return ([f"d{sides}.png" for sides in SIDES]
             + [f"d{sides}_{state}.png" for sides in SIDES for state in RESULTS + ROLLING_FRAMES + ("badge",)] + ["digits.png"])
@@ -130,9 +152,25 @@ class DrawDiceTest(unittest.TestCase):
 
     def test_the_cross_sits_where_the_game_draws_the_number(self):
         block = re.search(r"const NUMBER_CENTERS[^{]*\{(.*?)\}", (ROOT / "scenes/ui/dice_art.gd").read_text(encoding="utf-8"), re.S).group(1)
-        centers = {int(sides): tuple((int(x), int(y)) for x, y in re.findall(r"Vector2i\((\d+), (\d+)\)", spots))
-                   for sides, spots in re.findall(r"(\d+): \[(.*?)\]", block)}
+        centers = {int(sides): (int(x), int(y)) for sides, x, y in re.findall(r"(\d+): Vector2i\((\d+), (\d+)\)", block)}
         self.assertEqual(load(GENERATOR).MARKS, centers)
+
+    def test_crosses_stand_in_the_middle(self):
+        for sides in SIDES:
+            rows = read_pixels(ART / f"d{sides}_absolute_failure.png")[2]
+            ink = {(x, y) for x, y in opaque(rows) if rows[y][x][:3] in CROSS}
+            for cross, die in zip(middle(ink), number_spot(opaque(read_pixels(ART / f"d{sides}.png")[2]), sides)):
+                self.assertLessEqual(abs(cross - die), 1.0, f"d{sides}")
+
+    def test_badge_numbers_stand_in_the_middle(self):
+        generator = load(GENERATOR)
+        for sides in SIDES:
+            canvas = generator.badge(sides)
+            if sides != 6:
+                self.assertEqual(set(canvas), {(23 - x, y) for x, y in canvas}, f"d{sides}은 좌우가 같다")
+            ink = badge_ink(generator, canvas)
+            for number, die in zip(middle(ink), number_spot(set(canvas), sides)):
+                self.assertLessEqual(abs(number - die), 1.0, f"d{sides}")
 
     def test_the_game_reads_the_digits_at_their_drawn_width(self):
         widths = re.search(r"DIGIT_WIDTHS: Array\[int\] = \[(.*?)\]", (ROOT / "scenes/ui/dice_art.gd").read_text(encoding="utf-8")).group(1)

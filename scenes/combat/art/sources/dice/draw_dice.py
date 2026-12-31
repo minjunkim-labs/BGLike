@@ -75,14 +75,14 @@ D20_ROLLING = ((0, False), (1, False), (0, True), (2, False))
 # Distance of the camera in body radii. Nearer makes the front facet larger.
 EYE = {4: 4.5, 6: 4.5, 8: 3.0, 10: 3.2, 12: 3.4}
 LIGHT = (-0.551, 0.652, 0.521)
-# Stars in the corners of the canvas. One that would touch the ring is left out.
+# Stars in the corners of the canvas. One that would touch the ring, also at a corner, is left out: the d6 fills its corners and has none.
 STARS = ((3, 3), (44, 3), (3, 44), (44, 44))
 # Splinters below the absolute failure. One that would touch the ring is left out.
 SHARDS = (((7, 44), (8, 44), (8, 45)), ((24, 46), (25, 46)), ((40, 44), (39, 44), (39, 45)))
 CRACK = ((25, 9), (21, 18), (27, 26), (22, 39))
-# Center of the numbers of one and of two digits on the front facet, the same place as DiceArt.NUMBER_CENTERS.
-# The first is also the center of the cross on the absolute failure.
-MARKS = {4: ((24, 31),), 6: ((21, 28),), 8: ((24, 19),), 10: ((24, 26), (24, 26)), 12: ((24, 26), (24, 26)), 20: ((24, 26), (24, 27))}
+# Center of the number and of the cross: the middle of the die's outline. The d4 has it in the middle of the circle that
+# touches all three sides, because the middle of its height looks too high. The same place as DiceArt.NUMBER_CENTERS.
+MARKS = {4: (24, 29), 6: (24, 24), 8: (24, 24), 10: (24, 24), 12: (24, 24), 20: (24, 24)}
 # Rolled numbers: two pixel strokes, 9 pixels tall, with a one pixel outline around them.
 NUMBERS = (
     (".####.", "##..##", "##..##", "##..##", "##..##", "##..##", "##..##", "##..##", ".####."),
@@ -103,8 +103,8 @@ DIGITS = {
     "2": (".##.", "#..#", "...#", "..#.", ".#..", "#...", "####"), "4": ("#..#", "#..#", "#..#", "####", "...#", "...#", "...#"),
     "6": (".##.", "#...", "#...", "###.", "#..#", "#..#", ".##."), "8": (".##.", "#..#", "#..#", ".##.", "#..#", "#..#", ".##."),
 }
-# Middle of the badge number.
-BADGE_NUMBERS = {4: (12, 15), 6: (10, 15), 8: (12, 11), 10: (12, 11), 12: (12, 12), 20: (12, 14)}
+# Middle of the badge number, placed like MARKS.
+BADGE_NUMBERS = {4: (12, 15), 6: (12, 12), 8: (12, 12), 10: (12, 12), 12: (12, 12), 20: (12, 12)}
 
 
 def twelve(center, outer, inner, tones):
@@ -116,16 +116,17 @@ def twelve(center, outer, inner, tones):
         (tone, (front[i], rim[2 * i], rim[2 * i + 1], rim[(2 * i + 2) % 10], front[(i + 1) % 5])) for i, tone in enumerate(tones[1:]))
 
 
-# Facets of the badge as (place in MATERIALS, corners), the front facet first.
+# Facets of the badge as (place in MATERIALS, corners), the front facet first. The tenths keep the slanted edges off the
+# pixel centers, so that both sides match.
 RESTING_BADGE = {
-    4: ((5, ((12, 1), (22, 21), (2, 21))),),
-    6: ((5, ((2, 7), (17, 7), (17, 22), (2, 22))), (3, ((2, 7), (7, 2), (22, 2), (17, 7))), (2, ((17, 7), (22, 2), (22, 17), (17, 22)))),
-    8: ((5, ((12, 1), (23, 17), (1, 17))), (2, ((1, 17), (23, 17), (12, 23)))),
-    10: ((5, ((12, 1), (20, 15), (12, 19), (4, 15))), (3, ((12, 1), (4, 15), (1, 13))), (2, ((12, 1), (20, 15), (23, 13))),
-         (1, ((1, 13), (4, 15), (12, 19), (20, 15), (23, 13), (12, 23)))),
+    4: ((5, ((12, 2), (22.5, 21), (1.5, 21))),),
+    6: ((5, ((2, 4), (20, 4), (20, 22), (2, 22))), (3, ((2, 4), (4, 2), (22, 2), (20, 4))), (2, ((20, 4), (22, 2), (22, 20), (20, 22)))),
+    8: ((5, ((12, 1.1), (23, 18.1), (1, 18.1))), (2, ((1, 18.1), (23, 18.1), (12, 23.1)))),
+    10: ((5, ((12, 1.1), (20, 12.1), (15, 19.1), (9, 19.1), (4, 12.1))), (3, ((12, 1.1), (4, 12.1), (1, 12.1))),
+         (2, ((12, 1.1), (23, 12.1), (20, 12.1))), (2, ((1, 12.1), (4, 12.1), (9, 19.1), (12, 23.1))),
+         (1, ((23, 12.1), (12, 23.1), (15, 19.1), (20, 12.1))), (1, ((9, 19.1), (15, 19.1), (12, 23.1)))),
     12: twelve((12, 12.25), 11.2, 8, (5, 2, 2, 1, 2, 3)),
-    20: ((5, ((12, 2), (22, 19), (2, 19))), (3, ((12, 2), (2, 19), (2, 6), (12, 1))),
-         (2, ((12, 2), (12, 1), (22, 6), (22, 19))), (1, ((2, 19), (22, 19), (12, 23)))),
+    20: ((5, ((12, 1), (22, 18), (2, 18))), (3, ((12, 1), (2, 18), (2, 6))), (2, ((12, 1), (22, 6), (22, 18))), (1, ((2, 18), (22, 18), (12, 23)))),
 }
 
 
@@ -312,7 +313,7 @@ def resting(sides, result=""):
         crack = {p for a, b in zip(CRACK, CRACK[1:]) for p in line(a, b)}
         put(canvas, {(x + 1, y) for x, y in crack} & whole, rgb(DRAINED[7]))
         put(canvas, crack & whole, OUTLINE)
-        x0, y0 = MARKS[sides][0]
+        x0, y0 = MARKS[sides]
         ink = {(x0 + d + dx, y0 + side * d) for d in range(-4, 5) for side in (1, -1) for dx in (-1, 0, 1)}
         put(canvas, {(x + dx, y + dy) for x, y in ink for dx in (-1, 0, 1) for dy in (-1, 0, 1)}, OUTLINE)
         put(canvas, ink, rgb("F2E9D8"))
@@ -327,7 +328,7 @@ def resting(sides, result=""):
     if result == "absolute_success":
         for x, y in STARS:
             shape = star(x, y, 2)
-            if not (shape | around(shape)) & (whole | ring):
+            if not {(px + dx, py + dy) for px, py in shape for dx in (-1, 0, 1) for dy in (-1, 0, 1)} & (whole | ring):
                 put(canvas, shape, RINGS[result])
     return canvas
 
