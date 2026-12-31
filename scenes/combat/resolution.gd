@@ -378,11 +378,8 @@ func perform_background_save(unit: CombatUnit, ability: CombatUnit.Ability, dc: 
 
 ## 여러 유닛의 내성굴림을 한 번에 하고 배경 연출 하나로 보인다. 로그와 결과의 처리는 부른 쪽이 한다. 결과는 유닛마다 하나다.
 func perform_background_saves(targets: Array[CombatUnit], ability: CombatUnit.Ability, dc: int) -> Dictionary[CombatUnit, CombatChecks.RollResult]:
-	var saves: Dictionary[CombatUnit, CombatChecks.RollResult] = {}
 	var rolls: Array[CombatDiceRoll] = []
-	for target: CombatUnit in targets:
-		saves[target] = _saving_throw(target, ability, dc)
-		rolls.append(_save_roll(target, ability, saves[target], dc))
+	var saves: Dictionary[CombatUnit, CombatChecks.RollResult] = _roll_saves(targets, ability, dc, "", rolls)
 	if not rolls.is_empty():
 		show_roll_in_background(CombatDiceRoll.together(rolls))
 	return saves
@@ -392,11 +389,8 @@ func perform_background_saves(targets: Array[CombatUnit], ability: CombatUnit.Ab
 ## 연출이 끝난 뒤 돌아오므로 부른 쪽은 전투가 그대로인지 다시 확인하고, 대상마다 결과를 적용한다.
 func save_together(targets: Array[CombatUnit], action: String, dc: int) -> Dictionary[CombatUnit, CombatChecks.RollResult]:
 	var ability: CombatUnit.Ability = CombatActionRules.SAVE_ABILITIES[action]
-	var saves: Dictionary[CombatUnit, CombatChecks.RollResult] = {}
 	var rolls: Array[CombatDiceRoll] = []
-	for target: CombatUnit in targets:
-		saves[target] = _saving_throw(target, ability, dc, action)
-		rolls.append(_save_roll(target, ability, saves[target], dc))
+	var saves: Dictionary[CombatUnit, CombatChecks.RollResult] = _roll_saves(targets, ability, dc, action, rolls)
 	if rolls.is_empty():
 		return saves
 	var rolled_revision: int = revision
@@ -406,6 +400,16 @@ func save_together(targets: Array[CombatUnit], action: String, dc: int) -> Dicti
 			break
 		last_save = saves[target]
 		_log_action_save(target, action, dc)
+	return saves
+
+
+## 대상마다 내성굴림을 하고 보일 굴림을 rolls에 모은다.
+func _roll_saves(targets: Array[CombatUnit], ability: CombatUnit.Ability, dc: int, action: String,
+		rolls: Array[CombatDiceRoll]) -> Dictionary[CombatUnit, CombatChecks.RollResult]:
+	var saves: Dictionary[CombatUnit, CombatChecks.RollResult] = {}
+	for target: CombatUnit in targets:
+		saves[target] = _saving_throw(target, ability, dc, action)
+		rolls.append(_save_roll(target, ability, saves[target], dc))
 	return saves
 
 

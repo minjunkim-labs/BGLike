@@ -517,13 +517,16 @@ func apply_battle_cry(actor: CombatUnit) -> void:
 	var absolute: bool = CombatChecks.face_kind(will_sides, face, absolutes) == CombatChecks.Face.ABSOLUTE_SUCCESS
 	var turns: int = CombatActionRules.BATTLE_CRY_ABSOLUTE_TURNS if absolute else CombatActionRules.BATTLE_CRY_TURNS
 	var damage: int = 0
+	var roused: Array[CombatUnit] = []
 	for unit: CombatUnit in _resolution.units:
 		if unit.hit_points > 0 and unit.is_ally == actor.is_ally:
 			unit.battle_cry_bonus = bonus
 			unit.battle_cry_turns = turns
 			unit.battle_cry_source = actor
 			damage = unit.get_battle_cry_damage()
-			_resolution.icon_feedback.emit(unit, "battle_cry", "+%d" % bonus)
+			roused.append(unit)
+	for unit: CombatUnit in roused:
+		_resolution.icon_feedback.emit(unit, "battle_cry", "+%d" % bonus)
 	var effect: String = tr("아군 명중 +%d") % bonus + (", " + tr("피해 +%d") % damage if damage > 0 else "")
 	_resolution.logged.emit(tr("%s 전투의 함성: %s [%s] · %s, %d턴") % [actor.get_display_name(),
 		CombatResolution.rolled_die_text(actor, CombatUnit.Ability.WILL),
