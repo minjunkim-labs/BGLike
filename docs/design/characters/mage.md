@@ -3,7 +3,7 @@
 > 플레이어 캐릭터입니다. 2026-12-07에 컨셉부터 디자인했습니다. 능력치와 판정은 [능력치 기획서](../combat/ability.md), 동작의 정의는 [동작 유형 기획서](../combat/skill-types.md), 스킬 규칙은 [전투 시스템 기획서 5장](../combat/combat.md#5-동작)을 따릅니다. 만드는 순서는 [캐릭터 디자인 기획서 3장](README.md#3-디자인-순서)입니다.
 >
 > - 기준일: 2026-12-07
-> - **상태: 기획 확정(2026-12-08).** 남은 제안을 모두 결정으로 바꿨고, 저장 방식은 모두 구현했습니다. 수치는 플레이 확인 전 작업값입니다. 최종 튜닝 일정은 아래 일정표를 따릅니다([#205](https://github.com/minjunkim-labs/BGLike/issues/205)). 유닛, 기본 공격 쐐기돌, 바위벽, 바위벽 해제, 마법 슬롯·집중·개미지옥([#949](https://github.com/minjunkim-labs/BGLike/issues/949)), 두더지 발([#950](https://github.com/minjunkim-labs/BGLike/issues/950)), 돌갑옷([#951](https://github.com/minjunkim-labs/BGLike/issues/951). 지금은 [모래갑옷](#모래갑옷)), 바위 썰매([#954](https://github.com/minjunkim-labs/BGLike/issues/954))를 구현했고, 마법사는 새 게임의 캐릭터 선택 화면에 나옵니다([#952](https://github.com/minjunkim-labs/BGLike/issues/952)). 적 AI의 바위벽 공격도 구현했습니다([#948](https://github.com/minjunkim-labs/BGLike/issues/948)). 돌멩이 요정([#955](https://github.com/minjunkim-labs/BGLike/issues/955))도 구현했습니다. 갈라진 대지([#953](https://github.com/minjunkim-labs/BGLike/issues/953))는 구현했다가 **2026-12-26 기획 결정으로 없앴고**, 지금 스킬은 6개입니다. [#1226](https://github.com/minjunkim-labs/BGLike/issues/1226)에서 [성장 개편](../../planning/growth-rework.md)의 바위 갈래를 넣었습니다: 마법 슬롯 회복, 바위벽과 해제를 한 스킬로, 새 스킬 지각 해일, 돌멩이 요정과 바위 썰매의 새 규칙, 두더지 발과 물 칸 제약 삭제. 모래 갈래(모래갑옷, 개미지옥, 모래폭풍, 두 우물)와 집중 규칙은 [#1227](https://github.com/minjunkim-labs/BGLike/issues/1227)에서 바꿉니다. 개발 요청서 전달 일정은 [일정표](../../planning/schedule-2026-q4.md)에 있습니다. 작업 Issue는 [#705](https://github.com/minjunkim-labs/BGLike/issues/705)입니다. 모래 갈래(모래갑옷·개미지옥·모래폭풍·두 우물)와 집중 규칙은 2026-12-31에 [성장 개편안](../../planning/growth-rework.md)대로 바꿨습니다([#1227](https://github.com/minjunkim-labs/BGLike/issues/1227)).
+> - **상태: 기획 확정(2026-12-08).** 남은 제안을 모두 결정으로 바꿨고, 저장 방식은 모두 구현했습니다. 수치는 플레이 확인 전 작업값입니다. 최종 튜닝 일정은 아래 일정표를 따릅니다([#205](https://github.com/minjunkim-labs/BGLike/issues/205)). 유닛, 기본 공격 쐐기돌, 바위벽, 바위벽 해제, 마법 슬롯·집중·개미지옥([#949](https://github.com/minjunkim-labs/BGLike/issues/949)), 두더지 발([#950](https://github.com/minjunkim-labs/BGLike/issues/950)), 돌갑옷([#951](https://github.com/minjunkim-labs/BGLike/issues/951). 지금은 [모래갑옷](#모래갑옷)), 바위 썰매([#954](https://github.com/minjunkim-labs/BGLike/issues/954))를 구현했고, 마법사는 새 게임의 캐릭터 선택 화면에 나옵니다([#952](https://github.com/minjunkim-labs/BGLike/issues/952)). 적 AI의 바위벽 공격도 구현했습니다([#948](https://github.com/minjunkim-labs/BGLike/issues/948)). 돌멩이 요정([#955](https://github.com/minjunkim-labs/BGLike/issues/955))도 구현했습니다. 갈라진 대지([#953](https://github.com/minjunkim-labs/BGLike/issues/953))는 구현했다가 **2026-12-26 기획 결정으로 없앴고**, 지금 스킬은 8개입니다. [#1226](https://github.com/minjunkim-labs/BGLike/issues/1226)에서 [성장 개편](../../planning/growth-rework.md)의 바위 갈래를 넣었습니다: 마법 슬롯 회복, 바위벽과 해제를 한 스킬로, 새 스킬 지각 해일, 돌멩이 요정과 바위 썰매의 새 규칙, 두더지 발과 물 칸 제약 삭제. 개발 요청서 전달 일정은 [일정표](../../planning/schedule-2026-q4.md)에 있습니다. 작업 Issue는 [#705](https://github.com/minjunkim-labs/BGLike/issues/705)입니다. 모래 갈래(모래갑옷·개미지옥·모래폭풍·두 우물)와 집중 규칙은 2026-12-31에 [성장 개편안](../../planning/growth-rework.md)대로 바꿨습니다([#1227](https://github.com/minjunkim-labs/BGLike/issues/1227)).
 > - **표시**: "결정"은 기획자가 직접 정한 것이고 "제안"은 기획자 확인 전입니다. "작업값"은 제안안을 채택한 수치입니다.
 > - 관련 문서: [캐릭터 디자인 기획서](README.md) · [전사](warrior.md) · [궁수](archer.md) · [은/엄폐](../combat/cover.md) · [환경요소](../combat/environment.md)
 
@@ -51,7 +51,7 @@
 - **최대 HP**는 건강 d6이라 `6 + 10 + 방어구`입니다([능력치 기획서 4-9](../combat/ability.md#4-9-피해와-회복)).
 - **AC**는 민첩 d4의 단계가 1이라 `1 + 방어구`입니다([능력치 기획서 4-3](../combat/ability.md#4-3-방어-능력치와-acdc)).
 - **민첩 d4**: 전사와 같아서 둘이 함께 있으면 같은 턴 묶음에 놓이기 쉽습니다. 같은 묶음이면 `Tab`으로 순서를 맞춰 마법사가 벽을 치운 뒤 파트너가 움직일 수 있습니다([전투 시스템 3-2](../combat/combat.md#3-2-턴-묶음)).
-- **솜씨 d6**은 바위 스킬의 수준입니다. 바위벽의 내구도와 돌멩이 요정의 HP가 솜씨 주사위의 면 수이고, 지각 해일의 내성 기준이 솜씨 표준값입니다. **의지 d6**은 지금 의지 내성(산만함)에만 쓰입니다.
+- **솜씨 d6**은 바위 스킬의 수준입니다. 바위벽의 내구도와 돌멩이 요정의 HP가 솜씨 주사위의 면 수이고, 지각 해일의 내성 기준이 솜씨 표준값입니다. **의지 d6**은 모래 스킬의 수준입니다. 모래갑옷이 올리는 AC와 개미지옥의 탈출 DC를 정하고, 의지 내성(산만함)에도 쓰입니다.
 - **이동력 3**: 작은 체구와 낯선 지상이라는 단점을 이동에도 반영했고 전사와 같습니다.
 
 | 기본 공격 | 공격 능력치 | 피해 | 사거리 | 전달 | 기회 공격 |
@@ -121,7 +121,7 @@
 | 소비 | **보조 행동**. 행동이 없어도, 바위벽을 세운 턴에도 쓸 수 있음. 마법사의 자기 턴에만 씀 |
 | 거리 | 제한 없음. 멀리 있는 내 벽도 고를 수 있고, 고를 수 있는 벽 칸을 맵에 표시함 |
 | 미리보기(결정, 2026-12-08) | 첫 클릭에 **벽이 사라지면 열리는 이동 경로와 사선**을 하이라이트. 한 번 더 누르면 확정 |
-| 집중 중 | 보조 행동을 쓸 수 없어서 해제도 못 함 |
+| 집중 중 | 집중 때문에 보조 행동을 쓸 수 없으면 해제도 못 함([집중](#집중)) |
 | 아군의 다른 철거 수단 | 전사·궁수의 기본 공격으로도 벽을 침 |
 
 파티와 합을 맞추는 새 규칙은 두지 않고 기존 턴 묶음에 맡깁니다. 마법사와 파트너가 같은 묶음이면 `Tab`으로 순서를 골라, 파트너가 쏘기 전에 마법사가 벽을 치웁니다([전투 시스템 3-2](../combat/combat.md#3-2-턴-묶음)).
@@ -201,7 +201,7 @@
 | 분류·소비·횟수 | 장판(집중), **행동, 전투마다 1회**(강화하면 2회) |
 | 조준 | 칸 하나(가운데 칸). 사거리 **1~3**, 시전자 칸과 높이 차 1 이하 |
 | 범위 | 개미지옥과 같은 3×3 |
-| 피해 | 폭풍 안에서 **자기 턴을 시작하는** 유닛에게 `⌈마법사의 지능 굴림값 ÷ 2⌉ + 무기 피해` 마법 피해(개발 결정: 쐐기돌과 같은 식). 명중굴림과 내성이 없고 빗나가지 않음. 절대성공 추가 피해도 없음 |
+| 피해 | 폭풍 안에서 **자기 턴을 시작하는** 유닛에게 `⌈마법사의 지능 굴림값 ÷ 2⌉ + 피해 보정` 마법 피해(개발 결정: 쐐기돌과 같은 식이라 무기 피해와 강화한 전투의 함성이 더해짐). 명중굴림과 내성이 없고 빗나가지 않음. 절대성공 추가 피해도 없음 |
 | 대상 | **아군, 적, 보스 모두**. 부른 마법사 자신만 받지 않음 |
 | 지나가기 | 들어가거나 나오거나 지나가는 것만으로는 피해가 없음. 시야와 사격도 막지 않음 |
 | 지속 | 2턴. 슬롯으로 늘릴 수 없음 |

@@ -165,11 +165,11 @@ static var _terms: LocalizedValue = LocalizedValue.new(func() -> Dictionary[Stri
 
 
 ## 집중으로 유지하는 스킬을 고르기 전에 대가를 알린다. 짧은 설명에 보이고, 펼친 설명은 `집중`의 용어 풀이가 말한다.
-## 다른 집중을 유지하는 중이면 더 쓰는 마법 슬롯도 알린다.
-static func concentration_warning(actor: CombatUnit, skill: String) -> String:
+## 전투에서 다른 집중을 유지하는 중이면 더 쓰는 마법 슬롯도 알린다. 이긴 뒤의 정비에는 전투의 집중이 남아 있을 수 있어 보지 않는다.
+static func concentration_warning(actor: CombatUnit, skill: String, in_battle: bool = true) -> String:
 	var warning: String = (TranslationServer.tr("집중: 유지하는 동안 이동 불가") if CombatActionRules.belongs_to(actor, "two_wells")
 		else TranslationServer.tr("집중: 유지하는 동안 이동, 행동 불가"))
-	if CombatActionRules.second_concentration_slots(actor, skill) > 0:
+	if in_battle and CombatActionRules.second_concentration_slots(actor, skill) > 0:
 		warning += "\n" + TranslationServer.tr("두 번째 집중: 마법 슬롯 1")
 	return warning
 

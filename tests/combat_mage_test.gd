@@ -911,6 +911,12 @@ func _test_two_wells() -> void:
 		_check(f.actions.can_use(mage, action), "하나를 유지하는 동안 %s를 씀: %s" % [action, f.actions.unavailable_reason(mage, action)])
 	_check(not f.actions.can_use(mage, "move") and not f.actions.can_use(mage, "jump"), "하나만 유지해도 이동은 못 함")
 	_check(f.actions.stone_armor(mage, mage.cell) and mage.spell_slots == 3, "집중이 아닌 스킬은 슬롯을 더 쓰지 않음")
+	_check("두 번째 집중" in CombatSkillGuide.concentration_warning(mage, "sandstorm")
+		and "두 번째 집중" not in CombatSkillGuide.concentration_warning(mage, "antlion")
+		and "두 번째 집중" not in CombatSkillGuide.concentration_warning(mage, "sandstorm", false), "두 번째 집중의 비용은 전투에서 새로 더하는 집중에만 보임")
+	_know_two_wells(false)
+	_check("두 번째 집중" not in CombatSkillGuide.concentration_warning(mage, "sandstorm"), "두 우물이 없으면 두 번째 집중의 비용을 말하지 않음")
+	_know_two_wells(true)
 	mage.spell_slots = 0
 	_check(CombatActionRules.shortfall(mage, "sandstorm") == CombatActionRules.Shortfall.SPELL_SLOT
 		and f.actions.unavailable_reason(mage, "sandstorm") == "두 번째 집중: 마법 슬롯 1 필요", "슬롯이 없으면 두 번째 집중을 못 하고 까닭을 보임")

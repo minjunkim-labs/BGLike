@@ -465,7 +465,7 @@ func _add_warnings(parent: Control, skill: String, unit: CombatUnit) -> void:
 	if CombatSkillGuide.WARNINGS.has(skill):
 		warnings.append(CombatSkillGuide.WARNINGS[skill])
 	if skill in CombatActionRules.CONCENTRATION_TURNS:
-		warnings.append(CombatSkillGuide.concentration_warning(unit, skill))
+		warnings.append(CombatSkillGuide.concentration_warning(unit, skill, false))
 	for index: int in range(warnings.size()):
 		var line: Label = UiType.wrapped(UiType.note("! " + warnings[index]))
 		line.name = "Warning%d" % index

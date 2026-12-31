@@ -596,8 +596,10 @@ static func can_act_while_concentrating(actor: CombatUnit) -> bool:
 
 ## 하나를 유지하는 동안 두 번째 집중을 시작할 때 더 쓰는 마법 슬롯. 두 우물을 강화하면 쓰지 않는다.
 static func second_concentration_slots(actor: CombatUnit, action: String) -> int:
-	var second: bool = action in CONCENTRATION_TURNS and not actor.concentrations().is_empty()
-	return 1 if second and not actor.has_upgrade("two_wells") else 0
+	if action not in CONCENTRATION_TURNS or not belongs_to(actor, "two_wells") or actor.has_upgrade("two_wells"):
+		return 0
+	var held: Array[String] = actor.concentrations()
+	return 1 if not held.is_empty() and action not in held else 0
 
 
 ## 이 집중에 남을 수 있는 가장 많은 턴. 늘릴 수 있는 집중은 1턴 더 남을 수 있다.
