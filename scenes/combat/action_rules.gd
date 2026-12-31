@@ -306,8 +306,10 @@ static func sums_two_damage_rolls(actor: CombatUnit, action: String, hit: Combat
 		and action in BASIC_ATTACKS and actor.is_ally and not actor.is_summon())
 
 
-## 이 동작의 명중굴림이 절대성공이면 얻는 보너스 한 줄. 없으면 빈 글이다.
-static func absolute_bonus_text(actor: CombatUnit, action: String) -> String:
+## 이 동작의 명중굴림이 절대성공이면 얻는 보너스 한 줄. 없으면 빈 글이다. 보스는 활 후려치기에 넘어지지 않는다.
+static func absolute_bonus_text(actor: CombatUnit, action: String, target: CombatUnit = null) -> String:
+	if action == "bow_bash" and target != null and target.is_boss():
+		return ""
 	var tree: CombatSkillTree = actor.growth.tree()
 	if tree == null:
 		return ""

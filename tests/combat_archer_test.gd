@@ -67,6 +67,7 @@ func _run() -> void:
 	await _test_bow_bash()
 	await _test_bow_bash_upgrade()
 	await _test_bow_bash_absolute()
+	await _test_bow_bash_stale_battle()
 	await _test_moving_shot()
 	await _test_unique_items()
 	_test_barrage_roll_and_save()
@@ -327,6 +328,15 @@ func _test_bow_bash_upgrade() -> void:
 	wet.actions.apply_status(wet.units[0], wet.units[2], "burn")
 	await wet.actions.bow_bash(wet.units[0], wet.units[2])
 	_check(wet.units[2].cell == Vector2i(6, 4) and _burns(wet.units[2]) == 0, "지나가는 물 칸도 화상을 끔")
+	var cliff: Fixture = _bash_fixture(true)
+	cliff.actions.grid.heights = {cliff.units[0].cell: 3, Vector2i(4, 4): 3}
+	cliff.units[2].hit_points = 7
+	var lines: Array[String] = []
+	cliff.actions.logged.connect(func(line: String) -> void: lines.append(line))
+	await cliff.actions.bow_bash(cliff.units[0], cliff.units[2])
+	_check(cliff.units[2].hit_points == 0 and cliff.units[2].cell == Vector2i(5, 4)
+		and lines.any(func(line: String) -> bool: return "1칸 밀침" in line) and not lines.any(func(line: String) -> bool: return "2칸 밀침" in line),
+		"첫 칸에서 쓰러지면 1칸 밀침으로 기록: %s" % str(lines))
 
 
 ## 활 후려치기 절대성공: 밀린 뒤 넘어진다. 쓰러진 대상과 보스는 넘어지지 않는다.
@@ -351,10 +361,28 @@ func _test_bow_bash_absolute() -> void:
 	boss.units[2].kind = CombatUnit.Kind.SCRAP_ROBOT_1000
 	boss.units[2].hit_points = 40
 	await boss.actions.bow_bash(boss.units[0], boss.units[2])
+	_check(boss.actions.grid.attack_preview(boss.units[0], boss.units[2], "bow_bash").absolute_bonus.is_empty()
+		and CombatActionRules.absolute_bonus_text(plain.units[0], "bow_bash", plain.units[2]) == "대상이 넘어짐",
+		"조준 설명: 보스에게는 넘어짐 보너스를 적지 않음")
 	_check(boss.units[2].hit_points < 40 and not boss.units[2].fallen and boss.units[2].cell == Vector2i(4, 4), "보스는 피해만 받음")
 
 
 ## 궁수(3,4)가 야만인(4,4)을 후려친다. absolute면 명중굴림이 절대성공이다.
+## 신호를 받은 쪽이 전투를 갈아 끼우면 활 후려치기는 새 전투의 유닛을 밀거나 넘어뜨리지 않는다.
+func _test_bow_bash_stale_battle() -> void:
+	var hit: Fixture = _bash_fixture(true, true)
+	hit.actions.struck.connect(func(_actor: CombatUnit, _target: CombatUnit, _cell: Vector2i, _hit: bool) -> void:
+		hit.actions.resolution.revision += 1)
+	await hit.actions.bow_bash(hit.units[0], hit.units[2])
+	_check(hit.units[2].cell == Vector2i(4, 4) and not hit.units[2].fallen, "피해 신호에서 바뀐 전투는 밀지 않음")
+	var logged: Fixture = _bash_fixture(true, true)
+	logged.actions.logged.connect(func(line: String) -> void:
+		if "밀침" in line:
+			logged.actions.resolution.revision += 1)
+	await logged.actions.bow_bash(logged.units[0], logged.units[2])
+	_check(logged.units[2].cell == Vector2i(6, 4) and not logged.units[2].fallen, "밀침 로그에서 바뀐 전투는 넘어뜨리지 않음")
+
+
 func _bash_fixture(upgraded: bool = false, absolute: bool = false) -> Fixture:
 	var f: Fixture = _fixture()
 	f.units[2].cell = Vector2i(4, 4)
@@ -528,6 +556,7 @@ func _test_trick_arrow_upgrade() -> void:
 	_upgrade(archer, "trick_arrow")
 	_check(range(1, 7).all(func(face: int) -> bool: return CombatActionRules.trick_attribute(archer, face) == "fire"), "강화하면 모든 눈이 화염")
 	_check(CombatActionRules.name_of("trick_arrow", archer) == "장난 아닌 화살", "강화한 이름: " + CombatActionRules.name_of("trick_arrow", archer))
+	_check("장난 아닌 화살" in "\n".join(CombatSkillGuide.ability_uses(archer, CombatUnit.Ability.AGILITY)), "민첩 설명도 강화한 이름")
 	var text: String = CombatSkillGuide.plain(CombatActionRules.effect(archer, "trick_arrow"))
 	_check("화상 1중첩" in text and "삐끗" not in text and "물" not in text, "강화한 효과 글에는 화염만: " + text)
 	f.actions.dice = _dice([1, 12], [6, 12])

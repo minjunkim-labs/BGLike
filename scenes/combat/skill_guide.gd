@@ -246,7 +246,7 @@ static func ability_uses(unit: CombatUnit, ability: CombatUnit.Ability) -> Packe
 	var skills: PackedStringArray = []
 	for action: String in CombatActionRules.NAMES:
 		if CombatActionRules.belongs_to(unit, action) and _uses_ability(action, ability):
-			skills.append(CombatActionRules.NAMES[action])
+			skills.append(CombatActionRules.name_of(action, unit))
 	if ability == CombatUnit.Ability.INTELLIGENCE and CombatLoot.is_obsidian_robe(unit.armor):
 		skills.append(CombatLoot.new().name_of(unit.armor))
 	if not skills.is_empty():
@@ -256,7 +256,7 @@ static func ability_uses(unit: CombatUnit, ability: CombatUnit.Ability) -> Packe
 		lines.append(TranslationServer.tr("내성: %s") % ", ".join(saves))
 	for action: String in CombatActionRules.AIM_ABILITIES:
 		if CombatActionRules.AIM_ABILITIES[action] == ability and CombatActionRules.belongs_to(unit, action):
-			lines.append(TranslationServer.tr("거리: %s") % CombatActionRules.NAMES[action])
+			lines.append(TranslationServer.tr("거리: %s") % CombatActionRules.name_of(action, unit))
 	if lines.is_empty():
 		lines.append(TranslationServer.tr("이 유닛은 쓰지 않음"))
 	return lines

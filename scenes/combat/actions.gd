@@ -1735,11 +1735,16 @@ func bow_bash(actor: CombatUnit, target: CombatUnit) -> bool:
 	status_clock.break_stealth(actor)
 	CombatActionRules.pay(actor, "bow_bash")
 	changed.emit()
-	if await _perform_attack(actor, target, "bow_bash") and not is_over() and target.hit_points > 0:
-		var revision: int = resolution.revision
+	var revision: int = resolution.revision
+	var landed: bool = await _perform_attack(actor, target, "bow_bash")
+	if revision != resolution.revision:
+		return true
+	if landed and not is_over() and target.hit_points > 0:
 		var knocks_down: bool = last_attack.face == CombatChecks.Face.ABSOLUTE_SUCCESS and not target.is_boss()
 		var path: Array[Vector2i] = grid.push_path(actor, target, CombatActionRules.bash_distance(actor))
+		var pushed: int = 0
 		for step: Vector2i in path:
+			pushed += 1
 			resolution.land(target, step)
 			if not resolution.is_same_combat(target, revision) or target.hit_points <= 0 or is_over():
 				break
@@ -1749,10 +1754,12 @@ func bow_bash(actor: CombatUnit, target: CombatUnit) -> bool:
 			_finish()
 			return true
 		if not path.is_empty():
-			logged.emit(tr("%s 활 후려치기: %s %d칸 밀침") % [actor.get_display_name(), target.get_display_name(), path.size()])
+			logged.emit(tr("%s 활 후려치기: %s %d칸 밀침") % [actor.get_display_name(), target.get_display_name(), pushed])
 		else:
 			logged.emit((tr("%s 활 후려치기: 보스는 밀리지 않아 피해만") if target.is_push_immune()
 				else tr("%s 활 후려치기: 밀려날 칸이 막혀 피해만")) % actor.get_display_name())
+		if revision != resolution.revision:
+			return true
 		if knocks_down and target.hit_points > 0 and not target.fallen and not is_over():
 			status_clock.apply_fallen(target)
 	_finish()

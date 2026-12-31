@@ -542,7 +542,7 @@ func attack_preview(attacker: CombatUnit, target: CombatUnit, action: String = "
 	preview.armor_class = armor_class(target)
 	if preview.in_range and preview.blocked_reason.is_empty():
 		fill_chances(preview, attacker, CombatActionRules.hit_ability(attacker, action))
-		preview.absolute_bonus = CombatActionRules.absolute_bonus_text(attacker, action)
+		preview.absolute_bonus = CombatActionRules.absolute_bonus_text(attacker, action, target)
 	return preview
 
 
