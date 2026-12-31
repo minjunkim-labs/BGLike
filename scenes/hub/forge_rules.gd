@@ -246,7 +246,7 @@ func _remove(place: String, index: int) -> void:
 		_replace(place, index, {})
 
 
-## 착용 중인 장비는 유닛의 설정자를 지나 잃은 HP을 지킨다.
+## 착용 중인 장비는 유닛의 설정자를 지나 잃은 HP를 지킨다.
 func _replace(place: String, index: int, item: Dictionary) -> void:
 	match place:
 		"weapon":
