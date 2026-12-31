@@ -235,9 +235,9 @@ func load_state(data: Dictionary) -> void:
 	grid.props.clear()
 	for saved: Array in data.props:
 		var prop: CombatGrid.Prop = CombatGrid.Prop.new(saved[1], saved[0])
-		prop.hit_points = saved[2]
 		if prop.kind == "rock_wall":
 			prop.caster = units[saved[3]]
+		prop.hit_points = saved[2]
 		grid.props.append(prop)
 	floor_loot.load_state(data.floor_loot)
 	grounds.load_state(data, units, grid)
@@ -264,7 +264,7 @@ static func is_valid_state(data: Variant, count: int, map_size: Vector2i, tree_c
 			if not (saved[3] is int and saved[3] >= 0 and saved[3] < count):
 				return false
 			walls[saved[3]] = walls.get(saved[3], 0) + 1
-	return walls.values().all(func(walled: int) -> bool: return walled <= CombatProps.MAX_WALLS)
+	return walls.values().all(func(walled: int) -> bool: return walled <= CombatProps.UPGRADED_MAX_WALLS)
 
 
 func create_prop(cell: Vector2i, kind: String) -> CombatGrid.Prop:
@@ -395,8 +395,6 @@ func execute_command(actor: CombatUnit, command: Command) -> bool:
 					return await keystone(actor, command.cell)
 				"rock_wall":
 					return rock_wall(actor, command.cell)
-				"rock_wall_dismiss":
-					return dismiss_rock_wall(actor, command.cell)
 				"antlion":
 					return antlion(actor, command.cell)
 				"stone_armor":
@@ -634,8 +632,7 @@ func reach_from(actor: CombatUnit, action: String, stand: Vector2i, spent: int =
 			or not (status_clock.can_act(actor) if stand == actor.cell else status_clock.can_move_now(actor))
 			or not CombatActionRules.is_ready(actor, action, true, stand != actor.cell)
 			or (actor.movement_left if spent == 0 else move_budget(actor) - spent) < CombatActionRules.movement_cost(action)
-			or actor.bonus_action_left < CombatActionRules.bonus_cost(action) + CombatActionRules.bonus_cost(travel)
-			or (action in CombatActionRules.GROUNDED_ACTIONS and stand in grid.water_cells)):
+			or actor.bonus_action_left < CombatActionRules.bonus_cost(action) + CombatActionRules.bonus_cost(travel)):
 		return cells
 	match CombatActionRules.target_mode(action):
 		CombatActionRules.TargetMode.TARGET_UNIT:
@@ -879,7 +876,7 @@ func place_tips(cell: Vector2i) -> PackedStringArray:
 	var tips: PackedStringArray = []
 	var prop: CombatGrid.Prop = grid.prop_at(cell)
 	if prop != null:
-		var durability: String = "\n" + tr("내구도 %d/%d") % [prop.hit_points, CombatProps.max_hit_points(prop.kind)]
+		var durability: String = "\n" + tr("내구도 %d/%d") % [prop.hit_points, prop.max_hit_points]
 		match prop.kind:
 			"crate":
 				tips.append(tr("나무 상자\n기본 공격으로 부수면 아이템이 떨어짐") + durability)
@@ -941,15 +938,6 @@ func aim_cells(actor: CombatUnit, action: String, from_cell: Vector2i = Vector2i
 
 ## 엄폐만 빼고 본 aim_cells. 가려져서 못 고르는 칸을 가려낼 때 쓴다.
 func open_aim_cells(actor: CombatUnit, action: String, from_cell: Vector2i = Vector2i(-1, -1)) -> Array[Vector2i]:
-	if (actor != null and action in CombatActionRules.GROUNDED_ACTIONS
-			and (actor.cell if from_cell == Vector2i(-1, -1) else from_cell) in grid.water_cells):
-		return []
-	if actor != null and action == "rock_wall_dismiss":
-		# 사거리 제한 없이 내 바위벽 칸이다. 집중 중에는 is_ready(Shortfall.CONCENTRATING)가 쓰기를 막는다.
-		var walls: Array[Vector2i] = []
-		for wall: CombatGrid.Prop in props.walls_of(actor):
-			walls.append(wall.cell)
-		return walls
 	if actor != null and action == "rock_sled":
 		return _rock_sled_cells(actor)
 	if actor == null or CombatActionRules.aim_range(actor, action) < 0:
@@ -964,7 +952,12 @@ func open_aim_cells(actor: CombatUnit, action: String, from_cell: Vector2i = Vec
 		cells = cells.filter(func(cell: Vector2i) -> bool: return keystone_target(actor, cell) != null)
 	elif action == "rock_wall":
 		var origin: Vector2i = actor.cell if from_cell == Vector2i(-1, -1) else from_cell
-		cells = cells.filter(func(cell: Vector2i) -> bool: return can_place_wall(origin, cell))
+		# 행동이 남았으면 벽을 세울 칸을, 보조 행동이 남았으면 거리와 상관없이 해제할 내 벽을 고른다.
+		var placing: bool = CombatActionRules.is_ready(actor, "rock_wall", true, from_cell != Vector2i(-1, -1))
+		cells = cells.filter(func(cell: Vector2i) -> bool: return placing and can_place_wall(origin, cell))
+		if can_dismiss_walls(actor):
+			for wall: CombatGrid.Prop in props.walls_of(actor):
+				cells.append(wall.cell)
 	elif action == "antlion":
 		cells = cells.filter(func(cell: Vector2i) -> bool: return antlion_reason(actor, cell, from_cell).is_empty())
 	elif action == "stone_armor":
@@ -997,8 +990,6 @@ func rock_sled_destinations(target: CombatUnit) -> Array[Vector2i]:
 ## 돌갑옷 대상 칸으로 고를 수 없는 이유. 고를 수 있으면 빈 문자열이다(마법사 문서: 아군 0~3칸, 높이 차 1 이하, 중첩 없음).
 func stone_armor_reason(actor: CombatUnit, cell: Vector2i, from_cell: Vector2i = Vector2i(-1, -1)) -> String:
 	var origin: Vector2i = actor.cell if from_cell == Vector2i(-1, -1) else from_cell
-	if origin in grid.water_cells:
-		return tr("물 위에서는 쓸 수 없음")
 	var target: CombatUnit = actor if cell == origin else grid.unit_at(cell)
 	if (not grid.is_aimable(cell) or not CombatGrid.in_range(origin, cell, CombatActionRules.aim_range(actor, "stone_armor"), 0)
 			or target == null or target.hit_points <= 0 or target.is_ally != actor.is_ally):
@@ -1019,8 +1010,6 @@ func out_of_range_text(actor: CombatUnit, action: String) -> String:
 ## 최소 사거리가 2라 3×3에 시전자 칸이 들어가지 않는다.
 func antlion_reason(actor: CombatUnit, cell: Vector2i, from_cell: Vector2i = Vector2i(-1, -1)) -> String:
 	var origin: Vector2i = actor.cell if from_cell == Vector2i(-1, -1) else from_cell
-	if origin in grid.water_cells:
-		return tr("물 위에서는 쓸 수 없음")
 	if (not grid.is_aimable(cell) or not CombatGrid.in_range(origin, cell, CombatActionRules.aim_range(actor, "antlion"),
 			CombatActionRules.aim_min_range("antlion"))):
 		return out_of_range_text(actor, "antlion")
@@ -1089,6 +1078,8 @@ func can_use(actor: CombatUnit, action: String) -> bool:
 				if can_attack_prop(actor, prop):
 					return true
 		return false
+	if action == "rock_wall":
+		return not aim_cells(actor, action).is_empty()
 	if CombatActionRules.target_mode(action) == CombatActionRules.TargetMode.AIM_CELL:
 		return CombatActionRules.is_ready(actor, action) and open_aim_cells(actor, action).any(func(cell: Vector2i) -> bool:
 			return not cover_for_cell(actor, cell, action).blocked)
@@ -1146,6 +1137,9 @@ func unavailable_reason(actor: CombatUnit, action: String) -> String:
 		return tr("이 캐릭터의 턴에만 쓸 수 있음")
 	if busy and not reaction:
 		return tr("지금 동작이 끝날 때까지 쓸 수 없음")
+	# 행동을 썼어도 보조 행동으로 내 바위벽을 해제할 수 있다.
+	if action == "rock_wall" and can_use(actor, action):
+		return ""
 	var shortfall: CombatActionRules.Shortfall = CombatActionRules.shortfall(actor, action)
 	if shortfall == CombatActionRules.Shortfall.CONCENTRATING:
 		return tr("집중 중에는 쓸 수 없음")
@@ -1183,8 +1177,6 @@ func unavailable_reason(actor: CombatUnit, action: String) -> String:
 		return tr("HP가 이미 최대")
 	if actor.fallen:
 		return tr("넘어짐: 일어난 뒤에 쓸 수 있음")
-	if action in CombatActionRules.GROUNDED_ACTIONS and actor.cell in grid.water_cells:
-		return tr("물 위에서는 쓸 수 없음")
 	if not can_use(actor, action):
 		if action == "vine_pull" and shortfall == CombatActionRules.Shortfall.NONE:
 			if vine_pull_targets(actor).is_empty():
@@ -1406,11 +1398,26 @@ func can_place_wall(origin: Vector2i, cell: Vector2i) -> bool:
 		and not get_grounds().any(func(ground: CombatGrounds.Ground) -> bool: return ground.cell == cell))
 
 
-## 바위벽(마법사, 행동, 슬롯 0): 칸에 높이 2·내구도 10의 바위벽을 세운다. 시전자의 세 번째 벽은 가장 오래된 벽을 없앤다.
+## caster가 cell에 세운 바위벽. 없으면 null이다.
+func own_wall_at(caster: CombatUnit, cell: Vector2i) -> CombatGrid.Prop:
+	var prop: CombatGrid.Prop = grid.prop_at(cell)
+	return prop if prop != null and prop.kind == "rock_wall" and prop.caster == caster else null
+
+
+## 내 바위벽을 해제할 자원이 있는지. 따로 버튼이 없고 바위벽 스킬이 보조 행동으로 한다. 집중 중에는 하지 못한다.
+func can_dismiss_walls(actor: CombatUnit) -> bool:
+	return (CombatActionRules.belongs_to(actor, "rock_wall") and actor.bonus_action_left > 0
+		and actor.concentration_turns == 0)
+
+
+## 바위벽(마법사, 행동, 슬롯 0): 칸에 높이 2의 바위벽을 세운다. 한도를 넘으면 가장 오래된 벽이 사라진다.
+## 이미 내 바위벽이 있는 칸에 쓰면 그 벽을 해제한다.
 func rock_wall(actor: CombatUnit, cell: Vector2i) -> bool:
-	if (not status_clock.can_act(actor) or not CombatActionRules.is_ready(actor, "rock_wall")
-			or not can_aim(actor, "rock_wall", cell)):
+	if not status_clock.can_act(actor) or not can_aim(actor, "rock_wall", cell):
 		return false
+	var standing: CombatGrid.Prop = own_wall_at(actor, cell)
+	if standing != null:
+		return _dismiss_wall(actor, standing)
 	CombatActionRules.pay(actor, "rock_wall")
 	gestured.emit(actor, cell, "rock_wall")
 	actor.moving_shot_ready = false
@@ -1420,16 +1427,13 @@ func rock_wall(actor: CombatUnit, cell: Vector2i) -> bool:
 	return true
 
 
-## 바위벽 해제(마법사, 보조 행동, 자기 턴): 내 바위벽 하나를 즉시 무너뜨린다. 사거리 제한이 없다.
-func dismiss_rock_wall(actor: CombatUnit, cell: Vector2i) -> bool:
-	if (not status_clock.can_act(actor) or not CombatActionRules.is_ready(actor, "rock_wall_dismiss")
-			or not can_aim(actor, "rock_wall_dismiss", cell)):
-		return false
-	CombatActionRules.pay(actor, "rock_wall_dismiss")
-	gestured.emit(actor, cell, "rock_wall_dismiss")
+## 바위벽 해제(보조 행동, 자기 턴): 내 바위벽 하나를 즉시 무너뜨린다. 사거리 제한이 없다.
+func _dismiss_wall(actor: CombatUnit, wall: CombatGrid.Prop) -> bool:
+	actor.spend_resource(CombatUnit.TurnResource.BONUS_ACTION)
+	gestured.emit(actor, wall.cell, "rock_wall")
 	actor.moving_shot_ready = false
-	props.remove(grid.prop_at(cell))
-	logged.emit(tr("%s 바위벽: 무너뜨림") % actor.get_display_name())
+	props.remove(wall)
+	logged.emit(tr("%s 바위벽: 해제") % actor.get_display_name())
 	return true
 
 
@@ -1494,12 +1498,10 @@ func stone_armor(actor: CombatUnit, cell: Vector2i) -> bool:
 	return true
 
 
-## 돌멩이 요정을 부를 칸으로 고를 수 없는 이유. 고를 수 있으면 빈 문자열이다(마법사 문서: 사거리 1~3의 빈 땅 칸,
-## 시전자 칸과 높이 차 1 이하, 새끼 거미와 같은 기준으로 낭떠러지·막힌 칸·환경 오브젝트 칸은 불가). 물 칸은 땅이 아니라 고르지 않는다.
+## 돌멩이 요정을 부를 칸으로 고를 수 없는 이유. 고를 수 있으면 빈 문자열이다(마법사 문서: 사거리 1~3의 빈 칸,
+## 시전자 칸과 높이 차 1 이하, 새끼 거미와 같은 기준으로 낭떠러지·막힌 칸·환경 오브젝트 칸은 불가). 물 칸에도 부른다.
 func stone_fairy_reason(actor: CombatUnit, cell: Vector2i, from_cell: Vector2i = Vector2i(-1, -1)) -> String:
 	var origin: Vector2i = actor.cell if from_cell == Vector2i(-1, -1) else from_cell
-	if origin in grid.water_cells:
-		return tr("물 위에서는 쓸 수 없음")
 	if living_stone_fairy(actor) != null:
 		return tr("돌멩이 요정은 동시에 1마리")
 	if (not grid.is_aimable(cell) or not CombatGrid.in_range(origin, cell, CombatActionRules.aim_range(actor, "stone_fairy"),
@@ -1507,8 +1509,8 @@ func stone_fairy_reason(actor: CombatUnit, cell: Vector2i, from_cell: Vector2i =
 		return out_of_range_text(actor, "stone_fairy")
 	if absi(grid.height_at(origin) - grid.height_at(cell)) > 1:
 		return tr("높이가 2 이상 차이 남")
-	if not grid.is_floor(cell) or grid.is_blocked(cell) or grid.unit_at(cell) != null or cell in grid.water_cells:
-		return tr("빈 땅 칸이 아님")
+	if not grid.is_floor(cell) or grid.is_blocked(cell) or grid.unit_at(cell) != null:
+		return tr("빈 칸이 아님")
 	return ""
 
 
@@ -1520,7 +1522,7 @@ func living_stone_fairy(caster: CombatUnit) -> CombatUnit:
 	return null
 
 
-## 돌멩이 요정(마법사, 보조 행동·슬롯 0·전투마다 1회): 빈 땅 칸에 소환수를 부른다. 소환수는 마법사 바로 뒤 순서의
+## 돌멩이 요정(마법사, 보조 행동·슬롯 0·전투마다 1회): 빈 칸에 소환수를 부른다. 소환수는 마법사 바로 뒤 순서의
 ## 같은 턴 묶음에 들어가고, 부른 라운드에도 바로 조종할 수 있다(개발 결정, #955). 이니셔티브는 굴리지 않는다.
 func summon_stone_fairy(actor: CombatUnit, cell: Vector2i) -> bool:
 	if (not status_clock.can_act(actor) or not CombatActionRules.is_ready(actor, "stone_fairy")

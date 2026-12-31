@@ -6,9 +6,8 @@ extends CombatSkillTree
 
 func _init() -> void:
 	skills = ["stone_armor", "rock_wall", "antlion", "crust_wave", "sandstorm", "two_wells", "stone_fairy", "rock_sled"]
-	ready_upgrades = []
+	ready_upgrades = ["rock_wall"]
 	ready_bonuses = []
-	companions = {"rock_wall_dismiss": "rock_wall"}
 
 
 func upgrade_text(skill: String, _unit: CombatUnit) -> String:

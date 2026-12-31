@@ -148,7 +148,7 @@ func cells() -> Control:
 		]),
 		_cards([
 			_card(HelpPicture.new(["ggg", "gww", "gww"], HEADROOM).unit("spiderling", Vector2i(1, 0), true, true).unit("warrior", Vector2i(1, 1)).mark("▼", Vector2i(1, 1), UiType.BAD_COLOR, 30.0),
-				tr("물"), [_line(tr("명중굴림 불리\n마법사 고유 스킬은\n쐐기돌만 가능"))]),
+				tr("물"), [_line(tr("명중굴림 불리\n화상 해제"))]),
 			_card(HelpPicture.new(field, HEADROOM).oil(puddle).unit("spiderling", Vector2i(1, 1), true).status("fallen", Vector2i(1, 1), 32.0),
 				tr("기름"), [_line(tr("진입, 이탈: 내성굴림\n솜씨 %d 이상\n실패 시 넘어짐") % CombatGrounds.SLIP_DC)]),
 			_card(HelpPicture.new(["gggg", "gggg"], HEADROOM).unit("warrior", Vector2i(0, 0)).arrow([Vector2i(1, 0), Vector2i(2, 0)], HelpPicture.HIT_COLOR, true).prop(

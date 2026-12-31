@@ -140,7 +140,8 @@ func _test_rock_wall_props() -> void:
 	var damaged: CombatGrid.Prop = actions.props.place_wall(caster, Vector2i(7, 7))
 	damaged.hit_points = 3
 	var state: Dictionary = CombatSnapshot.capture_combat(f.progress, false, actions, f.loot, f.units, f.turns, f.units[0])
-	_check(state.props == [["crate", Vector2i(3, 3), 6], ["rock_wall", Vector2i(6, 6), 10, 1], ["rock_wall", Vector2i(7, 7), 3, 1]],
+	_check(state.props == [["crate", Vector2i(3, 3), 6], ["rock_wall", Vector2i(6, 6), CombatProps.wall_durability(caster), 1],
+		["rock_wall", Vector2i(7, 7), 3, 1]],
 		"바위벽은 [종류, 칸, 내구도, 시전자 번호]로 세운 순서대로 저장: %s" % [state.props])
 	_check(CombatSnapshot.is_valid_combat(state, 9, f.lookup, f.loot), "바위벽이 든 저장 검증 통과")
 	var restored: Dictionary = _fixture()
@@ -153,14 +154,14 @@ func _test_rock_wall_props() -> void:
 	restored.turns.current_unit = restored.units[1]
 	restored_actions.props.place_wall(restored.units[1], Vector2i(8, 8))
 	_check(restored_actions.grid.prop_at(Vector2i(6, 6)) == null, "복원 뒤 세 번째 벽은 저장 순서상 가장 오래된 벽을 없앰")
-	for bad: Array in [["rock_wall", Vector2i(6, 6), 11, 1], ["rock_wall", Vector2i(6, 6), 10], ["rock_wall", Vector2i(6, 6), 10, 3],
+	for bad: Array in [["rock_wall", Vector2i(6, 6), CombatProps.wall_durability(caster) + 1, 1], ["rock_wall", Vector2i(6, 6), 10], ["rock_wall", Vector2i(6, 6), 10, 3],
 			["rock_wall", Vector2i(6, 6), 10, -1], ["crate", Vector2i(6, 6), 6, 1], ["crate", Vector2i(6, 6), 7]]:
 		var broken: Dictionary = state.duplicate(true)
 		broken.props[1] = bad
 		_check(not CombatSnapshot.is_valid_combat(broken, 9, f.lookup, f.loot), "잘못된 오브젝트 저장 거부: %s" % [bad])
 	var crowded: Dictionary = state.duplicate(true)
-	crowded.props.append(["rock_wall", Vector2i(8, 8), 10, 1])
-	_check(not CombatSnapshot.is_valid_combat(crowded, 9, f.lookup, f.loot), "한 시전자의 바위벽이 2개를 넘으면 거부")
+	crowded.props.append(["rock_wall", Vector2i(8, 8), 1, 1])
+	_check(not CombatSnapshot.is_valid_combat(crowded, 9, f.lookup, f.loot), "강화하지 않은 시전자의 바위벽이 2개를 넘으면 거부")
 	_check(GameSave.FORMAT_VERSION >= 22, "바위벽 저장은 형식 22부터")
 
 func _test_cross_invariants() -> void:

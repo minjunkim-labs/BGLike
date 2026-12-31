@@ -323,9 +323,9 @@ static func weapon_property(unit: CombatUnit, key: String, fallback: Variant) ->
 	return _shared_catalog()._catalog_entry(unit.weapon).get(key, fallback)
 
 
-## 무기가 더하는 막당 마법 슬롯 칸 수(지하수의 인도자 1). 저장 검사도 쓰므로 아이템 인스턴스를 받는다.
-static func spell_slot_bonus(weapon: Dictionary) -> int:
-	return int(_shared_catalog()._catalog_entry(weapon).get("spell_slot_bonus", 0))
+## 낀 무기가 전투마다 더 회복하는 마법 슬롯 칸 수(지하수의 인도자 1).
+static func spell_slot_recovery(unit: CombatUnit) -> int:
+	return int(weapon_property(unit, "spell_slot_recovery", 0))
 
 
 ## 저장 검사용: 이 방어구가 흑요석 로브인지. id가 문자열이 아닌 깨진 값도 받는다.

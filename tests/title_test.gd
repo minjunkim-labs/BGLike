@@ -685,7 +685,7 @@ func _check_debug_run(stage_index: int, picks: Array, before: PackedByteArray) -
 		"%s: 정비를 마치면 같은 스테이지의 전투 준비" % place)
 	_check(party.map(func(unit: CombatUnit) -> Array: return [unit.weapon, unit.armor]) == gear, "%s: 낀 장비를 유지" % place)
 	for unit: CombatUnit in party:
-		_check(unit.hit_points == unit.get_max_hit_points() and unit.spell_slots == CombatActionRules.max_spell_slots(unit)
+		_check(unit.hit_points == unit.get_max_hit_points() and unit.spell_slots == CombatActionRules.SPELL_SLOTS
 			and unit.movement_left == unit.get_movement(), "%s: 낀 장비의 HP·마법 슬롯·이동으로 시작" % place)
 	hud.start_button.pressed.emit()
 	for frame: int in range(5):

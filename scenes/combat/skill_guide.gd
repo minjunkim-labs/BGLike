@@ -42,9 +42,9 @@ class Shape extends RefCounted:
 		good = is_good
 
 
-## 판정이 아니라 효과의 크기를 굴리는 능력치. CombatStatusClock이 직접 굴린다.
-const ROLLED_ABILITIES: Dictionary[String, CombatUnit.Ability] = {
-	"holy_veil": CombatUnit.Ability.HEALTH, "battle_cry": CombatUnit.Ability.WILL
+## 판정이 아니라 효과의 크기를 정하는 능력치. 장막과 함성은 굴리고, 바위벽의 내구도는 면 수를 그대로 쓴다.
+const SIZE_ABILITIES: Dictionary[String, CombatUnit.Ability] = {
+	"holy_veil": CombatUnit.Ability.HEALTH, "battle_cry": CombatUnit.Ability.WILL, "rock_wall": CombatUnit.Ability.FINESSE
 }
 ## 수치 앞의 12 논리px 그림.
 const FACT_ICONS: Dictionary[String, String] = {
@@ -82,8 +82,7 @@ static var _intros: LocalizedValue = LocalizedValue.new(func() -> Dictionary[Str
 	"stealth": TranslationServer.tr("적이 나를 대상으로 지정할 수 없습니다."),
 	"reflex": TranslationServer.tr("명중한 공격을 피해 1칸 이동합니다."),
 	"keystone": TranslationServer.tr("엄폐를 넘는 돌로 공격합니다."),
-	"rock_wall": TranslationServer.tr("길과 시야를 막는 벽을 세웁니다."),
-	"rock_wall_dismiss": TranslationServer.tr("내 바위벽 하나를 없앱니다."),
+	"rock_wall": TranslationServer.tr("길과 시야를 막는 벽을 세웁니다. 이미 내 바위벽이 있는 칸에 쓰면 바위벽을 해제합니다."),
 	"antlion": TranslationServer.tr("빠져나오기 힘든 모래 함정을 만듭니다."),
 	"rock_sled": TranslationServer.tr("아군 1명을 빈 칸으로 옮깁니다."),
 	"stone_armor": TranslationServer.tr("아군 1명의 AC를 올립니다."),
@@ -92,8 +91,7 @@ static var _intros: LocalizedValue = LocalizedValue.new(func() -> Dictionary[Str
 	"arrow_barrage": TranslationServer.tr("모은 애기살을 적 하나에게 쏩니다."),
 	"phalanx": TranslationServer.tr("인접한 아군이 있으면 둘 다 AC가 오릅니다."),
 	"brawn": TranslationServer.tr("기회 공격으로 적의 이동을 막습니다."),
-	"moving_shot": TranslationServer.tr("원거리 공격 뒤 주변 빈 칸으로 이동합니다."),
-	"mole_feet": TranslationServer.tr("개미지옥과 기름의 방해를 받지 않습니다.")
+	"moving_shot": TranslationServer.tr("원거리 공격 뒤 주변 빈 칸으로 이동합니다.")
 })
 ## 적 스킬이 하는 일 한 줄. 공격은 이름과 수치로 충분하다.
 static var ENEMY_EFFECTS: Dictionary[String, String]:
@@ -258,10 +256,10 @@ static func ability_uses(unit: CombatUnit, ability: CombatUnit.Ability) -> Packe
 # 공격 능력치를 그대로 쓰는 동작은 `공격` 줄에 들어 있어, 능력치를 따로 정한 동작만 센다.
 static func _uses_ability(action: String, ability: CombatUnit.Ability) -> bool:
 	return (CombatActionRules.CAST_ABILITIES.get(action, -1) == ability or CombatActionRules.DAMAGE_ABILITIES.get(action, -1) == ability
-		or CombatActionRules.HIT_ABILITIES.get(action, -1) == ability or ROLLED_ABILITIES.get(action, -1) == ability)
+		or CombatActionRules.HIT_ABILITIES.get(action, -1) == ability or SIZE_ABILITIES.get(action, -1) == ability)
 
 
-# 상대편이 거는 효과와 편을 가리지 않는 바닥만 적는다. 보스와 두더지 발의 면역은 CombatGrounds·CombatProps와 같다.
+# 상대편이 거는 효과와 편을 가리지 않는 바닥만 적는다. 보스의 면역은 CombatGrounds·CombatProps와 같다.
 static func _saves_with(unit: CombatUnit, ability: CombatUnit.Ability) -> PackedStringArray:
 	var found: PackedStringArray = []
 	for action: String in CombatActionRules.SAVE_ABILITIES:
@@ -273,7 +271,8 @@ static func _saves_with(unit: CombatUnit, ability: CombatUnit.Ability) -> Packed
 			found.append(CombatActionRules.NAMES[action])
 	match ability:
 		CombatUnit.Ability.STRENGTH:
-			if not unit.has_mole_feet():
+			# 마법사는 자기 개미지옥에 붙잡히지 않는다.
+			if not CombatActionRules.belongs_to(unit, "antlion"):
 				found.append(CombatActionRules.NAMES["antlion"])
 		CombatUnit.Ability.AGILITY:
 			if not unit.is_boss():
@@ -423,7 +422,8 @@ static func facts(actor: CombatUnit, skill: String, units: Array[CombatUnit] = [
 			found.append_array([Fact.new("fallen", TranslationServer.tr("저항"), TranslationServer.tr("대상의 %s") % (TranslationServer.tr("솜씨 %d 이상") % CombatGrounds.SLIP_DC),
 				TranslationServer.tr("솜씨 %d 이상, 실패하면 넘어짐") % CombatGrounds.SLIP_DC), _turns(CombatGrounds.TURNS)])
 		"rock_wall":
-			found.append_array([Fact.new("hp", TranslationServer.tr("내구도"), "10"), Fact.new("area", TranslationServer.tr("높이"), "2")])
+			found.append_array([Fact.new("hp", TranslationServer.tr("내구도"), str(CombatProps.wall_durability(actor)),
+				TranslationServer.tr("%d (솜씨 주사위의 면 수)") % CombatProps.wall_durability(actor)), Fact.new("area", TranslationServer.tr("높이"), "2")])
 		"antlion":
 			found.append_array([_summary("fallen", TranslationServer.tr("명중굴림 불리 · 이동력 절반")),
 				Fact.new("save", TranslationServer.tr("탈출"), TranslationServer.tr("힘 %d 이상") % CombatGrounds.ESCAPE_DC), _concentration()])
@@ -462,15 +462,13 @@ static func range_fact(actor: CombatUnit, skill: String) -> Fact:
 			return _range(TranslationServer.tr_n("%d칸", "%d칸", 2) % 2, TranslationServer.tr("%d칸(주변의 적 제외)") % 2)
 		"rock_wall":
 			return _range(cells, TranslationServer.tr("%s, 높이 ±1") % cells)
-		"rock_wall_dismiss":
-			return _range("", TranslationServer.tr("제한 없음"))
 		"rock_sled":
 			return Fact.new("range", TranslationServer.tr("대상"), TranslationServer.tr("아군 1명"), TranslationServer.tr("아군 1명(본인 포함), 거리 제한 없음"))
 		"stone_armor":
 			var allies: String = TranslationServer.tr("아군 %s") % cells
 			return _range(allies, TranslationServer.tr("%s(본인 포함), 높이 ±1") % allies)
 		"stone_fairy":
-			return _range(cells, TranslationServer.tr("%s의 빈 땅, 높이 ±1") % cells)
+			return _range(cells, TranslationServer.tr("%s의 빈 칸, 높이 ±1") % cells)
 		"antlion":
 			return _range(cells, TranslationServer.tr("%s 곡사, 범위 3×3") % cells)
 		"oil_throw", "oil_bottle":

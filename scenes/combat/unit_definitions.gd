@@ -89,8 +89,7 @@ static var ALLY_MAGE: Dictionary = {
 	## 쐐기돌이 떠나는 점. 오른쪽을 보는 그림(64px)에서 attack/002의 쐐기돌보다 조금 앞이다.
 	"lob_point": Vector2(58, 8),
 	"starting_skills": ["stone_armor", "rock_wall"],
-	# 두더지 발(mole_feet) 패시브: 개미지옥·기름 장판의 이동 제약을 받지 않는다(명중 불리는 받는다).
-	"class_actions": ["keystone", "rock_wall", "rock_wall_dismiss", "antlion", "stone_armor", "rock_sled", "stone_fairy", "mole_feet"]
+	"class_actions": ["keystone", "rock_wall", "antlion", "stone_armor", "rock_sled", "stone_fairy"]
 }
 ## 마법사가 부르는 소환수 돌멩이 요정(마법사 문서 「돌멩이 요정 (소환)」). 아군 편이지만 파티가 아니라서
 ## 몬스터처럼 고정 수치를 쓰고 능력치 주사위·장비와 무관하다. 동작은 이동과 근접 기본 공격(과 공용 기회 공격)뿐이다.

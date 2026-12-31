@@ -94,7 +94,7 @@ func _test_place_tips() -> void:
 	f.actions.grounds.add(f.units[0], Vector2i(2, 3), "fog", 10)
 	var cases: Dictionary[Vector2i, Array] = {
 		Vector2i(1, 1): ["나무 상자\n", "아이템", "내구도 2/6"], Vector2i(2, 1): ["바위\n", "굴리기"],
-		Vector2i(3, 1): ["바위벽\n", "내구도 10/10"], Vector2i(1, 2): ["나무\n", "불이 닿으면"],
+		Vector2i(3, 1): ["바위벽\n", "내구도 20/20"], Vector2i(1, 2): ["나무\n", "불이 닿으면"],
 		Vector2i(2, 2): ["낭떠러지\n", "전투 불능"], Vector2i(3, 2): ["물 칸\n", "불리"],
 		Vector2i(1, 3): ["불 장판 · 2턴 지속\n", "기름 장판 · 3턴 지속\n", "4 이상", "개미지옥\n"],
 		Vector2i(2, 3): ["독안개 · 4턴 지속\n", "건강 내성"],
@@ -1727,7 +1727,6 @@ func _expected_costs() -> Dictionary[String, ActionCost]:
 		"holy_veil": ActionCost.new(0, 1, 0, 0, false),
 		"steel_charge": ActionCost.new(0, 1, 0, 1, true),
 		"vine_pull": ActionCost.new(0, 1, 0, 0, true),
-		"rock_wall_dismiss": ActionCost.new(0, 1, 0, 0, false),
 		"stone_armor": ActionCost.new(0, 1, 0, 0, true),
 		"stone_fairy": ActionCost.new(0, 1, 0, 0, true),
 		"second_wind": ActionCost.new(0, 1, 0, 0, true),
@@ -1868,9 +1867,6 @@ func _test_action_range_superset_table() -> void:
 			# 쐐기돌은 적이 선 칸만 고를 수 있어서 사거리 안에 적을 둔다. 아래에서 다시 먼 칸으로 되돌린다.
 			if action == "keystone":
 				enemy_target.cell = Vector2i(4, 6)
-			# 바위벽 해제는 내 바위벽 칸만 고를 수 있어서 벽 하나를 세워 둔다.
-			if action == "rock_wall_dismiss" and f.actions.props.walls_of(actor).is_empty():
-				f.actions.props.place_wall(actor, Vector2i(0, 0))
 			var range_cells: Array[Vector2i] = f.actions.action_range_cells(actor, action)
 			var mode: CombatActionRules.TargetMode = CombatActionRules.target_mode(action)
 			var label: String = "%s(%s, %s)" % [action, CombatUnit.Kind.find_key(actor.kind), "아군" if actor.is_ally else "적"]

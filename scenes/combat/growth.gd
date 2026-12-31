@@ -124,13 +124,12 @@ func starting_skills() -> Array:
 	return _definition().get("starting_skills", [])
 
 
-## 이 직업 동작을 지금 쓸 수 있는지. 트리에 없는 동작(기본 공격, 두더지 발)은 배우지 않아도 가진다.
+## 이 직업 동작을 지금 쓸 수 있는지. 트리에 없는 동작(기본 공격)은 배우지 않아도 가진다.
 func knows(action: String) -> bool:
 	var skill_tree: CombatSkillTree = tree()
 	if skill_tree == null:
 		return true
-	var skill: String = skill_tree.companions.get(action, action)
-	return skill not in skill_tree.skills or skill in starting_skills() or skill in learned
+	return action not in skill_tree.skills or action in starting_skills() or action in learned
 
 
 func is_upgraded(skill: String) -> bool:

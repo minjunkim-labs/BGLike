@@ -31,16 +31,14 @@ const KEY_RULES: Dictionary[String, Array] = {
 	"stealth": ["다음 내 턴 시작까지", "대상으로 지정할 수 없", "범위 공격, 장판: 맞", "해제: 피해를 주는 공격", "기회 공격: 받지 않", "전투마다 1/1"],
 	"vine_pull": ["2칸(주변의 적 제외)", "적을 모두 끌어옵니다", "주변의 빈 칸", "힘", "저항", "기절한 적: 판정 없이", "보스: 면역"],
 	"keystone": ["1~3칸", "적, 오브젝트만", "엄폐와 막힌 길을 넘", "주변에 적이 있으면: 명중굴림 불리 (기절한 적 제외)", "절반(올림)"],
-	"rock_wall": ["1~3칸, 높이 ±1", "유닛, 오브젝트, 장판이 없는 땅", "높이\n2", "내구도\n10", "최대 2개", "오래된 벽부터 소멸", "길과 조준이 모두 막히면 벽 공격"],
-	"rock_wall_dismiss": ["내 바위벽 하나", "사거리\n제한 없음"],
-	"antlion": ["3×3", "2~3칸", "아군도", "함정 위: 명중굴림 불리", "함정에서 출발: 이동력 절반(올림), 탈출 판정", "힘 10 이상", "탈출 실패: 그 턴의 이동력 0", "최대 3턴", "행동, 보조 행동, 반응 불가", "이동하거나 기절하면 종료", "★ 슬롯 1 (막마다 3/3)", "피해를 받아도 유지", "지나갈 때: 판정 없"],
-	"rock_sled": ["본인 포함", "거리 제한 없음", "걸어서 4칸 안의 빈 칸", "대상의 이동력: 소모하지 않", "기회 공격: 받지 않", "개미지옥, 기름: 판정 없이 탈출", "돌갑옷: 유지", "★ 슬롯 1 (막마다"],
+	"rock_wall": ["1~3칸, 높이 ±1", "유닛, 오브젝트, 장판이 없는 땅", "높이\n2", "내구도\n6 (솜씨 주사위의 면 수)", "이미 내 바위벽이 있는 칸에 쓰면", "해제: 거리 제한 없", "최대 2개", "오래된 벽부터 소멸", "길과 조준이 모두 막히면 벽 공격"],
+	"antlion": ["3×3", "2~3칸", "아군도", "함정 위: 명중굴림 불리", "함정에서 출발: 이동력 절반(올림), 탈출 판정", "힘 10 이상", "탈출 실패: 그 턴의 이동력 0", "최대 3턴", "행동, 보조 행동, 반응 불가", "이동하거나 기절하면 종료", "★ 슬롯 1 (3/3)", "피해를 받아도 유지", "지나갈 때: 판정 없"],
+	"rock_sled": ["본인 포함", "거리 제한 없음", "걸어서 4칸 안의 빈 칸", "대상의 이동력: 소모하지 않", "기회 공격: 받지 않", "개미지옥, 기름: 판정 없이 탈출", "돌갑옷: 유지", "★ 슬롯 1 (3/3)"],
 	"stone_armor": ["아군 0~3칸(본인 포함), 높이 ±1", "AC +2", "이동력으로 이동: 해제", "강제 이동: 유지", "전투마다 2/2"],
-	"stone_fairy": ["1~3칸의 빈 땅, 높이 ±1", "HP 10", "AC 5", "이동력 3", "힘 d4", "이동과 근접 기본 공격만", "마법사 바로 뒤", "Tab", "전투마다 1/1", "소멸: 쓰러지거나 전투가 끝나면"],
+	"stone_fairy": ["1~3칸의 빈 칸, 높이 ±1", "HP 10", "AC 5", "이동력 3", "힘 d4", "이동과 근접 기본 공격만", "마법사 바로 뒤", "Tab", "전투마다 1/1", "소멸: 쓰러지거나 전투가 끝나면"],
 	"phalanx": ["인접한 아군이 있으면", "인접 1칸", "AC +1", "중첩: 없", "전사가 기절하면: 해제"],
 	"brawn": ["기회 공격", "명중하면: 대상의 이동력 0"],
-	"moving_shot": ["첫 행동 원거리 공격", "주변 빈 칸으로 이동", "이동력: 소모하지 않", "기회 공격: 받지 않", "바로 쓰지 않으면: 소멸"],
-	"mole_feet": ["개미지옥: 이동력 절반과 탈출 판정 없", "기름: 미끄러지지 않", "개미지옥 위: 명중굴림은 불리"]
+	"moving_shot": ["첫 행동 원거리 공격", "주변 빈 칸으로 이동", "이동력: 소모하지 않", "기회 공격: 받지 않", "바로 쓰지 않으면: 소멸"]
 }
 ## 사용 불가 이유 가운데 가장 긴 문구. 붙어도 펼친 창이 잘리지 않아야 한다.
 const LONGEST_REASON: String = "지금 동작이 끝날 때까지 쓸 수 없음"
@@ -157,8 +155,7 @@ func _test_cards(kind: CombatUnit.Kind) -> void:
 		var open: CombatSkillCard = _card(skill, unit, true)
 		text = open.shown_text()
 		_check(text.begins_with(title + "\n") and "접기" in text, "%s: 펼친 창의 이름과 닫는 키" % skill)
-		# 바위벽 해제는 핵심 효과와 사거리 말고 더 알 규칙이 없다. 다른 스킬의 규칙이 빠지면 걸린다.
-		_check(rules.is_empty() == (skill == "rock_wall_dismiss"), "%s: 규칙 문장이 있음" % skill)
+		_check(not rules.is_empty(), "%s: 규칙 문장이 있음" % skill)
 		for rule: String in rules:
 			_check("조작" not in rule and "집중 중" not in rule, "%s: 조작 방법과 집중 중 사용 불가는 규칙으로 적지 않음: %s" % [skill, rule])
 		for rule: String in rules:
@@ -205,7 +202,7 @@ func _test_values() -> void:
 	var mage: CombatUnit = _unit(CombatUnit.Kind.MAGE)
 	mage.spell_slots = 2
 	var antlion: CombatSkillCard = _card("antlion", mage, false)
-	_check("★ 슬롯 1 (막마다 2/3)" in antlion.shown_text() and "! 아군도 걸립니다." in antlion.shown_text(), "슬롯과 아군 경고: " + antlion.shown_text())
+	_check("★ 슬롯 1 (2/3)" in antlion.shown_text() and "! 아군도 걸립니다." in antlion.shown_text(), "슬롯과 아군 경고: " + antlion.shown_text())
 	antlion.free()
 	mage.free()
 
@@ -245,7 +242,7 @@ func _test_concentration() -> void:
 				"%s %s: 집중의 대가는 집중 스킬에만 보임" % [language, skill])
 			free_card.free()
 		for expanded: bool in [false, true]:
-			var blocked: CombatSkillCard = _card("rock_wall_dismiss", mage, expanded, TranslationServer.translate("집중 중에는 쓸 수 없음"))
+			var blocked: CombatSkillCard = _card("rock_wall", mage, expanded, TranslationServer.translate("집중 중에는 쓸 수 없음"))
 			_check(meaning in blocked.shown_text(), "%s: 집중으로 막히면 뜻을 보임(펼침 %s): %s" % [language, expanded, blocked.shown_text()])
 			_check(blocked.get_combined_minimum_size().x <= blocked.custom_minimum_size.x, "%s: 막힌 이유와 뜻도 창 폭 안" % language)
 			blocked.free()
@@ -898,7 +895,7 @@ func _test_ability_uses() -> void:
 			"수치: AC, 차례 순서|내성: 회전회오리, 폭죽 화살, 바위 충돌", "공격: 명중과 피해|스킬: 폭죽 화살, 효시|내성: 기름 장판",
 			"스킬: 폭죽 화살", "이 유닛은 쓰지 않음", "수치: 최대 HP|내성: 독"],
 		CombatUnit.Kind.MAGE: ["스킬: 밀치기|내성: 만능팔|거리: 기름병 던지기",
-			"수치: AC, 차례 순서|내성: 회전회오리, 폭죽 화살, 바위 충돌", "이 유닛은 쓰지 않음", "공격: 명중과 피해",
+			"수치: AC, 차례 순서|내성: 회전회오리, 폭죽 화살, 바위 충돌", "스킬: 바위벽|내성: 기름 장판", "공격: 명중과 피해",
 			"이 유닛은 쓰지 않음", "수치: 최대 HP|내성: 독"],
 	}
 	for kind: CombatUnit.Kind in expected:

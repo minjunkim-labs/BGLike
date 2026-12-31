@@ -235,11 +235,11 @@ func _build_cost(row: HBoxContainer) -> void:
 func _uses_text() -> String:
 	if _skill in CombatActionRules.SPELL_SLOT_ACTIONS:
 		return "%s %s" % [CombatTurnHud.SPELL_SLOT_SYMBOL,
-			tr("슬롯 1 (막마다 %d/%d)") % [_actor.spell_slots, CombatActionRules.max_spell_slots(_actor)]]
+			tr("슬롯 1 (%d/%d)") % [_actor.spell_slots, CombatActionRules.SPELL_SLOTS]]
 	var per_combat: bool = _skill in CombatActionRules.USES_PER_COMBAT
 	if not per_combat and _skill not in CombatActionRules.USES_PER_ACT:
 		return ""
-	var total: int = CombatActionRules.USES_PER_COMBAT[_skill] if per_combat else CombatActionRules.USES_PER_ACT[_skill]
+	var total: int = CombatActionRules.combat_uses(_actor.growth, _skill) if per_combat else CombatActionRules.USES_PER_ACT[_skill]
 	var amount: String = "%d/%d" % [CombatActionRules.uses_left(_actor, _skill), total]
 	return (tr("전투마다 %s") if per_combat else tr("막마다 %s")) % amount
 

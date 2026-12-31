@@ -51,7 +51,7 @@ class Preview extends RefCounted:
 	var attack_preview: CombatChecks.AttackPreview
 	## 안내(note)가 따로 있는 동작이 겨눈 유닛마다의 명중률. 맵의 그 유닛 옆에 붙는다.
 	var chances: Dictionary[CombatUnit, CombatChecks.AttackPreview] = {}
-	## 겨눈 물체. 금색 윤곽을 두르고 상자·바위벽이면 남은 내구도를 적는다. 쐐기돌·바위벽 해제처럼 칸을 겨누는 동작은 그 칸의 물체다.
+	## 겨눈 물체. 금색 윤곽을 두르고 상자·바위벽이면 남은 내구도를 적는다. 쐐기돌이나 바위벽 해제처럼 칸을 겨누는 동작은 그 칸의 물체다.
 	var preview_prop: CombatGrid.Prop
 	var rock_roll: CombatProps.RockRoll
 	var inspected_unit: CombatUnit
@@ -618,7 +618,8 @@ func _fill_highlights(snapshot: Preview, actor: CombatUnit, actions: CombatActio
 				snapshot.action_range_cells = actions.grid.band_cells(actor.cell, facing)
 		elif mode == CombatActionRules.TargetMode.AIM_CELL:
 			var aimed: bool = actions.can_aim(actor, _selected_action, _preview_cell)
-			if aimed and _selected_action in ["keystone", "rock_wall_dismiss"]:
+			var dismissed: CombatGrid.Prop = actions.own_wall_at(actor, _preview_cell) if _selected_action == "rock_wall" else null
+			if aimed and (_selected_action == "keystone" or dismissed != null):
 				snapshot.preview_prop = actions.grid.prop_at(_preview_cell)
 			if aimed and _selected_action == "rock_sled":
 				# 고른 아군과, 목적지를 고르기 전에는 갈 수 있는 칸을, 고른 뒤에는 옮겨 갈 길을 보인다.
@@ -628,9 +629,9 @@ func _fill_highlights(snapshot: Preview, actor: CombatUnit, actions: CombatActio
 				if _sled_destination != Vector2i(-1, -1):
 					snapshot.origin = _preview_cell
 					snapshot.path = actions.grid.path_to(sled_target, _sled_destination)
-			elif aimed and _selected_action == "rock_wall_dismiss":
+			elif aimed and dismissed != null:
 				# 해제할 벽과 함께, 벽이 사라지면 열리는 이동 칸(이동 색)과 사선이 열리는 유닛 칸(도달 윤곽)을 보인다.
-				var openings: Dictionary = actions.wall_openings(actions.grid.prop_at(_preview_cell))
+				var openings: Dictionary = actions.wall_openings(dismissed)
 				snapshot.action_range_cells.assign([_preview_cell])
 				snapshot.movement_cells.assign(openings.paths)
 				snapshot.attack_reach_cells.assign(openings.sights)
@@ -760,18 +761,7 @@ func _aim_note(snapshot: Preview, actor: CombatUnit, actions: CombatActions, uni
 		"keystone":
 			return _keystone_note(snapshot, actor, actions, _preview_cell)
 		"rock_wall":
-			var wall: CombatActionNote = CombatActionNote.of("rock_wall")
-			if not actions.can_aim(actor, "rock_wall", _preview_cell):
-				return wall.pick(tr("벽을 세울 빈 땅"))
-			var walls: int = actions.props.walls_of(actor).size()
-			wall.fact(tr("내 바위벽 %d/%d") % [mini(walls + 1, CombatProps.MAX_WALLS), CombatProps.MAX_WALLS])
-			return wall.warn(tr("가장 오래된 벽이 사라짐") if walls >= CombatProps.MAX_WALLS else "").confirm(tr("세우기"))
-		"rock_wall_dismiss":
-			var dismiss: CombatActionNote = CombatActionNote.of("rock_wall_dismiss")
-			if not actions.can_aim(actor, "rock_wall_dismiss", _preview_cell):
-				return dismiss.pick(tr("해제할 바위벽"))
-			# 열리는 칸과 유닛은 맵에 칠해지므로 글로 세지 않는다.
-			return dismiss.confirm(tr("해제"))
+			return _rock_wall_note(actor, actions)
 		"antlion":
 			return _antlion_note(actor, actions, _preview_cell)
 		"stone_armor":
@@ -784,6 +774,22 @@ func _aim_note(snapshot: Preview, actor: CombatUnit, actions: CombatActions, uni
 			return (CombatActionNote.of("vine_pull").fact(tr("대상 %d명") % actions.vine_pull_targets(actor).size())
 				.confirm(tr("끌어오기"), MOUSE_BUTTON_NONE))
 	return null
+
+
+## 바위벽 안내. 빈 땅이면 세우기, 내 바위벽이 있는 칸이면 해제다.
+func _rock_wall_note(actor: CombatUnit, actions: CombatActions) -> CombatActionNote:
+	var note: CombatActionNote = CombatActionNote.of("rock_wall")
+	var walls: int = actions.props.walls_of(actor).size()
+	if not actions.can_aim(actor, "rock_wall", _preview_cell):
+		if not CombatActionRules.is_ready(actor, "rock_wall"):
+			return note.pick(tr("해제할 바위벽"))
+		return note.pick(tr("벽을 세울 빈 땅이나 해제할 바위벽") if walls > 0 and actions.can_dismiss_walls(actor) else tr("벽을 세울 빈 땅"))
+	if actions.own_wall_at(actor, _preview_cell) != null:
+		# 열리는 칸과 유닛은 맵에 칠해지므로 글로 세지 않는다.
+		return note.fact(tr("보조 행동 1")).confirm(tr("해제"))
+	var limit: int = CombatProps.wall_limit(actor)
+	note.fact(tr("내 바위벽 %d/%d") % [mini(walls + 1, limit), limit])
+	return note.warn(tr("가장 오래된 벽이 사라짐") if walls >= limit else "").confirm(tr("세우기"))
 
 
 func _shove_note(actor: CombatUnit, actions: CombatActions, target: CombatUnit) -> CombatActionNote:
@@ -967,12 +973,12 @@ func _stone_armor_note(actor: CombatUnit, actions: CombatActions, cell: Vector2i
 		actions.grid.armor_class(target) + CombatActionRules.STONE_ARMOR_BONUS]).confirm(tr("사용"))
 
 
-## 돌멩이 요정 안내. 고를 수 없는 칸이면 그 이유(높이 차, 빈 땅 아님)를 보인다.
+## 돌멩이 요정 안내. 고를 수 없는 칸이면 그 이유(높이 차, 빈 칸 아님)를 보인다.
 func _stone_fairy_note(actor: CombatUnit, actions: CombatActions, cell: Vector2i) -> CombatActionNote:
 	var note: CombatActionNote = CombatActionNote.of("stone_fairy")
 	var reason: String = "" if cell == Vector2i(-1, -1) else actions.stone_fairy_reason(actor, cell)
 	if cell == Vector2i(-1, -1) or not reason.is_empty():
-		return note.warn(reason).pick(tr("빈 땅"))
+		return note.warn(reason).pick(tr("빈 칸"))
 	return note.confirm(tr("소환"))
 
 

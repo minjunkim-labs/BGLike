@@ -99,6 +99,7 @@ static func _validate_combat_with_meta(state: Dictionary, meta: StageMeta, loot:
 		return false
 	var fairy: Array = [CombatUnit.Kind.STONE_FAIRY, true]
 	var fairies: int = 0
+	var growths: Array[CombatGrowth] = []
 	for index: int in range(count):
 		var saved: Variant = saved_units[index]
 		var identity: Array = identities[index] if index < identities.size() else [CombatUnit.Kind.SPIDERLING, false]
@@ -113,6 +114,7 @@ static func _validate_combat_with_meta(state: Dictionary, meta: StageMeta, loot:
 				or not loot.is_valid_potions(saved.potions) or not (saved.ally or saved.potions.is_empty())
 				or identity == fairy and not (saved.weapon.is_empty() and saved.armor.is_empty() and saved.potions.is_empty())):
 			return false
+		growths.append(growth)
 		var agility_sides: int = growth.sides(CombatUnit.Ability.AGILITY)
 		# 옛 면(1~n)으로 굴린 저장도 받는다. d4만 옛 최댓값 4가 지금 3보다 크다(#1221).
 		var highest_roll: int = maxi(agility_sides, CombatChecks.highest_value(agility_sides))
@@ -129,6 +131,14 @@ static func _validate_combat_with_meta(state: Dictionary, meta: StageMeta, loot:
 			and [saved_units[state.last_ally].kind, true] != fairy
 			and CombatTurns.is_valid_state(state.get("turns"), count)
 			and CombatActions.is_valid_state(state, count, meta.map_size, meta.tree_cells)):
+		return false
+	# 바위벽의 내구도와 개수는 세운 마법사의 솜씨 주사위와 강화가 정한다.
+	var walls: Array = state.props.filter(func(saved: Array) -> bool: return saved[0] == "rock_wall")
+	if not walls.all(func(saved: Array) -> bool:
+			var grown: CombatGrowth = growths[saved[3]]
+			var limit: int = CombatProps.UPGRADED_MAX_WALLS if grown.is_upgraded("rock_wall") else CombatProps.MAX_WALLS
+			return (saved_units[saved[3]].ally and saved[2] <= grown.sides(CombatUnit.Ability.FINESSE)
+				and walls.filter(func(other: Array) -> bool: return other[3] == saved[3]).size() <= limit)):
 		return false
 	# 떨어진·주운 아이템은 이 스테이지의 상자 수를 넘지 않고, 남은 상자 칸에 떨어져 있지 않다.
 	var crates: Array = state.props.filter(func(saved: Array) -> bool: return saved[0] == "crate")

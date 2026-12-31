@@ -316,7 +316,7 @@ func enter_oil(unit: CombatUnit) -> void:
 	_slip_roll(unit)
 
 
-## 솜씨 내성굴림(DC 4). 실패하면 넘어진다. 보스와 두더지 발은 면역이다. 굴림은 성공과 무관하게 이번 턴의 기름 1회로 쓴다. 참이면 제자리를 지킨 것이다.
+## 솜씨 내성굴림(DC 4). 실패하면 넘어진다. 보스는 면역이다. 굴림은 성공과 무관하게 이번 턴의 기름 1회로 쓴다. 참이면 제자리를 지킨 것이다.
 func _slip_roll(unit: CombatUnit) -> bool:
 	if unit.is_slip_immune():
 		return true  # 굴림 없이 제자리를 지킨다.
@@ -335,7 +335,8 @@ func effects_on(unit: CombatUnit) -> Array[String]:
 	var found: Array[String] = []
 	for ground: Ground in _entries:
 		var ignored: bool = (unit.is_poison_immune() if ground.kind == "fog"
-			else unit.is_slip_immune() if ground.kind == "oil" else false)
+			else unit.is_slip_immune() if ground.kind == "oil"
+			else ground.source == unit if ground.kind == "antlion" else false)
 		if ground.cell == unit.cell and not ignored and ground.kind not in found:
 			found.append(ground.kind)
 	if unit.cell in _resolution.grid.water_cells:
@@ -548,9 +549,10 @@ func antlion_at(cell: Vector2i) -> bool:
 	return _entries.any(func(ground: Ground) -> bool: return ground.kind == "antlion" and ground.cell == cell)
 
 
-## 개미지옥이 unit의 이동을 붙잡는지(이동력 반감·탈출 판정). 두더지 발은 붙잡히지 않는다.
+## 개미지옥이 unit의 이동을 붙잡는지(이동력 반감·탈출 판정). 깐 마법사는 자기 것에 붙잡히지 않는다.
 func antlion_holds(unit: CombatUnit) -> bool:
-	return antlion_at(unit.cell) and not unit.has_mole_feet()
+	return _entries.any(func(ground: Ground) -> bool:
+		return ground.kind == "antlion" and ground.cell == unit.cell and ground.source != unit)
 
 
 ## 가운데 칸 center의 3×3에서 개미지옥이 깔리는 칸: 맵 안의 바닥, 벽·박스·바위 아님, 가운데 바닥과 높이 차 1 이하(독안개 규칙).
@@ -611,5 +613,10 @@ func try_leave_antlion(unit: CombatUnit) -> bool:
 func _sync_antlion() -> void:
 	if _resolution == null or _resolution.grid == null:
 		return
-	_resolution.grid.antlion_cells.assign(_entries.filter(func(ground: Ground) -> bool: return ground.kind == "antlion")
-		.map(func(ground: Ground) -> Vector2i: return ground.cell))
+	var grid: CombatGrid = _resolution.grid
+	grid.antlion_cells.clear()
+	grid.antlion_owners.clear()
+	for ground: Ground in _entries:
+		if ground.kind == "antlion":
+			grid.antlion_owners[ground.cell] = null if ground.cell in grid.antlion_cells else ground.source
+			grid.antlion_cells.append(ground.cell)

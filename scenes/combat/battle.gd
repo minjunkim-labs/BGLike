@@ -1087,8 +1087,8 @@ func _hover_place() -> void:
 				var rise: float = 24.0 if cell in actions.grid.trees else 14.0 if actions.grid.prop_at(cell) != null else 0.0
 				spot = map.get_global_transform_with_canvas() * Rect2(
 					map.map_to_surface(cell) - top - Vector2(0, rise), top * 2.0 + Vector2(0, rise))
-		elif unit.cell in actions.grid.antlion_cells:
-			var layers: PackedStringArray = (CombatStatusClock.antlion_entry(unit)["tooltip"] as String).split(HoverTooltip.DETAIL_BREAK)
+		elif actions.grid.antlion_hinders(unit):
+			var layers: PackedStringArray = (CombatStatusClock.antlion_entry()["tooltip"] as String).split(HoverTooltip.DETAIL_BREAK)
 			tips = [layers[0]]
 			details = layers.slice(1)
 			spot = _body_screen_rect(unit)

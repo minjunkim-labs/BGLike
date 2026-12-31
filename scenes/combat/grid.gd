@@ -22,13 +22,20 @@ class Prop extends RefCounted:
 	var cell: Vector2i
 	var kind: String
 	var hit_points: int = 6
-	## 바위벽을 세운 마법사. 다른 오브젝트는 null이다.
-	var caster: CombatUnit
+	var max_hit_points: int = 6
+	## 바위벽을 세운 마법사. 다른 오브젝트는 null이다. 정하면 내구도도 그 마법사의 것으로 가득 찬다.
+	var caster: CombatUnit:
+		set(value):
+			caster = value
+			if caster != null:
+				max_hit_points = CombatProps.wall_durability(caster)
+				hit_points = max_hit_points
 
 	func _init(position: Vector2i, object_kind: String) -> void:
 		cell = position
 		kind = object_kind
-		hit_points = CombatProps.max_hit_points(object_kind)
+		max_hit_points = CombatProps.max_hit_points(object_kind)
+		hit_points = max_hit_points
 
 
 var props: Array[Prop] = []
@@ -40,6 +47,8 @@ var blocked_cells: Array[Vector2i] = []
 var water_cells: Array[Vector2i] = []
 ## 개미지옥 장판 칸. CombatGrounds가 장판이 바뀔 때 맞추고, 그 칸에 선 공격자의 명중굴림이 불리다(마법사 문서).
 var antlion_cells: Array[Vector2i] = []
+## 개미지옥 칸을 혼자 깐 유닛. 자기 개미지옥은 자신에게 듣지 않는다. 여럿이 겹쳐 깐 칸은 null이다.
+var antlion_owners: Dictionary[Vector2i, CombatUnit] = {}
 ## 서 있는 나무 칸. blocked_cells의 부분집합이고, 화염이 닿으면 둘 다에서 빠진다(환경요소 5장).
 var trees: Array[Vector2i] = []
 ## 장식 칸의 종류(tree, ruin_wall, cottage). 비어 있으면 blocked_cells는 기본 벽(높이 3)으로 본다(#358).
@@ -467,6 +476,11 @@ func phalanx_bonus(unit: CombatUnit) -> int:
 	return 0
 
 
+## unit이 남이 깐 개미지옥 위에 있는지. 마법사는 자기 개미지옥에 영향을 받지 않는다(마법사 문서).
+func antlion_hinders(unit: CombatUnit) -> bool:
+	return unit.cell in antlion_cells and antlion_owners.get(unit.cell) != unit
+
+
 ## 지금 위치의 AC. 유닛 AC에 팔랑크스를 더한다.
 func armor_class(unit: CombatUnit) -> int:
 	return unit.get_armor_class() + phalanx_bonus(unit)
@@ -510,7 +524,7 @@ func attack_preview(attacker: CombatUnit, target: CombatUnit, action: String = "
 		disadvantages += 1
 		preview.reasons.append(tr("물 위: 불리"))
 		preview.factors.add_disadvantage(tr("물 위"))
-	if attacker.cell in antlion_cells:
+	if antlion_hinders(attacker):
 		disadvantages += 1
 		preview.reasons.append(tr("개미지옥: 불리"))
 		preview.factors.add_disadvantage(tr("개미지옥"))

@@ -1139,7 +1139,7 @@ func prop_at_point(point: Vector2) -> CombatGrid.Prop:
 
 ## 깎인 상자와 바위벽은 금 간 그림(`<종류>_cracked.png`)으로 그린다.
 static func _prop_art(prop: CombatGrid.Prop) -> String:
-	return prop.kind + "_cracked" if prop.kind in ["crate", "rock_wall"] and prop.hit_points < CombatProps.max_hit_points(prop.kind) else prop.kind
+	return prop.kind + "_cracked" if prop.kind in ["crate", "rock_wall"] and prop.hit_points < prop.max_hit_points else prop.kind
 
 
 ## prop이 화면에서 서 있는 발밑과 그림 꼭대기의 자리. 그려져 있지 않으면 비어 있다. 겨눈 물체의 이름표가 따라간다.

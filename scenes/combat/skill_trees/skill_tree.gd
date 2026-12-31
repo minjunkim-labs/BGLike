@@ -12,8 +12,6 @@ var skills: Array[String] = []
 var ready_upgrades: Array[String] = []
 ## 보너스를 만든 스킬. 여기 없는 절대성공 보너스는 화면에 적지 않는다.
 var ready_bonuses: Array[String] = []
-## 따로 배우지 않고 다른 스킬과 함께 얻는 동작(바위벽 해제).
-var companions: Dictionary[String, String] = {}
 
 
 ## 강화하면 달라지는 점 한 줄. unit의 주사위에 따라 값이 다르면 그 값도 적는다.

@@ -1427,13 +1427,13 @@ func _refresh_spell_slots(shown: CombatUnit) -> void:
 		func(action: String) -> bool: return CombatActionRules.belongs_to(shown, action))
 	if not spell_slot_label.visible:
 		return
-	var slots: int = CombatActionRules.max_spell_slots(shown)
+	var slots: int = CombatActionRules.SPELL_SLOTS
 	var left: int = clampi(shown.spell_slots, 0, slots)
 	spell_slot_label.text = SPELL_SLOT_SYMBOL.repeat(left) + SPELL_SLOT_EMPTY_SYMBOL.repeat(slots - left)
 	# 이름표가 별보다 넓은 언어에서도 옆 그룹의 이름표와 겹치지 않게 한다.
 	spell_slot_label.custom_minimum_size.x = _dock_header.tab_width(tr("마법"), 0) - float(GROUP_GAP)
-	spell_slot_label.tooltip_text = tr("마법 슬롯 %d/%d\n개미지옥, 바위 썰매: 1칸 소모\n막이 시작될 때 모두 회복") % [
-		left, slots]
+	spell_slot_label.tooltip_text = tr("마법 슬롯 %d/%d\n개미지옥, 바위 썰매: 1칸 소모\n전투 시작 시 %d칸 회복") % [
+		left, slots, CombatActionRules.spell_slot_recovery(shown)]
 
 
 func refresh_actions(actions: CombatActions, selected: String, last_ally: CombatUnit) -> void:
@@ -1877,7 +1877,7 @@ func show_prop_durability(prop: CombatGrid.Prop, map: CombatMap, units: Array[Co
 				if is_instance_valid(unit) and unit.is_visible_in_tree():
 					rects.append(unit.bar_screen_rect())
 			return rects
-		prop_tag.show_durability(prop.hit_points, CombatProps.max_hit_points(prop.kind), map.prop_ends.bind(prop))
+		prop_tag.show_durability(prop.hit_points, prop.max_hit_points, map.prop_ends.bind(prop))
 
 
 func show_move_mode(showing_move: bool) -> void:

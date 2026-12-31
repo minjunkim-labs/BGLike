@@ -227,14 +227,13 @@ func _check_cells() -> void:
 	_says("길을 막음\n기본 공격으로 파괴 가능", grid.is_blocked(HERE + Vector2i(0, -1)) and CombatProps.max_hit_points("crate") > 0
 		and CombatProps.max_hit_points("rock_wall") > 0 and grid.is_blocked(rock.cell))
 	grid.water_cells = [HERE]
-	var mage: CombatUnit = CombatUnit.new_ally(CombatUnit.Kind.MAGE)
-	created.append(mage)
-	mage.cell = HERE
-	warrior.cell = Vector2i(0, 0)
-	mage.refill_turn_resources()
-	var usable: Array = (CombatUnitDefinitions.for_unit(CombatUnit.Kind.MAGE, true)["class_actions"] as Array).filter(func(action: String) -> bool:
-		return action not in CombatActionRules.PASSIVES and action not in CombatActionRules.GROUNDED_ACTIONS)
-	_says("명중굴림 불리\n마법사 고유 스킬은\n쐐기돌만 가능", usable == ["keystone"])
+	warrior.cell = HERE
+	archer.cell = HERE + Vector2i(1, 1)
+	spider.cell = HERE + Vector2i(-1, 0)
+	warrior.status_effects.append(CombatUnit.StatusEffect.new("burn", spider, 2, 0))
+	actions.status_clock.clear_burn_in_water(warrior)
+	_says("명중굴림 불리\n화상 해제", grid.attack_preview(warrior, spider).mode == CombatChecks.RollMode.DISADVANTAGE
+		and warrior.get_status_count("burn") == 0)
 
 
 func _check_oil_and_rock() -> void:

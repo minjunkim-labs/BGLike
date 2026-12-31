@@ -139,8 +139,8 @@
       "effect_id": "groundwater_guide",
       "range_type": "ranged",
       "equip_requirements": {"intelligence": 8, "health": 6},
-      "spell_slot_bonus": 1,
-      "effect_description": "마법 슬롯이 막마다 4칸으로 증가",
+      "spell_slot_recovery": 1,
+      "effect_description": "전투 시작 시 마법 슬롯 1칸 추가 회복",
       "stats": {"attack_bonus": [[1, 2], [3, 4], [5, 6]]}
     },
     {
