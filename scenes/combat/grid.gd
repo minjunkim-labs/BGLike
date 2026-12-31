@@ -399,7 +399,7 @@ static func straight_direction(origin: Vector2i, aim: Vector2i) -> Vector2i:
 
 
 ## 지각 해일이 지나는 칸 (마법사 문서): origin 바로 앞부터 한 줄. 벽·오브젝트나 origin과 높이 차가 2 이상인 칸 앞에서 멈춘다.
-## 낭떠러지는 넘어가되 칸으로 세지 않는다.
+## 낭떠러지는 길이를 쓰지만 결과에서는 뺀다.
 func crust_wave_cells(origin: Vector2i, direction: Vector2i) -> Array[Vector2i]:
 	var cells: Array[Vector2i] = []
 	if direction not in DIRECTIONS:
@@ -527,22 +527,24 @@ func phalanx_bonus(unit: CombatUnit) -> int:
 
 
 ## 강화한 팔랑크스가 내성굴림에 더하는 값.
-func phalanx_save_bonus(unit: CombatUnit) -> int:
-	var owner: CombatUnit = phalanx_owner(unit)
+func phalanx_save_bonus(unit: CombatUnit, moved: Dictionary[CombatUnit, Vector2i] = {}) -> int:
+	var owner: CombatUnit = phalanx_owner(unit, moved)
 	return CombatActionRules.phalanx_value(owner) if owner != null and owner.has_upgrade("phalanx") else 0
 
 
-## unit에게 팔랑크스를 주고 있는 전사. 없으면 null이다.
-func phalanx_owner(unit: CombatUnit) -> CombatUnit:
+## unit에게 팔랑크스를 주고 있는 전사. 없으면 null이다. moved는 아직 옮기지 않은 유닛이 가 있을 칸이고, 낭떠러지면 없는 것으로 본다.
+func phalanx_owner(unit: CombatUnit, moved: Dictionary[CombatUnit, Vector2i] = {}) -> CombatUnit:
 	if unit == null or unit.hit_points <= 0:
 		return null
 	for owner: CombatUnit in units:
-		if (owner.hit_points <= 0 or owner.is_stunned or owner.is_ally != unit.is_ally
+		var owner_cell: Vector2i = moved.get(owner, owner.cell)
+		if (owner.hit_points <= 0 or owner.is_stunned or owner.is_ally != unit.is_ally or pits.has(owner_cell)
 				or not CombatActionRules.belongs_to(owner, "phalanx")):
 			continue
 		for ally: CombatUnit in units:
-			if (ally != owner and ally.hit_points > 0 and ally.is_ally == owner.is_ally
-					and (unit == owner or unit == ally) and are_bordering(owner.cell, ally.cell)):
+			var ally_cell: Vector2i = moved.get(ally, ally.cell)
+			if (ally != owner and ally.hit_points > 0 and ally.is_ally == owner.is_ally and not pits.has(ally_cell)
+					and (unit == owner or unit == ally) and are_bordering(owner_cell, ally_cell)):
 				return owner
 	return null
 

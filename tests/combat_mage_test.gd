@@ -1292,8 +1292,34 @@ func _test_crust_wave_selection() -> void:
 	selection.choose_facing(mage, f.actions, Vector2i(9, 4))
 	var fall: CombatSelection.Preview = selection.build_preview(mage, f.actions, f.units)
 	_check(fall.unit_notes[f.units[4]] == "낙사" and fall.stun_chances.is_empty(), "낭떠러지로 밀리면 낙사, 기절은 없음")
+	_test_crust_wave_phalanx_preview()
 	var warrior: CombatUnit = f.units[1]
 	_check("지각 해일" in "\n".join(CombatSkillGuide.ability_uses(warrior, CombatUnit.Ability.AGILITY)), "아군의 민첩 내성에도 적음")
+
+
+## 강화한 팔랑크스는 밀린 뒤의 자리에서 내성굴림에 더하므로 기절 확률도 그 자리로 센다.
+func _test_crust_wave_phalanx_preview() -> void:
+	var f: Fixture = _fixture()
+	var mage: CombatUnit = f.units[0]
+	var archer: CombatUnit = f.units[3]
+	f.units[1].growth.upgraded.append("phalanx")
+	f.units[1].cell = Vector2i(5, 3)
+	f.units[2].cell = Vector2i(8, 8)
+	archer.is_ally = true
+	archer.cell = Vector2i(4, 4)
+	f.actions.grid.blocked_cells.append(Vector2i(6, 4))
+	_check(f.actions.grid.phalanx_save_bonus(archer) == 0, "밀리기 전에는 전사와 떨어져 있음")
+	var pushes: Array[CombatActions.WavePush] = f.actions.crust_wave_pushes(mage, Vector2i(9, 4))
+	_check(pushes.size() == 1 and pushes[0].collided and pushes[0].save_bonus > 0, "부딪힌 자리가 전사 옆이면 내성굴림에 더함")
+	var selection: CombatSelection = CombatSelection.new()
+	selection.choose_action(mage, f.actions, "crust_wave")
+	selection.choose_facing(mage, f.actions, Vector2i(9, 4))
+	var shown: float = selection.build_preview(mage, f.actions, f.units).stun_chances[archer]
+	archer.cell = pushes[0].path[-1]
+	_check(f.actions.grid.phalanx_save_bonus(archer) == pushes[0].save_bonus and is_equal_approx(shown,
+		1.0 - CombatActionRules.save_chance(mage, archer, "crust_wave", pushes[0].save_bonus)), "미리 보인 확률이 밀린 뒤의 굴림과 같음")
+	f.actions.grid.pits.append(f.units[1].cell)
+	_check(f.actions.grid.phalanx_save_bonus(archer, {f.units[1]: f.units[1].cell}) == 0, "전사가 낭떠러지로 떨어지면 더하지 않음")
 
 
 ## 남은 횟수를 저장하고, 강화하지 않은 마법사의 2회는 거부한다.
@@ -1605,6 +1631,22 @@ func _test_stone_fairy_upgrade() -> void:
 	_check(f.actions.can_use(mage, "stone_fairy"), "쓰러지면 다시 부를 수 있음")
 	var second: CombatUnit = _summon(f)
 	_check(second.hit_points == 10 and mage.stone_fairy_left == 0, "두 번째 요정")
+	# 쓰러진 첫 요정은 HP 0으로 함께 저장된다.
+	var loot: CombatLoot = CombatLoot.new()
+	var progress: CombatActProgress = CombatActProgress.new(9)
+	progress.stage_index = 4
+	var meta: CombatSnapshot.StageMeta = CombatSnapshot.StageMeta.new()
+	meta.map_size = Vector2i(10, 10)
+	meta.identities = f.units.slice(0, 4).map(func(unit: CombatUnit) -> Array: return [unit.kind, unit.is_ally])
+	var lookup: Callable = func(_index: int) -> CombatSnapshot.StageMeta: return meta
+	var state: Dictionary = CombatSnapshot.capture_combat(progress, false, f.actions, loot, f.units, f.turns, mage)
+	_check(state.units.size() == 6 and CombatSnapshot.is_valid_combat(state, 9, lookup, loot), "두 번째 요정을 부른 전투도 이어하기 가능")
+	var hardy: Dictionary = state.duplicate(true)
+	hardy.units[5].hit_points = 11
+	_check(not CombatSnapshot.is_valid_combat(hardy, 9, lookup, loot), "두 번째 요정의 HP도 솜씨 면 수까지")
+	var unused: Dictionary = state.duplicate(true)
+	unused.units[0].stone_fairy_left = 1
+	_check(not CombatSnapshot.is_valid_combat(unused, 9, lookup, loot), "요정이 쓴 횟수보다 많으면 거부")
 
 
 ## 강화한 바위 썰매는 전투마다 첫 번째가 마법 슬롯을 쓰지 않는다.

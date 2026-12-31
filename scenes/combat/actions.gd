@@ -1961,6 +1961,8 @@ class WavePush extends RefCounted:
 	var path: Array[Vector2i] = []
 	## 막혀서 2칸을 다 가지 못했는지. 낭떠러지로 떨어지거나 밀리지 않는 보스는 아니다.
 	var collided: bool = false
+	## 모두 밀린 뒤의 자리에서 내성굴림에 더하는 팔랑크스 값.
+	var save_bonus: int = 0
 
 
 ## 방향은 마법사 칸을 뺀 맵 안의 아무 칸으로 정하고 가장 가까운 상하좌우로 맞춘다. 맞을 유닛이 없어도 쓸 수 있다(휩쓸기·효시와 같음).
@@ -1990,6 +1992,8 @@ func crust_wave_pushes(actor: CombatUnit, facing: Vector2i) -> Array[WavePush]:
 		if not push.path.is_empty():
 			moved[unit] = push.path[-1]
 		pushes.append(push)
+	for push: WavePush in pushes:
+		push.save_bonus = grid.phalanx_save_bonus(push.unit, moved)
 	return pushes
 
 
@@ -2046,6 +2050,8 @@ func crust_wave(actor: CombatUnit, facing: Vector2i) -> bool:
 		if push.collided and target.hit_points > 0:
 			collided.push_front(target)
 	changed.emit()
+	if revision != resolution.revision:
+		return true
 	if not collided.is_empty() and not is_over():
 		var saves: Dictionary[CombatUnit, CombatChecks.RollResult] = await resolution.save_together(collided, "crust_wave", dc)
 		for target: CombatUnit in saves:
