@@ -415,7 +415,7 @@ python3 scenes/combat/art/sources/icons/draw_stat_icons.py scenes/combat/art/ico
 
 [#224](https://github.com/minjunkim-labs/BGLike/issues/224) 당시에는 무기 아이템이 하나였으나, [#846](https://github.com/minjunkim-labs/BGLike/issues/846)에서 무기 거리 유형(`range_type`) 조건을 도입해 일반 무기를 근접 `철검`(`sword`)과 원거리 `단궁`(`bow`)으로 분리했다. 그때는 생성 모델 대신 코드로 픽셀을 찍었다. 지금은 생성 시트에서 오리므로 생성 도구의 이용 조건을 함께 적용한다([THIRD_PARTY_NOTICES](../../THIRD_PARTY_NOTICES.md)).
 
-아이콘은 `scenes/combat/art/icons/items/<icon_id>.png`에 둔다. 일반 아이템은 근접 `철검`이 `sword`, 원거리 `단궁`이 `bow`, 방어구가 `armor`, 회복 물약이 `potion`, 기름병이 `oil_bottle`이다. 유니크 9종은 아이템 id와 같은 이름의 전용 아이콘(`nolbu_granary`, `honor_recovery`, `bracken_armor`, `wind_bow`, `oji_bow`, `wanderer_armor`, `groundwater_guide`, `obsidian_robe`, `ninth_life`)을 쓴다(#1010, 마법사 몫 2종은 #1026). 아홉 번째 목숨의 `used_icon`은 같은 그림에서 점이 모두 꺼지고 회색으로 바랜 `ninth_life_used`이고, 사용 뒤에는 정비 칸에서 이 그림을 다시 흐리게 표시한다(물약류 작은 아이콘은 `potion_pip`, `oil_bottle_pip`이고, 빈 물약 칸은 같은 병의 빈 모습인 `bottle_empty_pip`). `item_data.json`에서는 `unit_icons` 없이 각 아이템의 `icon`이 파일을 직접 정하며, `loot.icon_path(item, unit_id)`(`CombatLoot` 인스턴스)는 선택 필드 `unit_icons`가 있을 때만 `unit_id`별로 덮어쓴다. 카탈로그에 없는 `id`면 빈 문자열이다. 정비 화면은 장착 칸에 `unit.get_art_id()`를 넘기고 보상·가방 칸은 소유자 없이 부른다([정비 화면 배치](growth/items-loot.md#정비-화면-배치)).
+아이콘은 `scenes/combat/art/icons/items/<icon_id>.png`에 둔다. 일반 아이템은 근접 `철검`이 `sword`, 원거리 `단궁`이 `bow`, 방어구가 `armor`, 회복 물약이 `potion`, 마나 물약이 `mana_potion`, 기름병이 `oil_bottle`, 독안개 병이 `poison_fog_bottle`, 물병이 `water_bottle`이다. 유니크 9종은 아이템 id와 같은 이름의 전용 아이콘(`nolbu_granary`, `honor_recovery`, `bracken_armor`, `wind_bow`, `oji_bow`, `wanderer_armor`, `groundwater_guide`, `obsidian_robe`, `ninth_life`)을 쓴다(#1010, 마법사 몫 2종은 #1026). 아홉 번째 목숨의 `used_icon`은 같은 그림에서 점이 모두 꺼지고 회색으로 바랜 `ninth_life_used`이고, 사용 뒤에는 정비 칸에서 이 그림을 다시 흐리게 표시한다(물약류 작은 아이콘은 그 이름 뒤에 `_pip`를 붙이고, 빈 물약 칸은 같은 병의 빈 모습인 `bottle_empty_pip`). `item_data.json`에서는 `unit_icons` 없이 각 아이템의 `icon`이 파일을 직접 정하며, `loot.icon_path(item, unit_id)`(`CombatLoot` 인스턴스)는 선택 필드 `unit_icons`가 있을 때만 `unit_id`별로 덮어쓴다. 카탈로그에 없는 `id`면 빈 문자열이다. 정비 화면은 장착 칸에 `unit.get_art_id()`를 넘기고 보상·가방 칸은 소유자 없이 부른다([정비 화면 배치](growth/items-loot.md#정비-화면-배치)).
 
 물약류 작은 아이콘 셋은 `sources/icons/draw_item_icons.py`가 `icon_style.py`로 32px 캔버스에 찍는다(Pillow 필요). `python3 scenes/combat/art/sources/icons/draw_item_icons.py scenes/combat/art/icons/items`가 같은 파일을 만든다. 설명문·팔레트·규격은 `sources/icons/item_icon_generation.json`에 기록한다. 원본 폴더는 Godot 가져오기에서 제외한다.
 
@@ -818,8 +818,9 @@ python3 scenes/combat/art/sources/terrain/draw_mage_grounds.py scenes/combat/art
   - 독안개와 기름의 열은 이웃 여덟 칸과 이어진 모양 47개다(독안개는 변만 보므로 서로 다른 그림은 16개다). 맞닿은 칸이 구름 하나, 웅덩이 하나로 보인다. `CombatGroundArt.ground_links`가 모양을 고른다. 불이 높이와 상관없이 이어진 기름을 함께 태우므로 높이가 달라도 잇는다. 도움말의 기름 그림도 같은 그림을 쓴다.
   - 불, 기름, 개미지옥과 겹친 칸의 독안개는 성긴 그림을 써서 아래의 장판이 비친다. 개미지옥은 앞쪽 칸 하나에만 남은 턴 점이 있다([#1227](https://github.com/minjunkim-labs/BGLike/issues/1227)).
 - 불: 검게 탄 흙에 불씨가 남고 떨어진 불꽃 8개가 서 있다. 독안개: 위에서 빛을 받은 보라 구름에 올리브색 독 방울이 떠 있고, 옅은 가장자리는 바둑판무늬라 바닥이 비친다. 기름: 어두운 호박색 웅덩이의 아래쪽 가장자리와 비친 빛만 밝다.
+- 물병으로 만든 물 칸은 장판 그림이 아니라 맵의 물 타일로 바꾼다([#1229](https://github.com/minjunkim-labs/BGLike/issues/1229)). 풀 가장자리도 다시 맞추고, 끝나면 원래 바닥으로 돌아온다.
 - 겹치면 기름, 불, 독안개 순서로 쌓는다. 셋 다 높이 선·이동·사거리·위협 표시보다 아래에 있다.
-- 남은 턴은 칸 앞쪽 모서리의 어두운 띠 안에 점으로 센다. 불 `#FFB454`, 독안개 `#C4B5FD`, 기름 `#968C79`이고 겹친 장판은 한 줄씩 쌓는다.
+- 남은 턴은 칸 앞쪽 모서리의 어두운 띠 안에 점으로 센다. 불 `#FFB454`, 독안개 `#C4B5FD`, 기름 `#968C79`, 물병으로 만든 물 칸 `#5CC8FF`이고 겹친 장판은 한 줄씩 쌓는다.
 
 ```sh
 python3 scenes/combat/art/sources/terrain/draw_hazard_grounds.py scenes/combat/art/terrain
