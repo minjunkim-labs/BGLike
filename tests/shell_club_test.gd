@@ -2,6 +2,7 @@ extends SceneTree
 ## 조개 수집 동아리(#1167): 판·배당·상품·절대성공 칸·저장 검증을 골드와 거점 4장의 표와 대조한다.
 
 const HubItems = preload("res://tests/hub_items.gd")
+const MonsterBaseline = preload("res://tests/monster_baseline.gd")
 const ScriptedDice: GDScript = preload("res://tests/scripted_dice.gd")
 
 var checks: int = 0
@@ -26,7 +27,10 @@ func _run() -> void:
 	_test_opening()
 	_test_uniques()
 	_test_stakes()
+	# 두 자릿수 눈까지 나와야 보드의 모든 자리를 본다.
+	MonsterBaseline.use_grown_dice()
 	_test_rounds()
+	MonsterBaseline.use_starting_dice()
 	_test_jackpot()
 	_test_shop_side()
 	_test_state()
@@ -251,7 +255,9 @@ func _test_rounds() -> void:
 
 
 func _test_jackpot() -> void:
+	# 유니크 후보는 시작 주사위로 고르므로 판을 연 뒤에 바꾼다.
 	var club: ShellClubRules = _club([3, 20], [6, 20])
+	MonsterBaseline.use_grown_dice()
 	_check(club.stake_blocker(ShellClubRules.JACKPOT) == "조개 부족", "조개 2개로는 절대성공 칸에 못 올림")
 	club.shells = 9
 	_check(club.stake(ShellClubRules.JACKPOT) and club.stakes[ShellClubRules.JACKPOT] == 4, "처음에는 4개를 올림")
@@ -268,7 +274,9 @@ func _test_jackpot() -> void:
 	_check(club.loot.earned_uniques == [unique.id], "절대성공 칸으로 받은 유니크를 기록함")
 	_check(club.stake_blocker(ShellClubRules.JACKPOT) == "획득함", "한 방문에 한 번")
 	_check(_is_valid(club.save_state()), "유니크를 받은 뒤의 저장")
+	MonsterBaseline.use_starting_dice()
 	club = _club([3, 17], [6, 20])
+	MonsterBaseline.use_grown_dice()
 	club.shells = 5
 	club.stake(ShellClubRules.JACKPOT)
 	_check(club.roll().returned.is_empty() and club.shells == 1 and club.loot.bag.is_empty(), "못 나오면 모두 잃음")
@@ -279,6 +287,7 @@ func _test_jackpot() -> void:
 	_check(not club.ready_to_roll() and club.jackpot_blocker() == "가방에 빈 칸 없음" and club.roll() == null, "올린 뒤 가방이 차면 굴리지 않음")
 	club.party[1].hit_points = 0
 	_check(club.jackpot_blocker() == "절대성공 면이 있는 주사위 없음", "d6만 남으면 맞힐 수 없음")
+	MonsterBaseline.use_starting_dice()
 
 
 func _test_shop_side() -> void:

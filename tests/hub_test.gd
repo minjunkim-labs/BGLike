@@ -3,6 +3,7 @@ extends SceneTree
 ## 정비 → 거점 → 장착 정비의 순서, 거래마다 하는 저장, 이어하기, 키보드 조작을 본다. 글자 크기와 넘침은 readability_test와 ui_theme_test가 본다.
 
 const HubItems = preload("res://tests/hub_items.gd")
+const MonsterBaseline = preload("res://tests/monster_baseline.gd")
 const WARRIOR: CombatUnit.Kind = CombatUnit.Kind.WARRIOR
 const ARCHER: CombatUnit.Kind = CombatUnit.Kind.ARCHER
 const MAGE: CombatUnit.Kind = CombatUnit.Kind.MAGE
@@ -264,8 +265,8 @@ func _test_trades() -> void:
 
 func _test_deal() -> void:
 	var shop: ShopRules = _shop([WARRIOR, MAGE])
-	_check(shop.die_sides(0) == 4 and shop.die_sides(1) == 20, "전사는 지능 d4, 마법사는 d20")
-	shop.party[0].dice_level = 2
+	_check(shop.die_sides(0) == 4 and shop.die_sides(1) == 8, "전사는 지능 d4, 마법사는 d8")
+	shop.party[0].armor = {"stats": {"intelligence_modifier": 2}}
 	shop.party[1].hit_points = 0
 	_check(not shop.can_roll(1) and not shop.make_deal(ShopRules.HAGGLE, 1), "쓰러진 아군은 굴릴 수 없음")
 	_check(not shop.make_deal("훔치기", 0) and not shop.make_deal(ShopRules.HAGGLE, 2) and not shop.has_dealt(), "모르는 행동과 없는 아군은 거부")
@@ -276,7 +277,7 @@ func _test_deal() -> void:
 		faces[shop.deal_face] = true
 	var rolled: Array = faces.keys()
 	rolled.sort()
-	_check(rolled == [1, 2, 3, 4], "레벨 2여도 d4의 면 그대로: %s" % [rolled])
+	_check(rolled == [1, 2, 3, 4], "장비의 지능 가감이 있어도 d4의 면 그대로: %s" % [rolled])
 	var face: int = shop.deal_face
 	_check(not shop.make_deal(ShopRules.HAGGLE, 0) and not shop.make_deal(ShopRules.APPRAISE, 0) and shop.deal == ShopRules.APPRAISE
 		and shop.deal_face == face, "흥정과 감정은 합쳐서 한 번")
@@ -303,9 +304,9 @@ func _test_state_validation() -> void:
 		_check(not shop.is_valid_state(fresh.merged(change, true), shop.loot, 1, party), "잘못된 상점 저장 거부: %s" % [change])
 	_check(not shop.is_valid_state(fresh, shop.loot, 2, party), "다른 막의 진열 거부")
 	party[1].hit_points = 9
-	_check(shop.is_valid_state(fresh.merged({"deal": "haggle", "deal_ally": 1, "deal_face": 20}, true), shop.loot, 1, party)
-		and not shop.is_valid_state(fresh.merged({"deal": "haggle", "deal_ally": 1, "deal_face": 21}, true), shop.loot, 1, party),
-		"d20의 면은 20까지만 저장")
+	_check(shop.is_valid_state(fresh.merged({"deal": "haggle", "deal_ally": 1, "deal_face": 8}, true), shop.loot, 1, party)
+		and not shop.is_valid_state(fresh.merged({"deal": "haggle", "deal_ally": 1, "deal_face": 9}, true), shop.loot, 1, party),
+		"d8의 면은 8까지만 저장")
 	var again: ShopRules = ShopRules.new()
 	again.load_state(dealt)
 	_check(again.save_state() == dealt, "저장한 상태로 되돌림")
@@ -471,6 +472,8 @@ func _test_pause_while_rolling() -> void:
 
 ## 눈마다의 결과, 굴린 결과, 장비 비교처럼 플레이어가 믿고 고르는 글이 규칙과 같다.
 func _test_shown_values() -> void:
+	# 눈마다의 결과가 갈리게 큰 주사위로 본다.
+	MonsterBaseline.use_grown_dice()
 	var battle: Node2D = await _battle([WARRIOR, MAGE], 2)
 	battle.party[1].absolute_faces[CombatUnit.Ability.INTELLIGENCE] = 3
 	battle.party[0].weapon = battle.loot.make_item("trial_weapon", {"attack_bonus": 1, "damage_bonus": 3})
@@ -528,6 +531,7 @@ func _test_shown_values() -> void:
 	await _press(KEY_T)
 	_check(battle.get("threat_visible") == threat, "상점에서 T는 적 공격 범위를 켜지 않음")
 	await _close(battle)
+	MonsterBaseline.use_starting_dice()
 
 
 ## 가리킨 아이템은 아래 칸에 나온다. 떠 있는 설명이 다른 글자를 가리지 않고, 고르기 전과 뒤에 배치가 그대로다. F는 조건을 펼치고 접는다.

@@ -92,7 +92,7 @@ func _test_43_48_requirements_and_drops() -> void:
 		_check(loot.is_valid_item(item) and loot.is_unique(item) and loot.can_equip(mage, item), "마법사만 장착: " + id)
 		for other: CombatUnit in [warrior, archer]:
 			_check(not loot.receive(other, item)
-				and loot.equip_requirement_blocker(other, item) == "착용 조건: 지능 d20 · 건강 d6", "다른 직업은 이유와 함께 거부: " + id)
+				and loot.equip_requirement_blocker(other, item) == "착용 조건: 지능 d8 · 건강 d6", "다른 직업은 이유와 함께 거부: " + id)
 	_check(loot.range_type_of("groundwater_guide") == "ranged"
 		and loot.definition("groundwater_guide")["stats"].keys() == ["attack_bonus"], "지하수의 인도자는 원거리이고 피해 보정이 없다")
 	_check("마법 슬롯이 막마다 4칸으로 증가" in loot.describe(_staff(loot))
@@ -120,7 +120,7 @@ func _test_43_48_preparation_buttons() -> void:
 		await process_frame
 		var warrior_button: Button = prep.detail.find_child("Ally0", true, false) as Button
 		var mage_button: Button = prep.detail.find_child("Ally1", true, false) as Button
-		_check(warrior_button.disabled and warrior_button.tooltip_text == "착용 조건: 지능 d20 · 건강 d6",
+		_check(warrior_button.disabled and warrior_button.tooltip_text == "착용 조건: 지능 d8 · 건강 d6",
 			"전사의 장착 버튼은 꺼지고 이유를 보인다")
 		_check(not mage_button.disabled and prep.state.can_drop("reward", index, rewards[index], "ally", 1)
 			and not prep.state.can_drop("reward", index, rewards[index], "ally", 0), "마법사만 버튼과 드래그로 장착한다")
@@ -226,15 +226,14 @@ func _test_50_shield_absorbs_and_label() -> void:
 	var actions: CombatActions = _actions(mage, _unit(CombatUnit.Kind.WARRIOR, false, Vector2i(5, 4)))
 	var logs: Array[String] = []
 	actions.logged.connect(logs.append)
-	mage.dice_level = 2
 	mage.hit_points = mage.get_max_hit_points()
-	actions.dice = ScriptedDice.new([1], [20])
+	actions.dice = ScriptedDice.new([1], [8])
 	actions.apply_battle_start_effects()
-	_check(mage.shield_points == 6, "절대실패면도 레벨·가감 없이 가장 낮은 숫자 6")
-	actions.dice = ScriptedDice.new([3], [20])
+	_check(mage.shield_points == 3, "절대실패면도 가감 없이 가장 낮은 숫자 3")
+	actions.dice = ScriptedDice.new([6], [8])
 	actions.apply_battle_start_effects()
 	_check(mage.shield_points == 7 and mage.shield_turns == 0, "눈 7이면 방어막 7")
-	_check(logs.has("흑요석 로브: 방어막 d20 [7] → +7"), "로그에 눈과 방어막: " + str(logs))
+	_check(logs.has("흑요석 로브: 방어막 d8 [7] → +7"), "로그에 눈과 방어막: " + str(logs))
 	for _i: int in range(5):
 		actions.status_clock.on_turn_started(mage)
 	_check(mage.shield_points == 7, "턴이 지나도 줄지 않는다")
@@ -253,11 +252,11 @@ func _test_51_shield_save_limits() -> void:
 	var mage: CombatUnit = _unit(CombatUnit.Kind.MAGE)
 	var units: Array[CombatUnit] = [mage]
 	mage.armor = _robe(loot)
-	mage.shield_points = 24
+	mage.shield_points = 9
 	var data: Dictionary = mage.save_state(units)
-	_check(CombatUnit.is_valid_state(data, 1, MAP_SIZE), "로브의 기간 없는 방어막 24는 유효하다")
-	data["shield_points"] = 25
-	_check(not CombatUnit.is_valid_state(data, 1, MAP_SIZE), "지능 d20 눈을 넘는 방어막 거부")
+	_check(CombatUnit.is_valid_state(data, 1, MAP_SIZE), "로브의 기간 없는 방어막 9는 유효하다")
+	data["shield_points"] = 10
+	_check(not CombatUnit.is_valid_state(data, 1, MAP_SIZE), "지능 d8 눈을 넘는 방어막 거부")
 	data["shield_points"] = 5
 	data["armor"] = loot.make_item("trial_armor", {"defense_bonus": 1, "max_hit_points": 2})
 	_check(not CombatUnit.is_valid_state(data, 1, MAP_SIZE), "로브 없는 기간 없는 방어막 거부")
@@ -283,7 +282,7 @@ func _test_robe_stops_on_restart() -> void:
 	var feedbacks: Array[String] = []
 	actions.feedback.connect(func(_unit_shown: CombatUnit, text: String) -> void: feedbacks.append(text))
 	actions.icon_feedback.connect(func(_unit_shown: CombatUnit, icon: String, text: String) -> void: feedbacks.append(icon + text))
-	actions.dice = ScriptedDice.new([5], [20])
+	actions.dice = ScriptedDice.new([5], [8])
 	actions.apply_battle_start_effects()
 	_check(first.shield_points == 0 and second.shield_points == 0, "다시 시작한 전투에 이전 방어막이 남지 않는다")
 	_check(feedbacks.is_empty(), "다시 시작한 전투에 이전 방어막 표시를 띄우지 않는다: " + str(feedbacks))
@@ -301,10 +300,10 @@ func _test_44_49_52_battle_flow() -> void:
 	battle.loot.earned_uniques.assign([mage.weapon.id, mage.armor.id])
 	_check(mage.shield_points == 0, "전투 시작 전에는 방어막이 없다")
 	ScriptedDice.arrange_turns(battle.turns, battle.units, [mage])
-	actions.dice = ScriptedDice.new([9], [20])
+	actions.dice = ScriptedDice.new([8], [8])
 	battle.start_battle()
 	battle.start_battle()
-	_check(mage.shield_points == 13 and mage.shield_turns == 0, "전투 시작에 한 번 굴려 방어막 13")
+	_check(mage.shield_points == 9 and mage.shield_turns == 0, "전투 시작에 한 번 굴려 방어막 9")
 	var hud: CombatTurnHud = battle.hud
 	hud.refresh_actions(actions, "attack", mage)
 	_check("마법 슬롯 4/4" in hud.spell_slot_label.tooltip_text and hud.spell_slot_label.text.count("★") == 4,
@@ -317,17 +316,17 @@ func _test_44_49_52_battle_flow() -> void:
 	mage.shield_points = 0
 	mage.spell_slots = 0
 	actions.dice = ScriptedDice.new([])
-	_check(battle.restore_save(GameSave.read().get("sections", {})) and battle.party[1].shield_points == 9
-		and battle.party[1].spell_slots == 2, "이어하면 남은 방어막 9와 슬롯 2이고 다시 굴리지 않는다")
+	_check(battle.restore_save(GameSave.read().get("sections", {})) and battle.party[1].shield_points == 5
+		and battle.party[1].spell_slots == 2, "이어하면 남은 방어막 5와 슬롯 2이고 다시 굴리지 않는다")
 	mage = battle.party[1]
 	battle._start_stage(true)
 	_check(mage.shield_points == 0 and battle.waiting_for_start, "막을 새로 시작한 직후에는 방어막이 없다")
 	# 막 시작은 턴 순서를 새로 굴린다. 마지막에 쓰러지는 적이 첫 턴 묶음에 있으면 턴이 넘어가며
 	# 승리 보상까지 굴려 준비한 주사위가 모자란다.
 	ScriptedDice.arrange_turns(battle.turns, battle.units, [mage])
-	battle.actions.dice = ScriptedDice.new([16], [20])
+	battle.actions.dice = ScriptedDice.new([5], [8])
 	battle.start_battle()
-	_check(mage.shield_points == 20, "새로 시작한 전투는 다시 굴린다")
+	_check(mage.shield_points == 6, "새로 시작한 전투는 다시 굴린다")
 	for unit: CombatUnit in battle.units.duplicate():
 		if not unit.is_ally:
 			battle.actions.resolution.damage(unit, 999)

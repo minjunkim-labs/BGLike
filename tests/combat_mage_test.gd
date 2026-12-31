@@ -130,14 +130,9 @@ func _test_stats() -> void:
 	for ability: int in CombatUnit.Ability.values():
 		sides.append(mage.get_ability_sides(ability as CombatUnit.Ability))
 	_check(sides == [4, 8, 10, 20, 8, 6], "능력치 주사위 힘 d4·민첩 d8·솜씨 d10·지능 d20·의지 d8·건강 d6: %s" % [sides])
-	var hit_points: Array[int] = []
-	for level: int in range(3):
-		mage.dice_level = level
-		hit_points.append(mage.get_max_hit_points())
-	_check(hit_points == [8, 11, 14], "최대 HP 3 × (레벨 + 1) + 5: %s" % [hit_points])
-	mage.dice_level = 0
-	_check(mage.get_armor_class() == 6 and mage.get_movement() == 3 and mage.get_attack_range() == 3,
-		"AC 6, 이동력 3, 쐐기돌 사거리 3")
+	_check(mage.get_max_hit_points() == 6 + CombatUnitDefinitions.ally_base_hit_points, "최대 HP = 건강 d6 + 기본값: %d" % mage.get_max_hit_points())
+	_check(mage.get_armor_class() == 3 and mage.get_movement() == 3 and mage.get_attack_range() == 3,
+		"AC 3(민첩 d8의 단계), 이동력 3, 쐐기돌 사거리 3")
 	_check(mage.get_attack_ability() == CombatUnit.Ability.INTELLIGENCE and mage.is_ranged_attack()
 		and mage.get_art_id() == "mage", "지능으로 굴리는 원거리 공격, 도트는 mage")
 	for art_state: String in ["idle", "move", "attack"]:
@@ -192,19 +187,19 @@ func _test_range() -> void:
 
 
 func _test_damage_formula() -> void:
-	# 면 번호, 주사위 레벨, 기대 피해. 장비가 없어 지능 가감과 피해 보정은 0이다.
-	# d20의 눈은 면 번호 + 4이고 절대실패면은 6, 절대성공면(여기서는 18~20)은 24로 센다. 굴림값 = max(1, 눈 + 레벨), 피해 = ⌈굴림값 ÷ 2⌉이다.
+	# 면 번호, 장비의 지능 가감, 기대 피해. 피해 보정은 0이다.
+	# d20의 눈은 면 번호 + 4이고 절대실패면은 6, 절대성공면(여기서는 18~20)은 24로 센다. 굴림값 = max(1, 눈 + 가감), 피해 = ⌈굴림값 ÷ 2⌉이다.
 	var cases: Array[Array] = [[1, 0, 3], [2, 0, 3], [3, 0, 4], [4, 0, 4], [18, 0, 12], [20, 0, 12], [3, 1, 4], [4, 1, 5], [15, 2, 11]]
 	for case: Array in cases:
 		var f: Fixture = _fixture()
 		var mage: CombatUnit = f.units[0]
 		var target: CombatUnit = f.units[2]
-		mage.dice_level = case[1]
+		mage.weapon = {"stats": {"intelligence_modifier": case[1]}}
 		mage.absolute_faces[CombatUnit.Ability.INTELLIGENCE] = 3
 		f.actions.dice = _dice([15, case[0]], [20, 20])
-		_check(await f.actions.keystone(mage, target.cell), "면 번호 %d 레벨 %d 쐐기돌 실행" % [case[0], case[1]])
+		_check(await f.actions.keystone(mage, target.cell), "면 번호 %d 가감 %d 쐐기돌 실행" % [case[0], case[1]])
 		_check(target.hit_points == target.get_max_hit_points() - case[2] and f.actions.last_damage == case[2],
-			"면 번호 %d 레벨 %d 피해 %d: %d" % [case[0], case[1], case[2], f.actions.last_damage])
+			"면 번호 %d 가감 %d 피해 %d: %d" % [case[0], case[1], case[2], f.actions.last_damage])
 		_check(mage.action_left == 0, "쐐기돌은 행동 1을 씀")
 	var logged: Fixture = _fixture()
 	logged.actions.dice = _dice([15, 3], [20, 20])
@@ -212,12 +207,11 @@ func _test_damage_formula() -> void:
 	_check(logged.logs.any(func(line: String) -> bool: return "에게 피해 4 (쐐기돌 · 지능 d20 7 ÷ 2 → 4 + 0)" in line),
 		"피해식을 로그에 기록")
 	var armed: Fixture = _fixture()
-	armed.units[0].dice_level = 2
-	armed.units[0].weapon = {"stats": {"intelligence_modifier": 3, "damage_bonus": 2}}
+	armed.units[0].weapon = {"stats": {"intelligence_modifier": 5, "damage_bonus": 2}}
 	armed.actions.dice = _dice([15, 4], [20, 20])
 	await armed.actions.keystone(armed.units[0], armed.units[2].cell)
 	_check(armed.actions.last_damage_rolls == [13] and armed.actions.last_damage == 9,
-		"지능 눈 8 + 주사위 레벨 2 + 장비 지능 가감 3 = 13을 절반으로 올린 뒤 피해 보정 +2를 더함: %d" % armed.actions.last_damage)
+		"지능 눈 8 + 장비 지능 가감 5 = 13을 절반으로 올린 뒤 피해 보정 +2를 더함: %d" % armed.actions.last_damage)
 	var miss: Fixture = _fixture()
 	miss.actions.dice = _dice([1], [20])
 	await miss.actions.keystone(miss.units[0], miss.units[2].cell)
@@ -930,7 +924,7 @@ func _test_antlion_snapshot_round_trip() -> void:
 	_check(not loaded.is_empty() and CombatSnapshot.is_valid_combat(loaded.sections.combat, 9, lookup, loot), "GameSave 읽기와 검증")
 	var r: Fixture = _fixture()
 	CombatSnapshot.apply_combat(loaded.sections.combat, CombatActProgress.new(9), CombatLoot.new(), r.units, r.actions, r.turns,
-		func(_saved: Dictionary) -> CombatUnit: return null, func() -> void: pass)
+		func(_saved: Dictionary) -> CombatUnit: return null)
 	_check(r.units[0].concentration_turns == 3 and r.units[0].spell_slots == 2 and _antlions(r).size() == 9
 		and r.actions.grid.antlion_cells.size() == 9, "이어하기 복원 뒤 집중·슬롯·개미지옥이 같음")
 
@@ -1283,16 +1277,14 @@ func _test_stone_fairy_aim() -> void:
 	_check(not f.actions.summon_stone_fairy(mage, Vector2i(3, 6)) and mage.stone_fairy_left == 1, "고를 수 없는 칸이면 쓰지 않음")
 
 
-## 수치: HP 10, AC 5, 이동력 3, 근접 힘 d4, 기회 공격 가능. 레벨·장비와 무관하고 동작은 이동·기본 공격·기회 공격뿐이다.
+## 수치: HP 10, AC 5, 이동력 3, 근접 힘 d4, 기회 공격 가능. 장비와 무관하고 동작은 이동·기본 공격·기회 공격뿐이다.
 func _test_stone_fairy_stats() -> void:
 	var f: Fixture = _fixture()
 	var fairy: CombatUnit = _summon(f)
-	fairy.dice_level = 3
 	_check(fairy.get_max_hit_points() == 10 and fairy.get_armor_class() == 5 and fairy.get_movement() == 3
 		and fairy.get_attack_range() == 1 and fairy.get_ability_sides(CombatUnit.Ability.STRENGTH) == 4
 		and fairy.get_attack_ability() == CombatUnit.Ability.STRENGTH and fairy.get_attack_bonus() == 0
-		and fairy.get_damage_bonus() == 0 and fairy.hit_points == 10, "HP 10·AC 5·이동력 3·근접 힘 d4, 레벨 무관")
-	fairy.dice_level = 0
+		and fairy.get_damage_bonus() == 0 and fairy.hit_points == 10, "HP 10·AC 5·이동력 3·근접 힘 d4")
 	_check(fairy.get_display_name() == "돌멩이 요정" and fairy.get_art_id() == "stone_fairy", "이름과 그림")
 	for action: String in ["attack", "opportunity"]:
 		_check(CombatActionRules.belongs_to(fairy, action), "요정의 동작: %s" % action)
@@ -1398,8 +1390,7 @@ func _test_stone_fairy_save() -> void:
 			unit.is_ally = saved.ally
 			spawned.append(unit)
 			_created.append(unit)
-			return unit,
-		func() -> void: pass)
+			return unit)
 	var restored: CombatUnit = r.units.back()
 	_check(spawned.size() == 1 and restored.is_summon() and restored.hit_points == 7 and restored.cell == Vector2i(4, 6)
 		and r.units[0].stone_fairy_left == 0 and r.turns.ordered_units.find(restored) == r.turns.ordered_units.find(r.units[0]) + 1,

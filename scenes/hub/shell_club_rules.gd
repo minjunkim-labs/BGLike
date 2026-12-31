@@ -29,7 +29,7 @@ const PRICES: Array[int] = [1, 3, 5, 8, 12, 25]
 const PRIZE_KINDS: Array[Array] = [["potion"], ["potion", "potion"], ["weapon"], ["armor"], ["weapon", "armor"], []]
 
 
-## 주사위 하나의 결과. rolled는 나온 면이고 value는 레벨을 더하지 않은 그 면의 숫자다.
+## 주사위 하나의 결과. rolled는 나온 면이고 value는 그 면의 숫자다.
 class Throw extends RefCounted:
 	var unit: CombatUnit
 	var rolled: int

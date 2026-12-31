@@ -252,7 +252,7 @@ func _revive_with_ninth_life(unit: CombatUnit) -> bool:
 ## 피해·방어막·함성의 대괄호 안 값은 가감을 적용한 결과다. 눈과 구별하도록 가감이 있으면 화살표를 붙인다.
 static func rolled_die_text(actor: CombatUnit, ability: CombatUnit.Ability) -> String:
 	var die_text: String = CombatUnit.ability_text(actor, ability)
-	if actor.dice_level != 0 or actor.get_equipment_modifier(ability) != 0:
+	if actor.get_ability_modifier(ability) != 0:
 		return die_text + " →"
 	return die_text
 
@@ -321,8 +321,7 @@ func deal_damage(actor: CombatUnit, target: CombatUnit, action: String, halved: 
 			rolled_total += rolled
 	rolled_total = maxi(1, rolled_total)
 	if action in CombatActionRules.HALVED_DAMAGE_ACTIONS:
-		# 휩쓸기·쐐기돌: max(1, ⌈굴림값 ÷ 2⌉ + 기타 가산치). 굴림값에 주사위 레벨과 장비의 피해 능력치 가감을 이미 반영했다.
-		# #407 질문 4의 답(레벨은 한 번만, 전사 문서 휩쓸기)과 같은 식이다. 파티 레벨은 #477에서 오른다.
+		# 휩쓸기·쐐기돌: max(1, ⌈굴림값 ÷ 2⌉ + 기타 가산치). 굴림값에 장비의 피해 능력치 가감을 이미 반영했다.
 		last_damage = CombatActionRules.halved_damage(actor, action, last_damage_rolls[0])
 	else:
 		last_damage = CombatChecks.halve_damage(rolled_total) if halved else rolled_total

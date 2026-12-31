@@ -1654,7 +1654,7 @@ func trick_arrow(actor: CombatUnit, cell: Vector2i) -> bool:
 
 
 ## 폭죽 화살(궁수, 행동, 막당 1): 반경 1의 칸에 화염이 닿아 점화하고, 영역 안의 모든 유닛(아군·자신 포함)이 민첩 내성굴림을 한다.
-## 피해는 솜씨 d20 두 눈의 합에 주사위 레벨과 장비의 솜씨 가감을 한 번씩 더한다. 내성에 성공하면 절반이다. 화상은 주지 않는다.
+## 피해는 솜씨 d20 두 눈의 합에 장비의 솜씨 가감을 한 번 더한다. 내성에 성공하면 절반이다. 화상은 주지 않는다.
 func firework_arrow(actor: CombatUnit, cell: Vector2i) -> bool:
 	if (not status_clock.can_act(actor) or not CombatActionRules.is_ready(actor, "firework_arrow")
 			or not can_aim(actor, "firework_arrow", cell)):
@@ -1703,7 +1703,7 @@ func firework_arrow(actor: CombatUnit, cell: Vector2i) -> bool:
 	return true
 
 
-## 폭죽 화살 대상 하나: 민첩 내성굴림 뒤 피해 = max(1, 솜씨 d20 두 눈의 합 + 주사위 레벨 + 장비의 솜씨 가감).
+## 폭죽 화살 대상 하나: 민첩 내성굴림 뒤 피해 = max(1, 솜씨 d20 두 눈의 합 + 장비의 솜씨 가감).
 ## 피해 보정은 더하지 않는다. 내성에 성공하면 절반(내림, 최소 1)이다.
 func _firework_hit(actor: CombatUnit, target: CombatUnit, dc: int) -> void:
 	last_attack = null
@@ -1717,13 +1717,13 @@ func _firework_hit(actor: CombatUnit, target: CombatUnit, dc: int) -> void:
 	var sides: int = actor.get_ability_sides(ability)
 	for _roll: int in 2:
 		last_damage_rolls.append(CombatChecks.damage_roll(sides, dice, 0, actor.get_absolute_faces(ability)))
-	var level_term: int = actor.get_ability_modifier(ability)
-	var total: int = maxi(1, int(last_damage_rolls[0]) + int(last_damage_rolls[1]) + level_term)
+	var modifier: int = actor.get_ability_modifier(ability)
+	var total: int = maxi(1, int(last_damage_rolls[0]) + int(last_damage_rolls[1]) + modifier)
 	last_damage = CombatChecks.halve_damage(total) if saved.success else total
 	resolution.damage(target, last_damage, false, CombatResolution.cause_text(actor, "firework_arrow"))
 	var note: String = CombatActionRules.NAMES["firework_arrow"] + (" · " + tr("내성 성공으로 절반") if saved.success else "")
 	logged.emit(CombatResolution.damage_text(target, last_damage, "%s · %s" % [note,
-		CombatResolution.dice_text("%s d%d" % [CombatUnit.ability_name(ability), sides], last_damage_rolls, level_term)]))
+		CombatResolution.dice_text("%s d%d" % [CombatUnit.ability_name(ability), sides], last_damage_rolls, modifier)]))
 	feedback.emit(target, str(last_damage))
 	struck.emit(actor, target, target.cell, true)
 
@@ -1860,7 +1860,7 @@ func can_whistle(actor: CombatUnit, facing: Vector2i) -> bool:
 
 
 ## 효시(궁수, 행동, 전투마다 1): 겨눈 방향의 띠 안에서 가려지지 않은 적이 의지 내성굴림을 한다. 실패하면 산만함 2턴을 받는다. 피해는 없다.
-## DC는 시전자의 솜씨로 계산한다(주사위 레벨 0·장비 없음 기준 11).
+## DC는 시전자의 솜씨로 계산한다.
 ## 대상은 시전 때 정하고 전투 유닛 목록 순서로 한 명씩 굴린다. 무빙샷은 켜지 않는다.
 func whistle(actor: CombatUnit, facing: Vector2i) -> bool:
 	if not can_whistle(actor, facing):
