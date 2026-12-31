@@ -339,18 +339,32 @@ func area_cells(center: Vector2i, radius: int, props_block: bool = true, trees_o
 
 
 ## 휩쓸기 (전사 문서): 주변 8칸의 고리에서 facing 칸과 그 좌우 2칸씩 이어진 반달 5칸을 시계방향으로 준다.
+## around(강화)면 고리 8칸을 모두, wide(절대성공)면 그 뒤에 거리 2인 고리의 앞쪽 반달 9칸을 더한다.
 ## origin 바닥과 높이 차 1 이하인 칸만 넣고 맵 밖·낭떠러지·막힌 칸은 뺀다. 시야, 중간 칸, 벽 모서리는 보지 않는다.
 ## 정면은 맵 안의 주변 8칸 중 하나다.
-func sweep_cells(origin: Vector2i, facing: Vector2i) -> Array[Vector2i]:
+func sweep_cells(origin: Vector2i, facing: Vector2i, around: bool = false, wide: bool = false) -> Array[Vector2i]:
 	var cells: Array[Vector2i] = []
 	if distance(origin, facing) != 1 or not is_inside(facing):
 		return cells
-	var front: int = RING.find(facing - origin)
-	for turn: int in range(-2, 3):
-		var cell: Vector2i = origin + RING[posmod(front + turn, RING.size())]
+	for step: Vector2i in sweep_steps(facing - origin, around, wide):
+		var cell: Vector2i = origin + step
 		if is_floor(cell) and not is_blocked(cell) and absi(height_at(origin) - height_at(cell)) <= 1:
 			cells.append(cell)
 	return cells
+
+
+## 정면이 toward일 때 휩쓸기가 닿는 칸까지의 걸음. 지형은 보지 않는다.
+static func sweep_steps(toward: Vector2i, around: bool = false, wide: bool = false) -> Array[Vector2i]:
+	var steps: Array[Vector2i] = []
+	var front: int = RING.find(toward)
+	for turn: int in range(-2, 6 if around else 3):
+		steps.append(RING[posmod(front + turn, RING.size())])
+	if wide:
+		# 거리 2인 고리의 16칸은 RING의 칸을 두 배로 늘린 자리와 그 사이의 자리가 번갈아 온다.
+		for turn: int in range(-4, 5):
+			var half: int = posmod(front * 2 + turn, RING.size() * 2)
+			steps.append(RING[half / 2] + RING[(half + 1) / 2 % RING.size()])
+	return steps
 
 
 ## 효시의 띠 (diagonal.md 2장): origin에서 aim으로 겨눈 선에서 중심까지의 거리가 1칸 이하인 앞쪽의 맵 안 칸. 맵 끝까지 이어진다.
@@ -451,11 +465,23 @@ func nearest_distance(cell: Vector2i, targets: Array[CombatUnit]) -> int:
 	return nearest
 
 
-## 팔랑크스 (전사 문서): 기절하지 않은 전사와 인접한(상하좌우) 같은 편 아군의 AC +1. 인접 아군이 있으면 전사도 +1.
-## 위치로 바로 계산하는 상시 효과이고 중첩하지 않는다.
+## 팔랑크스 (전사 문서): 기절하지 않은 전사와 인접한(상하좌우) 같은 편 아군의 AC가 오른다. 인접 아군이 있으면 전사도 같은 값을 받는다.
+## 위치로 바로 계산하는 상시 효과이고 중첩하지 않는다. 값은 전사의 건강 주사위가 정한다.
 func phalanx_bonus(unit: CombatUnit) -> int:
+	var owner: CombatUnit = phalanx_owner(unit)
+	return 0 if owner == null else CombatActionRules.phalanx_value(owner)
+
+
+## 강화한 팔랑크스가 내성굴림에 더하는 값.
+func phalanx_save_bonus(unit: CombatUnit) -> int:
+	var owner: CombatUnit = phalanx_owner(unit)
+	return CombatActionRules.phalanx_value(owner) if owner != null and owner.has_upgrade("phalanx") else 0
+
+
+## unit에게 팔랑크스를 주고 있는 전사. 없으면 null이다.
+func phalanx_owner(unit: CombatUnit) -> CombatUnit:
 	if unit == null or unit.hit_points <= 0:
-		return 0
+		return null
 	for owner: CombatUnit in units:
 		if (owner.hit_points <= 0 or owner.is_stunned or owner.is_ally != unit.is_ally
 				or not CombatActionRules.belongs_to(owner, "phalanx")):
@@ -463,8 +489,8 @@ func phalanx_bonus(unit: CombatUnit) -> int:
 		for ally: CombatUnit in units:
 			if (ally != owner and ally.hit_points > 0 and ally.is_ally == owner.is_ally
 					and (unit == owner or unit == ally) and are_bordering(owner.cell, ally.cell)):
-				return 1
-	return 0
+				return owner
+	return null
 
 
 ## 지금 위치의 AC. 유닛 AC에 팔랑크스를 더한다.

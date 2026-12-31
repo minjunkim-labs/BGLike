@@ -306,11 +306,11 @@ func _on_self_used(actor: CombatUnit, action: String) -> void:
 
 
 ## 휩쓸기의 베기 효과와 흔들림. 여러 장으로 휘두르는 유닛이면 칼을 처음 내려칠 때까지 미룬다.
-func _on_swept(actor: CombatUnit, facing: Vector2i) -> void:
+func _on_swept(actor: CombatUnit, facing: Vector2i, around: bool, wide: bool) -> void:
 	if _is_muted():
 		return
 	_pending_sweep = func() -> void:
-		_hit_effects.play_sweep(actor, _map.map_to_local(facing) - _map.map_to_local(actor.cell))
+		_hit_effects.play_sweep(actor, _map.map_to_local(facing) - _map.map_to_local(actor.cell), around, wide)
 		_hit_effects.shake(CombatHitEffects.SHAKE_SWEEP)
 	if not (_actions.busy and actor.has_swing()):
 		_play_pending_sweep()

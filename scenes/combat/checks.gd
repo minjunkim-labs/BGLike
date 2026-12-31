@@ -136,6 +136,22 @@ static func hit_roll(sides: int, bonus: int, armor_class: int, mode: RollMode, d
 	return _roll_against(sides, bonus, armor_class, mode, dice, modifier, absolutes)
 
 
+## 한 번의 명중굴림을 여러 대상의 AC와 견준다(휩쓸기). 결과는 대상 순서이고 armor_classes와 modes의 길이가 같다.
+## 유리·불리한 대상이 하나라도 있으면 주사위를 두 개 굴려, 유리한 대상은 큰 면, 불리한 대상은 작은 면, 나머지는 첫 번째 면을 쓴다.
+static func shared_hit_rolls(sides: int, bonus: int, armor_classes: Array[int], modes: Array[RollMode], dice: CombatDice,
+		modifier: int = 0, absolutes: int = 0) -> Array[RollResult]:
+	var faces: Array[int] = [dice.roll(sides)]
+	if modes.any(func(mode: RollMode) -> bool: return mode != RollMode.NORMAL):
+		faces.append(dice.roll(sides))
+	var results: Array[RollResult] = []
+	for index: int in range(armor_classes.size()):
+		var thrown: Array[int] = faces if modes[index] != RollMode.NORMAL else ([faces[0]] as Array[int])
+		var result: RollResult = _pick(sides, thrown, modes[index], absolutes)
+		_settle(result, sides, bonus, armor_classes[index], modifier, absolutes)
+		results.append(result)
+	return results
+
+
 ## 내성굴림: 절대면 외에는 대상의 내성 능력치 굴림값 + 방어 가산이 DC 이상이면 성공. 시전자는 굴리지 않는다 (4-1).
 static func saving_throw(sides: int, bonus: int, dc: int, mode: RollMode, dice: CombatDice,
 		modifier: int = 0, absolutes: int = 0) -> RollResult:
@@ -168,10 +184,16 @@ static func save_chance(sides: int, bonus: int, dc: int, mode: RollMode, modifie
 ## 명중굴림과 내성굴림 모두 절대면 외에는 합계가 기준값 이상이면 성공한다.
 static func _roll_against(sides: int, bonus: int, target: int, mode: RollMode, dice: CombatDice,
 		modifier: int, absolutes: int) -> RollResult:
-	var result: RollResult = attack_roll(sides, bonus, mode, dice, modifier, absolutes)
+	var result: RollResult = _roll_die(sides, mode, dice, absolutes)
+	_settle(result, sides, bonus, target, modifier, absolutes)
+	return result
+
+
+## 고른 눈으로 합계와 성패를 정한다.
+static func _settle(result: RollResult, sides: int, bonus: int, target: int, modifier: int, absolutes: int) -> void:
+	result.total = maxi(1, result.selected_roll + modifier) + bonus
 	result.face = face_kind(sides, result.faces[result.selected], absolutes)
 	result.success = _hits(result.face, result.total, target)
-	return result
 
 
 static func _chance_against(sides: int, bonus: int, target: int, mode: RollMode, modifier: int,
@@ -214,11 +236,18 @@ static func attack_roll(sides: int, bonus: int, mode: RollMode, dice: CombatDice
 
 ## 유리면 높은 면을, 불리면 낮은 면을 고른다. 숫자가 같으면 절대실패보다 일반면이, 일반면보다 절대성공면이 높다.
 static func _roll_die(sides: int, mode: RollMode, dice: CombatDice, absolutes: int) -> RollResult:
+	var faces: Array[int] = [dice.roll(sides)]
+	if mode != RollMode.NORMAL:
+		faces.append(dice.roll(sides))
+	return _pick(sides, faces, mode, absolutes)
+
+
+static func _pick(sides: int, faces: Array[int], mode: RollMode, absolutes: int) -> RollResult:
 	var result: RollResult = RollResult.new()
 	result.mode = mode
-	for index: int in 1 if mode == RollMode.NORMAL else 2:
-		result.faces.append(dice.roll(sides))
-		result.rolls.append(face_value(sides, result.faces[index], absolutes))
+	for face: int in faces:
+		result.faces.append(face)
+		result.rolls.append(face_value(sides, face, absolutes))
 	if mode != RollMode.NORMAL:
 		result.selected = result.faces.find(result.faces.max() if mode == RollMode.ADVANTAGE else result.faces.min())
 	result.selected_roll = result.rolls[result.selected]

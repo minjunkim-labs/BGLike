@@ -1541,7 +1541,7 @@ func _test_execute_command_dispatch() -> void:
 	t_warrior.action_left = 1
 	t_warrior.bonus_action_left = 1
 	var hp_before_cross: int = t_enemy.hit_points
-	tf.actions.dice = _dice_for([20, 2, 20, 2], ScriptedDice.attack_sides(t_warrior) + ScriptedDice.damage_sides(t_warrior) + ScriptedDice.attack_sides(t_warrior) + ScriptedDice.damage_sides(t_warrior))
+	tf.actions.dice = _dice_for([20, 2, 2], ScriptedDice.attack_sides(t_warrior) + ScriptedDice.damage_sides(t_warrior) + ScriptedDice.damage_sides(t_warrior))
 	_check(await tf.actions.execute_command(t_warrior, _make_command(CombatActions.Command.Kind.TARGET, "cross_slash", Vector2i(-1, -1), t_enemy))
 		and t_enemy.hit_points < hp_before_cross, "execute_command: TARGET(cross_slash) 실행")
 	t_warrior.bonus_action_left = 1
@@ -2939,7 +2939,7 @@ func _test_scrap_robot_overload_timing() -> void:
 	ScriptedDice.arrange_turns(own.turns, own.units, [boss, own.units[3], warrior, own.units[1]])
 	own.actions.reaction_requested.connect(func(_kind: String, _prompt: String) -> void:
 		own.actions.resolve_reaction(true))
-	own.actions.dice = _dice_for([15, 5], ScriptedDice.attack_sides(warrior) + ScriptedDice.damage_sides(warrior))
+	own.actions.dice = _dice_for([11, 5], ScriptedDice.attack_sides(warrior, 1, "opportunity") + ScriptedDice.damage_sides(warrior, "opportunity"))
 	_check(await own.actions.move_to(boss, Vector2i(6, 4)), "보스가 자기 턴에 전사 옆에서 걸어 나감")
 	_check(boss.hit_points <= 20 and boss.overloaded and boss.action_left == 1,
 		"자기 턴 중 기회 공격으로 켜진 과부하는 그 턴에 행동을 더하지 않음")
@@ -3442,8 +3442,8 @@ func _test_jump_opportunity() -> void:
 			f.actions.resolve_reaction(scenario[0])
 		)
 		var reactor: CombatUnit = f.units[0]
-		f.actions.dice = (_dice_for([20, 1], ScriptedDice.attack_sides(reactor) + ScriptedDice.damage_sides(reactor))
-			if scenario[1] else _dice_for([1], ScriptedDice.attack_sides(reactor)) if scenario[0] else _dice_for([], []))
+		f.actions.dice = (_dice_for([12, 1], ScriptedDice.attack_sides(reactor, 1, "opportunity") + ScriptedDice.damage_sides(reactor, "opportunity"))
+			if scenario[1] else _dice_for([1], ScriptedDice.attack_sides(reactor, 1, "opportunity")) if scenario[0] else _dice_for([], []))
 		_check(await f.actions.jump_to(actor, destination), "기회 공격을 포함한 점프 시도 처리")
 		_check(asked == ["opportunity"]
 			and (scenario[1] or f.units[0].reaction_left == (0 if scenario[0] else 1)),
@@ -5301,7 +5301,7 @@ func _test_reactions() -> void:
 		_check(f.actions.busy and not f.actions.can_move(f.units[3], Vector2i(6, 4)), "반응 대기 중 새 동작 잠금")
 		f.actions.resolve_reaction(true)
 	)
-	f.actions.dice = _dice_for([1], ScriptedDice.attack_sides(f.units[0]))
+	f.actions.dice = _dice_for([1], ScriptedDice.attack_sides(f.units[0], 1, "opportunity"))
 	await f.actions.move_to(f.units[3], Vector2i(6, 4))
 	_check(asked == ["opportunity"] and f.units[0].reaction_left == 0, "아군 기회 공격은 물어보고 반응 소비")
 	_check(f.units[3].cell == Vector2i(6, 4) and f.units[3].movement_left == 5, "빗나가면 이동 계속")
@@ -5346,7 +5346,7 @@ func _test_reactions() -> void:
 	_enemy_archer(dead)
 	dead.units[3].hit_points = 1
 	dead.actions.reaction_requested.connect(func(_kind: String, _prompt: String) -> void: dead.actions.resolve_reaction(true))
-	dead.actions.dice = _dice_for([20, 1], ScriptedDice.attack_sides(dead.units[0]) + ScriptedDice.damage_sides(dead.units[0]))
+	dead.actions.dice = _dice_for([12, 1], ScriptedDice.attack_sides(dead.units[0], 1, "opportunity") + ScriptedDice.damage_sides(dead.units[0], "opportunity"))
 	await dead.actions.move_to(dead.units[3], Vector2i(6, 4))
 	_check(dead.units[3].hit_points == 0 and dead.units[3].cell == Vector2i(5, 4)
 		and dead.units[3].movement_left == 6, "기회 공격으로 탈락하면 움직이기 전 칸에서 이동 중단")
