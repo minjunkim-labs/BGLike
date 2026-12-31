@@ -2269,7 +2269,9 @@ func _check_run_track(host: _RunTrackHost, prep: CombatPreparation) -> void:
 		var names: Array = prep.run_track.find_children("*", "Label", true, false)
 		_check(names.map(func(label: Label) -> String: return label.text) == ["1막", "2막", "3막"]
 			and names.filter(func(label: Label) -> bool: return label.get_theme_color("font_color") == CombatRunTrack.GOLD_COLOR).size() == 1,
-			"문양마다 몇 막인지 적고 지금 막만 금색: %s" % [names.map(func(label: Label) -> String: return label.text)])
+			"막마다 이름을 적고 지금 막만 금색: %s" % [names.map(func(label: Label) -> String: return label.text)])
+	_check(not prep.run_track.find_children("*", "TextureRect", true, false).any(func(art: TextureRect) -> bool: return art.texture.resource_path.contains("/ui/art/acts/")),
+		"막 문양은 쓰지 않음")
 	host.progress.stage_index = 3
 	prep.before_battle = true
 	prep.refresh()
@@ -2289,6 +2291,9 @@ func _check_run_track(host: _RunTrackHost, prep: CombatPreparation) -> void:
 				and prep.run_track.cells().size() in [3, 9] and prep.run_track.cells().any(
 					func(cell: CombatRunTrack.StageCell) -> bool: return cell.state == CELL.NOW),
 				"%s: 안내와 버튼이 함께 보여도 정비 위 줄이 화면 안이고 다음 칸이 보임: %s %s" % [locale, case, header.get_global_rect()])
+		_show_drag_hint(prep, "")
+		_check(prep.run_track.cells().size() == (9 if locale == "ko" else 3), "%s: 종료 확인을 꺼도 한국어는 3막이 모두 들어감" % locale)
+		_show_drag_hint(prep, _long_drag_hint())
 		_check(prep.run_track.cells().size() == 3, "%s: 안내와 버튼이 모두 보이면 다음에 갈 막만 보임" % locale)
 	TranslationServer.set_locale(kept)
 	prep.enable_button.pressed.emit()

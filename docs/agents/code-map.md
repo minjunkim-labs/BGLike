@@ -59,8 +59,8 @@
 | `scenes/combat/aim_view.gd` | `CombatAimView` | 겨눈 유닛 머리 위의 겹화살표와, 막힐 때의 점줄과 ×. 아군과 적이 함께 씀 |
 | `scenes/combat/aim_tag.gd` | `CombatAimTag` | 겨눈 적 옆의 명중률과 유리·불리의 까닭(F로 계산), 쉰 유닛 위의 까닭 |
 | `scenes/combat/threat_counts.gd` | `CombatThreatCounts` | T를 켜거나 적에 머물 때 갈 수 있는 칸 가운데 맞을 수 있는 칸 |
-| `scenes/combat/run_track.gd` | `CombatRunTrack` | 막 문양과 스테이지 칸(깬 곳·지금·보스). 전투 HUD와 정비, 막 시작 문양이 함께 씀 |
-| `scenes/combat/act_card.gd` | `CombatActCard` | 막이 시작될 때 잠깐 뜨는 큰 막 문양 |
+| `scenes/combat/run_track.gd` | `CombatRunTrack` | 막 이름과 스테이지 칸(깬 곳·지금·보스). 전투 HUD와 정비, 막 시작 카드가 함께 씀 |
+| `scenes/combat/act_card.gd` | `CombatActCard` | 막이 시작될 때 잠깐 뜨는 막 이름과 스테이지 칸 |
 | `scenes/combat/tutorial.gd` | `CombatTutorial` | 첫 전투 다섯 단계 안내와 한 줄 안내의 진행·대상 찾기 |
 | `scenes/combat/tutorial_content.gd` | `TutorialContent` | 튜토리얼과 화면 안내의 문구·순서·조건 값(기획이 고치는 곳) |
 | `scenes/combat/tutorial_overlay.gd` | `TutorialOverlay` | 튜토리얼 막·밝은 구멍·안내 창·남은 행동 칸·`건너뛰기` |

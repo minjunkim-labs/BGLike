@@ -4,7 +4,7 @@ extends SceneTree
 
 const ScriptedDice = preload("res://tests/scripted_dice.gd")
 const MAX_SHORT_SECONDS: float = 1.2
-## 막과 보스전이 시작될 때 한 번 나는 소리는 문양과 이름표가 떠 있는 동안 이어진다.
+## 막과 보스전이 시작될 때 한 번 나는 소리는 막 카드와 이름표가 떠 있는 동안 이어진다.
 const LONG_CUES: Dictionary[StringName, float] = {&"act_start": 2.0, &"boss_intro": 1.5}
 ## 갈래를 두는 전투 cue(#630). 전투 소리는 1.08, 주사위 굴림은 1.06.
 const VARIANT_CUES: Array[StringName] = [

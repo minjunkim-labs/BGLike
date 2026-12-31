@@ -368,7 +368,7 @@ var gold_amount: GoldAmount = GoldAmount.new()
 var run_track: CombatRunTrack = CombatRunTrack.new()
 ## 런 트랙 옆의 `준비`·`N라운드`·`승리`·`패배`.
 var round_state_label: Label = Label.new()
-## 막이 시작될 때 잠깐 뜨는 큰 막 문양.
+## 막이 시작될 때 잠깐 뜨는 막 이름과 스테이지 칸.
 var act_card: CombatActCard = CombatActCard.new()
 var threat_button: Button = HoverTooltip.HoverButton.new()
 var menu_button: Button = Button.new()
