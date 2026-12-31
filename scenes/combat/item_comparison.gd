@@ -95,7 +95,7 @@ static func table(loot: CombatLoot, item: Dictionary, units: Array[CombatUnit] =
 	return "[table=%d]%s[/table]" % [columns + units.size(), "".join(cells)]
 
 
-## 설명 칸에 놓는 이름과 수치표. 이름과 얼굴이 첫 줄이고, 얼굴 바로 아래에 그 캐릭터의 비교가 선다. titled가 거짓이면 첫 줄을 뺀다.
+## 설명 칸에 놓는 이름과 수치표. 이름과 얼굴이 첫 줄이고, 얼굴 바로 아래에 그 캐릭터의 비교가 선다. titled가 거짓이면 이름을 빼고, 둘 이상과 견줄 때만 누구의 비교인지 알 수 있게 얼굴 줄을 남긴다.
 static func stat_panel(loot: CombatLoot, item: Dictionary, units: Array[CombatUnit] = [], titled: bool = true) -> HBoxContainer:
 	var lines: Array[Row] = rows(loot, item, units)
 	var enhanced: bool = lines.any(func(row: Row) -> bool: return row.bonus > 0)
@@ -111,15 +111,18 @@ static func stat_panel(loot: CombatLoot, item: Dictionary, units: Array[CombatUn
 		if enhanced:
 			grid.add_child(_row_label(UiType.body(_enhanced_text(row)), UiType.LIT_COLOR))
 	var facts: VBoxContainer = UiType.column([grid], 0)
-	if titled:
-		facts.add_child(name_label(loot, item))
+	var headed: bool = titled or units.size() > 1
+	if headed:
+		var head: Control = name_label(loot, item) if titled else Control.new()
+		head.custom_minimum_size.y = FACE_SIDE
+		facts.add_child(head)
 		facts.move_child(grid, 1)
 	var panel: HBoxContainer = UiType.row([facts], 6)
 	panel.name = "Stats"
 	for index: int in range(units.size()):
 		var column: VBoxContainer = UiType.column([], 0)
 		column.name = "Compare%d" % index
-		if titled:
+		if headed:
 			column.add_child(face(units[index]))
 		for row: Row in lines:
 			column.add_child(_row_label(UiType.value(row.changes[index]), row.tones[index]))
@@ -129,7 +132,7 @@ static func stat_panel(loot: CombatLoot, item: Dictionary, units: Array[CombatUn
 
 ## 설명 칸에 놓는 아이템 하나. 왼쪽에 이름과 수치표, 오른쪽에 효과를 둔다.
 ## detail은 효과의 조건과 예외를 어떻게 보일지다.
-## 혼자 끼는 장비의 이름이 표보다 훨씬 길면 효과 글이 좁아지지 않게 효과를 이름 아래로 내린다.
+## 이름이 표보다 훨씬 길면 효과 글이 좁아지지 않게 효과를 이름 아래로 내린다. 혼자 끼는 장비는 얼굴을 이름 옆에 둔다.
 static func summary(loot: CombatLoot, item: Dictionary, party: Array[CombatUnit] = [], detail: Detail = Detail.FOLDED) -> BoxContainer:
 	# 조건과 예외를 늘 펼치는 좁은 자리에서는 비교를 빼 효과 글에 폭을 준다. 비교는 받은 뒤에 가방에서 본다.
 	var units: Array[CombatUnit] = []
@@ -138,8 +141,8 @@ static func summary(loot: CombatLoot, item: Dictionary, party: Array[CombatUnit]
 	var effect: Control = effect_block(loot, item, party, detail)
 	var title: Label = name_label(loot, item)
 	var shown: BoxContainer
-	if units.size() == 1 and title.get_minimum_size().x > LONG_NAME:
-		shown = UiType.column([UiType.row([title, face(units[0])], 6),
+	if not units.is_empty() and title.get_minimum_size().x > LONG_NAME:
+		shown = UiType.column([UiType.row([title, face(units[0])], 6) if units.size() == 1 else title,
 			UiType.row([stat_panel(loot, item, units, false), effect], 10)], 0)
 	else:
 		title.free()
