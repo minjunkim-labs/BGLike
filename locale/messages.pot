@@ -2891,7 +2891,7 @@ msgid "아군도 맞고 밀립니다."
 msgstr ""
 
 #: scenes/combat/skill_guide.gd
-msgid "유지하는 동안 이동 불가, 두 우물이 없으면 행동도 불가. 기절하면 종료, 피해를 받아도 유지"
+msgid "유지하는 동안 이동 불가. 두 우물이 없거나 2개를 유지하면 행동도 불가. 기절하면 종료, 피해를 받아도 유지"
 msgstr ""
 
 #: scenes/combat/skill_guide.gd

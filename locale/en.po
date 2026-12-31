@@ -3063,8 +3063,8 @@ msgid "아군도 맞고 밀립니다."
 msgstr "Allies are hit and pushed too."
 
 #: scenes/combat/skill_guide.gd
-msgid "유지하는 동안 이동 불가, 두 우물이 없으면 행동도 불가. 기절하면 종료, 피해를 받아도 유지"
-msgstr "You can't move while holding it, or act without Two Wells. Being stunned ends it. Damage doesn't"
+msgid "유지하는 동안 이동 불가. 두 우물이 없거나 2개를 유지하면 행동도 불가. 기절하면 종료, 피해를 받아도 유지"
+msgstr "You can't move while holding it. Without Two Wells, or while holding 2, you can't act either. Being stunned ends it. Damage doesn't"
 
 #: scenes/combat/skill_guide.gd
 msgid "명중굴림과 내성굴림 불리"

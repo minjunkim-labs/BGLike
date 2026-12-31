@@ -915,6 +915,9 @@ func _test_two_wells() -> void:
 	_check("두 번째 집중" in CombatSkillGuide.concentration_warning(mage, "sandstorm")
 		and "두 번째 집중" not in CombatSkillGuide.concentration_warning(mage, "antlion")
 		and "두 번째 집중" not in CombatSkillGuide.concentration_warning(mage, "sandstorm", false), "두 번째 집중의 비용은 전투에서 새로 더하는 집중에만 보임")
+	_check("이동, 행동 불가" in CombatSkillGuide.concentration_warning(mage, "sandstorm")
+		and "행동 불가" not in CombatSkillGuide.concentration_warning(mage, "antlion")
+		and "행동 불가" not in CombatSkillGuide.concentration_warning(mage, "sandstorm", false), "두 번째 집중을 고르면 행동도 막힌다고 알림")
 	_know_two_wells(false)
 	_check("두 번째 집중" not in CombatSkillGuide.concentration_warning(mage, "sandstorm"), "두 우물이 없으면 두 번째 집중의 비용을 말하지 않음")
 	_know_two_wells(true)
@@ -1065,6 +1068,16 @@ func _test_concentration_panel() -> void:
 	_check(ended.is_empty() and end.text == "한 번 더", "한 번 누르면 확인을 기다림")
 	extend.pressed.emit()
 	_check(extended.is_empty() and end.text == "끝내기" and extend.text == "한 번 더", "다른 단추를 누르면 앞의 확인은 풀림")
+	await process_frame
+	var press: InputEventMouseButton = InputEventMouseButton.new()
+	press.button_index = MOUSE_BUTTON_LEFT
+	press.pressed = true
+	press.position = extend.get_global_rect().get_center()
+	panel._input(press)
+	_check(extend.text == "한 번 더", "확인을 기다리는 단추 위에서 누르면 그대로")
+	press.position = panel.get_global_rect().position + Vector2.ONE
+	panel._input(press)
+	_check(extend.text != "한 번 더", "칸 안이라도 단추 밖을 누르면 확인이 풀림")
 	end.pressed.emit()
 	end.pressed.emit()
 	_check(ended == (["sandstorm"] as Array[String]) and extended.is_empty(), "두 번째에 그 집중만 끝냄")

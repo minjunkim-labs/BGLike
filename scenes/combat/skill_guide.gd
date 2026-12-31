@@ -151,7 +151,7 @@ static var TERMS: Dictionary[String, String]:
 		return _terms.value()
 static var _terms: LocalizedValue = LocalizedValue.new(func() -> Dictionary[String, String]:
 	return {
-	TranslationServer.tr("집중"): TranslationServer.tr("유지하는 동안 이동 불가, 두 우물이 없으면 행동도 불가. 기절하면 종료, 피해를 받아도 유지"),
+	TranslationServer.tr("집중"): TranslationServer.tr("유지하는 동안 이동 불가. 두 우물이 없거나 2개를 유지하면 행동도 불가. 기절하면 종료, 피해를 받아도 유지"),
 	TranslationServer.tr("산만함"): TranslationServer.tr("명중굴림과 내성굴림 불리"),
 	TranslationServer.tr("곡사"): TranslationServer.tr("엄폐와 막힌 길을 넘어감"),
 	TranslationServer.tr("가려진"): TranslationServer.tr("지형, 오브젝트, 적이 사이에 있음"),
@@ -165,9 +165,10 @@ static var _terms: LocalizedValue = LocalizedValue.new(func() -> Dictionary[Stri
 
 
 ## 집중으로 유지하는 스킬을 고르기 전에 대가를 알린다. 짧은 설명에 보이고, 펼친 설명은 `집중`의 용어 풀이가 말한다.
-## 전투에서 다른 집중을 유지하는 중이면 더 쓰는 마법 슬롯도 알린다. 이긴 뒤의 정비에는 전투의 집중이 남아 있을 수 있어 보지 않는다.
+## 전투에서 다른 집중을 유지하는 중이면 행동도 막힌다는 것과 더 쓰는 마법 슬롯을 알린다. 이긴 뒤의 정비에는 전투의 집중이 남아 있을 수 있어 보지 않는다.
 static func concentration_warning(actor: CombatUnit, skill: String, in_battle: bool = true) -> String:
-	var warning: String = (TranslationServer.tr("집중: 유지하는 동안 이동 불가") if CombatActionRules.belongs_to(actor, "two_wells")
+	var second: bool = in_battle and actor.concentrations().any(func(held: String) -> bool: return held != skill)
+	var warning: String = (TranslationServer.tr("집중: 유지하는 동안 이동 불가") if CombatActionRules.belongs_to(actor, "two_wells") and not second
 		else TranslationServer.tr("집중: 유지하는 동안 이동, 행동 불가"))
 	if in_battle and CombatActionRules.second_concentration_slots(actor, skill) > 0:
 		warning += "\n" + TranslationServer.tr("두 번째 집중: 마법 슬롯 1")

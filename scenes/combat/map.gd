@@ -45,7 +45,7 @@ var _aim_focus: PackedVector2Array = []
 ## 낭떠러지 테두리와, T로 켜는 위험한 칸. 맵을 다시 만들어도 노드는 그대로 쓴다.
 var pit_rims: CombatPitRims
 var threat_counts: CombatThreatCounts
-## 기름·불·독안개가 있는 칸.
+## 기름·불·독안개·모래 장판이 있는 칸.
 var _hazard_cells: Array[Vector2i] = []
 ## 바람결이 도는 모래폭풍 그림과 지난 시간.
 var _storm_sprites: Array[Sprite2D] = []
@@ -1051,6 +1051,9 @@ func show_grounds(grounds: Array[CombatGrounds.Ground]) -> void:
 func _show_hazards(grounds: Array[CombatGrounds.Ground], sand: Array[Dictionary]) -> void:
 	var turns: Dictionary[Vector2i, Dictionary] = hazard_turns(grounds)
 	_hazard_cells.assign(turns.keys())
+	for ground: CombatGrounds.Ground in grounds:
+		if ground.kind in CombatGrounds.SAND_KINDS and ground.cell not in _hazard_cells:
+			_hazard_cells.append(ground.cell)
 	for cell: Vector2i in turns:
 		# 뒤에 옮긴 그림이 더 아래로 간다. 그래서 기름, 불, 독안개 순서로 쌓인다.
 		for kind: String in ["fog", "burn", "oil"]:

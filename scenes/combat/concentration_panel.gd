@@ -111,11 +111,13 @@ func _button(id: String, text: String, tooltip: String, run: Callable) -> Button
 	return button
 
 
+func _armed_button() -> Button:
+	return null if _armed.is_empty() else find_child(_armed.replace(":", "_"), true, false) as Button
+
+
 ## 확인을 기다리던 단추를 처음으로 되돌린다.
 func disarm() -> void:
-	if _armed.is_empty():
-		return
-	var button: Button = find_child(_armed.replace(":", "_"), true, false) as Button
+	var button: Button = _armed_button()
 	_armed = ""
 	if button != null:
 		button.text = button.get_meta(&"label")
@@ -123,5 +125,6 @@ func disarm() -> void:
 
 
 func _input(event: InputEvent) -> void:
-	if event is InputEventMouseButton and event.pressed and not get_global_rect().has_point(event.position):
+	var button: Button = _armed_button()
+	if button != null and event is InputEventMouseButton and event.pressed and not button.get_global_rect().has_point(event.position):
 		disarm()
