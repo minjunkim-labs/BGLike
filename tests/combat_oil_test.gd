@@ -74,6 +74,7 @@ func _single_oil(f: Fixture, cell: Vector2i, source: CombatUnit) -> void:
 
 
 func _run() -> void:
+	MonsterBaseline.learn_all_skills()
 	_test_starting_range()
 	MonsterBaseline.use_grown_dice()
 	await _test_pure_rules()

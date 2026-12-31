@@ -39,7 +39,7 @@ static var _texts: LocalizedValue = LocalizedValue.new(func() -> Dictionary[Stri
 
 ## 아군 최대 HP 식의 기본값(능력치 기획서 4-9). 건강 주사위의 면 수에 더한다.
 static var ally_base_hit_points: int = 10
-## 아군의 abilities는 시작 주사위다(능력치 기획서 6-1). 순서는 CombatUnit.Ability와 같다.
+## 아군의 abilities는 시작 주사위다(능력치 기획서 6-1). 순서는 CombatUnit.Ability와 같다. 올린 만큼은 CombatGrowth가 더한다.
 static var ALLY_WARRIOR: Dictionary = {
 	"abilities": [8, 4, 4, 4, 6, 8],
 	"art_id": "warrior",
@@ -49,6 +49,8 @@ static var ALLY_WARRIOR: Dictionary = {
 	"attack_range": 1,
 	"movement": 3,
 	"extra_reward": false,
+	## 새 게임을 시작할 때 가진 스킬. 나머지는 정비에서 배운다(능력치 기획서 6-3). 순서와 강화는 skill_trees/의 직업별 파일에 있다.
+	"starting_skills": ["sweep", "holy_veil"],
 	"class_actions": [
 		"sweep", "cross_slash", "steel_charge", "holy_veil", "battle_cry",
 		"phalanx", "brawn", "counter"
@@ -65,6 +67,7 @@ static var ALLY_ARCHER: Dictionary = {
 	"attack_range": 4,
 	"movement": 4,
 	"extra_reward": false,
+	"starting_skills": ["aegisal", "firework_arrow"],
 	"class_actions": [
 		"aegisal", "bow_bash", "oil_throw", "trick_arrow",
 		"firework_arrow", "reflex", "whistle", "stealth"
@@ -85,6 +88,7 @@ static var ALLY_MAGE: Dictionary = {
 	"lob_effect": "keystone",
 	## 쐐기돌이 떠나는 점. 오른쪽을 보는 그림(64px)에서 attack/002의 쐐기돌보다 조금 앞이다.
 	"lob_point": Vector2(58, 8),
+	"starting_skills": ["stone_armor", "rock_wall"],
 	# 두더지 발(mole_feet) 패시브: 개미지옥·기름 장판의 이동 제약을 받지 않는다(명중 불리는 받는다).
 	"class_actions": ["keystone", "rock_wall", "rock_wall_dismiss", "antlion", "stone_armor", "rock_sled", "stone_fairy", "mole_feet"]
 }

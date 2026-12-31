@@ -34,6 +34,10 @@
     "fern": ["5E7231"],
     "cork": ["4A2E26", "8A5C38", "B07848"],
     "tan": ["8A5C38", "B07848", "C88E6A", "B4BCC8"],
+    "sand": ["8A5C38", "B07848", "C88E6A", "E2D0A0", "F2E9D8"],
+    "warmstone": ["3A4354", "685E62", "968C79", "E2D0A0"],
+    "soil": ["4A2E26", "8A5C38", "B07848"],
+    "moss": ["5E7231", "8F8D42"],
     "letters": {
       "s": "B4BCC8",
       "m": "7F8A9C",
@@ -53,11 +57,21 @@
       "r": "BE5A64",
       "k": "090B0E",
       "p": "C88E6A",
-      "P": "EDC39C"
+      "P": "EDC39C",
+      "D": "3A4354",
+      "u": "20222E",
+      "n": "5E7231",
+      "N": "8F8D42",
+      "V": "9A72AA",
+      "v": "5E4068",
+      "q": "9EF0E6",
+      "T": "6FB0A8",
+      "t": "488084",
+      "R": "7A3040"
     }
   },
   "fields": {
-    "files": "files written, under scenes/combat/art/icons",
+    "files": "files written, under scenes/combat/art/icons; empty for a second idea that is not used",
     "used": "extra file with the drained copy",
     "materials": "palette colours this icon may use, by the names under materials",
     "grid": "dots on a side, 24 unless given",
@@ -67,6 +81,7 @@
     "flip": "vertical turns the picture upside down, so that the counter in the upper right of a skill slot does not cover its head",
     "behind": "[x, y] shifts of copies that stand behind the picture",
     "touch": "dots set by hand: [x, y, colour] or a line [x0, y0, x1, y1, colour]; null removes dots",
+    "cell": "which picture of the sheet, counted from 0; only under again",
     "drawn": "rows of dots drawn by hand after the sheet's picture, with the colours under materials.letters; used where the picture loses its shape at 16 dots"
   },
   "sheet_style_prompt": [
@@ -707,6 +722,527 @@
             ".yg....gggGG....",
             ".gg.....gGG.....",
             ".........G......",
+            "................"
+          ]
+        }
+      ]
+    },
+    {
+      "file": "icon_sheet_6.png",
+      "tool": "agy CLI, image generation (Nano Banana)",
+      "date": "2026-12-31",
+      "input_image": "scenes/combat/art/units: the warrior, mage and stone fairy idle sprites at 8x, and eight pictures of sheets 1 to 4 as a style reference",
+      "dot": 10.5,
+      "prompt": [
+        "A sheet of 8 fantasy RPG icons in a strict 4 columns by 2 rows grid, each icon centered in its own equal cell with wide empty margins, on a perfectly flat solid #FF00FF background with no grid lines, shadows, frames, text or numbers.",
+        "Style: chunky low-resolution pixel art, exactly as if each icon was hand-placed on a 24x24 pixel canvas and enlarged with nearest neighbor. Big square pixels, all the same size and aligned to one grid. A dark #090B0E outline one pixel thick around every icon. Flat cel shading with only 3 or 4 tones per material, light from the upper left. No gradients, no anti-aliasing, no dithering, no glow. Match the proportions, cuteness, outline and muted palette of the three game characters in the first image, but do not draw those characters unless an icon below asks for it.",
+        "Colors: sand #F2E9D8 #E2D0A0 #C88E6A #B07848, earth #4A2E26 #8A5C38, warm stone #685E62 #968C79 #E2D0A0, steel #3A4354 #7F8A9C #B4BCC8, gold #A06A30 #E5A952 #FFE59A, moss #5E7231 #8F8D42, indigo #44478E #7270C8, red #7A3040 #BE5A64, teal #488084 #6FB0A8 #9EF0E6, purple #5E4068 #9A72AA.",
+        "Every icon is ONE bold object that fills its cell and is recognizable from its silhouette alone at thumbnail size. No small extra objects, sparkles or gems.",
+        "Row 1: (1) one chunky wedge-shaped block of warm grey stone, wide flat top and narrow bottom, falling toward the lower right, with one thick gold motion arc behind it on the upper left; (2) a round sand pit seen from above at an angle, a wide funnel of three stepped sand rings sinking to a black hole, with two huge curved cream pincers rising out of the hole and closing on each other; (3) a broad chest plate made of packed sand, round shoulders, its lower edge crumbling into sand that pours down; (4) the head of the third character in the first image, the stone fairy, seen from the front: a round grey stone cap with green moss and one small sprout, a brown earth face, two glowing amber eyes, head only and no body.",
+        "Row 2: (5) one huge breaking wave made of cracked brown earth and grey rock slabs instead of water, curling over to the right like an ocean wave; (6) one fat tornado of sand, wide at the top and narrow at the bottom, made of four thick swirling bands of sand; (7) two round stone wells standing side by side and touching, seen from slightly above, both the same size, each full of bright teal water, no roofs; (8) one thick straight arrow pointing to the upper right, its whole head wrapped in one big red and gold flame, red feathers.",
+        "Match the pixel size, outline and colors of the second image, but draw only the new icons.",
+        "Canvas: 2048x1024 pixels, 2:1 landscape."
+      ],
+      "icons": [
+        {
+          "name": "쐐기돌",
+          "files": [
+            "skills/keystone.png"
+          ],
+          "brief": "A chunky wedge of warm grey stone falling to the lower right, one gold arc behind it.",
+          "materials": ["warmstone", "gold"],
+          "touch": [
+            [12, 0, 20, 0, null],
+            [12, 1, 20, 1, null],
+            [13, 2, 20, 2, null],
+            [13, 3, 20, 3, null],
+            [13, 4, 20, 4, null],
+            [13, 5, 20, 5, null],
+            [17, 6, 20, 6, null],
+            [3, 8, 6, 8, null],
+            [3, 9, 6, 9, null],
+            [3, 10, 6, 10, null],
+            [3, 11, 6, 11, null],
+            [3, 12, 6, 12, null],
+            [3, 13, 6, 13, null],
+            [3, 14, 6, 14, null]
+          ]
+        },
+        {
+          "name": "개미지옥",
+          "files": [],
+          "brief": "Second idea, not used: pincers inside a round sand pit.",
+          "materials": ["sand"]
+        },
+        {
+          "name": "모래갑옷",
+          "files": [
+            "skills/stone_armor.png"
+          ],
+          "brief": "The chest plate of sheet 1 in packed sand, its lower edge running down as sand; the sheet's own picture lost its shape at 24 dots.",
+          "materials": ["sand"],
+          "drawn": [
+            "........................",
+            ".....l...........l......",
+            "....plB..bbbpp..Blp.....",
+            "....clBBcBBBBBcBBlpc....",
+            "...wcclBpwBBBwpBlccwc...",
+            "..cccclBbcwwcpbBlpcwcp..",
+            "..cccclBcbcppbpBlcccpp..",
+            "..ccccbBccpbbccBbcpcpb..",
+            ".lccllBpwwwccccpBlbcppb.",
+            "..blbBbcwwwcccccbBbblb..",
+            "....BbcwwwwcccccbbB.....",
+            ".....pwwwwwcccccpb......",
+            ".....ppwwwcppcccpp......",
+            ".....ccccccppppppc......",
+            ".....pcccccppppppb......",
+            "......cccccpppppc.......",
+            ".....BBBBBBBBBBBB.......",
+            "....wccBBBBBBBccpp......",
+            "...wwccpwBcBlpcccpp.....",
+            "...wcccp.wc..ccccpl.....",
+            "...wccp..wc...cccpl.....",
+            "....cc...c.....ccp......",
+            "....w....w......c.......",
+            "........................"
+          ]
+        },
+        {
+          "name": "돌멩이 요정",
+          "files": [
+            "skills/stone_fairy.png"
+          ],
+          "brief": "The stone fairy's head: grey stone cap with moss and a sprout, brown earth face, two amber eyes.",
+          "materials": ["steel", "soil", "moss", "gold"],
+          "drawn": [
+            "........................",
+            ".............BBn........",
+            "..........nn.NNB........",
+            "..........nNBNn.........",
+            "...........BND..........",
+            "........DDDDnDD.........",
+            "......DDsssDnddDD.......",
+            ".....DNNnmmssssnNDD.....",
+            "....DNNNNssmssmnNNnD....",
+            "....nNnnsssssssmnNNn....",
+            "....nnnssNsssNssnnnnD...",
+            "..DsnsdsNNsssNNsdsnnmD..",
+            "...sssdssssssssdssdddD..",
+            "..mNnssdsssssmdmsssdnn..",
+            "..dmDddddDDDDDDddddDdd..",
+            "..dDDbbbbbbbbbbbbbbDDd..",
+            "...DbbbggbbbbbbggbbBD...",
+            "...BlbgyygbbbbgyygbbB...",
+            "...BlbgyygbbbbgyygbbB...",
+            "....BbbggbbbbbbggbbB....",
+            "....BbbbbbBBBBbbbbbB....",
+            ".....BBbbbbbbbbbbBB.....",
+            ".......BBBBBBBBBB.......",
+            "........................"
+          ]
+        },
+        {
+          "name": "지각 해일",
+          "files": [
+            "skills/crust_wave.png"
+          ],
+          "brief": "A breaking wave of brown earth and grey rock, curling to the right.",
+          "materials": ["soil", "steel"],
+          "touch": [
+            [10, 5, 17, 5, "4A2E26"],
+            [9, 6, 19, 6, "4A2E26"],
+            [9, 7, 20, 7, "4A2E26"],
+            [8, 8, 20, 8, "4A2E26"],
+            [8, 9, 17, 9, "4A2E26"],
+            [8, 10, 16, 10, "4A2E26"],
+            [11, 5, 16, 5, "B4BCC8"],
+            [10, 6, "B4BCC8"],
+            [17, 6, 18, 6, "B4BCC8"],
+            [9, 7, "B4BCC8"],
+            [19, 7, 20, 7, "B4BCC8"],
+            [9, 8, "7F8A9C"],
+            [19, 8, 20, 8, "B4BCC8"],
+            [8, 9, "7F8A9C"],
+            [20, 9, "7F8A9C"],
+            [20, 10, "7F8A9C"],
+            [8, 10, "7F8A9C"],
+            [10, 7, "7F8A9C"],
+            [12, 6, 15, 6, "7F8A9C"],
+            [18, 7, "7F8A9C"],
+            [19, 9, null],
+            [19, 10, null],
+            [12, 8, 12, 12, "8A5C38"],
+            [15, 8, 14, 12, "8A5C38"]
+          ]
+        },
+        {
+          "name": "모래폭풍",
+          "files": [
+            "skills/sandstorm.png"
+          ],
+          "brief": "One fat tornado of sand.",
+          "materials": ["sand"]
+        },
+        {
+          "name": "두 우물",
+          "files": [
+            "skills/two_wells.png"
+          ],
+          "brief": "Two round stone wells side by side, full of teal water.",
+          "materials": ["warmstone", "steel", "teal"]
+        },
+        {
+          "name": "장난 아닌 화살",
+          "files": [
+            "skills/trick_arrow_plus.png"
+          ],
+          "brief": "A straight arrow whose head is one big flame.",
+          "materials": ["red", "gold", "leather"]
+        }
+      ]
+    },
+    {
+      "file": "icon_sheet_7.png",
+      "tool": "agy CLI, image generation (Nano Banana)",
+      "date": "2026-12-31",
+      "input_image": "scenes/combat/art/units: the warrior, mage and stone fairy idle sprites at 8x, and eight pictures of sheets 1 to 4 as a style reference",
+      "dot": 10.5,
+      "prompt": [
+        "A sheet of 8 fantasy RPG icons in a strict 4 columns by 2 rows grid, each icon centered in its own equal cell with wide empty margins, on a perfectly flat solid #FF00FF background with no grid lines, shadows, frames, text or numbers.",
+        "Style: chunky low-resolution pixel art, exactly as if each icon was hand-placed on a 24x24 pixel canvas and enlarged with nearest neighbor. Big square pixels, all the same size and aligned to one grid. A dark #090B0E outline one pixel thick around every icon. Flat cel shading with only 3 or 4 tones per material, light from the upper left. No gradients, no anti-aliasing, no dithering, no glow. Match the proportions, cuteness, outline and muted palette of the three game characters in the first image, but do not draw those characters unless an icon below asks for it.",
+        "Colors: sand #F2E9D8 #E2D0A0 #C88E6A #B07848, earth #4A2E26 #8A5C38, warm stone #685E62 #968C79 #E2D0A0, steel #3A4354 #7F8A9C #B4BCC8, gold #A06A30 #E5A952 #FFE59A, moss #5E7231 #8F8D42, indigo #44478E #7270C8, red #7A3040 #BE5A64, teal #488084 #6FB0A8 #9EF0E6, purple #5E4068 #9A72AA.",
+        "Every icon is ONE bold object that fills its cell and is recognizable from its silhouette alone at thumbnail size. No small extra objects, sparkles or gems.",
+        "Row 1: (1) a tall slim cone-shaped flask of indigo liquid with a cork and one big pale teal five-pointed star on its front; (2) a squat round bottle of purple poison with no cork, thick purple fog billowing out of its open neck into one big puffy cloud above the bottle, one olive green bubble inside; (3) a clear glass bottle shaped like one big water drop, full of bright teal water, closed by a small cork; (4) one stone well with two round holes, like a figure eight lying on its side, seen from slightly above, both holes full of bright teal water.",
+        "Row 2: (5) three jagged slabs of brown earth bursting out of the ground in a row, each one taller than the one to its left, all leaning to the right; (6) a leaning sand tornado rising out of one low rolling cloud of sand; (7) a round bottle of purple poison with a cork and one big cream skull on its front; (8) the head of an antlion bursting out of the sand, seen from the front, a small brown head with two huge cream pincers open upward.",
+        "The bottles have the same cork, glass rim and pixel size as the two bottles in the second image, but each one has its own different silhouette.",
+        "Match the pixel size, outline and colors of the second image, but draw only the new icons.",
+        "Canvas: 2048x1024 pixels, 2:1 landscape."
+      ],
+      "icons": [
+        {
+          "name": "마나 물약",
+          "files": [
+            "items/mana_potion.png"
+          ],
+          "brief": "A cone-shaped indigo flask with a teal star, the mark of a magic slot.",
+          "materials": ["indigo", "teal", "cork", "steel"]
+        },
+        {
+          "name": "독안개 병",
+          "files": [],
+          "brief": "Second idea, not used: a purple bottle with fog billowing out.",
+          "materials": ["purple"]
+        },
+        {
+          "name": "물병",
+          "files": [
+            "items/water_bottle.png"
+          ],
+          "brief": "A round teal bottle with one big cream water drop on its front.",
+          "materials": ["teal", "cork", "cream"],
+          "touch": [
+            [11, 11, 11, 12, "F2E9D8"],
+            [10, 13, 12, 13, "F2E9D8"],
+            [10, 14, 12, 14, "F2E9D8"],
+            [9, 15, 13, 15, "F2E9D8"],
+            [9, 16, 13, 16, "F2E9D8"],
+            [9, 17, 13, 17, "F2E9D8"],
+            [10, 18, 12, 18, "F2E9D8"],
+            [13, 17, "9EF0E6"],
+            [12, 18, "9EF0E6"],
+            [11, 10, "488084"],
+            [10, 11, 10, 12, "488084"],
+            [12, 11, 12, 12, "488084"],
+            [9, 13, 9, 14, "488084"],
+            [13, 13, 13, 14, "488084"],
+            [8, 15, 8, 17, "488084"],
+            [14, 15, 14, 17, "488084"],
+            [9, 18, "488084"],
+            [13, 18, "488084"],
+            [10, 19, 12, 19, "488084"]
+          ]
+        },
+        {
+          "name": "두 우물",
+          "files": [],
+          "brief": "Second idea, not used: one well with two holes.",
+          "materials": ["warmstone"]
+        },
+        {
+          "name": "지각 해일",
+          "files": [],
+          "brief": "Second idea, not used: three slabs of earth, each taller than the last.",
+          "materials": ["soil"]
+        },
+        {
+          "name": "모래폭풍",
+          "files": [],
+          "brief": "Second idea, not used: a tornado above a sand cloud.",
+          "materials": ["sand"]
+        },
+        {
+          "name": "독안개 병",
+          "files": [
+            "items/poison_fog_bottle.png"
+          ],
+          "brief": "A round purple bottle with one big cream skull on its front.",
+          "materials": ["purple", "cork", "cream", "steel"]
+        },
+        {
+          "name": "개미지옥",
+          "files": [
+            "skills/antlion.png"
+          ],
+          "brief": "Two big cream pincers rising out of a dark hole in the sand.",
+          "materials": ["sand", "soil"],
+          "touch": [
+            [8, 14, 14, 14, "4A2E26"],
+            [7, 15, 15, 15, "4A2E26"],
+            [6, 16, 16, 16, "4A2E26"],
+            [6, 17, 16, 17, "4A2E26"],
+            [8, 18, 14, 18, "4A2E26"],
+            [9, 13, 13, 13, "4A2E26"]
+          ]
+        }
+      ]
+    }
+  ],
+  "again": [
+    {
+      "file": "icon_sheet_5.png",
+      "dot": 10.5,
+      "icons": [
+        {
+          "name": "괴력의 사내, 큰 칸",
+          "files": [
+            "skills/brawn.png"
+          ],
+          "brief": "The raised steel fist at 24 dots, for the skill tree.",
+          "materials": ["steel", "gold"],
+          "cell": 5
+        },
+        {
+          "name": "팔랑크스, 큰 칸",
+          "files": [
+            "skills/phalanx.png"
+          ],
+          "brief": "Three indigo shields in a row with a spear above each.",
+          "materials": ["steel", "indigo", "leather"],
+          "cell": 6,
+          "drawn": [
+            "........................",
+            "...........ww...........",
+            "...s.......sm.......s...",
+            "...s......wsmd......s...",
+            "..wsm.....wsmd.....wsm..",
+            "..wsm......sm......wsm..",
+            "...m.......bB.......m...",
+            "...b....wwwwwwww....b...",
+            "...b...kwiiiiiIsk...b...",
+            ".wwwwwwkwiiiiiImkwwwwss.",
+            ".wiiiImkwiiiiiImkwiiiIm.",
+            ".wiiiImkwiiiiiImkwiiiIm.",
+            ".wiiiImksiiiiiImksiiiIm.",
+            ".siiiImksiiiiIImksiiiIm.",
+            ".siiiImksiiiiIImksiiiIm.",
+            ".siiIImksiiiIIImksiiIIm.",
+            "..siIm.ksiiiIIImk.siIm..",
+            "..siIm..ksiiIImk..siIm..",
+            "...sm...ksiiIImk...sm...",
+            "...sm....ksiImk....sm...",
+            "..........ksmk..........",
+            "...........sm...........",
+            "........................",
+            "........................"
+          ]
+        },
+        {
+          "name": "무빙샷, 큰 칸",
+          "files": [
+            "skills/moving_shot.png"
+          ],
+          "brief": "The arrow above a gold arrow that hops to the right, at 24 dots.",
+          "materials": ["steel", "indigo", "leather", "gold"],
+          "cell": 7
+        }
+      ]
+    },
+    {
+      "file": "icon_sheet_4.png",
+      "dot": 10.5,
+      "icons": [
+        {
+          "name": "회복 물약, 작은 칸",
+          "files": [
+            "items/potion_pip.png"
+          ],
+          "brief": "The red flask with its cross at 16 dots.",
+          "materials": ["red"],
+          "cell": 0,
+          "grid": 16,
+          "drawn": [
+            "................",
+            "......lbb.......",
+            "......lbb.......",
+            ".....swssm......",
+            "......srm.......",
+            ".....srrrR......",
+            "....srrrrrR.....",
+            "...srwrrrrrR....",
+            "...rwrrwrrrR....",
+            "...rrrwwwrRR....",
+            "...rrrrwrrRR....",
+            "...rrrrrrRRR....",
+            "....rrrrRRR.....",
+            ".....RRRRR......",
+            "................",
+            "................"
+          ]
+        },
+        {
+          "name": "기름병, 작은 칸",
+          "files": [
+            "items/oil_bottle_pip.png"
+          ],
+          "brief": "The square oil bottle at 16 dots.",
+          "materials": ["gold"],
+          "cell": 1,
+          "grid": 16,
+          "drawn": [
+            "................",
+            "......lbb.......",
+            "......lbb.......",
+            ".....yygGG......",
+            "......ygG.......",
+            "...yyyggggGG....",
+            "...ywyggggGG....",
+            "...ywggggGGG....",
+            "...yyggggGGG....",
+            "...ygggggGGG....",
+            "...ygggGGGGG....",
+            "...ygggGGGGG....",
+            "...GGGGGGGGG....",
+            "................",
+            "................",
+            "................"
+          ]
+        },
+        {
+          "name": "빈 물약 칸",
+          "files": [
+            "items/bottle_empty_pip.png"
+          ],
+          "brief": "An empty flask with no cork: only its glass rim.",
+          "materials": ["steel"],
+          "cell": 0,
+          "grid": 16,
+          "drawn": [
+            "................",
+            "................",
+            ".....mmmmd......",
+            ".....duuud......",
+            "......dud.......",
+            ".....duuud......",
+            "....duuuuud.....",
+            "...dumuuuuud....",
+            "...dmuuuuuud....",
+            "...duuuuuuud....",
+            "...duuuuuuud....",
+            "...duuuuuuud....",
+            "....duuuuud.....",
+            ".....ddddd......",
+            "................",
+            "................"
+          ]
+        }
+      ]
+    },
+    {
+      "file": "icon_sheet_7.png",
+      "dot": 10.5,
+      "icons": [
+        {
+          "name": "마나 물약, 작은 칸",
+          "files": [
+            "items/mana_potion_pip.png"
+          ],
+          "brief": "The indigo cone with its star at 16 dots.",
+          "materials": ["indigo"],
+          "cell": 0,
+          "grid": 16,
+          "drawn": [
+            "................",
+            "......lbb.......",
+            "......lbb.......",
+            ".....swssm......",
+            "......iiI.......",
+            "......wiI.......",
+            ".....wiiiI......",
+            ".....wiqiI......",
+            "....wiiqiiI.....",
+            "....iqqqqqI.....",
+            "...iiiqqqiiI....",
+            "...iiiqIqiII....",
+            "...iiiiiiIII....",
+            "...IIIIIIIII....",
+            "................",
+            "................"
+          ]
+        },
+        {
+          "name": "독안개 병, 작은 칸",
+          "files": [
+            "items/poison_fog_bottle_pip.png"
+          ],
+          "brief": "The purple bottle with its skull at 16 dots.",
+          "materials": ["purple"],
+          "cell": 6,
+          "grid": 16,
+          "drawn": [
+            "................",
+            "......lbb.......",
+            "......lbb.......",
+            ".....sVVvv......",
+            "......VVv.......",
+            "....sVVVVVv.....",
+            "...sVwwwwwVv....",
+            "...VwwwwwwwV....",
+            "...VwvvwvvwV....",
+            "...VwvvwvvwV....",
+            "...VvwwvwwvV....",
+            "...vvwwwwwvv....",
+            "....vwvwvwv.....",
+            ".....vvvvv......",
+            "................",
+            "................"
+          ]
+        },
+        {
+          "name": "물병, 작은 칸",
+          "files": [
+            "items/water_bottle_pip.png"
+          ],
+          "brief": "The teal bottle with its drop at 16 dots.",
+          "materials": ["teal"],
+          "cell": 2,
+          "grid": 16,
+          "drawn": [
+            "................",
+            "......lbb.......",
+            "......lbb.......",
+            ".....wqqTt......",
+            "......qTt.......",
+            ".....qTwTt......",
+            "....qTTwTTt.....",
+            "...qwTwwwTTt....",
+            "...qwTwwwTTt....",
+            "...qTwwwwwTt....",
+            "...qTwwwwwTt....",
+            "...qTTwwwTtt....",
+            "....qTTTTtt.....",
+            ".....ttttt......",
+            "................",
             "................"
           ]
         }

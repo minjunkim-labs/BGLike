@@ -27,6 +27,7 @@
 # res://scenes/combat/grid.gd
 # res://scenes/combat/ground_art.gd
 # res://scenes/combat/grounds.gd
+# res://scenes/combat/growth.gd
 # res://scenes/combat/hit_effects.gd
 # res://scenes/combat/hover_tooltip.gd
 # res://scenes/combat/item_cell.gd
@@ -39,6 +40,7 @@
 # res://scenes/combat/pit_rims.gd
 # res://scenes/combat/popup.gd
 # res://scenes/combat/preparation.gd
+# res://scenes/combat/preparation_detail.gd
 # res://scenes/combat/preparation_state.gd
 # res://scenes/combat/presentation.gd
 # res://scenes/combat/props.gd
@@ -48,6 +50,11 @@
 # res://scenes/combat/skill_card.gd
 # res://scenes/combat/skill_guide.gd
 # res://scenes/combat/skill_motion.gd
+# res://scenes/combat/skill_tree_view.gd
+# res://scenes/combat/skill_trees/archer_skill_tree.gd
+# res://scenes/combat/skill_trees/mage_skill_tree.gd
+# res://scenes/combat/skill_trees/skill_tree.gd
+# res://scenes/combat/skill_trees/warrior_skill_tree.gd
 # res://scenes/combat/snapshot.gd
 # res://scenes/combat/stage.gd
 # res://scenes/combat/stages/act1_stage1_enemies.tscn
@@ -1455,12 +1462,14 @@ msgid "낮은 눈"
 msgstr "lower die"
 
 #: scenes/combat/dice_roll_view.gd
+#: scenes/combat/preparation_detail.gd
 #: scenes/hub/forge_screen.gd
 #: scenes/hub/shell_board.gd
 msgid "절대성공"
 msgstr "Absolute Success"
 
 #: scenes/combat/dice_roll_view.gd
+#: scenes/combat/preparation_detail.gd
 #: scenes/help_pages.gd
 msgid "절대실패"
 msgstr "Absolute Failure"
@@ -1682,17 +1691,20 @@ msgstr "Antlion Pit escape Strength save"
 
 #: scenes/combat/hover_tooltip.gd
 #: scenes/combat/item_comparison.gd
+#: scenes/combat/preparation_detail.gd
 #: scenes/combat/skill_card.gd
 msgid "접기"
 msgstr "Less"
 
 #: scenes/combat/hover_tooltip.gd
 #: scenes/combat/item_comparison.gd
+#: scenes/combat/preparation_detail.gd
 #: scenes/combat/skill_card.gd
 msgid "자세히"
 msgstr "More"
 
 #: scenes/combat/item_comparison.gd
+#: scenes/combat/preparation_detail.gd
 msgid "강화 +%d"
 msgstr "Refined +%d"
 
@@ -1711,6 +1723,7 @@ msgid "방어"
 msgstr "Defense"
 
 #: scenes/combat/loot.gd
+#: scenes/combat/preparation_detail.gd
 #: scenes/combat/skill_guide.gd
 msgid "최대 HP"
 msgstr "Max HP"
@@ -1758,16 +1771,16 @@ msgid "사용됨"
 msgstr "Used"
 
 #: scenes/combat/loot.gd
+msgid "근접 무기"
+msgstr "Melee Weapon"
+
+#: scenes/combat/loot.gd
+msgid "원거리 무기"
+msgstr "Ranged Weapon"
+
+#: scenes/combat/loot.gd
 msgid "착용 조건: %s"
 msgstr "Requires: %s"
-
-#: scenes/combat/loot.gd
-msgid "착용 조건: 근접 무기"
-msgstr "Requires: melee weapon"
-
-#: scenes/combat/loot.gd
-msgid "착용 조건: 원거리 무기"
-msgstr "Requires: ranged weapon"
 
 #: scenes/combat/loot.gd
 msgid "장착한 방어구 없음"
@@ -1830,22 +1843,41 @@ msgid "더 이상 이 메시지를 띄우지 않음"
 msgstr "Don't show this again"
 
 #: scenes/combat/preparation.gd
-msgid "받지 않은 아이템이 있습니다."
-msgstr "Some items are still unclaimed."
-
-#: scenes/combat/preparation.gd
 msgid "가방의 물약 %d개: 물약 칸에 넣어야 사용 가능"
 msgstr "Potions in the bag: %d. Move them to a potion slot to use them."
 
 #: scenes/combat/preparation.gd
-msgid "정비를 마치시겠습니까?"
-msgstr "Finish gearing up?"
+#: scenes/combat/turn_hud.gd
+msgid "주사위 강화"
+msgstr "Die Upgrades"
+
+#: scenes/combat/preparation.gd
+#: scenes/combat/turn_hud.gd
+msgid "스킬 포인트"
+msgstr "Skill Points"
+
+#: scenes/combat/preparation.gd
+msgid "다음 정비로"
+msgstr "Next Gear Up"
+
+#: scenes/combat/preparation.gd
+msgid "받지 않은 보상"
+msgstr "Unclaimed Rewards"
+
+#: scenes/combat/preparation.gd
+msgid "가방으로"
+msgstr "To Bag"
+
+#: scenes/combat/preparation.gd
+msgid "가방 %d칸 부족"
+msgstr "Bag short by %d"
 
 #: scenes/combat/preparation.gd
 msgid "가방 아이템 버리기"
 msgstr "Discard Bag Item"
 
 #: scenes/combat/preparation.gd
+#: scenes/combat/preparation_detail.gd
 msgid "버리기"
 msgstr "Discard"
 
@@ -1905,6 +1937,20 @@ msgstr[0] "%d item left on the ground is gone"
 msgstr[1] "%d items left on the ground are gone"
 
 #: scenes/combat/preparation.gd
+#: scenes/hub/forge_screen.gd
+msgid "가방"
+msgstr "Bag"
+
+#: scenes/combat/preparation.gd
+#: scenes/help.gd
+msgid "스킬"
+msgstr "Skills"
+
+#: scenes/combat/preparation.gd
+msgid "배운 스킬"
+msgstr "Learned"
+
+#: scenes/combat/preparation.gd
 msgid "받지 않은 보상 %d개"
 msgid_plural "받지 않은 보상 %d개"
 msgstr[0] "%d Unclaimed Reward"
@@ -1916,53 +1962,32 @@ msgid "가방 %d/%d"
 msgstr "Bag %d/%d"
 
 #: scenes/combat/preparation.gd
+#: scenes/combat/preparation_detail.gd
 msgid "방어구 없음"
 msgstr "No armor"
 
 #: scenes/combat/preparation.gd
+#: scenes/combat/preparation_detail.gd
 msgid "무기 없음"
 msgstr "No weapon"
 
 #: scenes/combat/preparation.gd
+#: scenes/combat/item_data.json
+msgid "방어구"
+msgstr "Armor"
+
+#: scenes/combat/preparation.gd
+msgid "무기"
+msgstr "Weapon"
+
+#: scenes/combat/preparation.gd
+#: scenes/combat/preparation_detail.gd
 msgid "빈 물약 칸"
 msgstr "Empty Potion Slot"
 
 #: scenes/combat/preparation.gd
 msgid "%d막에 회복"
 msgstr "Back in act %d"
-
-#: scenes/combat/preparation.gd
-#: scenes/hub/hub_screen.gd
-msgid "선택"
-msgstr "Select"
-
-#: scenes/combat/preparation.gd
-msgid "되돌릴 수 없음"
-msgstr "This can't be undone"
-
-#: scenes/combat/preparation.gd
-msgid "가방으로 해제"
-msgstr "Unequip to Bag"
-
-#: scenes/combat/preparation.gd
-msgid "무기는 해제 불가"
-msgstr "Weapons can't be unequipped"
-
-#: scenes/combat/preparation.gd
-msgid "%s에게 건네기"
-msgstr "Give to %s"
-
-#: scenes/combat/preparation.gd
-msgid "받는 캐릭터의 물약 칸이 가득 참"
-msgstr "That character's potion slots are full"
-
-#: scenes/combat/preparation.gd
-msgid "물약 %d/%d"
-msgstr "Potions %d/%d"
-
-#: scenes/combat/preparation.gd
-msgid "물약 칸이 가득 참"
-msgstr "Potion slots are full"
 
 #: scenes/combat/preparation.gd
 msgid "%s: %s 받기"
@@ -1977,8 +2002,17 @@ msgid "%s: 교체"
 msgstr "%s: Swap"
 
 #: scenes/combat/preparation.gd
+msgid "물약 칸이 가득 참"
+msgstr "Potion slots are full"
+
+#: scenes/combat/preparation.gd
 msgid "놓을 수 없는 위치 · Esc: 취소"
 msgstr "Can't drop here · Esc: Cancel"
+
+#: scenes/combat/preparation.gd
+#: scenes/combat/preparation_detail.gd
+msgid "가방으로 해제"
+msgstr "Unequip to Bag"
 
 #: scenes/combat/preparation.gd
 msgid "가방에 보관"
@@ -1991,6 +2025,129 @@ msgstr "Give %s: %s"
 #: scenes/combat/preparation.gd
 msgid " · 기존 장비는 가방으로"
 msgstr " · old gear goes to the bag"
+
+#: scenes/combat/preparation_detail.gd
+msgid "착용"
+msgstr "Requires"
+
+#: scenes/combat/preparation_detail.gd
+msgid "물약 %d/%d"
+msgstr "Potions %d/%d"
+
+#: scenes/combat/preparation_detail.gd
+msgid "착용 조건"
+msgstr "Requires"
+
+#: scenes/combat/preparation_detail.gd
+msgid "받기"
+msgstr "Take"
+
+#: scenes/combat/preparation_detail.gd
+#: scenes/help_pages.gd
+msgid "장착"
+msgstr "Equip"
+
+#: scenes/combat/preparation_detail.gd
+msgid "교체"
+msgstr "Swap"
+
+#: scenes/combat/preparation_detail.gd
+msgid "되돌릴 수 없음"
+msgstr "This can't be undone"
+
+#: scenes/combat/preparation_detail.gd
+msgid "무기는 해제 불가"
+msgstr "Weapons can't be unequipped"
+
+#: scenes/combat/preparation_detail.gd
+msgid "%s에게 건네기"
+msgstr "Give to %s"
+
+#: scenes/combat/preparation_detail.gd
+msgid "받는 캐릭터의 물약 칸이 가득 참"
+msgstr "That character's potion slots are full"
+
+#: scenes/combat/preparation_detail.gd
+msgid "강화 완료"
+msgstr "Fully Upgraded"
+
+#: scenes/combat/preparation_detail.gd
+msgid "눈"
+msgstr "Roll"
+
+#: scenes/combat/preparation_detail.gd
+msgid "절대성공 추가"
+msgstr "Add Absolute Success"
+
+#: scenes/combat/preparation_detail.gd
+msgid "남은 주사위 강화 없음"
+msgstr "No die upgrades left"
+
+#: scenes/combat/preparation_detail.gd
+msgid "d6으로 강화"
+msgstr "Upgrade to d6"
+
+#: scenes/combat/preparation_detail.gd
+msgid "d8로 강화"
+msgstr "Upgrade to d8"
+
+#: scenes/combat/preparation_detail.gd
+msgid "d10으로 강화"
+msgstr "Upgrade to d10"
+
+#: scenes/combat/preparation_detail.gd
+msgid "d12로 강화"
+msgstr "Upgrade to d12"
+
+#: scenes/combat/preparation_detail.gd
+msgid "d20으로 강화"
+msgstr "Upgrade to d20"
+
+#: scenes/combat/preparation_detail.gd
+msgid "쓰는 곳"
+msgstr "Used For"
+
+#: scenes/combat/preparation_detail.gd
+#: scenes/combat/skill_guide.gd
+msgid "내성굴림"
+msgstr "Save"
+
+#: scenes/combat/preparation_detail.gd
+msgid "기본 공격"
+msgstr "Basic Attack"
+
+#: scenes/combat/preparation_detail.gd
+msgid "스킬 강화"
+msgstr "Skill Upgrade"
+
+#: scenes/combat/preparation_detail.gd
+msgid "준비 중"
+msgstr "Coming Soon"
+
+#: scenes/combat/preparation_detail.gd
+msgid "강화하기"
+msgstr "Upgrade"
+
+#: scenes/combat/preparation_detail.gd
+msgid "배우기"
+msgstr "Learn"
+
+#: scenes/combat/preparation_detail.gd
+msgid "%s 먼저"
+msgstr "Learn %s first"
+
+#: scenes/combat/preparation_detail.gd
+msgid "스킬은 %d개까지"
+msgstr "Limit: %d skills"
+
+#: scenes/combat/preparation_detail.gd
+msgid "스킬 포인트 없음"
+msgstr "No skill points"
+
+#: scenes/combat/preparation_detail.gd
+#: scenes/hub/hub_screen.gd
+msgid "선택"
+msgstr "Select"
 
 #: scenes/combat/props.gd
 msgid "끝까지 굴러가 멈춤"
@@ -2721,10 +2878,6 @@ msgid "명중굴림이 이 값 이상이면 명중"
 msgstr "An attack roll of this or higher hits"
 
 #: scenes/combat/skill_guide.gd
-msgid "내성굴림"
-msgstr "Save"
-
-#: scenes/combat/skill_guide.gd
 msgid "대상이 피하려고 굴림"
 msgstr "The target rolls to avoid it"
 
@@ -2735,6 +2888,10 @@ msgstr "Yourself"
 #: scenes/combat/skill_guide.gd
 msgid "주사위: %d~%d"
 msgstr "Die: %d–%d"
+
+#: scenes/combat/skill_guide.gd
+msgid "절대성공(%d면 중 %d면): 명중·내성 성공"
+msgstr "Absolute success (%d faces, %d): Hits and saves succeed"
 
 #: scenes/combat/skill_guide.gd
 msgid "절대실패(%d면 중 1면): 명중·내성 실패"
@@ -2882,7 +3039,7 @@ msgstr "Height"
 
 #: scenes/combat/skill_guide.gd
 msgid "명중굴림 불리 · 이동력 절반"
-msgstr "Attack disadvantage · half movement"
+msgstr "Attack disadvantage · half move"
 
 #: scenes/combat/skill_guide.gd
 msgid "탈출"
@@ -3033,6 +3190,123 @@ msgstr "%d turns"
 #: scenes/combat/skill_guide.gd
 msgid "집중 최대 %d턴"
 msgstr "Concentration, up to %d turns"
+
+#: scenes/combat/skill_trees/archer_skill_tree.gd
+msgid "한 번에 2발"
+msgstr "2 arrows at once"
+
+#: scenes/combat/skill_trees/archer_skill_tree.gd
+msgid "막마다 2회"
+msgstr "2 uses per act"
+
+#: scenes/combat/skill_trees/archer_skill_tree.gd
+msgid "2칸 밀침"
+msgstr "Pushes 2 tiles"
+
+#: scenes/combat/skill_trees/archer_skill_tree.gd
+msgid "항상 화염 속성"
+msgstr "Always fire"
+
+#: scenes/combat/skill_trees/archer_skill_tree.gd
+#: scenes/combat/skill_trees/mage_skill_tree.gd
+msgid "전투마다 %d회"
+msgstr "%d uses per battle"
+
+#: scenes/combat/skill_trees/archer_skill_tree.gd
+msgid "두 피해를 더함"
+msgstr "Adds both damage rolls"
+
+#: scenes/combat/skill_trees/archer_skill_tree.gd
+msgid "대상이 넘어짐"
+msgstr "The target topples"
+
+#: scenes/combat/skill_trees/archer_skill_tree.gd
+msgid "장난 아닌 화살"
+msgstr "No-Joke Arrow"
+
+#: scenes/combat/skill_trees/mage_skill_tree.gd
+msgid "두 번째 집중에 마법 슬롯 소모 없음"
+msgstr "The second concentration costs no spell slot"
+
+#: scenes/combat/skill_trees/mage_skill_tree.gd
+msgid "동시에 3개"
+msgstr "3 at once"
+
+#: scenes/combat/skill_trees/mage_skill_tree.gd
+msgid "전투마다 첫 번째는 마법 슬롯 소모 없음"
+msgstr "The first one each battle costs no spell slot"
+
+#: scenes/combat/skill_trees/mage_skill_tree.gd
+msgid "그 턴에 밀치기 1번 더"
+msgstr "One more Shove that turn"
+
+#: scenes/combat/skill_trees/mage_skill_tree.gd
+msgid "지각 해일"
+msgstr "Crust Wave"
+
+#: scenes/combat/skill_trees/mage_skill_tree.gd
+msgid "앞 3칸의 적과 아군을 2칸 밀칩니다."
+msgstr "Push enemies and allies in the 3 tiles ahead by 2 tiles."
+
+#: scenes/combat/skill_trees/mage_skill_tree.gd
+msgid "모래폭풍"
+msgstr "Sandstorm"
+
+#: scenes/combat/skill_trees/mage_skill_tree.gd
+msgid "안에서 턴을 시작하면 피해를 주는 모래바람을 부릅니다."
+msgstr "Call a sandstorm that damages whoever starts a turn inside."
+
+#: scenes/combat/skill_trees/mage_skill_tree.gd
+msgid "두 우물"
+msgstr "Two Wells"
+
+#: scenes/combat/skill_trees/mage_skill_tree.gd
+msgid "집중을 2개까지 유지합니다."
+msgstr "Keep up to 2 concentrations."
+
+#: scenes/combat/skill_trees/warrior_skill_tree.gd
+msgid "주변 8칸 모두 공격"
+msgstr "Hits all 8 surrounding tiles"
+
+#: scenes/combat/skill_trees/warrior_skill_tree.gd
+msgid "처치 시 보조 행동 회복"
+msgstr "A kill restores the bonus action"
+
+#: scenes/combat/skill_trees/warrior_skill_tree.gd
+msgid "명중 시 1턴 기절"
+msgstr "A hit stuns for 1 turn"
+
+#: scenes/combat/skill_trees/warrior_skill_tree.gd
+msgid "맞았을 때도 반격, 피해 절반"
+msgstr "Also counters when hit, for half damage"
+
+#: scenes/combat/skill_trees/warrior_skill_tree.gd
+msgid "방어막이 있는 동안 명중 +2"
+msgstr "+2 to hit while shielded"
+
+#: scenes/combat/skill_trees/warrior_skill_tree.gd
+msgid "내성굴림에도 같은 보너스"
+msgstr "Same bonus to saves"
+
+#: scenes/combat/skill_trees/warrior_skill_tree.gd
+msgid "빗나가도 대상의 이동력 절반"
+msgstr "A miss still halves the target's movement"
+
+#: scenes/combat/skill_trees/warrior_skill_tree.gd
+msgid "의지 단계만큼 피해도 증가 (+%d)"
+msgstr "Also adds the Will step to damage (+%d)"
+
+#: scenes/combat/skill_trees/warrior_skill_tree.gd
+msgid "거리 2배, 14칸 공격"
+msgstr "Double range, hits 14 tiles"
+
+#: scenes/combat/skill_trees/warrior_skill_tree.gd
+msgid "처치 시 행동 회복"
+msgstr "A kill restores the action"
+
+#: scenes/combat/skill_trees/warrior_skill_tree.gd
+msgid "3턴 지속"
+msgstr "Lasts 3 turns"
 
 #: scenes/combat/status_clock.gd
 msgid "%s 은신 해제"
@@ -3884,8 +4158,16 @@ msgid "안내는 [Esc] 메뉴의 설정에서 끄고 켤 수 있습니다."
 msgstr "Turn tips on or off in Settings, under the [Esc] menu."
 
 #: scenes/combat/tutorial_content.gd
+msgid "스테이지마다 능력치 주사위 하나를 강화할 수 있습니다."
+msgstr "Upgrade one ability die after each stage."
+
+#: scenes/combat/tutorial_content.gd
 msgid "아이템을 캐릭터에게 끌어다 놓으세요."
 msgstr "Drag an item onto a character."
+
+#: scenes/combat/tutorial_content.gd
+msgid "스킬 포인트로 새 스킬을 배웁니다."
+msgstr "Spend skill points to learn new skills."
 
 #: scenes/combat/tutorial_content.gd
 msgid "막이 바뀌면 HP가 가득 찹니다."
@@ -4027,10 +4309,6 @@ msgid "칸"
 msgstr "Tiles"
 
 #: scenes/help.gd
-msgid "스킬"
-msgstr "Skills"
-
-#: scenes/help.gd
 msgid "튜토리얼이 처음부터 나옵니다"
 msgstr "Tutorial starts over"
 
@@ -4074,10 +4352,6 @@ msgstr "Again: do it"
 #: scenes/help_pages.gd
 msgid "맵 보기"
 msgstr "Map View"
-
-#: scenes/help_pages.gd
-msgid "장착"
-msgstr "Equip"
 
 #: scenes/help_pages.gd
 msgid "보관, 해제"
@@ -4444,10 +4718,6 @@ msgstr "Pick Gear"
 #: scenes/hub/forge_screen.gd
 msgid "장착 중"
 msgstr "Equipped"
-
-#: scenes/hub/forge_screen.gd
-msgid "가방"
-msgstr "In the Bag"
 
 #: scenes/hub/forge_screen.gd
 msgid "장비 없음"
@@ -5053,10 +5323,6 @@ msgstr ""
 #: scenes/combat/item_data.json
 msgid "철검"
 msgstr "Iron Sword"
-
-#: scenes/combat/item_data.json
-msgid "방어구"
-msgstr "Armor"
 
 #: scenes/combat/item_data.json
 msgid "보조 행동: HP 4~10 회복"

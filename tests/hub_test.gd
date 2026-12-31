@@ -285,9 +285,13 @@ func _test_deal() -> void:
 	_free_party(shop)
 
 
+func _saved_member(kind: CombatUnit.Kind, hit_points: int) -> Dictionary:
+	return {"kind": kind, "ally": true, "hit_points": hit_points, "growth": CombatGrowth.new().save_state()}
+
+
 func _test_state_validation() -> void:
 	var shop: ShopRules = _shop([WARRIOR, MAGE])
-	var party: Array = [{"kind": WARRIOR, "hit_points": 5}, {"kind": MAGE, "hit_points": 0}]
+	var party: Array = [_saved_member(WARRIOR, 5), _saved_member(MAGE, 0)]
 	var fresh: Dictionary = shop.save_state().duplicate(true)
 	_check(shop.is_valid_state(fresh, shop.loot, 1, party), "처음 도착한 상점의 저장은 정상")
 	var dealt: Dictionary = fresh.merged({"deal": "haggle", "deal_ally": 0, "deal_face": 4}, true)
@@ -430,6 +434,7 @@ func _test_flow() -> void:
 	battle.preparation.receive_from_bag(0, 0)
 	_check(battle.party[0].weapon == bought and battle.loot.bag.is_empty(), "상점에서 산 무기를 다음 막 전에 낌")
 	battle.preparation.continue_button.pressed.emit()
+	battle.preparation.discard_dialog.confirmed.emit()
 	await process_frame
 	_check(battle.progress.stage_index == 3 and battle.hub_screen == null, "두 번째 정비를 마치면 거점을 다시 열지 않고 2막")
 	GameSave.autosave = false
@@ -664,7 +669,8 @@ func _test_receivers() -> void:
 	_check("강화 +" in ItemCell.format_tooltip(preparation.find_child("BagItem0", true, false)), "재련한 무기의 설명에 강화의 몫이 남음")
 	(preparation.find_child("Item0", true, false) as Control).grab_focus()
 	var green: StyleBox = UiFrames.box("slot_drop")
-	_check(preparation.cards.get_child(0).get_theme_stylebox("panel") == green and preparation.cards.get_child(1).get_theme_stylebox("panel") != green,
+	_check((preparation.find_child("Tab0", true, false) as Control).get_theme_stylebox("normal") == green
+		and (preparation.find_child("Tab1", true, false) as Control).get_theme_stylebox("normal") != green,
 		"가방이 가득 차도 낄 수 있는 전사를 밝힘")
 	await _close(battle)
 

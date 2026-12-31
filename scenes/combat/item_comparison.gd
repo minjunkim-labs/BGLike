@@ -131,7 +131,10 @@ static func stat_panel(loot: CombatLoot, item: Dictionary, units: Array[CombatUn
 ## detail은 효과의 조건과 예외를 어떻게 보일지다.
 ## 혼자 끼는 장비의 이름이 표보다 훨씬 길면 효과 글이 좁아지지 않게 효과를 이름 아래로 내린다.
 static func summary(loot: CombatLoot, item: Dictionary, party: Array[CombatUnit] = [], detail: Detail = Detail.FOLDED) -> BoxContainer:
-	var units: Array[CombatUnit] = wearers(loot, item, party)
+	# 조건과 예외를 늘 펼치는 좁은 자리에서는 비교를 빼 효과 글에 폭을 준다. 비교는 받은 뒤에 가방에서 본다.
+	var units: Array[CombatUnit] = []
+	if detail != Detail.ALWAYS:
+		units = wearers(loot, item, party)
 	var effect: Control = effect_block(loot, item, party, detail)
 	var title: Label = name_label(loot, item)
 	var shown: BoxContainer

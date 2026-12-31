@@ -61,7 +61,8 @@ func begin_stage() -> void:
 	hub_visited = false
 
 
-## picked는 이번 전투에서 주운 상자 아이템이다. 굴린 드랍 뒤에 합산한다. 골드도 여기서 한 번만 더한다.
+## picked는 이번 전투에서 주운 상자 아이템이다. 굴린 드랍 뒤에 합산한다. 골드와 party의 주사위 강화·스킬 포인트도 여기서 한 번만 더한다.
+## 마지막 스테이지 뒤에는 쓸 곳이 없어 강화와 포인트를 주지 않는다.
 func record_victory(loot: CombatLoot, monster_count: int, dice: CombatDice,
 		picked: Array[Dictionary] = [], party: Array[CombatUnit] = []) -> void:
 	if _victory_recorded:
@@ -69,6 +70,9 @@ func record_victory(loot: CombatLoot, monster_count: int, dice: CombatDice,
 	rewards = loot.roll_rewards(monster_count, dice, act_number(), party)
 	rewards.append_array(picked.duplicate(true))
 	loot.earn_gold(stage_gold())
+	if not is_final_stage():
+		for unit: CombatUnit in party:
+			unit.growth.earn()
 	_victory_recorded = true
 
 
@@ -92,6 +96,11 @@ func load_state(data: Dictionary) -> void:
 ## 저장한 전투가 첫 판용 1-1 배치인지. 이 칸이 없는 옛 저장은 지금 배치다.
 static func is_first_layout(data: Dictionary) -> bool:
 	return data.get("first_layout", false)
+
+
+## 저장한 진행까지 캐릭터마다 받은 주사위 강화의 수. 스킬 포인트도 같다. 마지막 스테이지를 이겨도 더 받지 않지만, 넘지 않는지만 보므로 가르지 않는다.
+static func rewards_earned(data: Dictionary) -> int:
+	return data.stage + int(data.rewarded)
 
 
 static func is_valid_state(data: Variant, count: int, loot: CombatLoot) -> bool:

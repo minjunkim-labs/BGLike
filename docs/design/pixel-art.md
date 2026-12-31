@@ -365,6 +365,8 @@ Godot 리소스 경로는 앞에 `res://`를 붙인다.
 
 [#517](https://github.com/minjunkim-labs/BGLike/issues/517): 전투 HUD 패시브 칸은 이름 첫 글자 대신 32×32 RGBA 원본을 0.5배로 쓴 16 논리px 아이콘을 보인다. 칸이 22×34(#910부터 28×28)라 스킬 아이콘(24)은 들어가지 않는다. 칸 크기와 위치는 그대로 두고 좌우 여백만 4에서 3으로 줄여 내용 폭을 16으로 만든다. 같은 0.5배 규칙이라 배율 2·4에서 텍셀이 1·2 화면 px이고 배율 3은 #264 셰이더가 처리한다([표시 크기](#표시-크기-362)의 정비 물약 칸과 같다). 런타임 파일은 `scenes/combat/art/icons/passives/<패시브 id>.png`이고 `CombatActionRules.passive_icon_of(id)`로 찾는다. 파일이 없으면 null이라 칸은 이름 첫 글자로 돌아간다. 꺼짐·조건 미충족도 어둡게 하지 않는다.
 
+2026-12-31 [#1223](https://github.com/minjunkim-labs/BGLike/issues/1223): 팔랑크스, 괴력의 사내, 무빙샷은 다른 스킬처럼 48×48 원본(`scenes/combat/art/icons/skills/`)을 24 논리px로 보인다. 정비의 스킬 트리가 같은 그림을 쓴다. 28×28 칸에 24가 들어가 여백은 2다. `passive_icon_of()`는 `skills/`를 먼저 찾고, 그림이 없는 두더지 발만 `passives/`의 32×32 원본을 16 논리px로 보인다. 아래 표의 그림 설명은 `passives/` 원본의 것이다.
+
 2026-12-30부터 [시트에서 오린 아이콘](#시트에서-오린-아이콘-2026-12-30)이다. 16×16 점을 2×2로 찍는다. 그 전 그림을 찍던 `draw_passive_icons.py`와 `passive_icon_generation.json`은 쓰지 않고 기록으로 남아 있다.
 
 | 패시브 | 효과 | 그림 |
@@ -378,7 +380,7 @@ Godot 리소스 경로는 앞에 `res://`를 붙인다.
 
 ## 능력치 아이콘 (#795)
 
-[#795](https://github.com/minjunkim-labs/BGLike/issues/795), 2026-11-25 ([`#824`](https://github.com/minjunkim-labs/BGLike/issues/824) 확장): [능력치와 주사위 판정 기획서 3-4절](combat/ability.md#3-4-대표-색과-아이콘)의 능력치 6종 아이콘을 `scenes/combat/art/icons/abilities/<ability_id>.png`에 둔다. 48×48 RGBA 원본을 0.25배(12 논리px. 유닛 정보만 0.5배)로 표시하며 sharp bilinear 셰이더(`pixel_art.tres`)를 적용한다. [유닛 정보](combat/combat-ui.md#유닛-정보-창-2026-12-29)의 능력치 줄(2026-12-30부터 0.5배인 24 논리px. 옆에 고대비 능력치 색의 이름과 `d20`), 주사위 굴림 연출(`CombatDiceRollView`, 기준값 왼쪽), 스킬 호버 설명과 전투 로그의 능력치 판정 표기(12 논리px 인라인 아이콘 + 어두운 패널 대비비 7+ 고대비 색), 정비 화면 캐릭터 카드에 적용한다. 같은 규격(48×48 RGBA, 12 논리px)의 전투 수치 8종 아이콘(`hp`, `ac`, `attack`, `range`, `movement`와 [#1115](https://github.com/minjunkim-labs/BGLike/issues/1115)의 `damage`, `time`, `area`)은 `scenes/combat/art/sources/icons/draw_stat_icons.py`로 `scenes/combat/art/icons/stats/`에 생성한다.
+[#795](https://github.com/minjunkim-labs/BGLike/issues/795), 2026-11-25 ([`#824`](https://github.com/minjunkim-labs/BGLike/issues/824) 확장): [능력치와 주사위 판정 기획서 3-4절](combat/ability.md#3-4-대표-색과-아이콘)의 능력치 6종 아이콘을 `scenes/combat/art/icons/abilities/<ability_id>.png`에 둔다. 48×48 RGBA 원본을 0.25배(12 논리px. 유닛 정보만 0.5배)로 표시하며 sharp bilinear 셰이더(`pixel_art.tres`)를 적용한다. [유닛 정보](combat/combat-ui.md#유닛-정보-창-2026-12-29)의 능력치 줄(2026-12-30부터 0.5배인 24 논리px. 옆에 고대비 능력치 색의 이름과 `d20`), 주사위 굴림 연출(`CombatDiceRollView`, 기준값 왼쪽), 스킬 호버 설명과 전투 로그의 능력치 판정 표기(12 논리px 인라인 아이콘 + 어두운 패널 대비비 7+ 고대비 색), 정비 화면의 능력치 버튼([#1223](https://github.com/minjunkim-labs/BGLike/issues/1223)부터 24 논리px)에 적용한다. 같은 규격(48×48 RGBA, 12 논리px)의 전투 수치 8종 아이콘(`hp`, `ac`, `attack`, `range`, `movement`와 [#1115](https://github.com/minjunkim-labs/BGLike/issues/1115)의 `damage`, `time`, `area`)은 `scenes/combat/art/sources/icons/draw_stat_icons.py`로 `scenes/combat/art/icons/stats/`에 생성한다.
 
 `scenes/combat/art/sources/icons/draw_ability_icons.py`가 [아이콘 공통 규칙](#아이콘-공통-규칙-1010)대로 48px 캔버스에 찍어 같은 바이트를 만든다(#1010, Pillow 필요). 아이콘마다 대표 색의 램프를 주로 쓰고 대표 색 그 값을 남긴다. 규격은 `ability_icon_generation.json`에 기록한다.
 

@@ -127,6 +127,8 @@ func _ready() -> void:
 		var ally: CombatUnit = (preload("res://scenes/combat/unit.tscn") as PackedScene).instantiate() as CombatUnit
 		ally.name = "Ally%d" % index
 		ally.kind = party_kinds[index]
+		# 중간 스테이지에서 시작하는 테스트 진입도 앞 스테이지를 깬 만큼 자란다. 이어하기는 저장한 성장으로 덮는다.
+		ally.growth.earn(start_stage)
 		$Units.add_child(ally)
 		party.append(ally)
 	sounds = CombatSounds.new()
@@ -1737,7 +1739,10 @@ func _show_gains() -> void:
 		return
 	for item: Dictionary in progress.rewards:
 		items.append(ItemCell.icon(loot, item))
-	hud.show_gains(progress.stage_gold(), items)
+	var grown: Array[CombatUnit] = []
+	if not progress.is_final_stage():
+		grown = party
+	hud.show_gains(progress.stage_gold(), items, grown)
 
 
 ## 마지막 적 처치 시 슬로우모션(#799)과 사라짐 애니메이션·짧은 여운(#728)을 기다린 뒤 승리 화면과 승리곡을 연다.
