@@ -211,7 +211,7 @@
 2. 기본 공격의 사거리가 1 줄어든다(4에서 3, 하한 1). 장난스러운 화살·폭죽 화살·기름병 던지기 같은 칸 조준 동작과 활 후려치기의 사거리는 그대로다.
 3. 주변에 적이 있을 때의 원거리 불리는 곡사에도 그대로 적용된다([동작 유형 5-3](../combat/skill-types.md#5-3-불리)).
 4. 목표는 사거리 안의 적 유닛이나 환경 오브젝트이고 높이·점유 같은 기존 기본 공격 조건은 그대로다. 곡사라고 칸 조준으로 바뀌지 않는다.
-5. 화면: 끊긴 빛줄기와 "바위에 가려짐" 같은 회색 사유는 이 활을 든 궁수의 기본 공격에는 나오지 않고, 엄폐를 넘는 곡선으로 겨눈다([겨눈 선](../combat/combat-ui.md#겨눈-선)). 화살도 그 곡선으로 난다. 사거리 안의 대상은 엄폐와 상관없이 고를 수 있다.
+5. 화면: 막힌 점줄과 "바위에 가려짐" 같은 회색 사유는 이 활을 든 궁수의 기본 공격에는 나오지 않는다([겨눈 선](../combat/combat-ui.md#겨눈-선)). 화살은 엄폐를 넘는 곡선으로 난다. 사거리 안의 대상은 엄폐와 상관없이 고를 수 있다.
 6. 무빙샷·애기살 급조 등 다른 스킬은 바뀌지 않는다. 장난스러운 화살·폭죽 화살·기름병·효시는 이 활을 껴도 엄폐에 막힌다. 애기살은 곡사 기본 공격에도 그대로 적용된다.
 7. 이 활을 벗으면 기본 공격은 직사로 돌아간다. 적 유닛과 풋내기 궁수는 이 아이템을 쓰지 않는다.
 
@@ -450,7 +450,7 @@
 | 구현할 것 | 위치 힌트([코드 지도](../../agents/code-map.md)) | 상태 |
 |---|---|---|
 | 착용 조건 검사(정비 화면 버튼 끔·이유 설명·드래그 불가, 상점·조개 수집 동아리의 후보 필터) | `loot.gd`, `preparation.gd`, `preparation_state.gd` | 구현([#845](https://github.com/minjunkim-labs/BGLike/issues/845)) |
-| 바람 활의 곡사 기본 공격(전달 방식 전환, 엄폐 판정 건너뜀, 사거리 −1, 엄폐 사유 UI 숨김, 곡선으로 겨눔) | `cover.gd`, `actions.gd`, `unit.gd`, `selection.gd`, `turn_hud.gd` | 구현([#846](https://github.com/minjunkim-labs/BGLike/issues/846)) |
+| 바람 활의 곡사 기본 공격(전달 방식 전환, 엄폐 판정 건너뜀, 사거리 −1, 엄폐 점줄·사유 UI 숨김, 화살이 곡선으로 남) | `cover.gd`, `actions.gd`, `unit.gd`, `selection.gd`, `turn_hud.gd` | 구현([#846](https://github.com/minjunkim-labs/BGLike/issues/846)) |
 | 무빙샷을 기본 스킬에서 빼 유유자적이 주는 패시브로 옮김(궁수 기본 이동력 8→6 포함, [4-4](#4-4-궁수-기본-수치-변경-선행)) | `actions.gd`, `unit.gd`, `unit_definitions.gd`, `selection.gd`, `action_rules.gd`, `turn_hud.gd` | 구현([#846](https://github.com/minjunkim-labs/BGLike/issues/846)) |
 | 동작 `애기살 퍼붓기`(행동, 막당 1회, 발수 상한 2~4, 애기살 상태 소모, 쓰러지면 남은 발 사라짐) | `action_rules.gd`, `actions.gd`, `unit.gd`(애기살 상태) | 구현([#846](https://github.com/minjunkim-labs/BGLike/issues/846)) |
 | 동작 `덩굴 끌기`(보조 행동, 전투마다 1회, 영향 칸 미리보기) | `action_rules.gd`, `actions.gd`, `selection.gd` | 구현([#845](https://github.com/minjunkim-labs/BGLike/issues/845)) |

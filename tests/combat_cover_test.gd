@@ -596,17 +596,17 @@ func _test_ui_preview_and_selection_block() -> void:
 	await process_frame
 	_check(selection.preview_target == null and archer.action_left == 1,
 		"엄폐에 막힌 적은 좌클릭으로 선택·미리보기 불가")
-	# 가리키면 막는 것 앞에서 끊긴 빛줄기와 까닭을 보인다
+	# 가리키면 막는 것 앞에서 점줄과 까닭을 보인다
 	battle.call("_hover_cover", enemy_screen, enemy_world, enemy)
 	var tip: PanelContainer = hud.get("_cover_tooltip") as PanelContainer
 	var tip_label: Label = hud.get("_cover_tooltip_label") as Label
-	_check(_beam(map) == "cut" and tip.visible and tip_label.text == "바위에 가려짐", "막힌 적을 가리키면 끊긴 빛줄기와 까닭을 보임")
+	_check(_beam(map) == "cut" and tip.visible and tip_label.text == "바위에 가려짐", "막힌 적을 가리키면 끊긴 점줄과 까닭을 보임")
 	var view: CombatAimView = map.get("_aim_view") as CombatAimView
 	var cover: CombatCover.Result = actions.cover_for_unit(archer, enemy, "attack")
-	_check(is_equal_approx(view.stop, cover.hit_t) and view.stop < 1.0 and view.mark == CombatAimView.NO_MARK,
-		"줄기는 판정이 막힌 자리에서 끊기고, 맞힐 수 없는 적에는 겹화살표가 없음")
-	_check(view.from.is_equal_approx(map.map_to_surface(archer.cell) + CombatPresentation.muzzle(archer, archer.facing_left))
-		and view.to.is_equal_approx(CombatPresentation.body_of(enemy)), "줄기는 활에서 적의 몸으로 향함")
+	var bow: Vector2 = map.map_to_surface(archer.cell) + CombatPresentation.muzzle(archer, archer.facing_left)
+	_check(view.from.is_equal_approx(bow) and view.to.is_equal_approx(bow.lerp(CombatPresentation.body_of(enemy), cover.hit_t)) and cover.hit_t < 1.0
+		and view.mark == CombatAimView.NO_MARK, "점줄은 활에서 판정이 막힌 자리까지이고, 맞힐 수 없는 적에는 겹화살표가 없음")
+	_check(not view.dots(view.cross_point()).is_empty() and _hidden_by_aim(view, units).is_empty(), "점줄과 ×가 유닛을 덮지 않음")
 	var marks: Array = map.get("_aim_marks")
 	_check(marks.map(func(mark: Node2D) -> Vector2i: return map.local_to_map(mark.position)) == [actions.grid.props[0].cell],
 		"막는 바위가 선 칸에 붉은 테두리를 두른다: %s" % [marks])
@@ -624,8 +624,8 @@ func _test_ui_preview_and_selection_block() -> void:
 	actions.grid.props.clear()
 	battle.call("_update_turn_ui")
 	await process_frame
-	_check(not enemy.is_cover_blocked and _beam(map) == "straight" and not tip.visible,
-		"바위가 없어지면 회색과 까닭이 사라지고 줄기가 이어짐")
+	_check(not enemy.is_cover_blocked and _beam(map) == "clear" and not tip.visible,
+		"바위가 없어지면 회색과 까닭, 점줄이 사라짐")
 	marks = map.get("_aim_marks")
 	_check(marks.map(func(mark: Node2D) -> Vector2i: return map.local_to_map(mark.position)) == [enemy.cell]
 		and view.mark != CombatAimView.NO_MARK and view.mark.y <= enemy.position.y + enemy.overhead_rect().position.y,
@@ -636,7 +636,7 @@ func _test_ui_preview_and_selection_block() -> void:
 		"바위 제거 뒤 같은 좌표 좌클릭 시 적 대상 미리보기 선택 가능")
 	# 고른 뒤에는 마우스가 다른 곳에 있어도 남고, 쏘기 시작하면 모두 거둔다.
 	battle.call("_hover_cover", Vector2(4, 4), Vector2(-999, -999), null)
-	_check(_beam(map) == "straight" and view.to.is_equal_approx(CombatPresentation.body_of(enemy)), "고른 적은 마우스를 떼어도 겨눈 채로 남음")
+	_check(_beam(map) == "clear" and view.mark != CombatAimView.NO_MARK, "고른 적은 마우스를 떼어도 겨눈 채로 남음")
 	battle.set("_threat_unit", enemy)
 	battle.call("_refresh_threat")
 	_check((map.get("_threat_overlays") as Array).is_empty(), "겨누는 적의 공격 범위는 겨누는 동안 숨김")
@@ -660,19 +660,19 @@ func _test_ui_preview_and_selection_block() -> void:
 	actions.busy = true
 	battle.call("_refresh_cover_hover")
 	battle.call("_refresh_threat")
-	_check(_beam(map) == "none" and (map.get("_aim_marks") as Array).is_empty(), "쏘기 시작하면 줄기와 표시를 거둠")
+	_check(_beam(map) == "none" and (map.get("_aim_marks") as Array).is_empty(), "쏘기 시작하면 표시를 거둠")
 	_check((map.get("_threat_overlays") as Array).is_empty(), "쏘는 동안에도 겨눈 적의 공격 범위는 켜지지 않음")
 	actions.busy = false
 	battle.set("_threat_unit", null)
 	battle.call("_refresh_threat")
-	# 적이 포인터 밖으로 이동하면 저장된 화면 좌표로 다시 판정해 줄기와 까닭을 지움
+	# 적이 포인터 밖으로 이동하면 저장된 화면 좌표로 다시 판정해 표시와 까닭을 지움
 	enemy.cell = Vector2i(6, 4)
 	battle.call("_update_turn_ui")
 	await process_frame
 	selection.clear_preview()
 	battle.call("_hover_cover", enemy_screen, enemy_world, null)
 	_check(_beam(map) == "none" and not tip.visible,
-		"적이 포인터 위치에서 벗어나고 고른 것도 없으면 줄기와 까닭이 지워짐")
+		"적이 포인터 위치에서 벗어나고 고른 것도 없으면 표시와 까닭이 지워짐")
 	# 바람 활을 끼면 막힌 표시 대신 엄폐를 넘는 곡선을 보이고, 빼면 되돌아온다(unique-items.md 22번 UI)
 	enemy.cell = Vector2i(5, 4)
 	actions.create_prop(Vector2i(3, 4), "rock")
@@ -681,7 +681,7 @@ func _test_ui_preview_and_selection_block() -> void:
 	battle.call("_hover_cover", enemy_screen, enemy_world, enemy)
 	_check(enemy.is_cover_blocked and _beam(map) == "cut"
 		and tip.visible and tip_label.text == "바위에 가려짐",
-		"바람 활 장착 전 바위 뒤 적에게 엄폐 회색조·끊긴 줄기·사유 툴팁 표시")
+		"바람 활 장착 전 바위 뒤 적에게 엄폐 회색조·끊긴 점줄·사유 툴팁 표시")
 	var loot: CombatLoot = battle.get("loot") as CombatLoot
 	var prev_weapon: Dictionary = archer.weapon
 	archer.weapon = loot.make_item("wind_bow", {"attack_bonus": 1, "damage_bonus": 1})
@@ -690,9 +690,8 @@ func _test_ui_preview_and_selection_block() -> void:
 	archer.cell = Vector2i(2, 4)
 	battle.call("_update_turn_ui")
 	await process_frame
-	_check(not enemy.is_cover_blocked and _beam(map) == "arc" and not tip.visible,
-		"바람 활 장착 시 회색조와 까닭 없이 엄폐를 넘는 곡선을 보임")
-	_check(is_equal_approx(view.point_at(0.5).y, view.from.lerp(view.to, 0.5).y - CombatHitEffects.LOB_HEIGHT), "곡선은 투사체가 나는 높이로 솟음")
+	_check(not enemy.is_cover_blocked and _beam(map) == "clear" and not tip.visible,
+		"바람 활 장착 시 회색조와 까닭, 점줄 없이 맞힐 적으로 짚음")
 	battle.call("_unhandled_input", click)
 	await process_frame
 	_check(selection.preview_target == enemy, "바람 활 장착 시 바위 뒤 적을 좌클릭으로 선택 가능")
@@ -704,18 +703,19 @@ func _test_ui_preview_and_selection_block() -> void:
 	battle.call("_hover_cover", enemy_screen, enemy_world, enemy)
 	_check(enemy.is_cover_blocked and _beam(map) == "cut"
 		and tip.visible and tip_label.text == "바위에 가려짐",
-		"바람 활 해제 시 엄폐 회색조·끊긴 줄기·차단 사유 툴팁 복구")
+		"바람 활 해제 시 엄폐 회색조·끊긴 점줄·차단 사유 툴팁 복구")
 	battle.call("_unhandled_input", click)
 	await process_frame
 	_check(selection.preview_target == null, "바람 활 해제 시 바위 뒤 적은 다시 선택 불가")
 	await _check_aimed_cell_hover(battle, archer, enemy)
 	await _check_target_marks(battle, units[0], archer, enemy)
+	_check_aim_behind_units(battle, units, archer)
 	await _check_beam_gone_while_shooting(battle, archer, enemy)
 	battle.queue_free()
 	await process_frame
 
 
-## 칸을 겨누는 동작과 효시도 기본 공격처럼 막힌 칸과 적에 이유와 빛줄기를 보인다(#1202). 궁수 (1, 4), 바위 (3, 4), 적 (5, 4)이다.
+## 칸을 겨누는 동작과 효시도 기본 공격처럼 막힌 칸과 적에 이유와 점줄을 보인다(#1202). 궁수 (1, 4), 바위 (3, 4), 적 (5, 4)이다.
 func _check_aimed_cell_hover(battle: Node2D, archer: CombatUnit, enemy: CombatUnit) -> void:
 	var map: CombatMap = battle.get_node("Map") as CombatMap
 	var hud: CombatTurnHud = battle.get_node("UI/TurnHud") as CombatTurnHud
@@ -727,17 +727,17 @@ func _check_aimed_cell_hover(battle: Node2D, archer: CombatUnit, enemy: CombatUn
 		battle.call("_on_action_selected", action)
 		await _hover_cell(battle, Vector2i(5, 4) if action == "whistle" else Vector2i(4, 4))
 		_check(_beam(map) == "cut" and tip.visible and tip_label.text == "바위에 가려짐",
-			"%s: 막힌 곳에 올리면 이유와 막는 곳에서 끊긴 줄기" % action)
+			"%s: 막힌 곳에 올리면 이유와 막는 곳까지의 점줄" % action)
 		_check(enemy.is_cover_blocked == (not action.begins_with("oil")), "%s: 사거리 안의 가려진 적만 회색" % action)
 		if action == "whistle":
 			continue
 		_check(battle.get("actions").can_use(archer, action), "%s: 일부 칸만 막혔으면 쓸 수 있음" % action)
 		await _hover_cell(battle, Vector2i(3, 6))
-		_check(_beam(map) == "straight" and not tip.visible, "%s: 보이는 칸은 이어진 줄기만" % action)
+		_check(_beam(map) == "clear" and not tip.visible, "%s: 보이는 칸은 줄 없이 칸만 칠함" % action)
 		await _hover_cell(battle, archer.cell)
-		_check(_beam(map) == "none" and not tip.visible, "%s: 자기 칸에는 줄기가 없음" % action)
+		_check(_beam(map) == "none" and not tip.visible, "%s: 자기 칸에는 표시가 없음" % action)
 		await _hover_cell(battle, Vector2i(9, 9))
-		_check(_beam(map) == "none" and not tip.visible, "%s: 사거리 밖에는 줄기가 없음" % action)
+		_check(_beam(map) == "none" and not tip.visible, "%s: 사거리 밖에는 표시가 없음" % action)
 		battle.call("_select_aim_cell", Vector2i(4, 4))
 		battle.call("_select_aim_cell", Vector2i(4, 4))
 		_check(archer.action_left == 1 and archer.bonus_action_left == 1 and Vector2i(4, 4) not in battle.get("action_range_cells"),
@@ -746,6 +746,39 @@ func _check_aimed_cell_hover(battle: Node2D, archer: CombatUnit, enemy: CombatUn
 	battle.call("_select_aim_cell", Vector2i(4, 5))
 	_check(selection.preview_cell == Vector2i(4, 5) and Vector2i(5, 4) in battle.get("action_range_cells") and not enemy.is_cover_blocked,
 		"폭죽 화살로 고른 폭발 범위 안의 적은 가려졌어도 회색이 아님")
+
+
+## 앞의 적에게 막힐 때, 어느 쪽 몇 칸이든 점줄과 ×가 앞의 적·뒤의 적·쏘는 유닛을 덮지 않는다.
+func _check_aim_behind_units(battle: Node2D, units: Array[CombatUnit], archer: CombatUnit) -> void:
+	var map: CombatMap = battle.get_node("Map") as CombatMap
+	var actions: CombatActions = battle.get("actions") as CombatActions
+	var selection: CombatSelection = battle.get("selection") as CombatSelection
+	actions.grid.props.clear()
+	actions.grid.heights.clear()
+	(battle.get("turns") as CombatTurns).current_unit = archer
+	archer.action_left = 1
+	var enemies: Array[CombatUnit] = units.filter(func(unit: CombatUnit) -> bool: return not unit.is_ally)
+	for unit: CombatUnit in units:
+		unit.cell = Vector2i(units.find(unit), 0)
+	archer.cell = Vector2i(6, 6)
+	var cut: int = 0
+	var crossed: int = 0
+	for way: Vector2i in [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1), Vector2i(1, 1), Vector2i(-1, -1), Vector2i(1, -1), Vector2i(-1, 1)] as Array[Vector2i]:
+		for near: int in [1, 2]:
+			enemies[0].cell = archer.cell + way * near
+			enemies[1].cell = archer.cell + way * (near + 1)
+			selection.clear_preview()
+			battle.call("_on_action_selected", "attack")
+			battle.call("_update_turn_ui")
+			var world: Vector2 = map.to_global(map.map_to_surface(enemies[1].cell))
+			battle.call("_hover_cover", battle.get_canvas_transform() * world, world, enemies[1])
+			if _beam(map) != "cut":
+				continue
+			cut += 1
+			crossed += int((map.get("_aim_view") as CombatAimView).cross_point() != CombatAimView.NO_MARK)
+			var hidden: Array[CombatUnit] = _hidden_by_aim(map.get("_aim_view") as CombatAimView, units)
+			_check(hidden.is_empty(), "%s %d칸: 점줄이 유닛을 덮지 않음 %s" % [way, near, hidden])
+	_check(cut >= 12 and crossed >= 6, "여러 방향에서 막힌 점줄을 봄: %d, ×가 있는 것 %d" % [cut, crossed])
 
 
 ## 유닛·상자를 실제로 쏘는 동안에는 화살이 나는 내내 겨눈 표시가 없다.
@@ -767,7 +800,7 @@ func _check_beam_gone_while_shooting(battle: Node2D, archer: CombatUnit, enemy: 
 		archer.action_left = 1
 		battle.call("_on_action_selected", "attack")
 		await _hover_cell(battle, Vector2i(7, 5))
-		_check(_beam(map) == "straight", "쏘기 전에는 겨눈 줄기가 있음")
+		_check(_beam(map) == "clear", "쏘기 전에는 겨눈 표시가 있음")
 		var command: CombatSelection.Command = CombatSelection.Command.new()
 		command.kind = CombatSelection.Command.Kind.PROP if at_crate else CombatSelection.Command.Kind.TARGET
 		command.action = "attack"
@@ -785,7 +818,7 @@ func _check_beam_gone_while_shooting(battle: Node2D, archer: CombatUnit, enemy: 
 		_check(not seen.is_empty() and "표시" not in seen, "%s 쏘는 동안 겨눈 표시가 없음: %d장" % ["상자를" if at_crate else "적을", seen.size()])
 
 
-## 명중률 표는 화면 위쪽 적을 겨눌 때도 빛줄기를 덮지 않고, 빛줄기가 없는 근접 공격도 고른 적을 발밑 칸과 겹화살표로 짚는다.
+## 명중률 표는 화면 위쪽 적을 겨눌 때도 공격하는 유닛을 덮지 않고, 근접 공격도 고른 적을 발밑 칸과 겹화살표로 짚는다.
 func _check_target_marks(battle: Node2D, warrior: CombatUnit, archer: CombatUnit, enemy: CombatUnit) -> void:
 	var map: CombatMap = battle.get_node("Map") as CombatMap
 	var tag: CombatAimTag = (battle.get_node("UI/TurnHud") as CombatTurnHud).aim_tag
@@ -801,15 +834,15 @@ func _check_target_marks(battle: Node2D, warrior: CombatUnit, archer: CombatUnit
 	battle.call("_update_turn_ui")
 	await process_frame
 	await process_frame
-	var ends: PackedVector2Array = map.aim_ends_on_screen()
-	_check(tag.visible and ends.size() == 2 and range(9).all(func(step: int) -> bool:
-		return not tag.get_global_rect().has_point(ends[0].lerp(ends[1], step / 10.0))), "명중률 표가 빛줄기를 덮지 않음: %s %s" % [tag.get_global_rect(), ends])
+	var ends: PackedVector2Array = battle.call("_actor_on_screen")
+	_check(tag.visible and ends.size() == 2 and range(11).all(func(step: int) -> bool:
+		return not tag.get_global_rect().has_point(ends[0].lerp(ends[1], step / 10.0))), "명중률 표가 공격하는 유닛을 덮지 않음: %s %s" % [tag.get_global_rect(), ends])
 	# 밀려나 미끄러지는 중이어도 도착할 칸을 겨눈다.
 	var aim: CombatAimView = map.get("_aim_view") as CombatAimView
-	var aimed: Array[Vector2] = [aim.to, aim.mark]
+	var aimed: Vector2 = aim.mark
 	enemy.position += Vector2(-14, 9)
 	battle.call("_refresh_cover_hover")
-	_check([aim.to, aim.mark] == aimed, "미끄러지는 적은 도착할 칸에서 겨눔")
+	_check(aim.mark == aimed, "미끄러지는 적은 도착할 칸에서 겨눔")
 	enemy.position -= Vector2(-14, 9)
 	# 왼쪽 적을 고른 채 오른쪽 적을 스쳐도 몸은 고른 쪽을 본다.
 	var passing: CombatUnit = (battle.get("units") as Array[CombatUnit]).filter(func(unit: CombatUnit) -> bool: return not unit.is_ally and unit != enemy)[0]
@@ -820,7 +853,7 @@ func _check_target_marks(battle: Node2D, warrior: CombatUnit, archer: CombatUnit
 	_check(archer.looks_left(), "왼쪽 적을 고르면 왼쪽을 봄")
 	var passing_world: Vector2 = map.to_global(map.map_to_surface(passing.cell))
 	battle.call("_hover_cover", battle.get_canvas_transform() * passing_world, passing_world, passing)
-	_check(aim.to.x > aim.from.x and archer.looks_left(), "다른 적을 스쳐도 고른 쪽을 계속 봄")
+	_check(aim.mark.x > archer.position.x and archer.looks_left(), "다른 적을 스쳐도 고른 쪽을 계속 봄")
 	battle.call("_hover_cover", Vector2(4, 4), Vector2(-999, -999), null)
 	enemy.cell = Vector2i(5, 5)
 	passing.cell = Vector2i(12, 12)
@@ -831,20 +864,34 @@ func _check_target_marks(battle: Node2D, warrior: CombatUnit, archer: CombatUnit
 	battle.call("_update_turn_ui")
 	await process_frame
 	var view: CombatAimView = map.get("_aim_view") as CombatAimView
-	_check(_beam(map) == "none" and view.visible and view.mark != CombatAimView.NO_MARK
+	_check(_beam(map) == "clear" and view.mark != CombatAimView.NO_MARK
 		and (map.get("_aim_marks") as Array).map(func(mark: Node2D) -> Vector2i: return map.local_to_map(mark.position)) == [enemy.cell],
-		"근접 공격으로 고른 적에는 줄기 없이 발밑 칸과 겹화살표만 붙음")
+		"근접 공격으로 고른 적에도 발밑 칸과 겹화살표만 붙음")
 	selection.clear_preview()
 	battle.call("_update_turn_ui")
 	_check(not view.visible and (map.get("_aim_marks") as Array).is_empty(), "고른 것을 풀면 표시도 사라짐")
 
 
-## 겨눈 빛줄기의 모양: 없음(none), 이어짐(straight), 끊김(cut), 곡선(arc).
+## 겨눈 표시: 없음(none), 맞힐 수 있음(clear), 막힘(cut).
 func _beam(map: CombatMap) -> String:
 	var view: CombatAimView = map.get("_aim_view") as CombatAimView
-	if view == null or not view.has_beam():
-		return "none"
-	return "cut" if view.blocked else ("arc" if view.rise > 0.0 else "straight")
+	if view != null and view.blocked:
+		return "cut"
+	return "none" if (map.get("_aim_marks") as Array).is_empty() else "clear"
+
+
+## 점줄이나 ×가 몸이나 HP 바를 덮은 유닛들.
+func _hidden_by_aim(view: CombatAimView, units: Array[CombatUnit]) -> Array[CombatUnit]:
+	var cross: Vector2 = view.cross_point()
+	if cross == CombatAimView.NO_MARK:
+		return []
+	var pieces: Array[Rect2] = view.dots(cross)
+	pieces.append(Rect2(cross, Vector2.ZERO).grow(CombatAimView.CROSS_REACH))
+	return units.filter(func(unit: CombatUnit) -> bool:
+		var overhead: Rect2 = unit.overhead_rect()
+		overhead.position += unit.position
+		return pieces.any(func(piece: Rect2) -> bool:
+			return overhead.intersects(piece) or unit.covers(piece.get_center()) or unit.covers(piece.position) or unit.covers(piece.end)))
 
 
 func _hover_cell(battle: Node2D, cell: Vector2i) -> void:

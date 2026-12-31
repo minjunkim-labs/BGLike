@@ -1922,7 +1922,7 @@ func _refresh_preview_place() -> void:
 	preview_label.visible = not _showing_move and not aim_tag.visible and not preview_label.text.is_empty()
 
 
-## 막힌 까닭. to_left면 마우스 왼쪽에 둔다. 쏘는 쪽에 두면 끊긴 빛줄기를 덮는다.
+## 막힌 까닭. to_left면 마우스 왼쪽에 둔다. 쏘는 쪽에 두면 막힌 점줄을 덮는다.
 func show_cover_reason(reason: String, screen_position: Vector2 = Vector2.INF, to_left: bool = false) -> void:
 	if _cover_tooltip == null or reason.is_empty():
 		hide_cover_reason()

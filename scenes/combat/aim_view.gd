@@ -1,27 +1,26 @@
 class_name CombatAimView
 extends Node2D
-## 겨눈 것을 보이는 도트 빛줄기와, 겨눈 유닛 머리 위의 겹화살표. 맵 좌표로 그린다.
-## 줄기는 쏘는 손에서 옅게 시작해 맞을 몸으로 갈수록 굵고 밝아진다. 막히면 막는 것 앞에서 끊기고 ×로 끝나, 색을 못 봐도 알 수 있다.
+## 겨눈 유닛 머리 위의 겹화살표와, 쏘아도 막힐 때 막는 것 앞까지만 이어지는 점줄. 맵 좌표로 그린다.
+## 맞힐 수 있으면 줄을 긋지 않는다. 점줄과 ×는 유닛의 몸과 HP 바를 덮지 않는다.
 
 ## 그림 한 텍셀(논리 px). 유닛 그림과 같은 격자에 찍는다.
 const TEXEL: float = 0.5
-const ALLY_COLOR: Color = Color("ffe59a")
-const ENEMY_COLOR: Color = Color("ef4444")
-const TIP_COLOR: Color = Color("ffffff")
+const DOT_COLOR: Color = Color("ffe59a")
 const OUTLINE_COLOR: Color = Color("090b0e")
-const BLOCKED_COLOR: Color = Color("ef4444")
+const DANGER_COLOR: Color = Color("ef4444")
 const MARK_COLOR: Color = Color("f59e0b")
-## 줄기의 시작과 끝의 진하기. 이 비율을 지나면 두 텍셀로 굵어지고, 끝 쪽은 흰색으로 밝아진다.
-const START_ALPHA: float = 0.3
-## 곡사는 솟는 앞부분이 옅으면 쏘는 손과 끊겨 보인다.
-const ARC_START_ALPHA: float = 0.65
-const THICK_FROM: float = 0.25
-const TIP_FROM: float = 0.72
 const EDGE_ALPHA: float = 0.6
-## 빛이 대상 쪽으로 흐르는 무늬: 간격과 길이(텍셀), 1초에 나아가는 텍셀, 그림이 바뀌는 횟수.
-const FLOW_GAP: float = 48.0
-const FLOW_LENGTH: float = 14.0
-const FLOW_SPEED: float = 60.0
+## 점 하나의 크기와 점 사이의 간격(논리 px).
+const DOT_SIZE: float = 1.0
+const DOT_STEP: float = 3.0
+## 점줄이 쏘는 손에서 떨어져 시작하는 거리와, 유닛의 윤곽에서 비우는 거리(논리 px).
+const START_GAP: float = 4.0
+const UNIT_MARGIN: float = 1.5
+## ×의 가운데에서 끝까지(논리 px).
+const CROSS_REACH: float = 2.5
+## 막는 칸 테두리의 절반 높이와 굵기(텍셀). 칸 그림이 64×32 텍셀이다.
+const FENCE_ROWS: int = 16
+const FENCE_WIDTH: int = 4
 const FRAME_RATE: float = 12.0
 ## 겹화살표 하나의 줄마다 왼쪽·오른쪽으로 벌어진 텍셀. 위에서 아래로 좁아진다.
 const CHEVRON_ROWS: int = 5
@@ -31,19 +30,20 @@ const MARK_GAP: float = 2.0
 const BOB_FRAMES: Array[int] = [0, 0, 0, 1, 2, 2, 2, 1]
 const NO_MARK: Vector2 = Vector2.INF
 
+## 점줄의 양 끝: 쏘는 손과, 막힌 자리.
 var from: Vector2
 var to: Vector2
-## 곡사가 가운데에서 솟는 높이(논리 px). 직사는 0이다.
-var rise: float = 0.0
-## 막히는 곳(0~1). 막히지 않으면 1이다.
-var stop: float = 1.0
-var blocked: bool = false
-var color: Color = ALLY_COLOR
-## 줄기가 덮지 않고 비켜 가는 자리(유닛의 HP 바와 상태 아이콘).
+## 덮지 않을 HP 바와 상태 아이콘의 자리.
 var gaps: Array[Rect2] = []
+## 덮지 않을 유닛들. 그리는 동안 지워질 수 있어 형을 적지 않는다.
+var units: Array = []
+## 막는 것이 선 칸들의 가운데(맵 좌표).
+var fences: Array[Vector2] = []
 ## 겹화살표가 가리키는 곳(머리 위 표시의 꼭대기). 없으면 NO_MARK다.
 var mark: Vector2 = NO_MARK
-var _has_beam: bool = false
+## 겹화살표 아래쪽의 색. 적이 아군을 노리면 빨강이다.
+var mark_color: Color = MARK_COLOR
+var blocked: bool = false
 var _frame: int = 0
 
 
@@ -58,33 +58,20 @@ static func mark_height() -> float:
 	return MARK_GAP + (CHEVRON_ROWS + CHEVRON_STEP + 1 + 3) * TEXEL
 
 
-func has_beam() -> bool:
-	return visible and _has_beam
-
-
 func clear() -> void:
-	_has_beam = false
 	blocked = false
 	mark = NO_MARK
+	fences.clear()
 	hide()
 
 
-func aim(start: Vector2, end: Vector2, tint: Color = ALLY_COLOR, arc: float = 0.0) -> void:
+## start에서 쏜 것이 막는 것(cells는 그 칸들의 가운데)에 닿는 end 앞에서 막힌다.
+func block(start: Vector2, end: Vector2, cells: Array[Vector2]) -> void:
 	from = start
 	to = end
-	rise = arc
-	color = tint
-	stop = 1.0
-	blocked = false
-	_has_beam = true
-	_wake()
-
-
-## 막는 것 앞에서 줄기를 끊는다.
-func block_at(ratio: float) -> void:
+	fences = cells
 	blocked = true
-	stop = clampf(ratio, 0.0, 1.0)
-	queue_redraw()
+	_wake()
 
 
 func mark_above(top: Vector2) -> void:
@@ -92,17 +79,12 @@ func mark_above(top: Vector2) -> void:
 	_wake()
 
 
-## 줄기가 ratio(0~1)에서 지나는 자리.
-func point_at(ratio: float) -> Vector2:
-	return CombatHitEffects.lob_point(from, to, ratio, rise)
-
-
 func _wake() -> void:
 	show()
 	queue_redraw()
 
 
-## 줄기를 다시 만들어도 흐름이 이어지도록 게임을 켠 뒤의 시간을 본다.
+## 다시 겨눠도 겹화살표의 움직임이 이어지도록 게임을 켠 뒤의 시간을 본다.
 func _process(_delta: float) -> void:
 	if not visible:
 		return
@@ -113,49 +95,66 @@ func _process(_delta: float) -> void:
 
 
 func _draw() -> void:
-	if _has_beam:
-		_draw_beam()
+	if blocked:
+		for center: Vector2 in fences:
+			_draw_fence(center)
+		var cross: Vector2 = cross_point()
+		if cross != NO_MARK:
+			for dot: Rect2 in dots(cross):
+				draw_rect(dot.grow(TEXEL), Color(OUTLINE_COLOR, EDGE_ALPHA))
+				draw_rect(dot, DOT_COLOR)
+			_draw_cross(cross)
 	if mark != NO_MARK:
 		_draw_mark()
 
 
-func _draw_beam() -> void:
-	var span: Vector2 = to - from
-	var steps: int = maxi(1, ceili((maxf(absf(span.x), absf(span.y)) + rise * 4.0) / TEXEL))
-	var wide: Vector2i = Vector2i(0, 1) if absf(span.x) >= absf(span.y) else Vector2i(1, 0)
-	var flow: float = float(_frame) / FRAME_RATE * FLOW_SPEED
-	var spared: Array[Rect2] = gaps.duplicate()
-	if mark != NO_MARK:
-		spared.append(Rect2(mark - Vector2(CHEVRON_ROWS * TEXEL, mark_height()), Vector2(CHEVRON_ROWS * 2.0 * TEXEL, mark_height())))
-	# [텍셀 네모, 색]. 어두운 테두리를 모두 깐 다음 줄기를 얹는다.
-	var body: Array[Array] = []
-	var last: Vector2i = Vector2i.MAX
-	var count: int = maxi(1, floori(steps * stop))
-	for index: int in range(count + 1):
-		var texel: Vector2i = Vector2i((point_at(float(index) / steps) / TEXEL).floor())
-		if texel == last:
-			continue
-		last = texel
-		# 끊긴 줄기도 끊긴 자리로 갈수록 밝아진다.
-		var ratio: float = float(index) / count
-		var size: Vector2i = Vector2i.ONE + (wide if ratio >= THICK_FROM else Vector2i.ZERO)
-		var rect: Rect2 = Rect2(Vector2(texel) * TEXEL, Vector2(size) * TEXEL)
-		if spared.any(func(gap: Rect2) -> bool: return gap.intersects(rect)):
-			continue
-		var alpha: float = lerpf(START_ALPHA if rise == 0.0 else ARC_START_ALPHA, 1.0, smoothstep(0.0, 0.6, ratio))
-		var tint: Color = color.lerp(TIP_COLOR, smoothstep(TIP_FROM, 1.0, ratio) * 0.7)
-		# 흐르는 빛은 앞이 밝고 뒤로 갈수록 스러진다.
-		var glow: float = 1.0 - fposmod(flow - index, FLOW_GAP) / FLOW_LENGTH
-		if glow > 0.0:
-			tint = tint.lerp(TIP_COLOR, glow * 0.7)
-			alpha = minf(1.0, alpha + glow * 0.3)
-		body.append([rect, Color(tint, alpha)])
-	for part: Array in body:
-		draw_rect((part[0] as Rect2).grow(TEXEL), Color(OUTLINE_COLOR, (part[1] as Color).a * EDGE_ALPHA))
-	for part: Array in body:
-		draw_rect(part[0], part[1])
-	if blocked:
-		_draw_cross(point_at(stop))
+## 쏘는 손에서 × 앞까지의 점들. 유닛이 있는 자리는 뺀다.
+func dots(cross: Vector2) -> Array[Rect2]:
+	var result: Array[Rect2] = []
+	var length: float = from.distance_to(cross) - CROSS_REACH - DOT_SIZE
+	var travelled: float = START_GAP
+	while travelled <= length:
+		var texel: Vector2 = (from.move_toward(cross, travelled) / TEXEL).floor()
+		var dot: Rect2 = Rect2(texel * TEXEL, Vector2.ONE * DOT_SIZE)
+		if not _is_covered(dot):
+			result.append(dot)
+		travelled += DOT_STEP
+	return result
+
+
+## ×를 찍을 자리. 막는 것이 유닛이면 몸과 HP 바를 덮지 않게 그 앞까지 물러선다. 붙어 서서 빈자리가 없으면 NO_MARK이고, 붉은 칸만 남는다.
+func cross_point() -> Vector2:
+	var length: float = from.distance_to(to)
+	while length > START_GAP:
+		var point: Vector2 = from.move_toward(to, length)
+		var box: Rect2 = Rect2(point, Vector2.ZERO).grow(CROSS_REACH)
+		if not ([box.position, point, box.end, Vector2(box.end.x, box.position.y), Vector2(box.position.x, box.end.y)] as Array[Vector2]).any(
+				func(corner: Vector2) -> bool: return _is_covered(Rect2(corner, Vector2.ZERO).grow(TEXEL))):
+			return point
+		length -= 1.0
+	return NO_MARK
+
+
+## 막는 것이 선 칸의 테두리. 물체의 그림 위에 그려 가려지지 않게 하고, 유닛은 덮지 않는다.
+func _draw_fence(center: Vector2) -> void:
+	for row: int in range(-FENCE_ROWS, FENCE_ROWS):
+		var half: int = (FENCE_ROWS - (row if row >= 0 else -row - 1)) * 2
+		for column: int in [-half, half - FENCE_WIDTH]:
+			var texel: Vector2 = (center / TEXEL).floor() + Vector2(column, row)
+			var piece: Rect2 = Rect2(texel * TEXEL, Vector2(FENCE_WIDTH, 1) * TEXEL)
+			if not _is_covered(piece):
+				draw_rect(piece, DANGER_COLOR)
+
+
+## 유닛의 몸이나 머리 위 표시가 있는 자리인지.
+func _is_covered(rect: Rect2) -> bool:
+	for gap: Rect2 in gaps:
+		if gap.intersects(rect):
+			return true
+	for unit: Variant in units:
+		if is_instance_valid(unit) and (unit as CombatUnit).covers(rect.get_center(), UNIT_MARGIN):
+			return true
+	return false
 
 
 ## 막힌 자리의 ×.
@@ -166,7 +165,7 @@ func _draw_cross(at: Vector2) -> void:
 		for side: int in [-1, 1]:
 			texels.append(center + Vector2i(step, step * side))
 			texels.append(center + Vector2i(step + 1, step * side))
-	_draw_texels(texels, BLOCKED_COLOR)
+	_draw_texels(texels, DANGER_COLOR)
 
 
 func _draw_mark() -> void:
@@ -178,7 +177,7 @@ func _draw_mark() -> void:
 			for side: int in [-1, 1]:
 				for thick: int in range(2):
 					texels.append(tip + Vector2i(side * row, -row - thick - layer * CHEVRON_STEP - layer))
-		_draw_texels(texels, MARK_COLOR if layer == 0 else ALLY_COLOR)
+		_draw_texels(texels, mark_color if layer == 0 else DOT_COLOR)
 
 
 func _draw_texels(texels: Array[Vector2i], tint: Color) -> void:

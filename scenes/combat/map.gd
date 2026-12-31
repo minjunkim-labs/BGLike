@@ -35,10 +35,13 @@ var _occlude_columns: Dictionary[int, Array] = {}
 var _occlude_columns_ready: bool = false
 var _height_edges: Array[Node2D] = []
 var _grass_fringes: Array[Node2D] = []
-## 겨눈 빛줄기와 머리 위 겹화살표. 하나를 계속 쓴다.
+## 막힌 점줄과 머리 위 겹화살표. 하나를 계속 쓴다.
 var _aim_view: CombatAimView
 ## 겨눈 칸의 주황 테두리와, 막는 것이 선 칸의 붉은 테두리.
 var _aim_marks: Array[Node2D] = []
+## 적 궁수가 노리는 아군의 발밑 칸.
+var _enemy_aim_marks: Array[Node2D] = []
+var _aim_focus: PackedVector2Array = []
 ## 낭떠러지 테두리와, T로 켜는 위험한 칸. 맵을 다시 만들어도 노드는 그대로 쓴다.
 var pit_rims: CombatPitRims
 var threat_counts: CombatThreatCounts
@@ -91,8 +94,6 @@ const REACH_OUTLINE_COLOR: Color = Color(Color("f59e0b"), 0.85)
 ## 가리킨 이동 칸에서 닿는 칸의 옅은 면과, 거기서 맞힐 수 있는 적 칸의 면. 파란 이동 칸 위에 겹쳐도 보여야 한다.
 const STAND_REACH_COLOR: Color = Color(Color("f59e0b"), 0.24)
 const STAND_TARGET_COLOR: Color = Color(Color("f59e0b"), 0.42)
-## 효시의 겨눈 선이 바닥에서 뜬 높이(논리 px). 새끼 거미(약 5)와 다른 적(약 9~10)의 몸 가운데 사이라 어느 몸에나 닿는다.
-const AIM_LINE_HEIGHT: float = 7.0
 ## 이동 경로는 바닥 칸에 칠한 띠다(#1009). 유닛과 같은 y 정렬이라 앞에 선 유닛·높은 칸이 가린다.
 ## 맵 좌표 1px(논리 px)에 한 점씩 찍는다. 바닥·유닛 그림은 0.5배라 1점이 그림 텍셀 2×2다.
 const PATH_COLOR: Color = Color("f2e9d8")
@@ -182,6 +183,7 @@ func build_grid(combat_grid: CombatGrid, floors: TileSet, stage: CombatStage = n
 	show_floor_loot({})
 	show_props([])
 	clear_aim()
+	show_enemy_aim(Vector2i(-1, -1))
 	for marker: Node2D in _blocked_markers + _height_edges + _grass_fringes:
 		marker.free()
 	_blocked_markers.clear()
@@ -655,7 +657,7 @@ func _contains_sides(cell: Vector2i, point: Vector2) -> bool:
 
 func show_movement(cells: Array[Vector2i], reach_cells: Array[Vector2i],
 		path: Array[Vector2i], origin: Vector2i, warning_cells: Array[Vector2i] = [],
-		action_cells: Array[Vector2i] = [], ghost: CombatUnit = null, aim_line: Vector2i = Vector2i(-1, -1)) -> void:
+		action_cells: Array[Vector2i] = [], ghost: CombatUnit = null) -> void:
 	for overlay: Node2D in _overlays:
 		overlay.free()
 	_overlays.clear()
@@ -669,8 +671,6 @@ func show_movement(cells: Array[Vector2i], reach_cells: Array[Vector2i],
 	var action_edge: Color = Color(ACTION_RANGE_COLOR.r, ACTION_RANGE_COLOR.g, ACTION_RANGE_COLOR.b, 0.75)
 	for cell: Vector2i in action_cells:
 		_add_tile_overlay(cell, half, ACTION_RANGE_COLOR, action_edge)
-	if aim_line != Vector2i(-1, -1):
-		_add_aim_line(origin, aim_line)
 	if not path.is_empty():
 		_add_floor_path(origin, path, ghost)
 	var warned: Array[Vector2i] = []
@@ -769,24 +769,6 @@ func _fill_reach_holes(inside: Dictionary[Vector2i, bool]) -> void:
 		if enclosed or not standable:
 			for cell: Vector2i in group:
 				inside[cell] = true
-
-
-## 효시의 겨눈 선. 고른 칸 쪽 맵 끝까지, 지나는 적의 몸 높이로 곧게 쏜다.
-func _add_aim_line(origin: Vector2i, aim: Vector2i) -> void:
-	var direction: Vector2 = Vector2(aim - origin).normalized()
-	var reach: float = 0.0
-	while grid.is_inside(Vector2i((Vector2(origin) + direction * (reach + 0.25)).round())):
-		reach += 0.25
-	if reach < 1.0:
-		return
-	var base: Vector2 = map_to_local(Vector2i.ZERO)
-	var step: Vector2 = ((map_to_local(Vector2i.RIGHT) - base) * direction.x + (map_to_local(Vector2i.DOWN) - base) * direction.y)
-	var start: Vector2 = map_to_surface(origin) - Vector2(0, AIM_LINE_HEIGHT)
-	var line: CombatAimView = CombatAimView.new()
-	line.name = "AimLine"
-	line.aim(start + step * 0.5, start + step * reach)
-	add_child(line)
-	_overlays.append(line)
 
 
 ## 현재 표시 중인 기회 공격 사전 경고 아이콘의 칸 목록(#733).
@@ -1214,37 +1196,46 @@ func clear_aim() -> void:
 	for mark: Node2D in _aim_marks:
 		mark.free()
 	_aim_marks.clear()
+	_aim_focus.clear()
 
 
-## 겨눈 빛줄기(#358). start는 쏘는 손, end는 맞을 몸, arc는 곡사가 솟는 높이다. 막히면 hit_t에서 끊기고 막는 것이 선 칸에 붉은 테두리를 두른다.
-## gaps는 줄기가 덮지 않을 HP 바와 상태 아이콘의 자리다.
-func show_aim(start: Vector2, end: Vector2, target_cell: Vector2i, result: CombatCover.Result,
-		arc: float = 0.0, gaps: Array[Rect2] = []) -> void:
-	clear_aim()
+## 쏘아도 막히는 것을 겨눴을 때(#358). start는 쏘는 손, end는 막힌 자리다. 막는 것이 선 칸을 붉게 두르고 그 앞까지 점줄을 잇는다.
+## gaps와 units는 점줄이 덮지 않을 머리 위 표시의 자리와 유닛들이다.
+func show_blocked_aim(start: Vector2, end: Vector2, cells: Array[Vector2i], gaps: Array[Rect2], units: Array) -> void:
 	var view: CombatAimView = _ensure_aim_view()
 	view.gaps = gaps
-	view.aim(start, end, CombatAimView.ALLY_COLOR, arc)
-	if not result.blocked:
-		_mark_aim_cell(target_cell, STAND_TARGET_COLOR, Color(REACH_OUTLINE_COLOR, 1.0))
-		return
-	view.block_at(result.hit_t)
-	for cell: Vector2i in result.blocking_cells:
-		_mark_aim_cell(cell, Color(CombatAimView.BLOCKED_COLOR, 0.2), Color(CombatAimView.BLOCKED_COLOR, 0.95))
-		_aim_marks.back().z_index = 4
+	view.units = units
+	var centers: Array[Vector2] = []
+	for cell: Vector2i in cells:
+		_mark_aim_cell(cell, Color(CombatAimView.DANGER_COLOR, 0.2), Color(CombatAimView.DANGER_COLOR, 0.95))
+		centers.append(map_to_surface(cell))
+	view.block(start, end, centers)
+	_aim_focus = [start, end]
 
 
-## 겨눈 유닛의 머리 위(top)에 겹화살표를 띄운다. 빛줄기가 없는 근접 공격이면 발밑 칸도 여기서 칠한다.
-func mark_target(cell: Vector2i, top: Vector2) -> void:
+## 맞힐 수 있는 칸을 겨눴을 때 그 칸을 칠한다. 줄은 긋지 않는다.
+func show_clear_aim(cell: Vector2i) -> void:
+	_aim_focus = [map_to_surface(cell), map_to_surface(cell) - Vector2(0, tile_set.tile_size.y)]
+	_mark_aim_cell(cell, STAND_TARGET_COLOR, Color(REACH_OUTLINE_COLOR, 1.0))
+
+
+## 겨눈 유닛의 머리 위(top)에 겹화살표를 띄운다.
+func mark_target(top: Vector2) -> void:
 	_ensure_aim_view().mark_above(top)
-	if not _aim_view.has_beam():
-		_mark_aim_cell(cell, STAND_TARGET_COLOR, Color(REACH_OUTLINE_COLOR, 1.0))
 
 
-## 겨눈 빛줄기의 두 끝(화면 자리). 없으면 비어 있다.
-func aim_ends_on_screen() -> PackedVector2Array:
-	if _aim_view == null or not _aim_view.has_beam():
-		return []
-	return get_global_transform_with_canvas() * PackedVector2Array([_aim_view.from, _aim_view.to])
+## 겨눈 것이 있는 줄(화면 자리): 짚은 칸에서 그 위 몸까지, 막혔으면 점줄의 두 끝이다. 없으면 비어 있다.
+func aim_focus_on_screen() -> PackedVector2Array:
+	return get_global_transform_with_canvas() * _aim_focus
+
+
+## 적 궁수가 노리는 아군의 발밑 칸. (-1, -1)이면 지운다.
+func show_enemy_aim(cell: Vector2i) -> void:
+	for mark: Node2D in _enemy_aim_marks:
+		mark.free()
+	_enemy_aim_marks.clear()
+	if cell != Vector2i(-1, -1):
+		_add_tile_overlay(cell, Vector2(tile_set.tile_size) / 2.0, Color(CombatAimView.DANGER_COLOR, 0.42), CombatAimView.DANGER_COLOR, _enemy_aim_marks)
 
 
 func _ensure_aim_view() -> CombatAimView:

@@ -335,23 +335,29 @@ func _on_actions_changed() -> void:
 ## 치켜든 칼이나 당긴 시위를 때리거나 쏘지 않고 내린다.
 func _lower_swing() -> void:
 	_clear_enemy_shot()
+	_drop_raised()
+
+
+func _drop_raised() -> void:
 	if is_instance_valid(_raised):
 		_drop_pose(_raised)
 	_raised = null
 
 
-## 적이 쏘기 전에 시위를 당기는 동안 누구를 겨누는지 붉은 빛줄기로 보인다. 쏘는 순간 지운다.
-func _show_enemy_shot(actor: CombatUnit, destination: Vector2) -> void:
+## 적이 누구를 쏘려는지 그 아군의 발밑 칸과 머리 위 화살표로 짚는다. 화살이 닿으면 지운다.
+func _show_enemy_shot(target: CombatUnit) -> void:
 	if _enemy_shot == null:
 		_enemy_shot = CombatAimView.new()
+		_enemy_shot.mark_color = CombatAimView.DANGER_COLOR
 		add_child(_enemy_shot)
-	_enemy_shot.gaps = overhead_gaps(_units(), _map)
-	_enemy_shot.aim(actor.position + Vector2(0, actor.floor_offset_y) + muzzle(actor, actor.facing_left), destination, CombatAimView.ENEMY_COLOR)
+	_enemy_shot.mark_above(_map.map_to_surface(target.cell) + Vector2(0, target.overhead_rect().position.y - target.floor_offset_y))
+	_map.show_enemy_aim(target.cell)
 
 
 func _clear_enemy_shot() -> void:
 	if _enemy_shot != null:
 		_enemy_shot.clear()
+	_map.show_enemy_aim(Vector2i(-1, -1))
 
 
 ## 하던 몸짓을 끊고 제자리에 선다.
@@ -705,6 +711,9 @@ func _animate_raise(actor: CombatUnit, target: CombatUnit, bash: bool, rolls: bo
 	if _is_muted():
 		actor.face_toward(body_of(target))
 		return
+	if not actor.is_ally and not bash and _shoots(actor):
+		_lower_swing()
+		_show_enemy_shot(target)
 	if _callbacks.show_enemy_action.is_valid():
 		await _callbacks.show_enemy_action.call()
 	await _glides_done()
@@ -719,7 +728,7 @@ static func _is_simple(actor: CombatUnit, bash: bool) -> bool:
 
 ## 앞선 공격 자세를 거둔 뒤 대상 쪽으로 칼을 치켜들거나 시위를 당기고 멈춘다.
 func _raise_swing(actor: CombatUnit, destination: Vector2, bash: bool = false, during_roll: bool = false) -> void:
-	_lower_swing()
+	_drop_raised()
 	var left: float = actor.swing_time_left()
 	if left > 0.0:
 		await get_tree().create_timer(duration(left), false).timeout
@@ -730,8 +739,6 @@ func _raise_swing(actor: CombatUnit, destination: Vector2, bash: bool = false, d
 	actor.face_toward(destination)
 	actor.play_attack(bash)
 	_raised_lean = Vector2.ZERO
-	if not actor.is_ally and not bash and _shoots(actor):
-		_show_enemy_shot(actor, destination)
 	if during_roll or (not _is_simple(actor, bash) and _shoots(actor)):
 		_raised = actor
 		_raised_destination = destination
@@ -802,7 +809,11 @@ func _is_posing(unit: CombatUnit) -> bool:
 ## 치켜든 칼을 내려치거나 겨눈 것을 쏜다. 칼이 닿는 그림이 나오는 순간이나 화살·쐐기돌이 닿는 순간에 돌아가므로
 ## 뒤따르는 피해·소리·흔들림이 그 순간에 맞는다.
 func _strike() -> void:
+	await _deliver()
 	_clear_enemy_shot()
+
+
+func _deliver() -> void:
 	var actor: CombatUnit = _raised
 	var bash: bool = _raised_bash
 	_raised = null
@@ -924,7 +935,7 @@ static func muzzle(actor: CombatUnit, to_left: bool) -> Vector2:
 	return CombatUnit.frame_offset(definition.get("lob_point", definition.get("arrow_point", DEFAULT_ARROW_POINT)), to_left)
 
 
-## 살아 있는 유닛의 HP 바와 상태 아이콘 자리(맵 좌표). 겨눈 빛줄기가 비켜 간다. 미끄러지는 유닛은 도착할 칸을 본다.
+## 살아 있는 유닛의 HP 바와 상태 아이콘 자리(맵 좌표). 막힌 점줄이 비켜 간다. 미끄러지는 유닛은 도착할 칸을 본다.
 static func overhead_gaps(units: Array[CombatUnit], map: CombatMap) -> Array[Rect2]:
 	var gaps: Array[Rect2] = []
 	for unit: CombatUnit in units:
@@ -961,7 +972,7 @@ func _shoot(actor: CombatUnit, destination: Vector2) -> void:
 	var start: Vector2 = arrow.position
 	var tween: Tween = create_tween()
 	if CombatCover.is_lobbed(actor, _actions.performing_action):
-		# 엄폐 위로 넘기는 화살은 겨눈 빛줄기와 같은 곡선으로 난다.
+		# 엄폐 위로 넘기는 화살은 곡선으로 난다.
 		tween.tween_method(func(progress: float) -> void:
 			var next: Vector2 = CombatHitEffects.lob_point(start, destination, progress)
 			if next != arrow.position:

@@ -63,8 +63,6 @@ class Preview extends RefCounted:
 			return note.text()
 		set(value):
 			note = CombatActionNote.plain(value)
-	## 효시로 겨눈 칸. 맵이 origin에서 이 칸 쪽으로 겨눈 선을 그린다. 겨누지 않으면 (-1, -1)이다.
-	var aim_line: Vector2i = Vector2i(-1, -1)
 
 
 var _selected_action: String = "attack"
@@ -452,7 +450,7 @@ func shot_action(actor: CombatUnit, actions: CombatActions) -> String:
 
 
 ## 쏘거나 던지는 동작 중 마우스가 올라간 적 유닛이나 환경 오브젝트를 겨눈 결과를 돌려준다.
-## 칸을 겨누는 동작은 누르면 골라질 hovered_cell을 본다. 효시는 겨눈 선이 이미 보이므로 띠 안의 가려진 적만 알린다.
+## 칸을 겨누는 동작은 누르면 골라질 hovered_cell을 본다. 효시는 띠가 이미 보이므로 그 안의 가려진 적만 알린다.
 func evaluate_cover_hover(actor: CombatUnit, actions: CombatActions, units: Array[CombatUnit],
 		hovered_unit: CombatUnit, hovered_prop: CombatGrid.Prop, hovered_cell: Vector2i = Vector2i(-1, -1)) -> CoverHover:
 	var hover: CoverHover = CoverHover.new()
@@ -618,7 +616,6 @@ func _fill_highlights(snapshot: Preview, actor: CombatUnit, actions: CombatActio
 				snapshot.action_range_cells = actions.grid.sweep_cells(actor.cell, facing)
 			else:
 				snapshot.action_range_cells = actions.grid.band_cells(actor.cell, facing)
-				snapshot.aim_line = facing
 		elif mode == CombatActionRules.TargetMode.AIM_CELL:
 			var aimed: bool = actions.can_aim(actor, _selected_action, _preview_cell)
 			if aimed and _selected_action in ["keystone", "rock_wall_dismiss"]:

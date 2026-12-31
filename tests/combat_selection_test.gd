@@ -251,7 +251,7 @@ func _test_whistle_hover_and_lock() -> void:
 	for unit: CombatUnit in f.units:
 		if not unit.is_ally and (nearest == null or archer.cell.distance_squared_to(unit.cell) < archer.cell.distance_squared_to(nearest.cell)):
 			nearest = unit
-	_check(idle.aim_line == nearest.cell and idle.action_range_cells == f.actions.grid.band_cells(archer.cell, nearest.cell)
+	_check(idle.action_range_cells == f.actions.grid.band_cells(archer.cell, nearest.cell)
 		and f.selection.preview_cell == Vector2i(-1, -1) and "쏠 방향" in idle.target_note,
 		"겨누기 전에는 가장 가까운 적 쪽의 띠를 보기로 보이고, 방향은 아직 고르지 않은 채다: " + idle.target_note)
 	# 궁수 (3, 6)에서 (9, 6)으로 겨누면 동쪽 세 줄이라 y 5~7, x 4~9의 18칸이다. (7, 6)의 적만 걸리고 (4, 4)의 적은 벗어난다.
@@ -262,26 +262,26 @@ func _test_whistle_hover_and_lock() -> void:
 			east_band.append(Vector2i(x, y))
 	_check(f.selection.set_hover_cell(east, f.actions), "효시를 겨누는 중에는 빈 칸 호버도 갱신이 필요하다고 알린다")
 	var hover: CombatSelection.Preview = f.selection.build_preview(archer, f.actions, f.units)
-	_check(f.selection.preview_cell == Vector2i(-1, -1) and hover.aim_line == east and hover.action_range_cells == east_band,
-		"먼 칸에 올리기만 해도 겨눈 선과 띠를 보인다: %s" % str(hover.action_range_cells))
+	_check(f.selection.preview_cell == Vector2i(-1, -1) and hover.action_range_cells == east_band,
+		"먼 칸에 올리기만 해도 띠를 보인다: %s" % str(hover.action_range_cells))
 	_check("대상 1명" in hover.target_note and "쏠 방향" in hover.target_note
 		and hover.previewed_units == [f.units[3]], "호버 안내에 띠에 걸리는 적 수가 담긴다: " + hover.target_note)
 	# (4, 4)는 방향 (1, -2)다. 두 적 가운데 그 칸의 적만 걸린다.
 	f.selection.set_hover_cell(Vector2i(4, 4), f.actions)
 	hover = f.selection.build_preview(archer, f.actions, f.units)
-	_check(hover.aim_line == Vector2i(4, 4) and hover.previewed_units == [f.units[2]] and "대상 1명" in hover.target_note,
+	_check(hover.previewed_units == [f.units[2]] and "대상 1명" in hover.target_note,
 		"8방향이 아닌 각도로도 겨눈다: " + hover.target_note)
 	f.selection.set_hover_cell(Vector2i(0, 0), f.actions)
 	hover = f.selection.build_preview(archer, f.actions, f.units)
 	_check("대상 0명" in hover.target_note and not hover.action_range_cells.is_empty(), "적이 없는 쪽은 0명으로 알린다: " + hover.target_note)
 	f.selection.set_hover_cell(archer.cell, f.actions)
 	hover = f.selection.build_preview(archer, f.actions, f.units)
-	_check(hover.aim_line == Vector2i(-1, -1) and hover.action_range_cells.is_empty(), "궁수 자신의 칸은 방향이 되지 않는다")
+	_check(hover.action_range_cells.is_empty(), "궁수 자신의 칸은 방향이 되지 않는다")
 	f.selection.set_hover_cell(east, f.actions)
 	_check(f.selection.choose_facing(archer, f.actions, east).is_empty() and f.selection.preview_cell == east, "첫 좌클릭은 방향만 고정한다")
 	_check(not f.selection.set_hover_cell(Vector2i(4, 4), f.actions), "고정한 뒤의 호버는 갱신을 부르지 않는다")
 	var locked: CombatSelection.Preview = f.selection.build_preview(archer, f.actions, f.units)
-	_check(locked.aim_line == east and locked.action_range_cells == east_band and locked.previewed_units == [f.units[3]],
+	_check(locked.action_range_cells == east_band and locked.previewed_units == [f.units[3]],
 		"고정한 뒤에는 마우스를 옮겨도 방향이 그대로다")
 	var command: CombatSelection.Command = f.selection.choose_facing(archer, f.actions, east)
 	_check(command.kind == CombatSelection.Command.Kind.FACING and command.action == "whistle" and command.cell == east,

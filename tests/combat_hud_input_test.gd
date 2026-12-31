@@ -1054,31 +1054,25 @@ func _test_whistle_input() -> void:
 	var overlays: Array = map.get("_overlays")
 	_check(selection.selected_action == "whistle" and "쏠 방향" in hud.preview_label.text and "대상 1명" in hud.preview_label.text
 		and selection.preview_cell == Vector2i(-1, -1)
-		and overlays.size() == actions.grid.band_cells(actor.cell, units[2].cell).size() + 1,
+		and overlays.size() == actions.grid.band_cells(actor.cell, units[2].cell).size(),
 		"효시를 고르면 마우스를 올리기 전에도 가장 가까운 적 쪽으로 닿는 띠를 보기로 보임: " + hud.preview_label.text)
 	# 누르기 전에도 마우스가 올라간 먼 칸 쪽으로 겨눈 선과 띠, 적 수를 보인다. 동쪽 세 줄에는 (6, 4)의 적만 있다.
 	await _hover_point(map.get_global_transform_with_canvas() * map.map_to_surface(Vector2i(7, 4)))
-	_check(selection.preview_cell == Vector2i(-1, -1) and "대상 1명" in hud.preview_label.text and map.has_node("AimLine")
-		and overlays.size() == actions.grid.band_cells(actor.cell, Vector2i(7, 4)).size() + 1,
-		"마우스만 올려도 겨눈 선과 띠, 적 수를 표시: " + hud.preview_label.text)
+	_check(selection.preview_cell == Vector2i(-1, -1) and "대상 1명" in hud.preview_label.text
+		and overlays.size() == actions.grid.band_cells(actor.cell, Vector2i(7, 4)).size(),
+		"마우스만 올려도 띠, 적 수를 표시: " + hud.preview_label.text)
 	var facing: Vector2i = Vector2i(5, 4)
 	var point: Vector2 = map.get_global_transform_with_canvas() * map.map_to_surface(facing)
 	await _click(point)
 	overlays = map.get("_overlays")
 	var chance: String = CombatActionRules.save_chance_text(actor, units[2], "whistle")
 	_check(selection.preview_cell == facing and chance in hud.preview_label.text and "의지 내성 성공률" in hud.preview_label.text
-		and overlays.size() == actions.grid.band_cells(actor.cell, facing).size() + 1 and units[2].is_previewed
+		and overlays.size() == actions.grid.band_cells(actor.cell, facing).size() and units[2].is_previewed
 		and not units[0].is_previewed and not units[3].is_previewed and actor.action_left == 1,
 		"첫 좌클릭은 띠와 대상별 의지 내성 성공률 미리보기: " + hud.preview_label.text)
-	var aim_line: CombatAimView = map.get_node_or_null("AimLine") as CombatAimView
-	var toward: Vector2 = map.map_to_local(facing) - map.map_to_local(actor.cell)
-	_check(aim_line != null and aim_line in overlays and aim_line.has_beam()
-		and (aim_line.to - aim_line.from).normalized().is_equal_approx(toward.normalized()),
-		"고정한 방향으로 겨눈 선을 그림")
-	var aim_line_ends: Array[Vector2] = [aim_line.from, aim_line.to]
 	await _hover_point(map.get_global_transform_with_canvas() * map.map_to_surface(Vector2i(4, 2)))
-	_check(selection.preview_cell == facing and chance in hud.preview_label.text and map.has_node("AimLine")
-		and [(map.get_node("AimLine") as CombatAimView).from, (map.get_node("AimLine") as CombatAimView).to] == aim_line_ends, "고정한 뒤에는 마우스를 옮겨도 겨눈 선이 그대로임")
+	_check(selection.preview_cell == facing and chance in hud.preview_label.text
+		and overlays == map.get("_overlays"), "고정한 뒤에는 마우스를 옮겨도 띠가 그대로임")
 	var saved_dice: CombatDice = actions.dice
 	actions.dice = ScriptedDice.new([2], [units[2].get_ability_sides(CombatUnit.Ability.WILL)])
 	await _click(point)

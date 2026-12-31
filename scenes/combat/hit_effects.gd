@@ -121,9 +121,9 @@ func play_sweep(actor: CombatUnit, direction: Vector2) -> void:
 		+ (SWEEP_CENTER - anchor) * EFFECT_SCALE, direction.x < 0.0)
 
 
-## 곡사가 progress(0~1)에서 지나는 자리. 겨눈 빛줄기(CombatAimView)도 같은 곡선이다.
-static func lob_point(from: Vector2, to: Vector2, progress: float, height: float = LOB_HEIGHT) -> Vector2:
-	return from.lerp(to, progress) - Vector2(0.0, height * 4.0 * progress * (1.0 - progress))
+## 곡사가 progress(0~1)에서 지나는 자리.
+static func lob_point(from: Vector2, to: Vector2, progress: float) -> Vector2:
+	return from.lerp(to, progress) - Vector2(0.0, LOB_HEIGHT * 4.0 * progress * (1.0 - progress))
 
 
 ## 곡사 투사체(쐐기돌). from에서 to까지 포물선으로 날아가고 끝나면 사라진다. 비행이 끝날 때까지 기다린다.

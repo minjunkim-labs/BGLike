@@ -374,8 +374,8 @@ func _test_ranged_release() -> void:
 	await process_frame
 
 
-## 화살이 나는 길은 겨눈 빛줄기와 같다. 바람 활의 기본 공격만 엄폐를 넘는 곡선이고, 그 활로 쏘는 스킬은 곧게 난다.
-## 적 궁수는 시위를 당기는 동안에만 붉은 줄기로 누구를 겨누는지 보인다.
+## 바람 활의 기본 공격만 엄폐를 넘는 곡선이고, 그 활로 쏘는 스킬은 곧게 난다.
+## 적 궁수가 노리는 아군은 시위를 당길 때부터 화살이 닿을 때까지 발밑 칸과 붉은 화살표로 짚는다.
 func _test_shot_paths(archer: CombatUnit, target: CombatUnit) -> void:
 	var presentation: CombatPresentation = battle.get("presentation") as CombatPresentation
 	var enemy_kind: CombatUnit.Kind = target.kind
@@ -400,14 +400,15 @@ func _test_shot_paths(archer: CombatUnit, target: CombatUnit) -> void:
 		if case == "wind_trick":
 			rolls = [1]
 		actions.dice = ScriptedDice.new(rolls).then_seeded()
-		# [화살이 직선에서 솟은 높이의 최댓값, 날아가기 전에 본 붉은 줄기, 날아가는 동안 남은 줄기]
+		# [화살이 직선에서 솟은 높이의 최댓값, 날아가기 전에 본 표시, 날아가는 동안의 표시]
 		var seen: Array = [0.0, false, false]
 		var watch: Callable = func() -> void:
 			var shot: CombatAimView = presentation.get("_enemy_shot") as CombatAimView
-			var beam: bool = shot != null and shot.has_beam()
+			var beam: bool = (shot != null and shot.visible and not shot.blocked and absf(shot.mark.x - archer.position.x) < 1.0
+				and (battle.map.get("_enemy_aim_marks") as Array).size() == 1)
 			var arrow: Node2D = battle.get_node_or_null("Arrow") as Node2D
 			if arrow == null:
-				seen[1] = seen[1] or (beam and shot.color == CombatAimView.ENEMY_COLOR and shot.to.is_equal_approx(CombatPresentation.body_of(archer)))
+				seen[1] = seen[1] or beam
 				return
 			seen[2] = seen[2] or beam
 			var origin: Vector2 = arrow.get_meta("origin")
@@ -424,7 +425,8 @@ func _test_shot_paths(archer: CombatUnit, target: CombatUnit) -> void:
 			_check(seen[0] > CombatHitEffects.LOB_HEIGHT * 0.5 and seen[0] <= CombatHitEffects.LOB_HEIGHT + 0.5, "바람 활의 화살은 엄폐를 넘는 곡선으로 난다: %s" % [seen])
 		else:
 			_check(seen[0] < 1.0, "%s: 화살은 곧게 난다: %s" % [case, seen])
-		_check(seen[1] == (case == "enemy") and not seen[2], "%s: 붉은 줄기는 적이 시위를 당기는 동안에만 보인다: %s" % [case, seen])
+		_check(seen[1] == (case == "enemy") and seen[2] == (case == "enemy"), "%s: 적 궁수가 노리는 아군만 쏘기 전부터 닿을 때까지 짚는다: %s" % [case, seen])
+		_check((battle.map.get("_enemy_aim_marks") as Array).is_empty(), "%s: 쏘고 나면 표시가 없음" % case)
 		await create_timer(CombatPresentation.duration(actor.swing_time_left() + CombatPresentation.STRIKE_HOLD_TIME + CombatPresentation.RETURN_TIME) + 0.15).timeout
 	archer.weapon = {}
 	target.kind = enemy_kind

@@ -26,14 +26,14 @@ const ICON_SIZE: float = 12.0
 const BODY_HALF: float = 12.0
 const SIDE_STEP: float = 8.0
 const SIDE_TRIES: int = 16
-const SHOT_STEPS: int = 12
+const CLEAR_STEPS: int = 12
 
 ## 표가 피하는 고정 패널의 자리를 돌려주는 함수.
 var obstacles: Callable
 ## 물체 이름표가 되도록 덮지 않는 유닛 HP 바의 자리를 돌려주는 함수.
 var bars: Callable
-## 겨눈 빛줄기의 두 끝(화면 자리)을 돌려주는 함수. 없으면 빈 배열이다. 표가 되도록 줄기와 쏘는 유닛을 덮지 않는다.
-var shot: Callable
+## 되도록 덮지 않을 줄의 두 끝(화면 자리)을 돌려주는 함수. 공격하는 유닛의 HP 바에서 발밑까지다. 없으면 빈 배열이다.
+var keep_clear: Callable
 ## 대상의 발밑과 머리의 화면 자리를 돌려주는 함수. 대상이 사라졌으면 빈 배열이다.
 var _ends: Callable
 var _prefer_above: bool = false
@@ -282,11 +282,11 @@ func _place() -> void:
 		_above = not _above
 		tip = _tip(ends)
 		rect = _rect_beside(tip, view)
-	elif _covers_bar(rect) or _covers_shot(rect):
+	elif _covers_bar(rect) or _covers_actor(rect):
 		_above = not _above
 		var other: Rect2 = _rect_beside(_tip(ends), view)
 		if (other.position.y < SCREEN_MARGIN or other.end.y > view.y - SCREEN_MARGIN or _hits(other)
-				or _covers_bar(other) or _covers_shot(other)):
+				or _covers_bar(other) or _covers_actor(other)):
 			_above = not _above
 		else:
 			tip = _tip(ends)
@@ -300,7 +300,7 @@ func _place() -> void:
 		# 적보다 아래로 내려갔으면 꼬리는 다시 위를 가리킨다.
 		_above = rect.position.y < tip.y
 	_beside = false
-	if not _compact and (rect.intersects(_body(ends)) or _covers_shot(rect)):
+	if not _compact and (rect.intersects(_body(ends)) or _covers_actor(rect)):
 		var spot: Rect2 = _rect_at_side(ends, view)
 		if spot.has_area():
 			rect = spot
@@ -329,7 +329,7 @@ static func _body(ends: PackedVector2Array) -> Rect2:
 	return Rect2(ends[1].x - BODY_HALF, ends[1].y, BODY_HALF * 2.0, ends[0].y - ends[1].y)
 
 
-## 펼친 표가 위아래 어디에도 들어가지 않아 겨눈 적이나 빛줄기를 덮을 때, 적의 옆에서 빈 자리를 찾는다. 없으면 빈 사각형이다.
+## 펼친 표가 위아래 어디에도 들어가지 않아 겨눈 적이나 공격하는 유닛을 덮을 때, 적의 옆에서 빈 자리를 찾는다. 없으면 빈 사각형이다.
 func _rect_at_side(ends: PackedVector2Array, view: Vector2) -> Rect2:
 	var body: Rect2 = _body(ends)
 	var middle: float = body.get_center().y - size.y * 0.5
@@ -338,7 +338,7 @@ func _rect_at_side(ends: PackedVector2Array, view: Vector2) -> Rect2:
 			var top: float = clampf(middle + way * shift * SIDE_STEP, SCREEN_MARGIN, view.y - size.y - SCREEN_MARGIN)
 			for left: float in [body.end.x + PANEL_GAP, body.position.x - PANEL_GAP - size.x]:
 				var spot: Rect2 = Rect2(Vector2(left, top), size)
-				if left >= SCREEN_MARGIN and spot.end.x <= view.x - SCREEN_MARGIN and not _hits(spot) and not _covers_bar(spot) and not _covers_shot(spot):
+				if left >= SCREEN_MARGIN and spot.end.x <= view.x - SCREEN_MARGIN and not _hits(spot) and not _covers_bar(spot) and not _covers_actor(spot):
 					return spot
 	return Rect2()
 
@@ -367,13 +367,12 @@ func _covers_bar(rect: Rect2) -> bool:
 		func(bar: Rect2) -> bool: return bar.intersects(rect))
 
 
-func _covers_shot(rect: Rect2) -> bool:
-	var ends: PackedVector2Array = shot.call() if shot.is_valid() and not _compact else PackedVector2Array()
+func _covers_actor(rect: Rect2) -> bool:
+	var ends: PackedVector2Array = keep_clear.call() if keep_clear.is_valid() and not _compact else PackedVector2Array()
 	if ends.is_empty():
 		return false
-	# 맞는 몸 바로 앞은 표도 붙는 자리라 보지 않는다.
-	for step: int in range(SHOT_STEPS):
-		if rect.has_point(ends[0].lerp(ends[1], float(step) / SHOT_STEPS)):
+	for step: int in range(CLEAR_STEPS + 1):
+		if rect.has_point(ends[0].lerp(ends[1], float(step) / CLEAR_STEPS)):
 			return true
 	return false
 
