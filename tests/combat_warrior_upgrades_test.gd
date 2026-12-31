@@ -432,6 +432,17 @@ func _test_brawn() -> void:
 		await jumped.actions.jump_to(jumper, Vector2i(7, 4))
 		_check(cost == 2 and jumper.bonus_action_left == 0 and jumper.cell == (Vector2i(5, 4) if movement == 2 else Vector2i(7, 4))
 			and jumper.movement_left == (1 if movement == 2 else 0) and not jumped.actions.busy, "이동력 %d로 뛴 점프: %s, 남은 이동력 %d" % [movement, jumper.cell, jumper.movement_left])
+	# 첫 기회 공격으로 비용이 모자라졌으면 뛰지 못하므로 다음 아군에게는 묻지 않는다.
+	var grounded: Fixture = _fixture(["brawn"])
+	grounded.units[1].kind = CombatUnit.Kind.WARRIOR
+	grounded.units[1].cell = Vector2i(4, 5)
+	grounded.turns.current_unit = grounded.units[2]
+	ScriptedDice.start_turn(grounded.units[2])
+	grounded.units[2].movement_left = 2
+	grounded.actions.dice = _dice([1], [12])
+	await grounded.actions.jump_to(grounded.units[2], Vector2i(7, 4))
+	_check(grounded.prompts.size() == 1 and grounded.units[1].reaction_left == 1 and grounded.units[2].cell == Vector2i(5, 4),
+		"취소된 점프는 남은 아군에게 묻지 않음: %d번" % grounded.prompts.size())
 	_check(runner.cell == Vector2i(7, 4) and runner.movement_left == 0 and not far.actions.busy, "이동력 4가 2로 줄어 2칸만 감: %s" % runner.cell)
 
 
@@ -462,6 +473,7 @@ func _test_battle_cry() -> void:
 		f.actions.dice = _dice([3, 3], [finesse, finesse])
 		f.actions.call("_firework_hit", archer, f.units[2], saved)
 		_check(before - f.units[2].hit_points == (CombatChecks.halve_damage(burst) if saved else burst) + 3, "폭죽 화살(내성 성공 %s)의 피해: %d" % [saved, before - f.units[2].hit_points])
+	_check(f.logs[-1].contains("→ %d +3" % CombatChecks.halve_damage(burst)), "로그의 식도 절반 뒤에 +3: " + f.logs[-1])
 	for turn: int in range(2):
 		f.turns.turn_started.emit(warrior)
 	_check(archer.get_battle_cry_damage() == 0, "함성이 끝나면 피해도 돌아옴")

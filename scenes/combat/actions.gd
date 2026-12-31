@@ -1736,8 +1736,11 @@ func _firework_hit(actor: CombatUnit, target: CombatUnit, saved: bool) -> void:
 	last_damage = (CombatChecks.halve_damage(total) if saved else total) + bonus
 	resolution.damage(target, last_damage, false, CombatResolution.cause_text(actor, "firework_arrow"))
 	var note: String = CombatActionRules.NAMES["firework_arrow"] + (" · " + tr("내성 성공으로 절반") if saved else "")
-	logged.emit(CombatResolution.damage_text(target, last_damage, "%s · %s" % [note,
-		CombatResolution.dice_text("%s d%d" % [CombatUnit.ability_name(ability), sides], last_damage_rolls, modifier + bonus)]))
+	var formula: String = CombatResolution.dice_text("%s d%d" % [CombatUnit.ability_name(ability), sides], last_damage_rolls,
+		modifier + (0 if saved else bonus))
+	if saved and bonus != 0:
+		formula += " → %d %+d" % [last_damage - bonus, bonus]
+	logged.emit(CombatResolution.damage_text(target, last_damage, "%s · %s" % [note, formula]))
 	feedback.emit(target, str(last_damage))
 	struck.emit(actor, target, target.cell, true)
 
