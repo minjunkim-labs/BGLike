@@ -129,12 +129,16 @@ func _test_01_equip_requirements_and_ui() -> void:
 	var bracken: Dictionary = _make_bracken(loot)
 	var items: Array[Dictionary] = [nolbu, honor, bracken]
 
+	# 무기 종류가 맞지 않는 것은 주사위를 키워도 낄 수 없으므로 먼저 알린다.
+	var reasons: Dictionary[String, String] = {}
+	for item: Dictionary in items:
+		reasons[item["id"]] = "착용 조건: " + ("근접 무기" if loot.kind_of(item) == "weapon" else "힘 d8 · 건강 d8")
 	for item: Dictionary in items:
 		var id: String = str(item["id"])
 		_check(loot.can_equip(warrior, item) and loot.equip_requirement_blocker(warrior, item).is_empty(),
 			"1번: 전사(힘 d8·건강 d8)는 장착 가능: " + id)
 		_check(not loot.can_equip(archer, item)
-			and loot.equip_requirement_blocker(archer, item) == "착용 조건: 힘 d8 · 건강 d8",
+			and loot.equip_requirement_blocker(archer, item) == reasons[id],
 			"1번: 궁수(솜씨 d8·민첩 d8)는 장착 불가 + 이유 문구: " + id)
 		_check(not loot.can_receive(archer, item) and not loot.receive(archer, item),
 			"1번: 궁수는 receive로도 장착 불가: " + id)
@@ -186,7 +190,7 @@ func _test_01_equip_requirements_and_ui() -> void:
 		_check(warrior_btn != null and not warrior_btn.disabled and warrior_btn.tooltip_text.is_empty(),
 			"1번: 정비 화면 전사 장착 버튼 활성: %s" % items[index]["id"])
 		_check(archer_btn != null and archer_btn.disabled
-			and archer_btn.tooltip_text == "착용 조건: 힘 d8 · 건강 d8",
+			and archer_btn.tooltip_text == reasons[items[index]["id"]],
 			"1번: 정비 화면 궁수 장착 버튼 비활성 + 툴팁: %s" % items[index]["id"])
 		_check(prep.state.can_drop("reward", index, items[index], "ally", 0),
 			"1번: 드래그 드롭 전사 허용: %s" % items[index]["id"])
@@ -204,7 +208,7 @@ func _test_01_equip_requirements_and_ui() -> void:
 		await process_frame
 		var archer_swap: Button = prep.detail.find_child("Ally1", true, false) as Button
 		_check(archer_swap != null and "교체" in archer_swap.text and archer_swap.disabled
-			and archer_swap.tooltip_text == "착용 조건: 힘 d8 · 건강 d8",
+			and archer_swap.tooltip_text == reasons[items[index]["id"]],
 			"1번: 정비 화면 궁수 교체 버튼도 비활성 + 툴팁: %s" % items[index]["id"])
 		_check(not prep.state.can_drop("reward", index, items[index], "ally", 1),
 			"1번: 교체 상태에서도 궁수 드래그 드롭 거부: %s" % items[index]["id"])

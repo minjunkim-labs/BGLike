@@ -28,6 +28,7 @@ func _run() -> void:
 	_test_die_steps()
 	_test_die_choices_at_twelve()
 	_test_trees()
+	_test_unique_candidates()
 	_test_learning()
 	_test_limit()
 	_test_upgrades()
@@ -101,10 +102,22 @@ func _test_trees() -> void:
 		_check(skills.size() == CombatSkillTree.NEEDS.size() and growth.starting_skills() == skills.slice(0, 2), name + ": 맨 위 둘이 기본 스킬")
 		for skill: String in skills:
 			_check(growth.is_ready(skill) == growth.tree().coming_skill(skill).is_empty(), "%s: 만들지 않은 스킬에만 준비 중 소개가 있음" % skill)
-			_check(not growth.tree().upgrade_text(skill, _unit(kind)).is_empty() or skill == "brawn", "%s: 강화 설명이 있음" % skill)
+			_check(not growth.tree().upgrade_text(skill, _unit(kind)).is_empty(), "%s: 강화 설명이 있음" % skill)
 			_check(growth.knows(skill) == (skill in growth.starting_skills()), "%s: 기본 스킬만 가지고 시작" % skill)
 		for action: String in CombatUnitDefinitions.ALLY_DEFINITIONS[kind]["class_actions"]:
 			_check(action in skills or action in growth.tree().companions or action in ["keystone", "mole_feet"], "%s: 배울 자리가 있음" % action)
+
+
+## 거점의 유니크 후보는 시작 주사위로 정해, 키운 뒤에도 다른 직업의 유니크가 섞이지 않는다.
+func _test_unique_candidates() -> void:
+	var loot: CombatLoot = CombatLoot.new()
+	var party: Array[CombatUnit] = [_unit(CombatUnit.Kind.ARCHER), _unit(CombatUnit.Kind.MAGE)]
+	var before: Array[String] = loot.unique_candidates(party)
+	party[1].growth.earn(3)
+	for ability: CombatUnit.Ability in [STRENGTH, STRENGTH, HEALTH]:
+		party[1].upgrade_die(ability)
+	_check(loot.can_equip(party[1], "bracken_armor") and loot.unique_candidates(party) == before and "bracken_armor" not in before,
+		"주사위를 키워 낄 수 있게 된 전사 유니크도 후보에는 들지 않음: %s" % [loot.unique_candidates(party)])
 
 
 ## 바로 위를 배워야 아래를 배운다. 아직 만들지 않은 스킬은 배울 수 없고, 그 아래는 그 위를 보고 열린다.
@@ -199,6 +212,8 @@ func _test_restore() -> void:
 		"만들지 않은 강화": {"upgraded": ["none"]}, "음수 단계": {"die_steps": [-1, 0, 0, 0, 0, 0]},
 		"d20을 넘는 주사위": {"die_steps": [9, 0, 0, 0, 0, 0]}, "모자란 칸": {"die_steps": [0, 0]},
 		"d12보다 작은 주사위의 절대성공": {"absolutes": [1, 0, 0, 0, 0, 0]}, "실수 강화": {"die_upgrades": 1.0},
+		"더하면 넘치는 강화": {"die_upgrades": 9223372036854775807}, "더하면 넘치는 포인트": {"skill_points": 9223372036854775807},
+		"더하면 넘치는 단계": {"die_steps": [9223372036854775807, 0, 0, 0, 0, 0]},
 	}
 	for label: String in changes:
 		_check(CombatGrowth.restore(good.merged(changes[label], true), CombatUnit.Kind.ARCHER, 99) == null, label + ": 거절")

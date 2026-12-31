@@ -211,19 +211,20 @@ func _test_skill_icons() -> void:
 		and oil_icon != CombatActionRules.icon_of("potion"), "기름병 던지기는 물약을 빌리지 않고 전용 아이콘을 쓴다(#560)")
 
 
-## 패시브 아이콘(#517): 32px 원본이 16 논리px로 칸에 보이고 칸 크기·이름·설명은 그대로다.
+## 패시브 아이콘(#517, #1223): 스킬과 같은 48px 원본은 24, 32px 원본은 16 논리px로 칸에 보이고 칸 크기·이름·설명은 그대로다.
 func _test_passive_icons(passives: Dictionary) -> void:
 	for passive: String in CombatActionRules.PASSIVES:
 		var icon: Texture2D = CombatActionRules.passive_icon_of(passive)
-		_check(icon != null and icon.get_size() == Vector2(32, 32)
-			and icon.resource_path == "res://scenes/combat/art/icons/passives/%s.png" % passive,
-			"패시브 아이콘 32×32 원본: " + passive)
+		var redrawn: bool = ResourceLoader.exists("res://scenes/combat/art/icons/skills/%s.png" % passive)
+		_check(icon != null and icon.get_size() == Vector2.ONE * (48 if redrawn else 32)
+			and icon.resource_path == "res://scenes/combat/art/icons/%s/%s.png" % ["skills" if redrawn else "passives", passive],
+			"패시브 아이콘 원본: " + passive)
 		var button: Button = passives[passive]
 		_check(button.icon == icon and button.text.is_empty()
-			and button.get_theme_constant("icon_max_width") == CombatActionRules.PASSIVE_ICON_SIZE
+			and button.get_theme_constant("icon_max_width") == (24 if redrawn else 16)
 			and button.get_theme_color("icon_disabled_color") == Color.WHITE
 			and button.material == preload("res://scenes/combat/art/pixel_art.tres"),
-			"패시브 칸은 첫 글자 대신 16 논리px 아이콘과 도트 셰이더: " + passive)
+			"패시브 칸은 첫 글자 대신 두 배로 줄인 아이콘과 도트 셰이더: " + passive)
 		_check(button.accessibility_name == CombatActionRules.PASSIVE_NAMES[passive], "패시브 칸 이름 그대로: " + passive)
 		if button.visible:
 			_check(button.tooltip_text == CombatActionRules.PASSIVE_NAMES[passive] + "\n" + CombatSkillGuide.summary(units[0], passive),
