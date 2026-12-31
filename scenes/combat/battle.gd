@@ -1142,6 +1142,13 @@ func _hover_cover(screen_position: Vector2, world_position: Vector2, hovered_uni
 	_cover_hover_screen = screen_position
 	_find_cover_hover(world_position, hovered_unit)
 	_refresh_cover_hover(false)
+	# 앞 판정의 남은 결과 창이 새로 겨눈 적이나 빛줄기를 가리면 거둔다.
+	var ends: PackedVector2Array = map.aim_ends_on_screen()
+	var window: Rect2 = dice_view.window_rect()
+	if not ends.is_empty() and window.has_area():
+		var corners: PackedVector2Array = [window.position, Vector2(window.end.x, window.position.y), window.end, Vector2(window.position.x, window.end.y)]
+		if not Geometry2D.intersect_polyline_with_polygon(ends, corners).is_empty():
+			dice_view.dismiss()
 
 
 func _find_cover_hover(world_position: Vector2, hovered_unit: CombatUnit) -> void:
@@ -1209,10 +1216,10 @@ func _show_aim(hover: CombatSelection.CoverHover) -> void:
 	# 행동을 써서 쏠 수 없으면 까닭만 알리는 것이라 겨눈 것으로 치지 않는다.
 	if hover.active and selection.shot_action(actor, actions).is_empty():
 		target = null
-	if target == _aimed_unit:
+	# 겨누는 적의 공격 범위는 겨누고 쏘는 동안 숨긴다. 쏘는 순간 풀면 주사위를 보는 동안 붉은 범위가 새로 켜진다.
+	if target == _aimed_unit or actions.busy:
 		return
 	_aimed_unit = target
-	# 겨누는 적의 공격 범위는 겨누는 동안 숨긴다.
 	if _threat_unit != null:
 		_refresh_threat()
 

@@ -644,9 +644,24 @@ func _test_ui_preview_and_selection_block() -> void:
 	battle.call("_refresh_threat")
 	_check(not (map.get("_threat_overlays") as Array).is_empty(), "순서 초상으로 묻는 공격 범위는 그대로 보임")
 	battle.set("_portrait_hover_unit", null)
+	# 앞 판정의 남은 결과 창은 새로 겨눈 적을 가릴 때만 거둔다.
+	var dice_view: CombatDiceRollView = battle.dice_view
+	var roll_result: CombatChecks.RollResult = CombatChecks.RollResult.new()
+	roll_result.rolls = [15] as Array[int]
+	roll_result.total = 15
+	dice_view.call("_begin", CombatDiceRoll.hit(archer, 20, roll_result, 0, 4))
+	dice_view.set("_tumbling", false)
+	for covering: bool in [false, true]:
+		dice_view.set("_backdrop_rect", Rect2(enemy_screen - Vector2(20, 30) if covering else Vector2(-200, -200), Vector2(40, 40)))
+		battle.call("_hover_cover", enemy_screen, enemy_world, enemy)
+		var fade: Tween = dice_view.get("_fade")
+		_check((fade != null and fade.is_valid()) == covering, "남은 결과 창은 겨눈 적을 가리면 거두고 아니면 둠: %s" % covering)
+	dice_view.hide()
 	actions.busy = true
 	battle.call("_refresh_cover_hover")
+	battle.call("_refresh_threat")
 	_check(_beam(map) == "none" and (map.get("_aim_marks") as Array).is_empty(), "쏘기 시작하면 줄기와 표시를 거둠")
+	_check((map.get("_threat_overlays") as Array).is_empty(), "쏘는 동안에도 겨눈 적의 공격 범위는 켜지지 않음")
 	actions.busy = false
 	battle.set("_threat_unit", null)
 	battle.call("_refresh_threat")
