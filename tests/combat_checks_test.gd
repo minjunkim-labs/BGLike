@@ -1191,7 +1191,7 @@ func _test_monster_hit_table() -> void:
 	CombatUnitDefinitions.NOVICE_BARBARIAN["armor_class"] = 9
 	var overridden: CombatUnit = _unit(CombatUnit.Kind.WARRIOR, false, Vector2i.ZERO)
 	_check(overridden.get_armor_class() == 9 and is_equal_approx(_preview_percent(warrior, overridden), 80.0),
-		"몬스터 정의에 직접 지정한 AC가 민첩 표준값 + 방어 가산을 덮어씀")
+		"몬스터 정의에 직접 지정한 AC가 민첩 단계 + 방어 가산을 덮어씀")
 	MonsterBaseline.apply()
 
 
