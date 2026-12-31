@@ -608,13 +608,13 @@ msgid ""
 "아군도 맞고 밀립니다.\n"
 "방향: 대각선 불가\n"
 "막혀서 2칸을 못 밀리면: 내성굴림, 실패하면 기절 1턴\n"
-"멈추는 곳: 벽, 오브젝트, 높이 차 2 이상\n"
+"물결이 멈추는 곳: 벽, 오브젝트, 높이 차 2 이상\n"
 "보스: 피해만"
 msgstr ""
 "Allies are hit and pushed too.\n"
 "Direction: No diagonals\n"
 "Blocked before 2 tiles: Save or be stunned for 1 turn\n"
-"Stops at: Walls, objects, height gaps of 2 or more\n"
+"Wave stops at: Walls, objects, height gaps of 2 or more\n"
 "Boss: Deals damage only"
 
 #: scenes/combat/action_rules.gd
@@ -2910,7 +2910,7 @@ msgstr "Throw a stone over cover."
 
 #: scenes/combat/skill_guide.gd
 msgid "길과 시야를 막는 벽을 세웁니다. 이미 내 바위벽이 있는 칸에 쓰면 바위벽을 해제합니다."
-msgstr "Raise a wall that blocks the way. Use it on your own Rock Wall to drop that wall."
+msgstr "Raise a wall that blocks the way and line of sight. Use it on your own Rock Wall to drop that wall."
 
 #: scenes/combat/skill_guide.gd
 msgid "빠져나오기 힘든 모래 함정을 만듭니다."
@@ -3300,7 +3300,7 @@ msgstr "Durability"
 
 #: scenes/combat/skill_guide.gd
 msgid "%d (솜씨 주사위의 면 수)"
-msgstr "%d (sides of the finesse die)"
+msgstr "%d (Finesse die size)"
 
 #: scenes/combat/skill_guide.gd
 msgid "높이"
@@ -5151,14 +5151,6 @@ msgstr "Dismantle Gear"
 msgid "정비로 이동"
 msgstr "To Gear Up"
 
-#: scenes/hub/shell_board.gd
-msgid "잠김"
-msgstr "Locked"
-
-#: scenes/hub/shell_board.gd
-msgid "%d개부터"
-msgstr "%d or more"
-
 #: scenes/hub/shell_club_rules.gd
 msgid "획득함"
 msgstr "Already won"
@@ -5171,7 +5163,7 @@ msgstr "No unique"
 
 #: scenes/hub/shell_club_rules.gd
 msgid "절대성공 면이 있는 주사위 없음"
-msgstr "No die has an absolute success face"
+msgstr "No absolute success face"
 
 #: scenes/hub/shell_club_rules.gd
 msgid "남은 굴림 0"
@@ -5268,16 +5260,16 @@ msgid "%s의 솜씨 주사위"
 msgstr "%s's Finesse Die"
 
 #: scenes/hub/shell_club_screen.gd
-msgid "적중률"
-msgstr "Hit chance"
-
-#: scenes/hub/shell_club_screen.gd
 msgid "지금 주사위로는 나오지 않는 숫자"
 msgstr "Your dice can't roll this number"
 
 #: scenes/hub/shell_club_screen.gd
 msgid "베팅 최소 %d개"
 msgstr "Min bet %d"
+
+#: scenes/hub/shell_club_screen.gd
+msgid "적중률"
+msgstr "Hit chance"
 
 #: scenes/hub/shell_club_screen.gd
 msgid "조개 %d개 받기"

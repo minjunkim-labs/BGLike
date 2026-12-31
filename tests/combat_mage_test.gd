@@ -1193,6 +1193,16 @@ func _test_antlion_snapshot_round_trip() -> void:
 	orphan = state.duplicate(true)
 	orphan.units[0].sandstorm_turns = 0
 	_check(not CombatSnapshot.is_valid_combat(orphan, 9, lookup, loot), "집중하지 않는 시전자의 모래폭풍은 거부")
+	for kind: String in CombatGrounds.SAND_KINDS:
+		var saved_ground: Array = state.grounds.filter(func(saved: Array) -> bool: return saved[2] == kind)[0]
+		var stacked: Dictionary = state.duplicate(true)
+		stacked.grounds.append(saved_ground.duplicate(true))
+		_check(not CombatSnapshot.is_valid_combat(stacked, 9, lookup, loot), "%s: 한 칸에 겹친 저장은 거부" % kind)
+		var far: Dictionary = state.duplicate(true)
+		var corner: Array = saved_ground.duplicate(true)
+		corner[1] = Vector2i(9, 9) if saved_ground[1].x < 5 else Vector2i.ZERO
+		far.grounds.append(corner)
+		_check(not CombatSnapshot.is_valid_combat(far, 9, lookup, loot), "%s: 3×3 밖에 흩어진 저장은 거부" % kind)
 	var previous_path: String = GameSave.path
 	GameSave.path = "user://test_mage_antlion_save_%d.bin" % OS.get_process_id()
 	_check(GameSave.write(1, 1, CombatSnapshot.capture_sections(state, CombatUnitDefinitions.default_party(), false)) == OK,

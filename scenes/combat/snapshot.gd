@@ -163,7 +163,12 @@ static func _validate_combat_with_meta(state: Dictionary, meta: StageMeta, loot:
 	# 모래 장판은 시전자가 집중하는 동안만 있다(마법사 문서). 집중 상태는 유닛에, 장판은 장판 기록에 있다.
 	for saved: Array in state.grounds:
 		if (saved[2] in CombatGrounds.SAND_KINDS
-				and saved_units[saved[0]].get(CombatActionRules.CONCENTRATION_COUNTERS[saved[2]], 0) <= 0):
+				and (saved_units[saved[0]].get(CombatActionRules.CONCENTRATION_COUNTERS[saved[2]], 0) <= 0
+				# 한 번 쓴 모래는 서로 다른 칸이고 3×3 안에 모두 들어간다.
+				or state.grounds.any(func(other: Array) -> bool:
+					var gap: Vector2i = (other[1] - saved[1]).abs()
+					return (not is_same(other, saved) and other[0] == saved[0] and other[2] == saved[2]
+						and (gap == Vector2i.ZERO or maxi(gap.x, gap.y) > 2))))):
 			return false
 	var replay: Variant = state.get("replay", {})
 	if not (replay is Dictionary and replay.get("actions", 0) is int

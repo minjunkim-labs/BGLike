@@ -519,7 +519,7 @@ msgid ""
 "아군도 맞고 밀립니다.\n"
 "방향: 대각선 불가\n"
 "막혀서 2칸을 못 밀리면: 내성굴림, 실패하면 기절 1턴\n"
-"멈추는 곳: 벽, 오브젝트, 높이 차 2 이상\n"
+"물결이 멈추는 곳: 벽, 오브젝트, 높이 차 2 이상\n"
 "보스: 피해만"
 msgstr ""
 
@@ -4855,14 +4855,6 @@ msgstr ""
 msgid "정비로 이동"
 msgstr ""
 
-#: scenes/hub/shell_board.gd
-msgid "잠김"
-msgstr ""
-
-#: scenes/hub/shell_board.gd
-msgid "%d개부터"
-msgstr ""
-
 #: scenes/hub/shell_club_rules.gd
 msgid "획득함"
 msgstr ""
@@ -4972,15 +4964,15 @@ msgid "%s의 솜씨 주사위"
 msgstr ""
 
 #: scenes/hub/shell_club_screen.gd
-msgid "적중률"
-msgstr ""
-
-#: scenes/hub/shell_club_screen.gd
 msgid "지금 주사위로는 나오지 않는 숫자"
 msgstr ""
 
 #: scenes/hub/shell_club_screen.gd
 msgid "베팅 최소 %d개"
+msgstr ""
+
+#: scenes/hub/shell_club_screen.gd
+msgid "적중률"
 msgstr ""
 
 #: scenes/hub/shell_club_screen.gd
