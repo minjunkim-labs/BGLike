@@ -17,6 +17,7 @@
 # res://scenes/combat/combat_sounds.gd
 # res://scenes/combat/cover.gd
 # res://scenes/combat/dice.gd
+# res://scenes/combat/dice_group_tray.gd
 # res://scenes/combat/dice_roll.gd
 # res://scenes/combat/dice_roll_view.gd
 # res://scenes/combat/edge_marks.gd
@@ -677,6 +678,10 @@ msgid "명중"
 msgstr "Hit"
 
 #: scenes/combat/action_rules.gd
+msgid "피해 주사위 2번 합산"
+msgstr "sum of 2 damage rolls"
+
+#: scenes/combat/action_rules.gd
 msgid "행동 1"
 msgstr "1 action"
 
@@ -1243,6 +1248,7 @@ msgid "성공"
 msgstr "Success"
 
 #: scenes/combat/actions.gd
+#: scenes/combat/dice_group_tray.gd
 #: scenes/combat/dice_roll_view.gd
 #: scenes/combat/log_style.gd
 #: scenes/combat/resolution.gd
@@ -1251,6 +1257,7 @@ msgid "실패"
 msgstr "Failure"
 
 #: scenes/combat/actions.gd
+#: scenes/combat/dice_group_tray.gd
 #: scenes/combat/presentation.gd
 #: scenes/combat/skill_guide.gd
 msgid "저항"
@@ -1460,6 +1467,7 @@ msgid "낮은 눈"
 msgstr "lower die"
 
 #: scenes/combat/dice_roll_view.gd
+#: scenes/combat/resolution.gd
 #: scenes/hub/forge_screen.gd
 #: scenes/hub/shell_board.gd
 msgid "절대성공"

@@ -17,6 +17,7 @@
 # res://scenes/combat/combat_sounds.gd
 # res://scenes/combat/cover.gd
 # res://scenes/combat/dice.gd
+# res://scenes/combat/dice_group_tray.gd
 # res://scenes/combat/dice_roll.gd
 # res://scenes/combat/dice_roll_view.gd
 # res://scenes/combat/edge_marks.gd
@@ -677,6 +678,10 @@ msgid "명중"
 msgstr "명중"
 
 #: scenes/combat/action_rules.gd
+msgid "피해 주사위 2번 합산"
+msgstr "피해 주사위 2번 합산"
+
+#: scenes/combat/action_rules.gd
 msgid "행동 1"
 msgstr "행동 1"
 
@@ -1237,6 +1242,7 @@ msgid "성공"
 msgstr "성공"
 
 #: scenes/combat/actions.gd
+#: scenes/combat/dice_group_tray.gd
 #: scenes/combat/dice_roll_view.gd
 #: scenes/combat/log_style.gd
 #: scenes/combat/resolution.gd
@@ -1245,6 +1251,7 @@ msgid "실패"
 msgstr "실패"
 
 #: scenes/combat/actions.gd
+#: scenes/combat/dice_group_tray.gd
 #: scenes/combat/presentation.gd
 #: scenes/combat/skill_guide.gd
 msgid "저항"
@@ -1454,6 +1461,7 @@ msgid "낮은 눈"
 msgstr "낮은 눈"
 
 #: scenes/combat/dice_roll_view.gd
+#: scenes/combat/resolution.gd
 #: scenes/hub/forge_screen.gd
 #: scenes/hub/shell_board.gd
 msgid "절대성공"

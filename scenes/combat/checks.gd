@@ -74,6 +74,8 @@ class AttackPreview extends RefCounted:
 	var sides: int = 0
 	## 절대성공면의 수. AC와 관계없이 맞는다.
 	var absolute_faces: int = 0
+	## 절대성공이면 더 얻는 것 한 줄. 없으면 빈 글이다.
+	var absolute_bonus: String = ""
 
 	## 공격할 수 없거나 닿지 않아 굴리지 못하는 상태.
 	func is_blocked() -> bool:

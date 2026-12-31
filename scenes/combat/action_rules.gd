@@ -292,6 +292,27 @@ const TRICK_ARROW_SIDES: int = 6
 const HALVED_DAMAGE_ACTIONS: Array[String] = ["sweep", "keystone"]
 
 
+## 기본 공격으로 치는 동작. 기회 공격은 반응으로 하는 기본 공격이다. 애기살로 쏜 기본 공격도 attack이다.
+const BASIC_ATTACKS: Array[String] = ["attack", "keystone", "opportunity"]
+
+
+## 기본 공격의 절대성공 보너스: 피해 주사위를 두 번 굴려 더하는지 (능력치 기획서 4-11).
+## 몬스터의 절대성공은 명중만 하고, 소환수는 제 보너스를 따로 가진다.
+static func sums_two_damage_rolls(actor: CombatUnit, action: String, hit: CombatChecks.RollResult) -> bool:
+	return (hit != null and hit.face == CombatChecks.Face.ABSOLUTE_SUCCESS
+		and action in BASIC_ATTACKS and actor.is_ally and not actor.is_summon())
+
+
+## 이 동작의 명중굴림이 절대성공이면 얻는 보너스 한 줄. 없으면 빈 글이다.
+static func absolute_bonus_text(actor: CombatUnit, action: String) -> String:
+	var tree: CombatSkillTree = actor.growth.tree()
+	if tree == null:
+		return ""
+	if action in BASIC_ATTACKS:
+		return TranslationServer.tr("피해 주사위 2번 합산")
+	return tree.bonus_text(action) if action in tree.ready_bonuses else ""
+
+
 static func damage_type(action: String) -> DamageType:
 	return DAMAGE_TYPES.get(action, DamageType.NONE)
 

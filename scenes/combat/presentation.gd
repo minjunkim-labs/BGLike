@@ -407,7 +407,7 @@ func _fresh_rolls(unit: CombatUnit) -> Array[CombatDiceRoll]:
 	if _actions.grid.pits.has(unit.cell) and not is_gliding(unit):
 		return rolls
 	for roll: CombatDiceRoll in _open_rolls:
-		if roll.roller == unit and _open_rolls[roll] == Engine.get_process_frames():
+		if roll.includes(unit) and _open_rolls[roll] == Engine.get_process_frames():
 			rolls.append(roll)
 	return rolls
 
@@ -857,13 +857,13 @@ func _strike_simple(actor: CombatUnit, destination: Vector2, bash: bool) -> void
 		await get_tree().create_timer(duration(STRIKE_TIME), false).timeout
 
 
-## 아군이 굴릴 때만 보인다. 몬스터의 굴림과 이어하기로 다시 실행하는 굴림은 보이지 않는다.
+## 아군의 굴림과 여럿이 함께 하는 굴림만 보인다(CombatDiceRoll.is_shown). 이어하기로 다시 실행하는 굴림은 보이지 않는다.
 ## 칼을 치켜들거나 시위를 당기고 기다리던 유닛은 굴림이 끝나면 내려치거나 쏜다. 공격보다 먼저 시작한 배경 굴림이 끝나는 것은 기다리던 굴림이 아니다.
 func animate_roll(roll: CombatDiceRoll) -> void:
 	if _is_muted():
 		return
 	var raised: CombatUnit = _raised
-	if roll.roller.is_ally:
+	if roll.is_shown():
 		_open_rolls[roll] = Engine.get_process_frames()
 		await _dice_view.play(roll)
 	if raised == null or raised != _raised:

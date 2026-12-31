@@ -669,9 +669,9 @@ func _test_battle_rolls() -> void:
 	actions.replay_answers = [true]
 	warrior.reaction_left = 1
 	_check(CombatActionRules.save_dc(boss, "spin") == 13, "고철로봇-3000 회전회오리 DC = 힘 d12 표준값 10 + 공격 가산 3")
-	# 소비 순서: 전사 민첩 내성·피해 → 궁수 민첩 내성·피해(#528). 시전자는 굴리지 않는다.
+	# 소비 순서: 전사·궁수의 민첩 내성을 함께 → 전사 피해 → 궁수 피해(#1224). 시전자는 굴리지 않는다.
 	archer.armor = {"kind": "armor", "stats": {"agility_modifier": 3}}
-	actions.dice = ScriptedDice.new([8, 3, 7, 2], [8, 12, 12, 12])
+	actions.dice = ScriptedDice.new([8, 7, 3, 2], [8, 12, 12, 12])
 	var warrior_before: int = warrior.hit_points
 	var archer_before: int = archer.hit_points
 	_check(await actions.spin(boss) and warrior.hit_points == warrior_before - 8
@@ -768,9 +768,12 @@ func _test_spin_saves() -> void:
 			var sides: Array[int] = []
 			# 소비 순서: 대상마다 민첩 내성(한 번) → 피해. 절대실패면은 실패, 피해 5+2 = 7.
 			for defender: CombatUnit in defenders:
-				values.append_array([1, 1])
-				sides.append_array([defender.get_ability_sides(CombatUnit.Ability.AGILITY),
-					ScriptedDice.damage_sides(boss, "spin")[0]])
+				values.append(1)
+				sides.append(defender.get_ability_sides(CombatUnit.Ability.AGILITY))
+			# 모두의 내성을 먼저 함께 굴리고 피해는 그 뒤에 대상마다 굴린다(#1224).
+			for _defender: CombatUnit in defenders:
+				values.append(1)
+				sides.append(ScriptedDice.damage_sides(boss, "spin")[0])
 			actions.dice = ScriptedDice.new(values, sides)
 			var saves: Array[Dictionary] = []
 			var observe: Callable = func(message: String) -> void:
@@ -1323,7 +1326,7 @@ func _test_scene_input() -> void:
 	battle.call("_update_turn_ui")
 	await process_frame
 	_check(_die_faces(hud.aim_tag) == PackedStringArray(["die_failure", "die_success"])
-		and "\n절대성공(20면 중 1면): 명중" in hud.aim_tag.shown_text(), "절대성공면이 있으면 그 면도: " + str(_die_faces(hud.aim_tag)))
+		and "\n절대성공(20면 중 1면): 명중, 피해 주사위 2번 합산" in hud.aim_tag.shown_text(), "절대성공면이 있으면 그 면도: " + str(_die_faces(hud.aim_tag)))
 	units[1].absolute_faces = {}
 	battle.call("_update_turn_ui")
 	await process_frame
@@ -1412,9 +1415,9 @@ func _test_scene_spin() -> void:
 		battle.queue_free()
 		await process_frame
 		return
-	# 소비 순서: 전사 민첩 내성·피해 → 궁수 민첩 내성·피해(#528). 절대실패면은 실패.
-	actions.dice = ScriptedDice.new([1, 1, 1, 1], [units[0].get_ability_sides(CombatUnit.Ability.AGILITY), damage_sides,
-		units[1].get_ability_sides(CombatUnit.Ability.AGILITY), damage_sides])
+	# 소비 순서: 전사·궁수의 민첩 내성을 함께 → 대상마다 피해(#1224). 절대실패면은 실패.
+	actions.dice = ScriptedDice.new([1, 1, 1, 1], [units[0].get_ability_sides(CombatUnit.Ability.AGILITY),
+		units[1].get_ability_sides(CombatUnit.Ability.AGILITY), damage_sides, damage_sides])
 	var logs: Array[String] = []
 	var observe: Callable = func(message: String) -> void: logs.append(message)
 	actions.logged.connect(observe)

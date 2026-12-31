@@ -74,8 +74,8 @@ func _run() -> void:
 	var actions: CombatActions = battle.get("actions") as CombatActions
 	# 내성 실패·성공 피해가 같은 반복 광역에서 발생하는 통제된 재현이다.
 	# 회전회오리 두 번. 대상마다 민첩 내성(#528) → 피해: 첫 번째는 둘 다 실패, 두 번째는 궁수만 눈 15로 성공.
-	# 전사 민첩 d8은 DC 13에 닿지 못한다. 과부하 고철로봇의 턴 시작 화상(#464)이 전사의 다음 턴 시작에 d4 하나를 굴린다.
-	actions.dice = ScriptedDice.new([1, 1, 1, 1, 8, 1, 12, 1, 4], [8, 12, 12, 12, 8, 12, 12, 12, 4])
+	# 회전마다 두 명의 내성을 함께 굴린 뒤 피해를 굴린다(#1224). 전사 민첩 d8은 DC 13에 닿지 못한다. 과부하 고철로봇의 턴 시작 화상(#464)이 전사의 다음 턴 시작에 d4 하나를 굴린다.
+	actions.dice = ScriptedDice.new([1, 1, 1, 1, 8, 12, 1, 1, 4], [8, 12, 12, 12, 8, 12, 12, 12, 4])
 	for unit: CombatUnit in units:
 		if unit.is_ally:
 			unit.reaction_left = 0

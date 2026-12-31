@@ -1690,11 +1690,14 @@ func firework_arrow(actor: CombatUnit, cell: Vector2i) -> bool:
 		if revision != resolution.revision or is_over():
 			break
 		touch_attribute(area_cell, "fire", actor)
-	for target: CombatUnit in targets:
+	targets = targets.filter(func(target: CombatUnit) -> bool: return target.hit_points > 0 and target.cell in area)
+	last_attack = null
+	var saves: Dictionary[CombatUnit, CombatChecks.RollResult] = await resolution.save_together(targets, "firework_arrow", dc)
+	for target: CombatUnit in saves:
 		if revision != resolution.revision or is_over():
 			break
-		if target.hit_points > 0 and target.cell in area:
-			await _firework_hit(actor, target, dc)
+		if target.hit_points > 0:
+			_firework_hit(actor, target, saves[target].success)
 	if revision != resolution.revision:
 		return true
 	_arm_moving_shot(actor)
@@ -1702,25 +1705,19 @@ func firework_arrow(actor: CombatUnit, cell: Vector2i) -> bool:
 	return true
 
 
-## 폭죽 화살 대상 하나: 민첩 내성굴림 뒤 피해 = max(1, 솜씨 주사위 두 눈의 합 + 장비의 솜씨 가감).
+## 폭죽 화살 대상 하나의 피해 = max(1, 솜씨 주사위 두 눈의 합 + 장비의 솜씨 가감).
 ## 피해 보정은 더하지 않는다. 내성에 성공하면 절반(내림, 최소 1)이다.
-func _firework_hit(actor: CombatUnit, target: CombatUnit, dc: int) -> void:
-	last_attack = null
-	last_damage = 0
+func _firework_hit(actor: CombatUnit, target: CombatUnit, saved: bool) -> void:
 	last_damage_rolls.clear()
-	var saved: CombatChecks.RollResult = resolution.roll_save(target, "firework_arrow", dc)
-	await resolution.show_roll(resolution.save_roll(target, "firework_arrow", dc))
-	if target.hit_points <= 0 or is_over():
-		return
 	var ability: CombatUnit.Ability = CombatActionRules.damage_ability(actor, "firework_arrow")
 	var sides: int = actor.get_ability_sides(ability)
 	for _roll: int in 2:
 		last_damage_rolls.append(CombatChecks.damage_roll(sides, dice, 0, actor.get_absolute_faces(ability)))
 	var modifier: int = actor.get_ability_modifier(ability)
 	var total: int = maxi(1, int(last_damage_rolls[0]) + int(last_damage_rolls[1]) + modifier)
-	last_damage = CombatChecks.halve_damage(total) if saved.success else total
+	last_damage = CombatChecks.halve_damage(total) if saved else total
 	resolution.damage(target, last_damage, false, CombatResolution.cause_text(actor, "firework_arrow"))
-	var note: String = CombatActionRules.NAMES["firework_arrow"] + (" · " + tr("내성 성공으로 절반") if saved.success else "")
+	var note: String = CombatActionRules.NAMES["firework_arrow"] + (" · " + tr("내성 성공으로 절반") if saved else "")
 	logged.emit(CombatResolution.damage_text(target, last_damage, "%s · %s" % [note,
 		CombatResolution.dice_text("%s d%d" % [CombatUnit.ability_name(ability), sides], last_damage_rolls, modifier)]))
 	feedback.emit(target, str(last_damage))
@@ -1759,11 +1756,24 @@ func spin(actor: CombatUnit) -> bool:
 	logged.emit(tr_n("%s 회전회오리: 대상 %d명 · 내성 %d 이상", "%s 회전회오리: 대상 %d명 · 내성 %d 이상", targets.size()) % [
 		actor.get_display_name(), targets.size(), dc])
 	changed.emit()
-	for target: CombatUnit in targets:
-		if actor.hit_points <= 0 or actor.is_stunned or actor != turns.current_unit or is_over():
-			break
-		if target.hit_points > 0 and target.cell in grid.area_cells(actor.cell, 1):
-			await _perform_save(actor, target, "spin", dc)
+	var revision: int = resolution.revision
+	# 한 번 돌며 모두를 친다. 몸은 첫 대상 쪽으로 휘두른다.
+	if attack_animation.is_valid():
+		await attack_animation.call(actor, targets[0])
+	if revision != resolution.revision:
+		return true
+	last_attack = null
+	if actor.hit_points > 0 and not is_over():
+		var area: Array[Vector2i] = grid.area_cells(actor.cell, 1)
+		targets = targets.filter(func(target: CombatUnit) -> bool: return target.hit_points > 0 and target.cell in area)
+		var saves: Dictionary[CombatUnit, CombatChecks.RollResult] = await resolution.save_together(targets, "spin", dc)
+		for target: CombatUnit in saves:
+			if revision != resolution.revision or actor.hit_points <= 0 or is_over():
+				break
+			if target.hit_points > 0:
+				resolution.deal_damage(actor, target, "spin", saves[target].success)
+	if revision != resolution.revision:
+		return true
 	_finish()
 	return true
 
@@ -1860,7 +1870,7 @@ func can_whistle(actor: CombatUnit, facing: Vector2i) -> bool:
 
 ## 효시(궁수, 행동, 전투마다 1): 겨눈 방향의 띠 안에서 가려지지 않은 적이 의지 내성굴림을 한다. 실패하면 산만함 2턴을 받는다. 피해는 없다.
 ## DC는 시전자의 솜씨로 계산한다.
-## 대상은 시전 때 정하고 전투 유닛 목록 순서로 한 명씩 굴린다. 무빙샷은 켜지 않는다.
+## 대상은 시전 때 정하고 모두 한 번에 굴린다. 무빙샷은 켜지 않는다.
 func whistle(actor: CombatUnit, facing: Vector2i) -> bool:
 	if not can_whistle(actor, facing):
 		return false
@@ -1875,21 +1885,16 @@ func whistle(actor: CombatUnit, facing: Vector2i) -> bool:
 	logged.emit(tr_n("%s 효시: %s 방향 · 대상 %d명 · 내성 %d 이상", "%s 효시: %s 방향 · 대상 %d명 · 내성 %d 이상", targets.size()) % [
 		actor.get_display_name(), CombatGrid.direction_name(facing - actor.cell), targets.size(), dc])
 	changed.emit()
-	for target: CombatUnit in targets:
+	last_attack = null
+	last_damage = 0
+	last_damage_rolls.clear()
+	var saves: Dictionary[CombatUnit, CombatChecks.RollResult] = await resolution.save_together(targets, "whistle", dc)
+	for target: CombatUnit in saves:
 		if revision != resolution.revision or is_over():
 			break
 		if target.hit_points <= 0:
 			continue
-		last_attack = null
-		last_damage = 0
-		last_damage_rolls.clear()
-		var saved: CombatChecks.RollResult = resolution.roll_save(target, "whistle", dc)
-		await resolution.show_roll(resolution.save_roll(target, "whistle", dc))
-		if revision != resolution.revision or is_over():
-			break
-		if target.hit_points <= 0:
-			continue
-		if saved.success:
+		if saves[target].success:
 			logged.emit(tr("%s: 저항") % target.get_display_name())
 			continue
 		status_clock.apply_distraction(actor, target)
@@ -2061,6 +2066,12 @@ func vine_pull(actor: CombatUnit) -> bool:
 	if revision != resolution.revision:
 		return true
 	changed.emit()
+	last_attack = null
+	last_damage = 0
+	last_damage_rolls.clear()
+	# 굴림은 모두 함께 하고, 끌려오는 것은 가까운 적부터 차례로 한다.
+	var saves: Dictionary[CombatUnit, CombatChecks.RollResult] = await resolution.save_together(
+		ordered.filter(func(target: CombatUnit) -> bool: return not target.is_stunned), "vine_pull", dc)
 	for target: CombatUnit in ordered:
 		if revision != resolution.revision:
 			return true
@@ -2068,7 +2079,7 @@ func vine_pull(actor: CombatUnit) -> bool:
 			break
 		if target.hit_points <= 0:
 			continue
-		if target.is_stunned:
+		if not saves.has(target):
 			logged.emit(tr("%s 기절: 내성굴림 없음") % target.get_display_name())
 			if revision != resolution.revision:
 				return true
@@ -2076,21 +2087,9 @@ func vine_pull(actor: CombatUnit) -> bool:
 				break
 			if target.hit_points <= 0:
 				continue
-		else:
-			last_attack = null
-			last_damage = 0
-			last_damage_rolls.clear()
-			var saved: CombatChecks.RollResult = resolution.roll_save(target, "vine_pull", dc)
-			await resolution.show_roll(resolution.save_roll(target, "vine_pull", dc))
-			if revision != resolution.revision:
-				return true
-			if is_over():
-				break
-			if target.hit_points <= 0:
-				continue
-			if saved.success:
-				logged.emit(tr("%s 저항") % target.get_display_name())
-				continue
+		elif saves[target].success:
+			logged.emit(tr("%s 저항") % target.get_display_name())
+			continue
 		var dests: Array[Vector2i] = vine_pull_destinations(actor, target)
 		if dests.is_empty():
 			logged.emit(tr("%s 끌려올 칸 없음") % target.get_display_name())
@@ -2369,7 +2368,10 @@ func _perform_attack(actor: CombatUnit, target: CombatUnit, action: String) -> b
 		return false
 	if not _can_continue_attack(actor, target, revision):
 		return false
-	resolution.deal_damage(actor, target, action, false, aegisal)
+	var rolling: CombatResolution.DamageRoll = CombatResolution.DamageRoll.HIGHER if aegisal else CombatResolution.DamageRoll.ONCE
+	if CombatActionRules.sums_two_damage_rolls(actor, action, last_attack):
+		rolling = CombatResolution.DamageRoll.SUM
+	resolution.deal_damage(actor, target, action, false, rolling)
 	if not resolution.is_same_combat(actor, revision):
 		return true
 	status_clock.record_honor_recovery_hit(actor, action)
@@ -2427,22 +2429,6 @@ func _spend_aegisal(actor: CombatUnit, action: String) -> bool:
 		return false
 	actor.aegisal_left -= 1
 	return true
-
-
-## 내성굴림 피해형 동작의 대상 하나. 대상이 시전 때 정한 DC에 내성굴림하고, 성공하면 피해가 절반이다 (4-1).
-func _perform_save(actor: CombatUnit, target: CombatUnit, action: String, dc: int) -> void:
-	if attack_animation.is_valid():
-		await attack_animation.call(actor, target)
-	if actor.hit_points <= 0 or target.hit_points <= 0 or is_over():
-		return
-	last_attack = null
-	last_damage = 0
-	last_damage_rolls.clear()
-	var saved: CombatChecks.RollResult = resolution.roll_save(target, action, dc)
-	await resolution.show_roll(resolution.save_roll(target, action, dc))
-	if actor.hit_points <= 0 or target.hit_points <= 0 or is_over():
-		return
-	resolution.deal_damage(actor, target, action, saved.success)
 
 
 ## 독안개를 시전한다. 칸 조준으로 고른 cell 기준 영역(상자·바위 칸 포함)에 시전마다 칸당 기록 하나를 만들고,
