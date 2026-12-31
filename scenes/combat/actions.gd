@@ -1740,7 +1740,7 @@ func _firework_hit(actor: CombatUnit, target: CombatUnit, saved: bool) -> void:
 	var formula: String = CombatResolution.dice_text("%s d%d" % [CombatUnit.ability_name(ability), sides], last_damage_rolls,
 		modifier + (0 if saved else bonus))
 	if saved and bonus != 0:
-		formula += " → %d %+d" % [last_damage - bonus, bonus]
+		formula += " → %d + %d" % [last_damage - bonus, bonus]
 	logged.emit(CombatResolution.damage_text(target, last_damage, "%s · %s" % [note, formula]))
 	feedback.emit(target, str(last_damage))
 	struck.emit(actor, target, target.cell, true)
