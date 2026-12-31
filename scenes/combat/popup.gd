@@ -122,6 +122,16 @@ func reach() -> float:
 	return rise if kind == "big" else (rise * HEAL_RISE if kind == "heal" else rise * HOP)
 
 
+## 큰 피해 뒤의 별빛이 숫자를 가운데에 두고 차지하는 크기. 별빛이 없으면 0이다.
+func star_size() -> Vector2:
+	return Vector2(GLYPHS.data["burst"]["cell"][0], GLYPHS.data["burst"]["cell"][1]) * ART_SCALE if _burst != null else Vector2.ZERO
+
+
+func drop_star() -> void:
+	_burst.free()
+	_burst = null
+
+
 ## 지금 그림이 차지하는 자리(팝업 좌표). 별빛은 넣지 않는다.
 func art_rect() -> Rect2:
 	return Rect2(_art.position, _art_size * _art.scale)
@@ -227,6 +237,9 @@ func pose() -> void:
 	for glyph: Sprite2D in _glyphs:
 		glyph.modulate = Color(4, 4, 4) if flash else Color.WHITE
 	if _burst != null:
+		# 별빛은 숫자를 따라 커지거나 움직이지 않는다. 비워 둔 자리(star_size) 밖의 유닛을 덮지 않는다.
+		_burst.scale = Vector2.ONE * ART_SCALE / zoom
+		_burst.position = (size / 2.0 - _art.position) / zoom
 		var burst: Dictionary = GLYPHS.data["burst"]
 		var cell: Vector2 = Vector2(burst["cell"][0], burst["cell"][1])
 		var frame: int = int(_time * FPS)

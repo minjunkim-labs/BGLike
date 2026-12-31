@@ -178,6 +178,11 @@ class StatusEffect extends RefCounted:
 @export var is_ally: bool = true
 @export var start_cell: Vector2i = Vector2i.ZERO
 
+## 팝업이 가까이 뜰 머리의 크기(논리 px).
+const HEAD_SIZE: Vector2 = Vector2(12, 12)
+## 유닛 그림의 동작마다 잰 줄의 양 끝(_measure_rows).
+static var _art_rows: Dictionary[String, Array] = {}
+
 var cell: Vector2i = Vector2i.ZERO
 var is_moving: bool = false:
 	set(value):
@@ -667,6 +672,49 @@ func covers(point: Vector2, margin: float = 0.0) -> bool:
 		if bounds.has_point(pixel) and image.get_pixelv(pixel).a > 0.0:
 			return true
 	return false
+
+
+## 이 유닛의 그림이 rect(맵 좌표)에 걸치는지. 선 자세와, 움직이는 중이면 그 동작의 모든 장을 본다. 휘두르는 칼이 뒤이어 숫자를 지나지 않게 한다.
+## 줄마다 왼쪽 끝부터 오른쪽 끝까지를 몸으로 친다. 팔과 무기 사이의 틈에 숫자가 끼지 않는다.
+func occupies(rect: Rect2) -> bool:
+	var idle: StringName = "idle_left" if looks_left() else "idle_right"
+	var rest: Transform2D = Transform2D(0.0, _sprite.scale, 0.0, Vector2(0, floor_offset_y + body_offset_y))
+	if _art_meets(idle, rest, rect):
+		return true
+	return ((_sprite.animation != idle or _sprite.transform != rest)
+		and (_art_meets(_sprite.animation, _sprite.transform, rect) or _art_meets(_sprite.animation, rest, rect)))
+
+
+func _art_meets(animation: StringName, place: Transform2D, rect: Rect2) -> bool:
+	var area: Rect2 = place.affine_inverse() * Rect2(rect.position - position, rect.size)
+	area.position -= _sprite.offset
+	var key: String = get_art_id() + animation
+	if not _art_rows.has(key):
+		_art_rows[key] = _measure_rows(_sprite.sprite_frames, animation)
+	var rows: Array[Vector2i] = _art_rows[key]
+	for y: int in range(maxi(floori(area.position.y), 0), mini(ceili(area.end.y), rows.size())):
+		if rows[y].x < area.end.x and rows[y].y > area.position.x:
+			return true
+	return false
+
+
+## 동작의 모든 장을 겹쳤을 때 줄마다 칠해진 픽셀의 왼쪽 끝과 오른쪽 끝. 빈 줄은 어디에도 걸치지 않는 값이다.
+static func _measure_rows(frames: SpriteFrames, animation: StringName) -> Array[Vector2i]:
+	var rows: Array[Vector2i] = []
+	for y: int in range(frames.get_frame_texture(animation, 0).get_height()):
+		var row: Vector2i = Vector2i(1 << 20, -(1 << 20))
+		for frame: int in range(frames.get_frame_count(animation)):
+			var image: Image = CombatMap.art_image(frames.get_frame_texture(animation, frame))
+			var line: Rect2i = image.get_region(Rect2i(0, y, image.get_width(), 1)).get_used_rect()
+			if line.has_area():
+				row = Vector2i(mini(row.x, line.position.x), maxi(row.y, line.end.x))
+		rows.append(row)
+	return rows
+
+
+## 머리(그림 꼭대기에서 HEAD_SIZE만큼)의 자리(맵 좌표). 팝업이 여기 가까이에 뜬다.
+func head_rect() -> Rect2:
+	return Rect2(position + Vector2(-HEAD_SIZE.x / 2.0, floor_offset_y + body_offset_y + _art_top_y), HEAD_SIZE)
 
 
 ## 머리 위 HP 바의 화면 자리.
