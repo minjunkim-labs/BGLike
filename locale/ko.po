@@ -4875,14 +4875,6 @@ msgstr "장비 분해"
 msgid "정비로 이동"
 msgstr "정비로 이동"
 
-#: scenes/hub/shell_board.gd
-msgid "잠김"
-msgstr "잠김"
-
-#: scenes/hub/shell_board.gd
-msgid "%d개부터"
-msgstr "%d개부터"
-
 #: scenes/hub/shell_club_rules.gd
 msgid "획득함"
 msgstr "획득함"
@@ -4992,16 +4984,16 @@ msgid "%s의 솜씨 주사위"
 msgstr "%s의 솜씨 주사위"
 
 #: scenes/hub/shell_club_screen.gd
-msgid "적중률"
-msgstr "적중률"
-
-#: scenes/hub/shell_club_screen.gd
 msgid "지금 주사위로는 나오지 않는 숫자"
 msgstr "지금 주사위로는 나오지 않는 숫자"
 
 #: scenes/hub/shell_club_screen.gd
 msgid "베팅 최소 %d개"
 msgstr "베팅 최소 %d개"
+
+#: scenes/hub/shell_club_screen.gd
+msgid "적중률"
+msgstr "적중률"
 
 #: scenes/hub/shell_club_screen.gd
 msgid "조개 %d개 받기"

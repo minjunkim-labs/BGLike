@@ -4887,14 +4887,6 @@ msgstr "Dismantle Gear"
 msgid "정비로 이동"
 msgstr "To Gear Up"
 
-#: scenes/hub/shell_board.gd
-msgid "잠김"
-msgstr "Locked"
-
-#: scenes/hub/shell_board.gd
-msgid "%d개부터"
-msgstr "%d or more"
-
 #: scenes/hub/shell_club_rules.gd
 msgid "획득함"
 msgstr "Already won"
@@ -4907,7 +4899,7 @@ msgstr "No unique"
 
 #: scenes/hub/shell_club_rules.gd
 msgid "절대성공 면이 있는 주사위 없음"
-msgstr "No die has an absolute success face"
+msgstr "No absolute success face"
 
 #: scenes/hub/shell_club_rules.gd
 msgid "남은 굴림 0"
@@ -5004,16 +4996,16 @@ msgid "%s의 솜씨 주사위"
 msgstr "%s's Finesse Die"
 
 #: scenes/hub/shell_club_screen.gd
-msgid "적중률"
-msgstr "Hit chance"
-
-#: scenes/hub/shell_club_screen.gd
 msgid "지금 주사위로는 나오지 않는 숫자"
 msgstr "Your dice can't roll this number"
 
 #: scenes/hub/shell_club_screen.gd
 msgid "베팅 최소 %d개"
 msgstr "Min bet %d"
+
+#: scenes/hub/shell_club_screen.gd
+msgid "적중률"
+msgstr "Hit chance"
 
 #: scenes/hub/shell_club_screen.gd
 msgid "조개 %d개 받기"

@@ -23,6 +23,7 @@ func _check(condition: bool, message: String) -> void:
 
 func _run() -> void:
 	_test_board()
+	_test_jackpot_edges()
 	_test_expected_values()
 	_test_opening()
 	_test_uniques()
@@ -83,44 +84,74 @@ func _scripted(values: Array[int], sides: Array[int] = []) -> CombatDice:
 
 
 func _spot(face: int) -> Vector2i:
-	return Vector2i((face - 2) % 4, (face - 2) / 4) * 2
+	return Vector2i((face - 1) % 4, (face - 1) / 4) * 2
+
+
+## 기획서의 배당 표를 그대로 옮긴 것. 줄마다 네 칸이고 마지막 칸이 절대성공이라 배당이 없다.
+const PRINTED: Array[Array] = [[1, 1, 2, 2], [3, 3, 4, 5], [5, 6, 6, 7], [8, 8, 9, 11], [12, 14, 16, 17], [19, 20, 22]]
 
 
 func _test_board() -> void:
-	_check(ShellClubRules.faces_at(_spot(2)) == [2] and ShellClubRules.faces_at(_spot(17)) == [17], "칸 하나는 눈 하나: 2와 17")
-	_check(ShellClubRules.faces_at(_spot(6)) == [6], "둘째 행은 6부터")
-	_check(ShellClubRules.faces_at(Vector2i(1, 0)) == [2, 3], "가로 선은 두 눈")
-	_check(ShellClubRules.faces_at(Vector2i(0, 1)) == [2, 6], "세로 선은 두 눈")
-	_check(ShellClubRules.faces_at(Vector2i(5, 5)) == [12, 13, 16, 17], "모서리는 네 눈")
-	_check(not ShellClubRules.is_spot(Vector2i(7, 0)) and not ShellClubRules.is_spot(Vector2i(0, -1)), "판 밖은 자리가 아님")
-	var printed: Array[int] = [1, 1, 2, 2, 3, 4, 5, 6, 7, 9, 11, 13, 16, 18, 20, 22]
-	for face: int in range(2, 18):
-		_check(ShellClubRules.payout(_spot(face), face) == printed[face - 2], "칸 배당 %d" % face)
-	_check(ShellClubRules.payout(_spot(17), 16) == 0, "닿지 않은 눈은 0")
-	_check(ShellClubRules.payout(Vector2i(1, 0), 2) == 1, "선은 배당 1의 절반 0.5를 올려 1")
-	_check(ShellClubRules.payout(Vector2i(5, 6), 17) == 11, "선은 배당 22의 절반")
-	_check(ShellClubRules.payout(Vector2i(1, 1), 2) == 0 and ShellClubRules.payout(Vector2i(1, 1), 6) == 1, "모서리는 4로 나눠 반올림")
-	_check(ShellClubRules.payout(Vector2i(5, 5), 17) == 6, "모서리 배당 22는 5.5를 올려 6")
+	var face: int = 1
+	for row: int in range(PRINTED.size()):
+		for column: int in range(PRINTED[row].size()):
+			var spot: Vector2i = Vector2i(column, row) * 2
+			_check(ShellClubRules.faces_at(spot) == [face] and ShellClubRules.cell_of(face) == spot, "%d째 줄 %d째 칸은 눈 %d" % [row + 1, column + 1, face])
+			_check(ShellClubRules.payout(spot, face) == PRINTED[row][column], "칸 배당 %d" % face)
+			face += 1
+	_check(face == 24 and ShellClubRules.JACKPOT == Vector2i(3, 5) * 2 and ShellClubRules.faces_at(ShellClubRules.JACKPOT).is_empty(),
+		"눈은 23까지고 남는 마지막 칸이 절대성공")
+	_check(ShellClubRules.faces_at(Vector2i(1, 0)) == [1, 2], "가로 선은 두 눈")
+	_check(ShellClubRules.faces_at(Vector2i(0, 1)) == [1, 5], "세로 선은 두 눈")
+	_check(ShellClubRules.faces_at(Vector2i(5, 7)) == [15, 16, 19, 20], "모서리는 네 눈")
+	_check(not ShellClubRules.is_spot(Vector2i(7, 0)) and not ShellClubRules.is_spot(Vector2i(0, 11)) and not ShellClubRules.is_spot(Vector2i(0, -1)),
+		"판 밖은 자리가 아님")
+	_check(ShellClubRules.payout(_spot(23), 22) == 0, "닿지 않은 눈은 0")
+	_check(ShellClubRules.payout(Vector2i(1, 0), 1) == 1, "선은 배당 1의 절반 0.5를 올려 1")
+	_check(ShellClubRules.payout(Vector2i(3, 10), 23) == 11, "선은 배당 22의 절반")
+	_check(ShellClubRules.payout(Vector2i(1, 1), 1) == 0 and ShellClubRules.payout(Vector2i(1, 1), 5) == 1, "모서리는 4로 나눠 반올림")
+	_check(ShellClubRules.payout(Vector2i(3, 9), 22) == 5 and ShellClubRules.payout(Vector2i(3, 9), 18) == 4, "모서리 배당 14는 3.5를 올려 4")
 
 
-## 지금 판(2~17)의 배당과 새 주사위 면으로 손으로 센 기대값. 배당과 자리 규칙이 함께 맞아야 나온다.
+## 절대성공 칸과 맞닿은 선 둘과 모서리 하나에만 걸 수 없다. 나머지 자리는 모두 눈에만 닿는다.
+func _test_jackpot_edges() -> void:
+	var closed: Array[Vector2i] = []
+	for y: int in range(ShellClubRules.JACKPOT.y + 1):
+		for x: int in range(ShellClubRules.JACKPOT.x + 1):
+			var spot: Vector2i = Vector2i(x, y)
+			if not ShellClubRules.is_spot(spot):
+				closed.append(spot)
+			else:
+				_check(ShellClubRules.faces_at(spot).all(func(face: int) -> bool: return face >= 1 and face <= 23), "자리 %s는 눈에만 닿음" % spot)
+	_check(closed == [Vector2i(5, 9), Vector2i(6, 9), Vector2i(5, 10)], "절대성공 칸과 맞닿은 자리: %s" % [closed])
+	var club: ShellClubRules = _club()
+	club.shells = 9
+	for spot: Vector2i in closed:
+		_check(not club.stake(spot) and club.stakes.is_empty() and club.shells == 9, "맞닿은 자리 %s에는 못 올림" % spot)
+		var state: Dictionary = club.save_state()
+		state.stakes = [[spot, 1]]
+		_check(not _is_valid(state), "맞닿은 자리 %s에 올린 저장은 거부" % spot)
+	_check(club.stake(Vector2i(5, 8)) and club.stake(Vector2i(4, 9)) and club.stake(Vector2i(3, 10)), "한 칸 떨어진 선에는 올림")
+
+
+## 기획서의 기대값. 칸 하나에 걸었을 때이고, 선과 모서리는 손으로 셌다.
 func _test_expected_values() -> void:
-	var expected: Dictionary[int, Array] = {4: [0.25, 0.5, 0.0], 6: [0.5, 0.5, 0.33], 10: [1.1, 1.1, 0.7],
-		12: [1.5, 1.417, 1.083], 20: [1.1, 1.05, 0.85]}
-	for sides: int in expected:
+	var expected: Dictionary[Array, Array] = {[4, 0]: [0.5, 0.5, 0.25], [6, 0]: [0.5, 0.667, 0.333], [8, 0]: [0.625, 0.625, 0.5],
+		[10, 0]: [0.7, 0.7, 0.6], [12, 0]: [0.75, 0.75, 0.667], [20, 1]: [1.1, 1.05, 0.95]}
+	for die: Array in expected:
 		var best: Array[float] = [0.0, 0.0, 0.0]
-		for y: int in range(ShellClubRules.SPOT_LAST + 1):
-			for x: int in range(ShellClubRules.SPOT_LAST + 1):
+		for y: int in range(ShellClubRules.JACKPOT.y + 1):
+			for x: int in range(ShellClubRules.JACKPOT.x + 1):
+				if not ShellClubRules.is_spot(Vector2i(x, y)):
+					continue
 				var total: int = 0
-				for face: int in range(1, sides + 1):
-					var value: int = CombatChecks.face_value(sides, face)
-					if CombatChecks.face_kind(sides, face) == CombatChecks.Face.NORMAL:
-						total += ShellClubRules.payout(Vector2i(x, y), value)
+				for face: int in range(1, die[0] + 1):
+					if CombatChecks.face_kind(die[0], face, die[1]) == CombatChecks.Face.NORMAL:
+						total += ShellClubRules.payout(Vector2i(x, y), CombatChecks.face_value(die[0], face, die[1]))
 				var kind: int = x % 2 + y % 2
-				best[kind] = maxf(best[kind], total / float(sides))
+				best[kind] = maxf(best[kind], total / float(die[0]))
 		for kind: int in range(3):
-			_check(absf(best[kind] - expected[sides][kind]) < 0.005,
-				"d%d 기대값 %d: %.3f" % [sides, kind, best[kind]])
+			_check(absf(best[kind] - expected[die][kind]) < 0.005, "d%d 기대값 %d: %.3f" % [die[0], kind, best[kind]])
 
 
 func _test_opening() -> void:
@@ -198,7 +229,7 @@ func _test_stakes() -> void:
 	_check(club.stake(_spot(17)) and club.shells == 1 and club.staked() == 1, "조개 하나를 올림")
 	_check(club.stake(_spot(17), 5) and club.stakes[_spot(17)] == 2 and club.shells == 0, "가진 만큼만 쌓음")
 	_check(not club.stake(_spot(3)) and club.stake_blocker(_spot(3)) == "조개 부족", "조개가 없으면 못 올림")
-	_check(not club.stake(Vector2i(9, 9)), "판 밖에는 못 올림")
+	_check(not club.stake(Vector2i(9, 19)), "판 밖에는 못 올림")
 	_check(club.take_back(_spot(17)) and club.shells == 1 and club.stakes[_spot(17)] == 1, "굴리기 전에 하나를 되돌림")
 	_check(not club.take_back(_spot(2)), "없는 자리는 되돌릴 것이 없음")
 	club.take_back_all()
@@ -210,7 +241,7 @@ func _test_stakes() -> void:
 	club.take_back(_spot(3))
 	club.take_back(_spot(3))
 	club.take_back_all()
-	club.stake(Vector2i(9, 9))
+	club.stake(Vector2i(9, 19))
 	_check(saves[0] == 2, "바뀔 때만 저장을 알림: %d" % saves[0])
 
 
@@ -222,8 +253,8 @@ func _test_rounds() -> void:
 	club.stake(_spot(5))
 	club.stake(_spot(9))
 	var result: ShellClubRules.RoundResult = club.roll()
-	_check(result.returned == {_spot(17): 44, _spot(5): 2}, "맞힌 자리만 배당을 받음: %s" % [result.returned])
-	_check(club.shells == 6 + 46 and club.stakes.is_empty() and club.rounds_left == 4, "빗나간 조개는 사라지고 판이 빔")
+	_check(result.returned == {_spot(17): 24, _spot(5): 3}, "맞힌 자리만 배당을 받음: %s" % [result.returned])
+	_check(club.shells == 6 + 27 and club.stakes.is_empty() and club.rounds_left == 4, "빗나간 조개는 사라지고 판이 빔")
 	club.stake(_spot(6))
 	_check(club.roll().returned == {_spot(6): 6}, "두 주사위가 모두 맞히면 두 번 받음")
 	club.stake(_spot(2))
@@ -266,7 +297,7 @@ func _test_jackpot() -> void:
 	_check(club.take_back(ShellClubRules.JACKPOT) and club.shells == 9 and club.stakes.is_empty(), "4개 아래로는 남지 않음")
 	_check(is_equal_approx(club.hit_chance(ShellClubRules.JACKPOT), 0.15), "d20의 절대성공은 15%")
 	var lone: ShellClubRules = _club([], [], 1, [CombatUnit.Kind.WARRIOR])
-	_check(is_equal_approx(lone.hit_chance(Vector2i(1, 1)), 1.0 / 6.0), "모서리 2·3·6·7에서 0개인 눈은 맞힐 확률에 세지 않음")
+	_check(is_equal_approx(lone.hit_chance(Vector2i(1, 1)), 1.0 / 3.0), "모서리 1·2·5·6에서 0개인 눈은 맞힐 확률에 세지 않음")
 	club.stake(ShellClubRules.JACKPOT, 6)
 	var unique: Dictionary = club.jackpot
 	var result: ShellClubRules.RoundResult = club.roll()
@@ -335,7 +366,7 @@ func _test_state() -> void:
 	_check(club.save_state() == other.save_state(), "정산도 같음")
 	var broken: Array[Array] = [["shells", -1], ["shells", 1.5], ["shells", ShellClubRules.SHELL_LIMIT], ["bought", 3], ["rounds_left", 6],
 		["taken", [true]], ["prizes", []], ["jackpot", {"id": "healing_potion", "stats": {}, "act": 2}], ["jackpot", {}],
-		["jackpot_taken", true], ["jackpot", saved.prizes[ShellClubRules.Prize.UNIQUE][0]], ["stakes", [[Vector2i(9, 9), 1]]],
+		["jackpot_taken", true], ["jackpot", saved.prizes[ShellClubRules.Prize.UNIQUE][0]], ["stakes", [[Vector2i(9, 19), 1]]],
 		["stakes", [[ShellClubRules.JACKPOT, 3]]], ["stakes", [[Vector2i.ZERO, 1], [Vector2i.ZERO, 1]]], ["stakes", [[Vector2i.ZERO, 0]]],
 		["stakes", 3], ["rounds_left", 0]]
 	for change: Array in broken:
