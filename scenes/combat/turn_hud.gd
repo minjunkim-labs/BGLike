@@ -382,6 +382,8 @@ var _portrait_tile: PanelContainer = PanelContainer.new()
 var _portrait_frames: Dictionary[bool, StyleBoxTexture] = {}
 var stats_toggle_button: Button = Button.new()
 var stats_details_box: VBoxContainer = VBoxContainer.new()
+## 유닛 정보와 동작 안내 사이의 집중 칸.
+var concentration_panel: CombatConcentrationPanel = CombatConcentrationPanel.new()
 ## 결과 창에 보이는 쓰러진 유닛과 까닭(_show_fallen).
 var _fallen_box: VBoxContainer = VBoxContainer.new()
 var _fallen_grid: GridContainer = GridContainer.new()
@@ -573,7 +575,7 @@ func feedback_obstacles() -> Array[Rect2]:
 ## 지금 보이는 고정 패널과 고정한 스킬 설명의 자리. 잠깐 뜨는 호버 설명은 넣지 않는다.
 func panel_rects() -> Array[Rect2]:
 	var result: Array[Rect2] = []
-	for panel: Control in [top_left_badge, gold_badge, $OrderScroll, $UnitDetails/UnitPanel, $Skills, $CombatLog, $EndTurn, undo_button, stand_button, reflex_banner, _tooltip.pinned]:
+	for panel: Control in [top_left_badge, gold_badge, $OrderScroll, $UnitDetails/UnitPanel, concentration_panel, $Skills, $CombatLog, $EndTurn, undo_button, stand_button, reflex_banner, _tooltip.pinned]:
 		if panel.is_visible_in_tree():
 			result.append(panel.get_global_rect())
 	if preview_label.is_visible_in_tree() and not preview_label.text.is_empty():
@@ -598,7 +600,7 @@ func is_over_panel(point: Vector2) -> bool:
 	var order: CombatTurnOrderScroll = $OrderScroll
 	if order.is_visible_in_tree() and order.covers(order.get_global_transform().affine_inverse() * point):
 		return true
-	for panel: Control in [top_left_badge, gold_badge, $UnitDetails/UnitPanel, $CombatLog, $EndTurn, undo_button, stand_button, reflex_banner]:
+	for panel: Control in [top_left_badge, gold_badge, $UnitDetails/UnitPanel, concentration_panel, $CombatLog, $EndTurn, undo_button, stand_button, reflex_banner]:
 		if panel.is_visible_in_tree() and panel.get_global_rect().has_point(point):
 			return true
 	return false
@@ -664,6 +666,8 @@ func _ready() -> void:
 		var card: Control = $UnitDetails/UnitPanel
 		if card.is_ancestor_of(target):
 			return Vector2(target.get_global_rect().position.x, card.get_global_rect().end.y + TOOLTIP_GAP)
+		if concentration_panel.is_ancestor_of(target):
+			return Vector2(concentration_panel.global_position.x - TOOLTIP_GAP - tooltip_size.x, target.global_position.y)
 		return Vector2(left, ($Skills as Control).get_global_rect().position.y - TOOLTIP_GAP - tooltip_size.y)
 	_tooltip.hidden_when = func() -> bool: return is_reaction_open() or is_end_turn_open() or $Result.visible
 	_tooltip.yields_when = func() -> bool: return _aiming and get_viewport().gui_get_hovered_control() == null
@@ -966,6 +970,10 @@ func _configure_unit_card() -> void:
 	info.move_child(status_row, -1)
 	info.add_child(enemy_skill_row)
 	_refresh_stats()
+	concentration_panel.attach_tooltip = _tooltip.attach
+	details.add_child(concentration_panel)
+	details.move_child(concentration_panel, ($UnitDetails/UnitPanel as Control).get_index() + 1)
+	details.resized.connect(_yield_log_to_details)
 	details.reset_size()
 
 
@@ -1130,6 +1138,14 @@ func _refresh_log_position() -> void:
 	log_panel.offset_bottom = bottom
 	log_panel.offset_top = bottom - height - LOG_PADDING.y * 2.0
 	log_panel.reset_size()
+	_yield_log_to_details()
+
+
+## 집중 칸과 조준 설명까지 쌓이면 유닛 카드 줄이 접힌 기록을 반쯤 덮는다. 잘린 글이 남지 않게 그동안 기록을 감춘다. 올리거나 펼치면 보인다.
+func _yield_log_to_details() -> void:
+	var log_panel: Control = $CombatLog as Control
+	var covered: bool = ($UnitDetails as Control).get_global_rect().intersects(log_panel.get_global_rect())
+	log_panel.modulate.a = 0.0 if covered and not _log_expanded and not _log_hovered else 1.0
 
 
 ## 접힌 기록은 글자만 보이도록 스크롤 막대를 숨긴다. 투명하게만 하면 글이 넘칠 때 막대가 글자 칸 폭을 차지하므로
@@ -1424,8 +1440,7 @@ func _refresh_passives(shown: CombatUnit) -> void:
 
 
 func _refresh_spell_slots(shown: CombatUnit) -> void:
-	spell_slot_label.visible = shown != null and CombatActionRules.SPELL_SLOT_ACTIONS.any(
-		func(action: String) -> bool: return CombatActionRules.belongs_to(shown, action))
+	spell_slot_label.visible = shown != null and CombatActionRules.uses_spell_slots(shown)
 	if not spell_slot_label.visible:
 		return
 	var slots: int = CombatActionRules.SPELL_SLOTS
@@ -1433,8 +1448,16 @@ func _refresh_spell_slots(shown: CombatUnit) -> void:
 	spell_slot_label.text = SPELL_SLOT_SYMBOL.repeat(left) + SPELL_SLOT_EMPTY_SYMBOL.repeat(slots - left)
 	# 이름표가 별보다 넓은 언어에서도 옆 그룹의 이름표와 겹치지 않게 한다.
 	spell_slot_label.custom_minimum_size.x = _dock_header.tab_width(tr("마법"), 0) - float(GROUP_GAP)
-	spell_slot_label.tooltip_text = tr("마법 슬롯 %d/%d\n개미지옥, 바위 썰매: 1칸 소모\n전투 시작 시 %d칸 회복") % [
-		left, slots, CombatActionRules.spell_slot_recovery(shown)]
+	# 가진 스킬이 슬롯을 쓰는 곳만 적는다.
+	var costs: PackedStringArray = []
+	if CombatActionRules.belongs_to(shown, "rock_sled"):
+		costs.append(CombatActionRules.NAMES["rock_sled"])
+	if CombatActionRules.belongs_to(shown, "antlion"):
+		costs.append(tr("개미지옥 1턴 늘리기"))
+	if CombatActionRules.belongs_to(shown, "two_wells") and not shown.has_upgrade("two_wells"):
+		costs.append(tr("두 번째 집중"))
+	spell_slot_label.tooltip_text = tr("마법 슬롯 %d/%d\n1칸 소모: %s\n전투 시작 시 %d칸 회복") % [
+		left, slots, ", ".join(costs), CombatActionRules.spell_slot_recovery(shown)]
 
 
 func refresh_actions(actions: CombatActions, selected: String, last_ally: CombatUnit) -> void:
@@ -1450,6 +1473,7 @@ func refresh_actions(actions: CombatActions, selected: String, last_ally: Combat
 	_tip_default = selected.is_empty()
 	_refresh_passives(shown)
 	_refresh_spell_slots(shown)
+	concentration_panel.show_for(actor, actions, not locked)
 	stand_button.visible = ally_turn and actor.fallen and not locked
 	if stand_button.visible:
 		var cost: int = CombatActionRules.standing_cost(actor.get_movement())
@@ -2220,7 +2244,8 @@ func show_unit(shown: CombatUnit) -> void:
 		_ability_slots[index].show_die(unit)
 	_rebuild_enemy_skills(unit)
 	_rebuild_status_row(CombatStatusClock.status_entries(unit, phalanx, _ground_effects(unit),
-		grid.phalanx_save_bonus(unit) if grid != null else 0))
+		grid.phalanx_save_bonus(unit) if grid != null else 0,
+		grounds.sand_entries(unit) if grounds != null else ([] as Array[Dictionary])))
 	_fit_details()
 
 
@@ -2235,7 +2260,7 @@ func _show_stats(unit: CombatUnit, phalanx: int) -> void:
 	if shielded:
 		stat_cells["hp"].accessibility_name += ", " + tr("방어막 %d") % unit.shield_points
 	stat_cells["ac"].show_value(str(unit.get_armor_class() + phalanx), "AC\n%s" % tr("명중굴림이 이보다 낮으면 빗나감"),
-		phalanx > 0 or unit.stone_armored)
+		phalanx > 0 or unit.stone_armor_bonus > 0)
 	stat_cells["movement"].show_value("%d/%d" % [unit.movement_left, unit.get_movement()], "%s\n%s" % [tr("이동력"), tr("남은 칸 / 한 턴에 이동할 수 있는 칸")])
 	stat_cells["attack"].show_value("%+d" % unit.get_hit_bonus(), "%s\n%s" % [tr("명중"), tr("명중굴림에 더하는 값")],
 		unit.battle_cry_bonus > 0 or unit.get_veil_hit_bonus() > 0)

@@ -498,7 +498,7 @@ func _test_status_flash() -> void:
 	unit.queue_redraw()
 
 
-## 뜻이 분명한 효과는 글자 없이 아이콘과 숫자로 뜬다. 돌갑옷은 돌 조각이 모이고 소환은 먼지가 인다.
+## 뜻이 분명한 효과는 글자 없이 아이콘과 숫자로 뜬다. 모래갑옷은 돌 조각이 모이고 소환은 먼지가 인다.
 func _test_icon_popups() -> void:
 	var units: Array[CombatUnit] = battle.get("units")
 	var actions: CombatActions = battle.get("actions") as CombatActions
@@ -516,15 +516,15 @@ func _test_icon_popups() -> void:
 	var icon_node: Sprite2D = popup.get_node_or_null("Art/Icon") as Sprite2D if popup != null else null
 	_check(popup != null and popup.text == "+2" and icon_node != null
 		and icon_node.texture == CombatPresentation.popup_texture("stone_armor") and icon_node.scale == Vector2(0.5, 0.5),
-		"돌갑옷 팝업은 돌갑옷 아이콘과 +2다")
+		"모래갑옷 팝업은 모래갑옷 아이콘과 +2다")
 	if popup != null and icon_node != null:
 		var head: float = unit.position.x
 		_check(absf(popup.position.x + popup.size.x / 2.0 - head) <= 1.0, "팝업은 대상 머리 위 가운데에 뜬다")
 		_check(icon_node.position.x + 4.0 <= (popup.get_node("Art").get_child(0) as Sprite2D).position.x, "아이콘과 숫자는 겹치지 않는다")
 	var stones: Array[Node] = _sprites(effects)
 	_check(stones.size() == 1 and "/stone_break/" in stones[0].sprite_frames.get_frame_texture(&"play", 0).resource_path
-		and stones[0].get_playing_speed() < 0.0, "돌갑옷은 돌 조각이 몸으로 모이는 효과를 한 번 재생한다")
-	_check(await _wait_for(func() -> bool: return effects.get_child_count() == 0, 2.0), "돌갑옷 효과는 끝나면 사라진다")
+		and stones[0].get_playing_speed() < 0.0, "모래갑옷은 돌 조각이 몸으로 모이는 효과를 한 번 재생한다")
+	_check(await _wait_for(func() -> bool: return effects.get_child_count() == 0, 2.0), "모래갑옷 효과는 끝나면 사라진다")
 	presentation.clear_feedback()
 	await process_frame
 	var item: String = "res://scenes/combat/art/icons/items/potion.png"

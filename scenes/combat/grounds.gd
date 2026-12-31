@@ -1,12 +1,12 @@
 class_name CombatGrounds
 extends RefCounted
-## 전투 장판(불·독안개·기름·물·개미지옥), 속성 반응·나무 불탐·저장/검증을 함께 관리한다.
+## 전투 장판(불·독안개·기름·물·개미지옥·모래폭풍), 속성 반응·나무 불탐·저장/검증을 함께 관리한다.
 
 ## 기름 장판과 던지는 병의 장판이 남는 턴(시전자 턴)과 미끌거림 DC(장판 정의의 고정값).
 const TURNS: int = 3
 const SLIP_DC: int = 4
-## 개미지옥 칸을 떠날 때의 힘 내성 DC(마법사 문서, 고정값).
-const ESCAPE_DC: int = 10
+## 마법사가 집중으로 유지하는 3×3 모래 장판. 시전자에게는 듣지 않고, 집중이 끝나면 바로 사라진다.
+const SAND_KINDS: Array[String] = ["antlion", "sandstorm"]
 ## 독 제거의 고정 DC (능력치 기획서 8장). 부여한 독이 이 값을 보존한다.
 const POISON_DC: int = CombatStatusClock.POISON_DC
 ## 속성 반응표. 바깥 키는 동작의 속성, 안 키는 닿은 장판 종류, 값은 반응이다. 빈 값은 반응 없음이다.
@@ -27,14 +27,17 @@ class Ground extends RefCounted:
 	var poison_turns: int = 0
 	var entered: Array[CombatUnit] = []
 
-	## fog는 시전 때 기록한 save_dc를 쓴다. 시전마다 칸 하나에 기록 하나를 둔다.
-	## 개미지옥은 시전자의 집중이 지속을 정하므로 turns_left를 1로 두고 줄이지 않는다.
+	## fog와 antlion은 시전 때 기록한 save_dc를 쓴다. 시전마다 칸 하나에 기록 하나를 둔다.
+	## 모래 장판은 시전자의 집중이 지속을 정하므로 turns_left를 1로 두고 줄이지 않는다. 남은 턴은 turns()로 읽는다.
 	func _init(caster: CombatUnit, position: Vector2i, effect: String, save_dc: int = 0) -> void:
 		source = caster
 		cell = position
 		kind = effect
-		turns_left = {"burn": 2, "oil": CombatGrounds.TURNS, "water": CombatGrounds.TURNS, "antlion": 1}.get(kind, 4)
-		dc = {"fog": save_dc, "oil": CombatGrounds.SLIP_DC, "antlion": CombatGrounds.ESCAPE_DC}.get(kind, 0)
+		turns_left = {"burn": 2, "oil": CombatGrounds.TURNS, "water": CombatGrounds.TURNS, "antlion": 1, "sandstorm": 1}.get(kind, 4)
+		dc = {"fog": save_dc, "oil": CombatGrounds.SLIP_DC, "antlion": save_dc}.get(kind, 0)
+
+	func turns() -> int:
+		return source.concentration_left(kind) if kind in CombatGrounds.SAND_KINDS else turns_left
 
 
 var _entries: Array[Ground] = []
@@ -135,7 +138,7 @@ func load_entries(saved_grounds: Array, units: Array[CombatUnit]) -> void:
 
 static func is_valid_state(data: Variant, count: int, map_size: Vector2i, tree_cells: Array[Vector2i] = []) -> bool:
 	var area: Rect2i = Rect2i(Vector2i.ZERO, map_size)
-	if not (data is Dictionary and data.get("grounds") is Array and data.grounds.size() <= area.get_area() * 2
+	if not (data is Dictionary and data.get("grounds") is Array and data.grounds.size() <= area.get_area() * 3
 			and data.get("burned_trees") is Array and data.burned_trees.size() <= tree_cells.size()):
 		return false
 	var burned: Array = data.burned_trees
@@ -145,15 +148,18 @@ static func is_valid_state(data: Variant, count: int, map_size: Vector2i, tree_c
 	var unit_index: Callable = func(index: Variant) -> bool: return index is int and index >= 0 and index < count
 	return data.grounds.all(func(saved: Variant) -> bool:
 		return (saved is Array and saved.size() == 7 and unit_index.call(saved[0])
-			and saved[1] is Vector2i and area.has_point(saved[1]) and saved[2] in ["burn", "fog", "oil", "water", "antlion"]
+			and saved[1] is Vector2i and area.has_point(saved[1]) and saved[2] in ["burn", "fog", "oil", "water", "antlion", "sandstorm"]
 			and saved[3] is int and saved[3] >= 1 and saved[3] <= 4
 			and saved[4] is Array and saved[4].size() <= count and saved[4].all(unit_index)
 			and saved[5] is int and saved[5] >= 0 and saved[5] <= CombatUnit.SAVED_INT_LIMIT
 			and saved[6] is int and saved[6] in ([0, CombatActionRules.BOTTLE_POISON_TURNS] if saved[2] == "fog" else [0])
 			and (saved[5] == 0 and saved[3] <= 2 if saved[2] == "burn"
-				else saved[5] == 0 and saved[3] <= TURNS and saved[4].is_empty() if saved[2] == "water" else saved[5] > 0)
+				else saved[5] == 0 and saved[3] <= TURNS and saved[4].is_empty() if saved[2] == "water"
+				else saved[5] == 0 if saved[2] == "sandstorm" else saved[5] > 0)
 			and (saved[5] == SLIP_DC and saved[3] <= TURNS if saved[2] == "oil" else true)
-			and (saved[5] == ESCAPE_DC and saved[3] == 1 and saved[4].is_empty() if saved[2] == "antlion" else true)))
+			and (saved[3] == 1 and saved[4].is_empty() if saved[2] in SAND_KINDS else true)
+			and (saved[5] > CombatActionRules.ANTLION_BASE_DC
+				and saved[5] <= CombatActionRules.ANTLION_BASE_DC + CombatChecks.DIE_SIDES.size() if saved[2] == "antlion" else true)))
 
 
 func oil_at(cell: Vector2i) -> Ground:
@@ -370,18 +376,29 @@ func _slip_roll(unit: CombatUnit) -> bool:
 	return false
 
 
-## 유닛이 선 칸이 그 유닛에게 거는 것의 이름. 면역인 것은 뺀다. 유닛 정보의 상태 칸이 보인다(CombatStatusClock.status_entries).
+## 유닛이 선 칸이 그 유닛에게 거는 것의 이름. 면역인 것은 빼고, 모래 장판은 sand_entries()가 맡는다. 유닛 정보의 상태 칸이 보인다(CombatStatusClock.status_entries).
 func effects_on(unit: CombatUnit) -> Array[String]:
 	var found: Array[String] = []
 	for ground: Ground in _entries:
 		var ignored: bool = (unit.is_poison_immune() if ground.kind == "fog"
-			else unit.is_slip_immune() if ground.kind == "oil"
-			else ground.source == unit if ground.kind == "antlion" else false)
+			else unit.is_slip_immune() if ground.kind == "oil" else ground.kind in SAND_KINDS)
 		if ground.cell == unit.cell and not ignored and ground.kind not in found:
 			found.append(ground.kind)
 	if unit.cell in _resolution.grid.water_cells and "water" not in found:
 		found.append("water")
 	return found
+
+
+## 유닛이 선 모래 장판이 그 유닛에게 거는 것의 상태 항목. 깐 마법사는 자기 것에 영향을 받지 않는다.
+func sand_entries(unit: CombatUnit) -> Array[Dictionary]:
+	var entries: Array[Dictionary] = []
+	if antlion_holds(unit):
+		entries.append(CombatStatusClock.antlion_entry(antlion_dc_at(unit)))
+	for ground: Ground in _entries:
+		if ground.kind == "sandstorm" and ground.cell == unit.cell and ground.source != unit:
+			entries.append(CombatStatusClock.sandstorm_entry(CombatActionRules.sandstorm_damage_range(ground.source)))
+			break
+	return entries
 
 
 ## 유닛 칸의 장판 효과. slip이 거짓이면 들어가도 기름 미끌거림을 굴리지 않는다(바위 썰매).
@@ -401,6 +418,11 @@ func apply_to_unit(unit: CombatUnit, entering: bool, slip: bool = true) -> void:
 			if not fog_applied:
 				fog_applied = true
 				apply_fog(unit, entering)
+			continue
+		if ground.kind == "sandstorm":
+			# 안에서 턴을 시작한 유닛만 맞는다. 지나가거나 밀려 들어온 것으로는 맞지 않는다.
+			if not entering and ground.source != unit:
+				_resolution.deal_damage(ground.source, unit, "sandstorm", false)
 			continue
 		if ground.kind != "burn" or not is_instance_valid(ground.source):
 			continue
@@ -538,7 +560,7 @@ func place_tips(cell: Vector2i) -> PackedStringArray:
 	var left: Dictionary[String, int] = {}
 	for ground: Ground in _entries:
 		if ground.cell == cell:
-			left[ground.kind] = maxi(ground.turns_left, left.get(ground.kind, 0))
+			left[ground.kind] = maxi(ground.turns(), left.get(ground.kind, 0))
 	var tips: PackedStringArray = []
 	for kind: String in left:
 		# 남은 턴은 이름 옆에 둔다. 효과 옆에 두면 걸린 상태가 그만큼 가는 것으로 읽힌다.
@@ -553,7 +575,10 @@ func place_tips(cell: Vector2i) -> PackedStringArray:
 			"water":
 				tips.append(tr("물 칸") + turns + tr("명중굴림 불리 · 화상 해제"))
 			"antlion":
-				tips.append(tr("개미지옥\n명중굴림 불리 · 이동력 절반"))
+				tips.append(tr("개미지옥") + turns + tr("명중굴림 불리 · 이동력 절반"))
+			"sandstorm":
+				var damage: Vector2i = CombatActionRules.sandstorm_damage_range(_source_at(cell, kind))
+				tips.append(tr("모래폭풍") + turns + tr("턴 시작 시 피해 %d~%d") % [damage.x, damage.y])
 	return tips
 
 
@@ -574,7 +599,11 @@ func place_details(cell: Vector2i) -> PackedStringArray:
 				details.append(tr("기름 장판: 판정은 턴당 1회"))
 				details.append(tr("기름 장판: 불이 닿으면 이어진 칸까지 불이 붙음"))
 			"antlion":
-				details.append(tr("개미지옥: 나갈 때 힘 내성 %d 이상\n실패 시 이동력 모두 소모") % ESCAPE_DC)
+				details.append(tr("개미지옥: 나갈 때 힘 내성 %d 이상\n실패 시 이동력 모두 소모") % _dc_at(cell))
+				details.append(tr("개미지옥: 깐 마법사에게는 영향 없음"))
+			"sandstorm":
+				details.append(tr("모래폭풍: 판정 없이 아군과 적 모두\n지나갈 때는 피해 없음"))
+				details.append(tr("모래폭풍: 깐 마법사에게는 영향 없음"))
 	return details
 
 
@@ -596,8 +625,17 @@ func fog_cells(caster: CombatUnit = null) -> Array[Vector2i]:
 	return cells
 
 
-func antlion_at(cell: Vector2i) -> bool:
-	return _entries.any(func(ground: Ground) -> bool: return ground.kind == "antlion" and ground.cell == cell)
+## caster가 유지하는 모래 장판의 칸.
+func sand_cells(caster: CombatUnit, kind: String) -> Array[Vector2i]:
+	var cells: Array[Vector2i] = []
+	for ground: Ground in _entries:
+		if ground.kind == kind and ground.source == caster:
+			cells.append(ground.cell)
+	return cells
+
+
+func has_sand() -> bool:
+	return _entries.any(func(ground: Ground) -> bool: return ground.kind in SAND_KINDS)
 
 
 ## 개미지옥이 unit의 이동을 붙잡는지(이동력 반감·탈출 판정). 깐 마법사는 자기 것에 붙잡히지 않는다.
@@ -606,9 +644,29 @@ func antlion_holds(unit: CombatUnit) -> bool:
 		return ground.kind == "antlion" and ground.cell == unit.cell and ground.source != unit)
 
 
-## 가운데 칸 center의 3×3에서 개미지옥이 깔리는 칸: 맵 안의 바닥, 벽·박스·바위 아님, 가운데 바닥과 높이 차 1 이하(독안개 규칙).
+## unit이 지금 칸의 개미지옥에서 나갈 때의 DC. 붙잡히지 않으면 0이다. 겹친 칸은 가장 높은 것을 쓴다.
+func antlion_dc_at(unit: CombatUnit) -> int:
+	return _dc_at(unit.cell, unit)
+
+
+func _dc_at(cell: Vector2i, immune: CombatUnit = null) -> int:
+	var dc: int = 0
+	for ground: Ground in _entries:
+		if ground.kind == "antlion" and ground.cell == cell and ground.source != immune:
+			dc = maxi(dc, ground.dc)
+	return dc
+
+
+func _source_at(cell: Vector2i, kind: String) -> CombatUnit:
+	for ground: Ground in _entries:
+		if ground.kind == kind and ground.cell == cell:
+			return ground.source
+	return null
+
+
+## 가운데 칸 center의 3×3에서 모래 장판이 깔리는 칸: 맵 안의 바닥, 벽·박스·바위 아님, 가운데 바닥과 높이 차 1 이하(독안개 규칙).
 ## 가운데가 박스·바위 칸이어도 고를 수 있고 그 칸만 빠진다(기름과 같음). 가운데가 고를 수 없는 칸이면 비어 있다.
-func antlion_sites(center: Vector2i) -> Array[Vector2i]:
+func sand_sites(center: Vector2i) -> Array[Vector2i]:
 	var cells: Array[Vector2i] = []
 	var grid: CombatGrid = _resolution.grid
 	if not grid.is_aimable(center):
@@ -621,37 +679,34 @@ func antlion_sites(center: Vector2i) -> Array[Vector2i]:
 	return cells
 
 
-## 시전자의 개미지옥을 깐다. 시전자마다 하나라서 이전 것은 먼저 지운다. 칸 위 유닛에게 즉시 판정은 없다.
-func place_antlion(caster: CombatUnit, center: Vector2i) -> void:
-	_entries.assign(_entries.filter(func(ground: Ground) -> bool: return ground.kind != "antlion" or ground.source != caster))
-	var sites: Array[Vector2i] = antlion_sites(center)
-	for cell: Vector2i in sites:
-		_entries.append(Ground.new(caster, cell, "antlion"))
-	_sync_antlion()
-	_resolution.logged.emit(tr("%s 개미지옥: %d칸") % [caster.get_display_name(), sites.size()])
-	_resolution.changed.emit()
-
-
-## 집중이 끝나면 시전자의 개미지옥이 바로 사라진다(시전자 사후에도 남는 장판 기본값의 예외).
-func remove_antlion(caster: CombatUnit) -> void:
-	var kept: Array[Ground] = []
-	kept.assign(_entries.filter(func(ground: Ground) -> bool: return ground.kind != "antlion" or ground.source != caster))
-	if kept.size() == _entries.size():
-		return
+## 시전자의 모래 장판을 깐다. 같은 종류는 시전자마다 하나라서 이전 것은 먼저 지운다. 칸 위 유닛에게 즉시 판정이나 피해는 없다.
+func place_sand(caster: CombatUnit, center: Vector2i, kind: String) -> void:
+	var kept: Array[Ground] = _entries.filter(func(ground: Ground) -> bool: return ground.kind != kind or ground.source != caster)
 	_entries = kept
+	var dc: int = CombatActionRules.antlion_dc(caster.get_ability_sides(CombatUnit.Ability.WILL)) if kind == "antlion" else 0
+	var sites: Array[Vector2i] = sand_sites(center)
+	for cell: Vector2i in sites:
+		_entries.append(Ground.new(caster, cell, kind, dc))
 	_sync_antlion()
-	_resolution.logged.emit(tr("%s 개미지옥 종료") % caster.get_display_name())
+	_resolution.logged.emit(tr("%s %s: %d칸") % [caster.get_display_name(), CombatActionRules.NAMES[kind], sites.size()])
 	_resolution.changed.emit()
 
 
-## 개미지옥 칸을 떠나기 직전의 힘 내성(DC 10). 실패하면 이동이 취소되고 그 턴의 이동력을 모두 잃는다.
+## 집중이 끝나면 시전자의 그 모래 장판이 바로 사라진다(시전자 사후에도 남는 장판 기본값의 예외).
+func remove_sand(caster: CombatUnit, kind: String) -> void:
+	_entries.assign(_entries.filter(func(ground: Ground) -> bool: return ground.kind != kind or ground.source != caster))
+	_sync_antlion()
+
+
+## 개미지옥 칸을 떠나기 직전의 힘 내성. 실패하면 이동이 취소되고 그 턴의 이동력을 모두 잃는다.
 ## 칸을 떠나지 않으므로 기회 공격도 없다. 개미지옥 칸이 아니면 굴리지 않고 참이다.
 func try_leave_antlion(unit: CombatUnit) -> bool:
 	if not antlion_holds(unit):
 		return true
 	var ability: CombatUnit.Ability = CombatUnit.Ability.STRENGTH
-	var saved: CombatChecks.RollResult = _resolution.perform_background_save(unit, ability, ESCAPE_DC)
-	_resolution.log_save(unit, tr("개미지옥 탈출 힘 내성굴림"), ability, saved, ESCAPE_DC, CombatActionRules.save_factors(unit, ability))
+	var dc: int = antlion_dc_at(unit)
+	var saved: CombatChecks.RollResult = _resolution.perform_background_save(unit, ability, dc)
+	_resolution.log_save(unit, tr("개미지옥 탈출 힘 내성굴림"), ability, saved, dc, CombatActionRules.save_factors(unit, ability))
 	if saved.success:
 		return true
 	unit.movement_left = 0

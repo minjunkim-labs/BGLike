@@ -249,7 +249,7 @@ flowchart TD
 |---|---|
 | 파티 | 2인 체제. 새 게임 시작 때 한 번 정하고 막·스테이지·정비·이어하기에서 바뀌지 않음. 런마다 새로 고름. 플레이 가능 직업이 3명 이상이면 선택 화면에서 2명을 고르고, 파티 순서는 고른 순서와 무관하게 직업 목록 순서(전사 → 궁수 → 마법사)임. 지금은 전사·궁수·마법사 중 2명([#952](https://github.com/minjunkim-labs/BGLike/issues/952), [#704](https://github.com/minjunkim-labs/BGLike/issues/704)) |
 | 역할 | **전사 = 탱커, 궁수 = 딜러, 마법사 = 서포터**([마법사](characters/mage.md)) |
-| 스킬 | 직업마다 개수는 디자이너가 정함 (2026-10-30, 고정 개수 없음). 전사는 재디자인을 마쳤고([전사](characters/warrior.md)), 궁수는 2026-11-09 재디자인 이후 기본 스킬 8개([궁수](characters/archer.md))를 모두 구현했고(#528·#543·#570·#572·#579·#580), 무빙샷은 [#846](https://github.com/minjunkim-labs/BGLike/issues/846)에서 방어구 유유자적으로 이전했습니다. 마법사는 스킬 6개(바위벽, 지각 해일, 개미지옥, 돌갑옷, 바위 썰매, 돌멩이 요정)를 모두 구현했습니다. 갈라진 대지는 2026-12-26에 없앴습니다([마법사](characters/mage.md#스킬-스케치)) |
+| 스킬 | 직업마다 개수는 디자이너가 정함 (2026-10-30, 고정 개수 없음). 전사는 재디자인을 마쳤고([전사](characters/warrior.md)), 궁수는 2026-11-09 재디자인 이후 기본 스킬 8개([궁수](characters/archer.md))를 모두 구현했고(#528·#543·#570·#572·#579·#580), 무빙샷은 [#846](https://github.com/minjunkim-labs/BGLike/issues/846)에서 방어구 유유자적으로 이전했습니다. 마법사는 스킬 8개(바위벽, 지각 해일, 개미지옥, 모래갑옷, 모래폭풍, 두 우물, 바위 썰매, 돌멩이 요정)를 모두 구현했습니다. 갈라진 대지는 2026-12-26에 없앴습니다([마법사](characters/mage.md#스킬-스케치)) |
 
 > 적 AI가 "사거리 안에서 HP가 낮은 대상"을 노리므로([전투 시스템 기획서 7장](combat/combat.md#7-적-ai)), 지금 규칙으로는 전사가 공격을 끌어 줄 수 없습니다. 탱커 스킬(도발 등)이나 적 AI 조준 규칙은 스킬 디자인과 함께 정합니다. (이후 결정: 도발 스킬은 만들지 않습니다([Issue #201](https://github.com/minjunkim-labs/BGLike/issues/201)). #201이 권장한 "인접 아군 우선" 조준 규칙은 [기획자 답](https://github.com/minjunkim-labs/BGLike/issues/210#issuecomment-6330540479)으로 채택하지 않았고, 몬스터별 성향 기획을 기다립니다. 전사는 2026-10-30 재디자인에서 괴력의 사내로 적의 이동을 멈춥니다.)
 
@@ -450,5 +450,5 @@ flowchart TD
 | 막별 장비 수치 재검토 | M7에서는 4-4의 막별 수치를 그대로 유지함 | 최종 튜닝([#205](https://github.com/minjunkim-labs/BGLike/issues/205)에서 이관) |
 | 판매·재련·재화 | [골드와 거점](growth/gold-hub.md)에서 정함(골드, 상점, 조개 수집 동아리, 재련소 구현). 수치는 임시 | 최종 튜닝 |
 | 조합·추가 아이템 효과 | 없음 | 별도 기획 |
-| 직업별 스킬 수, 탱커 수단 | 현재 스킬 구성을 씀(전사 기본 8개·궁수 기본 8개 구현, 무빙샷은 유유자적 착용 시 제공. 마법사 7개 구현). 직업별 스킬 수는 늘어남(수 미정). 탱커 수단은 몬스터 성향 기획 뒤에 정함 | 스킬 디자인([#210 기획자 답변](https://github.com/minjunkim-labs/BGLike/issues/210#issuecomment-6330540479), 2026-10-22) |
+| 직업별 스킬 수, 탱커 수단 | 현재 스킬 구성을 씀(전사 기본 8개·궁수 기본 8개 구현, 무빙샷은 유유자적 착용 시 제공. 마법사 8개 구현). 직업별 스킬 수는 늘어남(수 미정). 탱커 수단은 몬스터 성향 기획 뒤에 정함 | 스킬 디자인([#210 기획자 답변](https://github.com/minjunkim-labs/BGLike/issues/210#issuecomment-6330540479), 2026-10-22) |
 | 직사 경로 차단 | [은/엄폐](combat/cover.md) 규칙으로 구현 완료([#358](https://github.com/minjunkim-labs/BGLike/issues/358)). 궁수·풋내기 궁수 기본 공격과 애기살 퍼붓기, 궁수의 나머지 원거리 스킬과 기름병(아이템, [#1202](https://github.com/minjunkim-labs/BGLike/issues/1202))에 적용(바람 활의 기본 공격만 곡사) | [#358](https://github.com/minjunkim-labs/BGLike/issues/358) |

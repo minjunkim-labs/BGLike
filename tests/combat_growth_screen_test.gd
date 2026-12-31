@@ -157,7 +157,7 @@ func _test_skills() -> void:
 	_check(prep.state.selected_kind == "skill", "배운 뒤에도 고른 스킬이 그대로 열려 있음")
 	# 스킬 탭인 채로 캐릭터를 바꾸면 그 캐릭터의 트리다.
 	await _press("Tab1")
-	_check(_words(prep.find_child("SkillTree", true, false)).contains("돌갑옷") and _count("UnspentPoints") == str(party[1].growth.usable_skill_points()), "캐릭터를 바꾸면 그 캐릭터의 트리")
+	_check(_words(prep.find_child("SkillTree", true, false)).contains("모래갑옷") and _count("UnspentPoints") == str(party[1].growth.usable_skill_points()), "캐릭터를 바꾸면 그 캐릭터의 트리")
 
 
 func _test_unwearable() -> void:

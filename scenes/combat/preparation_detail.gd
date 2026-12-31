@@ -429,7 +429,7 @@ func show_skill(skill: String) -> void:
 	else:
 		spark.free()
 	if not _open and growth.is_ready(skill):
-		_add_warnings(right, skill)
+		_add_warnings(right, skill, unit)
 	var foot: HBoxContainer = UiType.row([], 8)
 	foot.alignment = BoxContainer.ALIGNMENT_END
 	right.add_child(foot)
@@ -455,12 +455,12 @@ func show_skill(skill: String) -> void:
 
 
 ## 되돌릴 수 없는 배우기를 누르기 전에 아군 피해와 집중의 대가가 보이게 버튼 위에 적는다. 펼치면 왼쪽의 규칙에 있다.
-func _add_warnings(parent: Control, skill: String) -> void:
+func _add_warnings(parent: Control, skill: String, unit: CombatUnit) -> void:
 	var warnings: Array[String] = []
 	if CombatSkillGuide.WARNINGS.has(skill):
 		warnings.append(CombatSkillGuide.WARNINGS[skill])
-	if skill in CombatActionRules.CONCENTRATION_ACTIONS:
-		warnings.append(CombatSkillGuide.CONCENTRATION_WARNING)
+	if skill in CombatActionRules.CONCENTRATION_TURNS:
+		warnings.append(CombatSkillGuide.concentration_warning(unit, skill, false))
 	for index: int in range(warnings.size()):
 		var line: Label = UiType.wrapped(UiType.note("! " + warnings[index]))
 		line.name = "Warning%d" % index

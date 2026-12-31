@@ -2,10 +2,10 @@ extends SceneTree
 ## 마법사 1단계(#946): 수치, 기본 공격 쐐기돌(곡사·사거리·피해식·불리·대상 제한·오브젝트), 피해 유형 필드, 직업 목록.
 ## 2단계(#947): 바위벽 세우기(칸 조건·동시 2개·막힘·엄폐), 기본 공격으로 부수기, 같은 스킬로 해제(보조 행동·미리보기).
 ## #1226: 전투마다 슬롯 1칸 회복, 바위벽 내구도(솜씨 면 수)와 강화(3개), 자기 개미지옥 면역, 물 위 시전.
-## 마법사 3단계(#949): 마법 슬롯, 개미지옥(조준·범위·이동력 반감·탈출·명중 불리), 집중(막는 것·끝나는 때), 저장.
-## 돌갑옷(#951): 보조 행동·전투마다 2회, 아군(본인 포함) AC +2, 중첩 없음, 스스로 이동하면 해제·강제 이동은 유지, 저장.
+## 마법사 3단계(#949, #1227): 마법 슬롯, 개미지옥(조준·범위·이동력 반감·탈출·명중 불리·늘리기), 모래폭풍, 두 우물, 집중(막는 것·끝나는 때), 저장.
+## 모래갑옷(#951): 보조 행동·전투마다 2회, 아군(본인 포함) AC +1~3(의지), 중첩 없음, 스스로 이동하면 해제·강제 이동은 유지, 저장.
 ## 바위 썰매(#954): 행동·마법 슬롯 1, 아군(본인 포함)·거리 제한 없음, 걸어서 5칸 안의 빈 칸, 이동력·기회 공격·장판 이탈 판정 없음,
-## 돌갑옷 유지, 본인에게 써도 집중 없음, 대상·목적지 두 단계 조준.
+## 모래갑옷 유지, 본인에게 써도 집중 없음, 대상·목적지 두 단계 조준.
 ## 돌멩이 요정(#955): 보조 행동·전투마다 1회, 칸 조건, 마법사 바로 뒤 같은 묶음, 고정 수치·근접 공격만, 승패 제외,
 ## 전투가 끝나거나 쓰러지면 사라짐, 마법사가 쓰러져도 남음, 저장. 기회 공격이 여럿이면 이니셔티브 순서로 하나씩(#1025).
 ## 바닥 그림: 개미지옥 구덩이의 가운데 되짚기.
@@ -95,7 +95,13 @@ func _run() -> void:
 	_test_antlion_attack_disadvantage()
 	await _test_own_antlion()
 	await _test_concentration_blocks()
-	await _test_concentration_ends()
+	_test_two_wells()
+	_test_extend_antlion()
+	_test_sandstorm_damage()
+	_test_sandstorm_kill_log()
+	await _test_concentration_panel()
+	_test_sandstorm_preview_note()
+	_test_concentration_ends()
 	_test_concentration_blocks_dismiss()
 	_test_antlion_save()
 	_test_antlion_snapshot_round_trip()
@@ -360,17 +366,23 @@ func _test_default_click_limits() -> void:
 	mage.action_left = 0
 	_check(selection.choose_unit(mage, f.actions, near).is_empty(), "행동이 없으면 다시 눌러도 확정하지 않음")
 	mage.action_left = 1
-	mage.concentration_turns = 1
-	_check(selection.choose_unit(mage, f.actions, near).is_empty(), "집중 중에는 다시 눌러도 확정하지 않음")
-	mage.concentration_turns = 0
+	mage.antlion_turns = 1
+	mage.sandstorm_turns = 1
+	_check(selection.choose_unit(mage, f.actions, near).is_empty(), "집중 2개를 유지하면 다시 눌러도 확정하지 않음")
+	mage.antlion_turns = 0
+	mage.sandstorm_turns = 0
 	# 이동 경로 미리보기는 도착 칸에서 쐐기돌이 닿는 적을 강조한다. (4,4)에서 (7,4)는 3칸이다.
 	selection.choose_move(mage, f.actions, Vector2i(4, 4))
 	_check(far in selection.build_preview(mage, f.actions, f.units).previewed_units, "도착 칸에서 닿게 되는 적을 강조")
 	selection.choose_move(mage, f.actions, Vector2i(3, 5))
 	_check(far not in selection.build_preview(mage, f.actions, f.units).previewed_units, "도착 칸에서도 닿지 않는 적은 강조하지 않음")
-	mage.concentration_turns = 1
+	mage.antlion_turns = 1
 	selection.choose_move(mage, f.actions, Vector2i(4, 4))
-	_check(far in selection.build_preview(mage, f.actions, f.units).previewed_units, "집중 중에도 이동하면 집중이 끝나므로 닿게 되는 적을 강조")
+	var held: CombatSelection.Preview = selection.build_preview(mage, f.actions, f.units)
+	_check(far not in held.previewed_units and held.path.is_empty() and held.target_note == "집중 중에는 이동할 수 없음",
+		"집중 중에 갈 칸을 누르면 길 대신 까닭을 보임: " + held.target_note)
+	mage.antlion_turns = 0
+	selection.choose_move(mage, f.actions, Vector2i(4, 4))
 	mage.action_left = 0
 	_check(far not in selection.build_preview(mage, f.actions, f.units).previewed_units, "행동이 없으면 이동 뒤에도 강조하지 않음")
 
@@ -659,7 +671,7 @@ func _test_skills_on_water() -> void:
 	var f: Fixture = _fixture()
 	var mage: CombatUnit = f.units[0]
 	f.actions.grid.water_cells.append(mage.cell)
-	for action: String in ["keystone", "rock_wall", "antlion", "crust_wave", "stone_armor", "rock_sled", "stone_fairy"]:
+	for action: String in ["keystone", "rock_wall", "antlion", "sandstorm", "crust_wave", "stone_armor", "rock_sled", "stone_fairy"]:
 		_check(f.actions.can_use(mage, action) and f.actions.unavailable_reason(mage, action).is_empty(),
 			"물 위에서도 %s를 씀: %s" % [action, f.actions.unavailable_reason(mage, action)])
 	_check(f.actions.rock_wall(mage, Vector2i(4, 4)) and f.actions.rock_wall(mage, Vector2i(4, 4)), "물 위에서 세우고 해제")
@@ -667,32 +679,47 @@ func _test_skills_on_water() -> void:
 
 
 func _antlions(f: Fixture) -> Array[Vector2i]:
+	return _sand(f, "antlion")
+
+
+func _sand(f: Fixture, kind: String) -> Array[Vector2i]:
 	var cells: Array[Vector2i] = []
 	for ground: CombatGrounds.Ground in f.actions.get_grounds():
-		if ground.kind == "antlion":
+		if ground.kind == kind:
 			cells.append(ground.cell)
 	return cells
 
 
-## 마법 슬롯: 3칸으로 시작, 개미지옥이 1칸, 전투가 시작될 때 1칸 회복(막과 상관없음), 유닛 저장으로 유지.
+## 두 우물이 없는 마법사로 검사한다. 끝나면 true로 되돌린다. 검사용 아군은 모든 스킬을 가진다(MonsterBaseline).
+func _know_two_wells(known: bool) -> void:
+	var skills: Array = CombatUnitDefinitions.ALLY_MAGE["starting_skills"].duplicate()
+	skills.erase("two_wells")
+	if known:
+		skills.append("two_wells")
+	CombatUnitDefinitions.ALLY_MAGE["starting_skills"] = skills
+
+
+## 마법 슬롯: 3칸으로 시작, 개미지옥은 전투마다 1회라 슬롯을 쓰지 않음, 바위 썰매가 1칸, 전투가 시작될 때 1칸 회복(막과 상관없음), 유닛 저장으로 유지.
 func _test_spell_slots() -> void:
 	var f: Fixture = _fixture()
 	var mage: CombatUnit = f.units[0]
 	_check(CombatActionRules.belongs_to(mage, "antlion") and not CombatActionRules.belongs_to(f.units[1], "antlion"),
 		"개미지옥은 마법사 스킬")
-	_check(mage.spell_slots == 3 and CombatActionRules.uses_left(mage, "antlion") == 3, "마법 슬롯은 3칸에서 시작")
-	_check(f.actions.antlion(mage, Vector2i(5, 5)), "개미지옥 시전")
-	_check(mage.spell_slots == 2 and mage.action_left == 0 and mage.bonus_action_left == 1,
-		"개미지옥은 행동 1과 마법 슬롯 1을 씀")
-	_check(CombatActionRules.act_uses_text(mage, "antlion") == "마법 슬롯 1 · 2/3칸 남음",
-		"호버에 슬롯 비용과 남은 칸: " + CombatActionRules.act_uses_text(mage, "antlion"))
+	_check(mage.spell_slots == 3 and CombatActionRules.uses_left(mage, "rock_sled") == 3
+		and CombatActionRules.uses_left(mage, "antlion") == 1, "마법 슬롯은 3칸에서 시작, 개미지옥은 전투마다 1회")
+	_check(f.actions.cast_sand(mage, "antlion", Vector2i(5, 5)), "개미지옥 시전")
+	_check(mage.spell_slots == 3 and mage.antlion_left == 0 and mage.action_left == 0 and mage.bonus_action_left == 1,
+		"개미지옥은 행동 1과 횟수 1을 쓰고 마법 슬롯은 그대로")
+	_check(CombatActionRules.combat_uses_text(mage, "antlion") == "전투마다 1회 · 0회 남음"
+		and CombatActionRules.act_uses_text(mage, "rock_sled") == "마법 슬롯 1 · 3/3칸 남음",
+		"호버에 횟수와 슬롯: " + CombatActionRules.combat_uses_text(mage, "antlion"))
 	var empty: Fixture = _fixture()
 	var tired: CombatUnit = empty.units[0]
 	tired.spell_slots = 0
-	_check(CombatActionRules.shortfall(tired, "antlion") == CombatActionRules.Shortfall.USES
-		and not empty.actions.can_use(tired, "antlion")
-		and empty.actions.unavailable_reason(tired, "antlion") == "마법 슬롯을 모두 씀", "슬롯이 없으면 쓸 수 없고 이유를 보임")
-	_check(CombatActionRules.is_ready(tired, "keystone"), "슬롯 0인 쐐기돌은 그대로 씀")
+	_check(CombatActionRules.shortfall(tired, "rock_sled") == CombatActionRules.Shortfall.USES
+		and not empty.actions.can_use(tired, "rock_sled")
+		and empty.actions.unavailable_reason(tired, "rock_sled") == "마법 슬롯을 모두 씀", "슬롯이 없으면 쓸 수 없고 이유를 보임")
+	_check(CombatActionRules.is_ready(tired, "keystone") and empty.actions.can_use(tired, "antlion"), "슬롯이 없어도 쐐기돌과 개미지옥은 씀")
 	tired.begin_stage(false)
 	_check(tired.spell_slots == 1, "다음 전투가 시작될 때 1칸 회복")
 	tired.firework_arrow_left = 0
@@ -713,22 +740,23 @@ func _test_spell_slots() -> void:
 		_check(not CombatUnit.is_valid_state(broken, 4, Vector2i(10, 10)), "잘못된 슬롯 값 %s 거부" % str(bad))
 
 
-## 조준: 가운데 칸 사거리 2~3(3×3에 시전자 칸이 들어가지 않음), 시전자 칸과 높이 차 1 이하. 범위는 가운데와 높이 차 1 이하, 막힌 칸 제외.
+## 조준: 가운데 칸 사거리 0~3(자기 발밑도 됨), 시전자 칸과 높이 차 1 이하. 범위는 가운데와 높이 차 1 이하, 막힌 칸 제외.
 func _test_antlion_aim() -> void:
 	var f: Fixture = _fixture()
 	var mage: CombatUnit = f.units[0]
 	_check(CombatActionRules.target_mode("antlion") == CombatActionRules.TargetMode.AIM_CELL
-		and CombatActionRules.range_text(mage, "antlion") == "사거리: 2~3칸 곡사, 범위 3×3", "칸 조준, 사거리 2~3")
-	for case: Array in [[Vector2i(3, 5), false], [Vector2i(3, 6), true], [Vector2i(3, 7), true], [Vector2i(3, 8), false],
-			[Vector2i(4, 5), false], [Vector2i(5, 5), true], [Vector2i(6, 7), true], [Vector2i(2, 3), false], [mage.cell, false]]:
+		and CombatActionRules.range_text(mage, "antlion") == "사거리: 0~3칸 곡사, 범위 3×3"
+		and CombatActionRules.range_text(mage, "sandstorm") == "사거리: 1~3칸 곡사, 범위 3×3", "칸 조준, 개미지옥 0~3칸, 모래폭풍 1~3칸")
+	for case: Array in [[Vector2i(3, 5), true], [Vector2i(3, 6), true], [Vector2i(3, 7), true], [Vector2i(3, 8), false],
+			[Vector2i(4, 5), true], [Vector2i(5, 5), true], [Vector2i(6, 7), true], [Vector2i(7, 7), false], [mage.cell, true]]:
 		_check(f.actions.can_aim(mage, "antlion", case[0]) == case[1], "가운데 칸 %s 지정 가능 %s" % [case[0], case[1]])
-	_check(f.actions.antlion_reason(mage, Vector2i(4, 5)) == "사거리 2~3칸 밖",
-		"대각선 옆 칸은 거리 1이라 사거리 밖(3×3에 시전자 칸이 드는 칸은 모두 여기 해당)")
-	_check(not f.actions.antlion(mage, Vector2i(4, 5)) and mage.action_left == 1 and mage.spell_slots == 3,
+	_check(f.actions.can_aim(mage, "sandstorm", Vector2i(4, 5)) and not f.actions.can_aim(mage, "sandstorm", mage.cell)
+		and f.actions.sand_reason(mage, "sandstorm", mage.cell) == "사거리 1~3칸 밖", "모래폭풍의 가운데는 옆 칸부터")
+	_check(not f.actions.cast_sand(mage, "antlion", Vector2i(3, 8)) and mage.action_left == 1 and mage.antlion_left == 1,
 		"지정할 수 없는 칸은 자원을 쓰지 않음")
 	f.actions.grid.heights[Vector2i(3, 6)] = 2
 	_check(not f.actions.can_aim(mage, "antlion", Vector2i(3, 6))
-		and f.actions.antlion_reason(mage, Vector2i(3, 6)) == "높이가 2 이상 차이 남", "시전자 칸과 높이 차 2인 가운데 칸 거부")
+		and f.actions.sand_reason(mage, "antlion", Vector2i(3, 6)) == "높이가 2 이상 차이 남", "시전자 칸과 높이 차 2인 가운데 칸 거부")
 	f.actions.grid.heights[Vector2i(3, 6)] = 1
 	_check(f.actions.can_aim(mage, "antlion", Vector2i(3, 6)), "높이 차 1은 지정 가능")
 	f.actions.grid.heights.clear()
@@ -749,7 +777,7 @@ func _test_antlion_aim() -> void:
 		"가운데가 상자 칸이어도 고를 수 있고 그 칸만 빠짐(기름과 같음)")
 	var mixed: Fixture = _fixture()
 	mixed.actions.create_oil(mixed.units[1], Vector2i(5, 5))
-	_check(mixed.actions.antlion(mixed.units[0], Vector2i(5, 5)) and _antlions(mixed).size() == 9
+	_check(mixed.actions.cast_sand(mixed.units[0], "antlion", Vector2i(5, 5)) and _antlions(mixed).size() == 9
 		and mixed.actions.grounds.oil_at(Vector2i(5, 5)) != null, "다른 장판과 같은 칸에 함께 있음")
 
 
@@ -774,23 +802,23 @@ func _test_antlion_preview_note() -> void:
 	_check(command.kind == CombatSelection.Command.Kind.AIM and command.action == "antlion", "같은 칸 재클릭은 AIM 명령")
 
 
-## 개미지옥 칸에서 이동을 시작하면 이동력 절반(올림), 떠나기 직전 힘 내성 DC 10. 실패하면 이동 취소와 그 턴 이동력 소실.
+## 개미지옥 칸에서 이동을 시작하면 이동력 절반(올림), 떠나기 직전 힘 내성(DC 10 + 의지 단계, 여기서는 d8이라 13). 실패하면 이동 취소와 그 턴 이동력 소실.
 func _test_antlion_movement() -> void:
 	var f: Fixture = _fixture(1)
 	var warrior: CombatUnit = f.units[1]
-	f.actions.grounds.place_antlion(f.units[0], Vector2i(3, 7))
+	f.actions.grounds.place_sand(f.units[0], Vector2i(3, 7), "antlion")
 	_check(f.actions.move_budget(warrior) == 2 and f.actions.can_move(warrior, Vector2i(3, 5))
 		and not f.actions.can_move(warrior, Vector2i(6, 7)), "이동력 3은 개미지옥에서 2(올림)로 줄어 보임")
-	_check("힘 내성 10 이상" in f.actions.leave_note(warrior), "걷기 미리보기에 탈출 판정 안내")
+	_check("힘 내성 13 이상" in f.actions.leave_note(warrior), "걷기 미리보기에 탈출 판정 안내")
 	f.actions.dice = _dice([11], [20])
 	_check(await f.actions.move_to(warrior, Vector2i(3, 5)) and warrior.cell == Vector2i(3, 5) and warrior.movement_left == 0,
 		"탈출 성공: 절반 이동력으로 개미지옥 안 칸(3,6)을 지나도 다시 굴리지 않음")
-	_check(f.logs.any(func(line: String) -> bool: return "개미지옥 탈출 힘 내성굴림: 성공 · 힘 d20 15" in line and "10 이상 필요" in line),
+	_check(f.logs.any(func(line: String) -> bool: return "개미지옥 탈출 힘 내성굴림: 성공 · 힘 d20 15" in line and "13 이상 필요" in line),
 		"탈출 굴림을 로그에 남김")
 	var g: Fixture = _fixture(1)
 	var stuck: CombatUnit = g.units[1]
 	g.units[2].cell = Vector2i(4, 7)
-	g.actions.grounds.place_antlion(g.units[0], Vector2i(3, 7))
+	g.actions.grounds.place_sand(g.units[0], Vector2i(3, 7), "antlion")
 	g.actions.dice = _dice([2], [20])
 	_check(await g.actions.move_to(stuck, Vector2i(3, 5)) and stuck.cell == Vector2i(3, 7) and stuck.movement_left == 0
 		and g.units[2].reaction_left == 1, "탈출 실패: 이동 취소, 그 턴 이동력 모두 잃음, 칸을 떠나지 않아 기회 공격 없음")
@@ -798,7 +826,7 @@ func _test_antlion_movement() -> void:
 	var h: Fixture = _fixture(1)
 	var walker: CombatUnit = h.units[1]
 	walker.cell = Vector2i(3, 9)
-	h.actions.grounds.place_antlion(h.units[0], Vector2i(3, 7))
+	h.actions.grounds.place_sand(h.units[0], Vector2i(3, 7), "antlion")
 	h.actions.dice = _dice([], [])
 	_check(await h.actions.move_to(walker, Vector2i(3, 7)) and walker.cell == Vector2i(3, 7) and walker.movement_left == 1,
 		"걸어 들어올 때는 이동력이 줄지 않고 판정도 없음")
@@ -815,7 +843,10 @@ func _test_antlion_enemy_detour() -> void:
 	enemy.movement_left = 6
 	# 장판 위쪽 줄을 막아 피해 가는 우회는 5걸음, 장판을 지나는 길은 3걸음이다.
 	f.actions.grid.blocked_cells = [Vector2i(3, 4), Vector2i(4, 4)]
-	f.actions.grounds.place_antlion(f.units[0], Vector2i(3, 6))
+	f.actions.grounds.place_sand(f.units[0], Vector2i(3, 6), "antlion")
+	# d10 힘으로 넘을 수 있는 DC로 낮춘다.
+	for ground: CombatGrounds.Ground in f.actions.get_grounds():
+		ground.dc = 11
 	f.actions.dice = _dice([10], [10])
 	_check(f.actions.can_move(enemy, Vector2i(5, 5)) and await f.actions.move_to(enemy, Vector2i(5, 5))
 		and enemy.cell == Vector2i(5, 5) and enemy.movement_left == 0,
@@ -829,16 +860,16 @@ func _test_antlion_attack_disadvantage() -> void:
 	var enemy: CombatUnit = f.units[2]
 	enemy.cell = Vector2i(4, 7)
 	var before: CombatChecks.AttackPreview = f.actions.grid.attack_preview(warrior, enemy)
-	f.actions.grounds.place_antlion(f.units[0], Vector2i(2, 7))
+	f.actions.grounds.place_sand(f.units[0], Vector2i(2, 7), "antlion")
 	var inside: CombatChecks.AttackPreview = f.actions.grid.attack_preview(warrior, enemy)
 	var outside: CombatChecks.AttackPreview = f.actions.grid.attack_preview(enemy, warrior)
 	_check(before.mode == CombatChecks.RollMode.NORMAL and inside.mode == CombatChecks.RollMode.DISADVANTAGE
 		and Array(inside.factors.disadvantages) == ["개미지옥"] and outside.mode == CombatChecks.RollMode.NORMAL,
 		"개미지옥 칸의 공격자만 불리(대상의 칸은 보지 않음)")
-	var entries: Array[Dictionary] = CombatStatusClock.status_entries(warrior, 0, f.actions.grounds.effects_on(warrior))
+	var entries: Array[Dictionary] = CombatStatusClock.status_entries(warrior, 0, f.actions.grounds.effects_on(warrior), 0, f.actions.grounds.sand_entries(warrior))
 	var tip: String = entries.filter(func(entry: Dictionary) -> bool: return entry.get("id") == "antlion")[0].tooltip
-	_check("명중굴림 불리" in tip and "절반" in tip and "10 이상" in tip, "위에 선 유닛 호버 안내: " + tip)
-	f.actions.grounds.remove_antlion(f.units[0])
+	_check("명중굴림 불리" in tip and "절반" in tip and "13 이상" in tip, "위에 선 유닛 호버 안내: " + tip)
+	f.actions.grounds.remove_sand(f.units[0], "antlion")
 	_check(f.actions.grid.antlion_cells.is_empty() and f.actions.grid.attack_preview(warrior, enemy).mode == CombatChecks.RollMode.NORMAL,
 		"개미지옥이 사라지면 불리도 사라짐")
 
@@ -851,8 +882,8 @@ func _test_own_antlion() -> void:
 	var enemy: CombatUnit = f.units[2]
 	enemy.cell = Vector2i(5, 5)
 	warrior.cell = Vector2i(2, 5)
-	f.actions.grounds.place_antlion(mage, Vector2i(3, 4))
-	_check(f.actions.grounds.effects_on(mage).is_empty() and f.actions.grounds.effects_on(warrior) == ["antlion"], "상태 표시는 다른 유닛만")
+	f.actions.grounds.place_sand(mage, Vector2i(3, 4), "antlion")
+	_check(f.actions.grounds.sand_entries(mage).is_empty() and f.actions.grounds.sand_entries(warrior)[0].id == "antlion", "상태 표시는 다른 유닛만")
 	_check(f.actions.move_budget(mage) == 3 and f.actions.leave_note(mage).is_empty() and f.actions.move_budget(warrior) == 2,
 		"이동력 반감도 다른 유닛만")
 	_check(f.actions.grid.attack_preview(mage, enemy, "keystone").mode == CombatChecks.RollMode.NORMAL
@@ -860,119 +891,324 @@ func _test_own_antlion() -> void:
 	f.actions.dice = _dice([], [])
 	_check(await f.actions.move_to(mage, Vector2i(3, 1)) and mage.cell == Vector2i(3, 1), "탈출 굴림 없이 걸어 나감")
 	mage.cell = Vector2i(3, 4)
-	f.actions.grounds.place_antlion(warrior, Vector2i(3, 4))
+	f.actions.grounds.place_sand(warrior, Vector2i(3, 4), "antlion")
 	_check(f.actions.grounds.antlion_holds(mage) and f.actions.grid.antlion_hinders(mage) and f.actions.grid.antlion_hinders(warrior),
 		"남의 것과 겹친 칸에서는 붙잡힘")
-	_check(CombatActionRules.PASSIVES.all(func(passive: String) -> bool: return not CombatActionRules.belongs_to(mage, passive)),
-		"두더지 발은 없어지고 패시브 칸이 비어 있음")
+	_check(CombatActionRules.PASSIVES.filter(func(passive: String) -> bool: return CombatActionRules.belongs_to(mage, passive)) == ["two_wells"],
+		"두더지 발은 없어지고 패시브는 두 우물뿐")
 	_check(not mage.is_slip_immune(), "기름에는 다른 유닛처럼 미끄러짐")
 
 
-## 집중 중에는 행동·보조 행동·반응을 쓸 수 없다. 이동은 남는다. 피해로는 풀리지 않는다.
+## 두 우물이 없으면 하나를 유지하는 동안 이동도 다른 동작도 못 한다. 피해와 밀려남으로는 풀리지 않는다.
 func _test_concentration_blocks() -> void:
+	_know_two_wells(false)
 	var f: Fixture = _fixture()
 	var mage: CombatUnit = f.units[0]
 	mage.action_capacity = 2
 	mage.action_left = 2
-	_check(f.actions.antlion(mage, Vector2i(5, 5)) and mage.concentration_turns == 3, "시전하면 집중 3턴")
-	for action: String in ["keystone", "antlion", "jump"]:
+	_check(f.actions.cast_sand(mage, "sandstorm", Vector2i(5, 5)) and mage.sandstorm_turns == 2, "시전하면 모래폭풍 2턴")
+	for action: String in ["keystone", "antlion", "sandstorm", "stone_armor", "rock_sled", "potion", "jump"]:
 		_check(CombatActionRules.shortfall(mage, action) == CombatActionRules.Shortfall.CONCENTRATING
 			and not f.actions.can_use(mage, action), "집중 중 %s 사용 불가" % action)
-	_check(f.actions.unavailable_reason(mage, "keystone") == "집중 중에는 쓸 수 없음", "사용 불가 이유를 보임")
+	_check(f.actions.unavailable_reason(mage, "keystone") == "집중 중에는 쓸 수 없음"
+		and f.actions.unavailable_reason(mage, "jump") == "집중 중에는 이동할 수 없음", "사용 불가 이유를 보임")
 	_check(not await f.actions.keystone(mage, f.units[2].cell) and mage.action_left == 1, "남은 행동이 있어도 쐐기돌을 쓰지 않음")
-	_check(f.actions.can_use(mage, "move") and "집중이 끝나" in f.actions.leave_note(mage), "이동은 할 수 있고 미리보기가 집중 끝을 알림")
-	var warrior: CombatUnit = f.units[1]
-	warrior.concentration_turns = 1
-	for reaction: String in ["opportunity", "counter"]:
-		_check(not CombatActionRules.is_ready(warrior, reaction), "집중 중인 유닛은 반응 %s 불가" % reaction)
-	warrior.concentration_turns = 0
-	var entries: Array[Dictionary] = CombatStatusClock.status_entries(mage, 0)
-	_check(entries.any(func(entry: Dictionary) -> bool: return entry.get("label") == "집중 3턴"), "초상 상태에 집중 남은 턴")
+	_check(not f.actions.can_use(mage, "move") and f.actions.reachable_cells(mage).is_empty()
+		and not await f.actions.move_to(mage, Vector2i(2, 4)) and mage.sandstorm_turns == 2 and mage.movement_left == 3,
+		"이동할 수 없고, 시도해도 집중과 이동력이 그대로")
+	var tip: String = CombatStatusClock.concentration_entry(mage).tooltip
+	_check("모래폭풍 · 2턴 남음" in tip and "이동, 행동 불가" in tip, "상태 설명에 유지하는 스킬과 막힌 것: " + tip)
 	f.actions.resolution.damage(mage, 2)
-	_check(mage.hit_points > 0 and mage.concentration_turns == 3 and _antlions(f).size() == 9, "피해를 받아도 집중은 풀리지 않음")
+	f.actions.resolution.land(mage, Vector2i(2, 4))
+	_check(mage.hit_points > 0 and mage.cell == Vector2i(2, 4) and mage.sandstorm_turns == 2 and _sand(f, "sandstorm").size() == 9,
+		"피해를 받거나 밀려나도 집중은 풀리지 않음")
+	_know_two_wells(true)
 
 
-## 집중이 끝나는 때: 시전자 턴 시작 세 번, 이동 시도, 전투 불능, 기절. 끝나면 개미지옥이 바로 사라진다.
+## 두 우물: 하나를 유지하는 동안 이동과 같은 스킬만 막힌다. 두 번째 집중은 마법 슬롯 1을 더 쓰고, 둘을 유지하면 모두 막힌다.
+func _test_two_wells() -> void:
+	var f: Fixture = _fixture()
+	var mage: CombatUnit = f.units[0]
+	mage.action_capacity = 3
+	mage.action_left = 3
+	f.actions.cast_sand(mage, "antlion", mage.cell)
+	mage.antlion_left = 1
+	_check(f.actions.unavailable_reason(mage, "antlion") == "이미 유지하고 있음", "같은 스킬은 2개 유지할 수 없음")
+	for action: String in ["keystone", "sandstorm", "stone_armor", "rock_sled", "stone_fairy", "rock_wall"]:
+		_check(f.actions.can_use(mage, action), "하나를 유지하는 동안 %s를 씀: %s" % [action, f.actions.unavailable_reason(mage, action)])
+	_check(not f.actions.can_use(mage, "move") and not f.actions.can_use(mage, "jump"), "하나만 유지해도 이동은 못 함")
+	_check(f.actions.stone_armor(mage, mage.cell) and mage.spell_slots == 3, "집중이 아닌 스킬은 슬롯을 더 쓰지 않음")
+	_check("두 번째 집중" in CombatSkillGuide.concentration_warning(mage, "sandstorm")
+		and "두 번째 집중" not in CombatSkillGuide.concentration_warning(mage, "antlion")
+		and "두 번째 집중" not in CombatSkillGuide.concentration_warning(mage, "sandstorm", false), "두 번째 집중의 비용은 전투에서 새로 더하는 집중에만 보임")
+	_check("이동, 행동 불가" in CombatSkillGuide.concentration_warning(mage, "sandstorm")
+		and "행동 불가" not in CombatSkillGuide.concentration_warning(mage, "antlion")
+		and "행동 불가" not in CombatSkillGuide.concentration_warning(mage, "sandstorm", false), "두 번째 집중을 고르면 행동도 막힌다고 알림")
+	_know_two_wells(false)
+	_check("두 번째 집중" not in CombatSkillGuide.concentration_warning(mage, "sandstorm"), "두 우물이 없으면 두 번째 집중의 비용을 말하지 않음")
+	_know_two_wells(true)
+	mage.spell_slots = 0
+	_check(CombatActionRules.shortfall(mage, "sandstorm") == CombatActionRules.Shortfall.SPELL_SLOT
+		and f.actions.unavailable_reason(mage, "sandstorm") == "두 번째 집중: 마법 슬롯 1 필요", "슬롯이 없으면 두 번째 집중을 못 하고 까닭을 보임")
+	mage.spell_slots = 2
+	_check(f.actions.cast_sand(mage, "sandstorm", Vector2i(4, 5)) and mage.spell_slots == 1 and mage.concentrations() == ["antlion", "sandstorm"],
+		"두 번째 집중은 마법 슬롯 1을 씀")
+	_check(Vector2i(4, 5) in _antlions(f) and Vector2i(4, 5) in _sand(f, "sandstorm"), "모래폭풍과 개미지옥은 겹쳐 깔 수 있음")
+	for action: String in ["keystone", "stone_fairy", "rock_wall"]:
+		_check(f.actions.unavailable_reason(mage, action) == "집중을 2개 유지하는 동안 쓸 수 없음", "둘을 유지하면 %s 불가" % action)
+	var entry: Dictionary = CombatStatusClock.concentration_entry(mage)
+	_check(entry.count == 2 and "개미지옥 · 1턴 남음" in entry.tooltip and "모래폭풍 · 2턴 남음" in entry.tooltip, "상태 칸에 둘 다 보임: " + entry.tooltip)
+	_check(f.actions.end_concentration(mage, "antlion") and mage.action_left == 1 and mage.spell_slots == 1
+		and _antlions(f).is_empty() and _sand(f, "sandstorm").size() == 9 and f.actions.can_use(mage, "keystone"),
+		"고른 하나만 비용 없이 끝나고 다시 행동할 수 있음")
+	_check(not f.actions.end_concentration(mage, "antlion"), "유지하지 않는 집중은 끝낼 수 없음")
+	_check(f.actions.end_concentration(mage, "sandstorm") and f.actions.can_use(mage, "move"), "모두 끝내면 이동할 수 있음")
+	var g: Fixture = _fixture()
+	var grown: CombatUnit = g.units[0]
+	grown.growth.upgraded.assign(["two_wells", "antlion", "sandstorm", "stone_armor"])
+	grown.begin_stage(false)
+	_check(grown.antlion_left == 2 and grown.sandstorm_left == 2 and grown.stone_armor_left == 3, "강화하면 전투마다 2회, 2회, 3회")
+	grown.action_left = 2
+	grown.spell_slots = 0
+	_check(g.actions.cast_sand(grown, "antlion", grown.cell) and g.actions.cast_sand(grown, "sandstorm", Vector2i(4, 5)),
+		"두 우물을 강화하면 슬롯 없이 두 번째 집중을 시작")
+
+
+## 개미지옥만 마법 슬롯 1로 1턴 늘린다. 행동을 쓰지 않고, 내 턴마다 한 번이다.
+func _test_extend_antlion() -> void:
+	_know_two_wells(false)
+	var f: Fixture = _fixture()
+	var mage: CombatUnit = f.units[0]
+	_check(not f.actions.extend_concentration(mage, "antlion"), "유지하지 않으면 늘릴 수 없음")
+	f.actions.cast_sand(mage, "antlion", mage.cell)
+	_check(f.actions.extend_reason(mage, "antlion").is_empty() and f.actions.extend_concentration(mage, "antlion")
+		and mage.antlion_turns == 2 and mage.spell_slots == 2 and mage.bonus_action_left == 1, "마법 슬롯 1로 1턴, 행동은 그대로")
+	_check(f.actions.extend_reason(mage, "antlion") == "이번 턴에 이미 늘림" and not f.actions.extend_concentration(mage, "antlion")
+		and mage.spell_slots == 2, "한 턴에 두 번 늘릴 수 없음")
+	f.actions.status_clock.on_turn_started(mage)
+	_check(mage.antlion_turns == 1 and _antlions(f).size() == 9 and f.actions.extend_concentration(mage, "antlion")
+		and mage.spell_slots == 1, "다음 턴에도 남아 있고 다시 늘릴 수 있음")
+	f.actions.status_clock.on_turn_started(mage)
+	mage.spell_slots = 0
+	_check(f.actions.extend_reason(mage, "antlion") == "마법 슬롯을 모두 씀", "슬롯이 없으면 늘릴 수 없음")
+	_know_two_wells(true)
+	var g: Fixture = _fixture()
+	g.actions.cast_sand(g.units[0], "sandstorm", Vector2i(5, 5))
+	_check(g.actions.extend_reason(g.units[0], "sandstorm") == "늘릴 수 없음" and not g.actions.extend_concentration(g.units[0], "sandstorm"),
+		"모래폭풍은 늘릴 수 없음")
+
+
+## 모래폭풍: 안에서 턴을 시작하면 판정 없이 지능 굴림의 절반(올림). 적, 아군, 보스 모두이고 시전자만 빠진다. 지나갈 때는 피해가 없다.
+func _test_sandstorm_damage() -> void:
+	var f: Fixture = _fixture()
+	var mage: CombatUnit = f.units[0]
+	var warrior: CombatUnit = f.units[1]
+	var enemy: CombatUnit = f.units[2]
+	warrior.cell = Vector2i(4, 5)
+	warrior.stealthed = true
+	_check(CombatActionRules.sandstorm_damage_range(mage) == Vector2i(3, 12), "지능 d20의 절반: %s" % CombatActionRules.sandstorm_damage_range(mage))
+	f.actions.dice = _dice([], [])
+	_check(f.actions.cast_sand(mage, "sandstorm", Vector2i(4, 4)) and mage.cell in _sand(f, "sandstorm")
+		and enemy.hit_points == 12 and warrior.hit_points == 11, "깔 때는 아무도 다치지 않음")
+	f.actions.dice = _dice([4, 2], [20, 20])
+	f.actions.status_clock.on_turn_started(enemy)
+	f.actions.status_clock.on_turn_started(warrior)
+	_check(enemy.hit_points == 12 - 4 and warrior.hit_points == 11 - 3, "안에서 턴을 시작한 적과 아군이 절반(올림)만큼 다침: %d, %d" % [enemy.hit_points, warrior.hit_points])
+	_check(f.logs.any(func(line: String) -> bool: return "모래폭풍" in line and "÷ 2" in line), "피해 식을 로그에 남김")
+	f.actions.dice = _dice([], [])
+	f.actions.status_clock.on_turn_started(mage)
+	_check(mage.hit_points == mage.get_max_hit_points() and mage.sandstorm_turns == 1, "시전자는 다치지 않음")
+	f.actions.grounds.apply_to_unit(f.units[3], true)
+	f.units[3].cell = Vector2i(5, 5)
+	f.actions.grounds.apply_to_unit(f.units[3], true)
+	_check(f.units[3].hit_points == f.units[3].get_max_hit_points(), "들어가거나 밀려 들어갈 때는 다치지 않음")
+	_check(not CombatCover.check_unit(f.actions.grid, mage, enemy).blocked, "시야를 막지 않음")
+	var tips: String = "\n".join(f.actions.place_tips(Vector2i(5, 5)))
+	_check("모래폭풍 · 1턴 지속" in tips and "피해 3~12" in tips, "칸 설명에 남은 턴과 피해: " + tips)
+	f.actions.status_clock.on_turn_started(mage)
+	_check(mage.sandstorm_turns == 0 and _sand(f, "sandstorm").is_empty(), "두 번째 내 턴 시작에 끝남")
+
+
+## 모래폭풍을 깔기 전에 맞을 유닛, 피해, 아군 경고, 두 번째 집중의 비용을 보인다.
+func _test_sandstorm_preview_note() -> void:
+	var f: Fixture = _fixture()
+	var mage: CombatUnit = f.units[0]
+	f.units[1].cell = Vector2i(4, 5)
+	f.units[3].kind = CombatUnit.Kind.WARRIOR
+	f.units[3].cell = Vector2i(5, 5)
+	var selection: CombatSelection = CombatSelection.new()
+	selection.choose_action(mage, f.actions, "sandstorm")
+	selection.choose_aim(mage, f.actions, Vector2i(4, 4))
+	var preview: CombatSelection.Preview = selection.build_preview(mage, f.actions, f.units)
+	_check(preview.target_note == "모래폭풍\n대상: 아군 전사, 풋내기 야만인 ×2\n턴 시작 시 피해 3~12\n아군도 맞음\n좌클릭 한 번 더: 설치",
+		"맞을 유닛과 피해, 아군 경고: " + preview.target_note)
+	_check(preview.previewed_units.size() == 3 and mage not in preview.previewed_units, "맞을 유닛을 맵에서도 강조하고 시전자는 뺌")
+	mage.antlion_turns = 1
+	_check("두 번째 집중: 마법 슬롯 1" in selection.build_preview(mage, f.actions, f.units).target_note, "두 번째 집중의 비용")
+
+
+## 턴 시작에 쓰러지면 그 자리에서 다음 유닛의 턴이 시작된다. 둘 다 폭풍 안이어도 기록과 팝업은 저마다의 피해를 적는다.
+func _test_sandstorm_kill_log() -> void:
+	var f: Fixture = _fixture()
+	var mage: CombatUnit = f.units[0]
+	var first: CombatUnit = f.units[2]
+	var second: CombatUnit = f.units[3]
+	second.cell = Vector2i(5, 5)
+	f.actions.cast_sand(mage, "sandstorm", Vector2i(5, 4))
+	first.hit_points = 2
+	var popups: Dictionary[CombatUnit, String] = {}
+	f.actions.feedback.connect(func(unit: CombatUnit, text: String) -> void: popups[unit] = text)
+	f.actions.downed.connect(func(_unit: CombatUnit) -> void: f.actions.status_clock.on_turn_started(second), CONNECT_ONE_SHOT)
+	f.actions.dice = _dice([3, 9], [20, 20])
+	f.logs.clear()
+	f.actions.status_clock.on_turn_started(first)
+	var hits: Array[String] = f.logs.filter(func(line: String) -> bool: return "÷ 2" in line)
+	_check(hits.size() == 2 and popups.get(first) != popups.get(second)
+		and ("피해 %s (" % popups[first]) in hits[1] and ("피해 %s (" % popups[second]) in hits[0],
+		"연달아 맞아도 기록과 팝업이 저마다의 피해: %s %s" % [popups.values(), hits])
+
+
+## 집중 칸: 두 번 눌러야 끝내고, 다른 단추를 누르면 처음으로 돌아가고, 벗어나거나 줄이 바뀌면 맵의 강조를 거둔다.
+func _test_concentration_panel() -> void:
+	var f: Fixture = _fixture()
+	var mage: CombatUnit = f.units[0]
+	var panel: CombatConcentrationPanel = CombatConcentrationPanel.new()
+	root.add_child(panel)
+	var ended: Array[String] = []
+	var extended: Array[String] = []
+	var hovers: Array[String] = []
+	panel.ended.connect(ended.append)
+	panel.extended.connect(extended.append)
+	panel.hovered.connect(hovers.append)
+	panel.show_for(mage, f.actions, true)
+	_check(not panel.visible, "유지하는 집중이 없으면 숨음")
+	f.actions.cast_sand(mage, "sandstorm", Vector2i(5, 4))
+	mage.action_left = 1
+	f.actions.cast_sand(mage, "antlion", mage.cell)
+	panel.show_for(mage, f.actions, true)
+	var end: Button = panel.find_child("end_sandstorm", true, false)
+	var extend: Button = panel.find_child("extend_antlion", true, false)
+	_check(panel.visible and end != null and extend != null and panel.find_child("extend_sandstorm", true, false) == null,
+		"집중마다 끝내기가 있고 늘리기는 개미지옥에만 있음")
+	end.pressed.emit()
+	_check(ended.is_empty() and end.text == "한 번 더", "한 번 누르면 확인을 기다림")
+	extend.pressed.emit()
+	_check(extended.is_empty() and end.text == "끝내기" and extend.text == "한 번 더", "다른 단추를 누르면 앞의 확인은 풀림")
+	await process_frame
+	var press: InputEventMouseButton = InputEventMouseButton.new()
+	press.button_index = MOUSE_BUTTON_LEFT
+	press.pressed = true
+	press.position = extend.get_global_rect().get_center()
+	panel._input(press)
+	_check(extend.text == "한 번 더", "확인을 기다리는 단추 위에서 누르면 그대로")
+	press.position = panel.get_global_rect().position + Vector2.ONE
+	panel._input(press)
+	_check(extend.text != "한 번 더", "칸 안이라도 단추 밖을 누르면 확인이 풀림")
+	end.pressed.emit()
+	end.pressed.emit()
+	_check(ended == (["sandstorm"] as Array[String]) and extended.is_empty(), "두 번째에 그 집중만 끝냄")
+	var row: Control = end.get_parent().get_parent()
+	row.mouse_entered.emit()
+	_check(hovers.back() == "sandstorm", "줄에 올리면 그 장판을 짚음")
+	row.position = Vector2(-5000, -5000)
+	end.mouse_exited.emit()
+	_check(hovers.back() == "", "단추에서 바로 나가도 강조를 거둠")
+	row.mouse_entered.emit()
+	f.actions.end_concentration(mage, "sandstorm")
+	panel.show_for(mage, f.actions, true)
+	await process_frame
+	_check(hovers.back() == "" and panel.find_child("end_sandstorm", true, false) == null, "줄이 바뀌면 강조를 거둠")
+	panel.show_for(mage, f.actions, false)
+	_check((panel.find_child("end_antlion", true, false) as Button).disabled, "동작 중에는 누를 수 없음")
+	panel.free()
+
+
+## 집중이 끝나는 때: 지속이 지난 시전자 턴 시작, 전투 불능, 기절, 새 전투. 끝나면 그 장판이 바로 사라진다.
 func _test_concentration_ends() -> void:
 	var f: Fixture = _fixture()
 	var mage: CombatUnit = f.units[0]
-	f.actions.antlion(mage, Vector2i(5, 5))
+	f.actions.cast_sand(mage, "antlion", Vector2i(5, 5))
+	_check(mage.antlion_turns == 1 and _antlions(f).size() == 9, "개미지옥은 다음 내 턴 시작까지")
 	f.actions.status_clock.on_turn_started(mage)
-	f.actions.status_clock.on_turn_started(mage)
-	_check(mage.concentration_turns == 1 and _antlions(f).size() == 9, "턴 시작 두 번 뒤에도 남음")
-	f.actions.status_clock.on_turn_started(mage)
-	_check(mage.concentration_turns == 0 and _antlions(f).is_empty() and f.actions.grid.antlion_cells.is_empty()
-		and f.logs.any(func(line: String) -> bool: return "집중 종료: 3턴 지남" in line), "세 번째 턴 시작에 집중이 끝나고 개미지옥이 사라짐")
-	_check(CombatActionRules.shortfall(mage, "keystone") != CombatActionRules.Shortfall.CONCENTRATING,
-		"집중이 끝나면 집중 때문에 막히지 않음")
-	var moved: Fixture = _fixture()
-	var walker: CombatUnit = moved.units[0]
-	moved.actions.antlion(walker, Vector2i(5, 5))
-	moved.actions.dice = _dice([], [])
-	_check(await moved.actions.move_to(walker, Vector2i(2, 4)) and walker.cell == Vector2i(2, 4)
-		and walker.concentration_turns == 0 and _antlions(moved).is_empty(), "이동을 시도하면 집중이 끝나고 개미지옥이 사라짐")
-	var downed: Fixture = _fixture()
-	downed.actions.antlion(downed.units[0], Vector2i(5, 5))
-	downed.actions.resolution.damage(downed.units[0], downed.units[0].hit_points)
-	_check(downed.units[0].hit_points == 0 and downed.units[0].concentration_turns == 0 and _antlions(downed).is_empty(),
-		"전투 불능이 되면 집중이 끝나고 개미지옥이 사라짐")
-	var stunned: Fixture = _fixture()
-	stunned.actions.antlion(stunned.units[0], Vector2i(5, 5))
-	_check(stunned.actions.status_clock.apply_status(stunned.units[2], stunned.units[0], "stun")
-		and stunned.units[0].concentration_turns == 0 and _antlions(stunned).is_empty(), "기절하면 집중이 끝나고 개미지옥이 사라짐")
+	_check(mage.antlion_turns == 0 and _antlions(f).is_empty() and f.actions.grid.antlion_cells.is_empty()
+		and f.logs.any(func(line: String) -> bool: return "집중 종료: 개미지옥 · 지속 시간 끝" in line), "다음 턴 시작에 집중이 끝나고 개미지옥이 사라짐")
+	_check(f.actions.can_use(mage, "move"), "집중이 끝나면 이동할 수 있음")
+	for reason: String in ["downed", "stun"]:
+		var g: Fixture = _fixture()
+		var caster: CombatUnit = g.units[0]
+		caster.action_left = 2
+		g.actions.cast_sand(caster, "antlion", Vector2i(5, 5))
+		g.actions.cast_sand(caster, "sandstorm", Vector2i(5, 5))
+		if reason == "stun":
+			g.actions.status_clock.apply_status(g.units[2], caster, "stun")
+		else:
+			g.actions.resolution.damage(caster, caster.hit_points)
+		_check(caster.concentrations().is_empty() and g.actions.get_grounds().is_empty(), "%s: 둘 다 끝나고 장판이 사라짐" % reason)
 	var recast: Fixture = _fixture()
-	var caster: CombatUnit = recast.units[0]
-	recast.actions.antlion(caster, Vector2i(5, 5))
-	recast.actions.grounds.place_antlion(caster, Vector2i(3, 7))
+	var again: CombatUnit = recast.units[0]
+	recast.actions.cast_sand(again, "antlion", Vector2i(5, 5))
+	recast.actions.grounds.place_sand(again, Vector2i(3, 7), "antlion")
 	_check(_antlions(recast).size() == 9 and Vector2i(3, 7) in _antlions(recast) and Vector2i(5, 5) not in _antlions(recast),
 		"한 마법사의 개미지옥은 하나")
 	var staged: Fixture = _fixture()
-	staged.actions.antlion(staged.units[0], Vector2i(5, 5))
+	staged.actions.cast_sand(staged.units[0], "antlion", Vector2i(5, 5))
 	staged.units[0].begin_stage(false)
-	_check(staged.units[0].concentration_turns == 0, "새 전투에서는 집중이 없음")
+	_check(staged.units[0].concentrations().is_empty(), "새 전투에서는 집중이 없음")
 
 
 ## 집중 중인 마법사는 바위벽 해제(보조 행동)를 쓸 수 없고, 이유는 집중이다.
 func _test_concentration_blocks_dismiss() -> void:
+	_know_two_wells(false)
 	var f: Fixture = _fixture()
 	var mage: CombatUnit = f.units[0]
 	var wall: CombatGrid.Prop = f.actions.props.place_wall(mage, Vector2i(4, 4))
-	_check(f.actions.antlion(mage, Vector2i(5, 5)) and mage.concentration_turns > 0, "개미지옥으로 집중 시작")
+	_check(f.actions.cast_sand(mage, "antlion", Vector2i(5, 5)) and mage.antlion_turns > 0, "개미지옥으로 집중 시작")
 	_check(not f.actions.can_use(mage, "rock_wall") and f.actions.unavailable_reason(mage, "rock_wall") == "집중 중에는 쓸 수 없음",
 		"집중 중 바위벽 해제 불가, 이유는 집중: " + f.actions.unavailable_reason(mage, "rock_wall"))
 	_check(not f.actions.rock_wall(mage, Vector2i(4, 4)) and mage.bonus_action_left == 1 and wall in f.actions.grid.props,
 		"집중 중 해제 실행은 거부되고 벽과 보조 행동이 남음")
+	_know_two_wells(true)
+	_check(f.actions.can_use(mage, "rock_wall") and f.actions.rock_wall(mage, Vector2i(4, 4)), "두 우물이 있으면 하나를 유지하면서 해제")
 
 
 ## 장판 기록에 개미지옥을, 유닛에 집중을 저장하고 검증한다.
 func _test_antlion_save() -> void:
 	var f: Fixture = _fixture()
 	var mage: CombatUnit = f.units[0]
-	f.actions.antlion(mage, Vector2i(5, 5))
+	f.actions.cast_sand(mage, "antlion", Vector2i(5, 5))
 	var state: Dictionary = f.actions.save_state()
 	var unit_data: Dictionary = mage.save_state(f.units)
 	_check(CombatActions.is_valid_state(state, 4, Vector2i(10, 10)) and CombatUnit.is_valid_state(unit_data, 4, Vector2i(10, 10))
-		and unit_data.get("concentration_turns") == 3, "개미지옥과 집중 저장은 유효")
+		and unit_data.get("antlion_turns") == 1, "개미지옥과 집중 저장은 유효")
 	var g: Fixture = _fixture()
 	g.units[0].load_state(unit_data, g.units)
 	g.actions.load_state(state)
-	_check(_antlions(g).size() == 9 and g.actions.grid.antlion_cells.size() == 9 and g.units[0].concentration_turns == 3
-		and g.units[0].spell_slots == 2, "되돌리면 개미지옥·명중 불리 칸·집중·슬롯이 같음")
-	g.actions.status_clock.end_concentration(g.units[0], "test")
+	_check(_antlions(g).size() == 9 and g.actions.grid.antlion_cells.size() == 9 and g.units[0].antlion_turns == 1
+		and g.units[0].antlion_left == 0, "되돌리면 개미지옥·명중 불리 칸·집중·횟수가 같음")
+	g.actions.status_clock.end_concentration(g.units[0], "antlion", "test")
 	_check(_antlions(g).is_empty(), "되돌린 집중이 끝나면 되돌린 개미지옥도 사라짐")
-	for broken_case: Array in [[3, 2, "기간"], [5, 9, "DC"], [4, [1], "진입 기록"], [2, "fissure", "종류(없앤 갈라진 대지)"]]:
+	for broken_case: Array in [[3, 2, "기간"], [5, 10, "낮은 DC"], [5, 17, "높은 DC"], [4, [1], "진입 기록"], [2, "fissure", "종류(없앤 갈라진 대지)"]]:
 		var broken: Dictionary = state.duplicate(true)
 		var entry: Array = broken.grounds.filter(func(saved: Array) -> bool: return saved[2] == "antlion")[0]
 		entry[broken_case[0]] = broken_case[1]
 		_check(not CombatActions.is_valid_state(broken, 4, Vector2i(10, 10)), "개미지옥의 %s가 틀리면 거부" % broken_case[2])
-	for bad: Variant in [4, -1]:
+	for bad: Variant in [3, -1]:
 		var broken_unit: Dictionary = unit_data.duplicate(true)
-		broken_unit.concentration_turns = bad
+		broken_unit.antlion_turns = bad
 		_check(not CombatUnit.is_valid_state(broken_unit, 4, Vector2i(10, 10)), "잘못된 집중 턴 %s 거부" % str(bad))
 	var stunned: Dictionary = unit_data.duplicate(true)
 	stunned.stunned = true
 	stunned.stun_source = 2
 	_check(not CombatUnit.is_valid_state(stunned, 4, Vector2i(10, 10)), "기절한 채 집중하는 저장 거부")
+	_know_two_wells(false)
+	var both: Dictionary = unit_data.duplicate(true)
+	both.sandstorm_turns = 2
+	_check(not CombatUnit.is_valid_state(both, 4, Vector2i(10, 10)), "두 우물 없이 둘을 유지하는 저장 거부")
+	_know_two_wells(true)
+	_check(CombatUnit.is_valid_state(both, 4, Vector2i(10, 10)), "두 우물이 있으면 둘을 유지하는 저장은 유효")
+	var warrior: Dictionary = f.units[1].save_state(f.units)
+	warrior.antlion_turns = 1
+	_check(not CombatUnit.is_valid_state(warrior, 4, Vector2i(10, 10)), "마법사가 아닌 유닛의 집중 거부")
 
 
 ## 전투 스냅샷: 개미지옥은 집중 중인 시전자에게만 있고, GameSave 파일 왕복 뒤에도 같다.
@@ -980,7 +1216,9 @@ func _test_antlion_snapshot_round_trip() -> void:
 	var loot: CombatLoot = CombatLoot.new()
 	var f: Fixture = _fixture()
 	var mage: CombatUnit = f.units[0]
-	f.actions.antlion(mage, Vector2i(5, 5))
+	mage.action_left = 2
+	f.actions.cast_sand(mage, "antlion", Vector2i(5, 5))
+	f.actions.cast_sand(mage, "sandstorm", Vector2i(5, 5))
 	var progress: CombatActProgress = CombatActProgress.new(9)
 	var meta: CombatSnapshot.StageMeta = CombatSnapshot.StageMeta.new()
 	meta.map_size = Vector2i(10, 10)
@@ -989,8 +1227,21 @@ func _test_antlion_snapshot_round_trip() -> void:
 	var state: Dictionary = CombatSnapshot.capture_combat(progress, false, f.actions, loot, f.units, f.turns, mage)
 	_check(CombatSnapshot.is_valid_combat(state, 9, lookup, loot), "개미지옥·집중·슬롯이 든 스냅샷 검증 통과")
 	var orphan: Dictionary = state.duplicate(true)
-	orphan.units[0].concentration_turns = 0
+	orphan.units[0].antlion_turns = 0
 	_check(not CombatSnapshot.is_valid_combat(orphan, 9, lookup, loot), "집중하지 않는 시전자의 개미지옥은 거부")
+	orphan = state.duplicate(true)
+	orphan.units[0].sandstorm_turns = 0
+	_check(not CombatSnapshot.is_valid_combat(orphan, 9, lookup, loot), "집중하지 않는 시전자의 모래폭풍은 거부")
+	for kind: String in CombatGrounds.SAND_KINDS:
+		var saved_ground: Array = state.grounds.filter(func(saved: Array) -> bool: return saved[2] == kind)[0]
+		var stacked: Dictionary = state.duplicate(true)
+		stacked.grounds.append(saved_ground.duplicate(true))
+		_check(not CombatSnapshot.is_valid_combat(stacked, 9, lookup, loot), "%s: 한 칸에 겹친 저장은 거부" % kind)
+		var far: Dictionary = state.duplicate(true)
+		var corner: Array = saved_ground.duplicate(true)
+		corner[1] = Vector2i(9, 9) if saved_ground[1].x < 5 else Vector2i.ZERO
+		far.grounds.append(corner)
+		_check(not CombatSnapshot.is_valid_combat(far, 9, lookup, loot), "%s: 3×3 밖에 흩어진 저장은 거부" % kind)
 	var previous_path: String = GameSave.path
 	GameSave.path = "user://test_mage_antlion_save_%d.bin" % OS.get_process_id()
 	_check(GameSave.write(1, 1, CombatSnapshot.capture_sections(state, CombatUnitDefinitions.default_party(), false)) == OK,
@@ -1002,42 +1253,47 @@ func _test_antlion_snapshot_round_trip() -> void:
 	var r: Fixture = _fixture()
 	CombatSnapshot.apply_combat(loaded.sections.combat, CombatActProgress.new(9), CombatLoot.new(), r.units, r.actions, r.turns,
 		func(_saved: Dictionary) -> CombatUnit: return null)
-	_check(r.units[0].concentration_turns == 3 and r.units[0].spell_slots == 2 and _antlions(r).size() == 9
+	_check(r.units[0].antlion_turns == 1 and r.units[0].sandstorm_turns == 2 and r.units[0].spell_slots == 2
+		and _antlions(r).size() == 9 and _sand(r, "sandstorm").size() == 9
 		and r.actions.grid.antlion_cells.size() == 9, "이어하기 복원 뒤 집중·슬롯·개미지옥이 같음")
 
 
-## 돌갑옷: 보조 행동·슬롯 0·전투마다 2회, 사거리 0~3의 아군(본인 포함), AC +2, 이미 걸린 대상에게는 못 씀.
+## 모래갑옷: 보조 행동·슬롯 0·전투마다 2회, 사거리 0~3의 아군(본인 포함), AC +2, 이미 걸린 대상에게는 못 씀.
 func _test_stone_armor_cast() -> void:
 	var f: Fixture = _fixture()
 	var mage: CombatUnit = f.units[0]
 	var warrior: CombatUnit = f.units[1]
 	_check(CombatActionRules.belongs_to(mage, "stone_armor") and not CombatActionRules.belongs_to(warrior, "stone_armor"),
-		"돌갑옷은 마법사 스킬")
+		"모래갑옷은 마법사 스킬")
 	_check(CombatActionRules.resource_of("stone_armor") == CombatUnit.TurnResource.BONUS_ACTION
 		and CombatActionRules.uses_left(mage, "stone_armor") == 2, "보조 행동, 전투마다 2회")
 	var cells: Array[Vector2i] = f.actions.aim_cells(mage, "stone_armor")
 	_check(cells.size() == 2 and Vector2i(3, 4) in cells and Vector2i(3, 7) in cells, "고를 수 있는 칸은 본인과 아군뿐: " + str(cells))
 	_check(f.actions.stone_armor_reason(mage, Vector2i(5, 4)) == "3칸 안의 아군만 고를 수 있음", "적은 고를 수 없음")
 	var before: int = f.actions.grid.armor_class(warrior)
-	_check(f.actions.stone_armor(mage, Vector2i(3, 7)), "아군에게 돌갑옷")
-	_check(warrior.stone_armored and f.actions.grid.armor_class(warrior) == before + 2, "대상 AC +2")
+	_check(f.actions.stone_armor(mage, Vector2i(3, 7)), "아군에게 모래갑옷")
+	_check(warrior.stone_armor_bonus == 2 and f.actions.grid.armor_class(warrior) == before + 2, "대상 AC +2")
 	_check(mage.bonus_action_left == 0 and mage.action_left == 1 and mage.spell_slots == 3 and mage.stone_armor_left == 1,
 		"보조 행동 1과 횟수 1을 쓰고 행동·마법 슬롯은 그대로")
 	mage.bonus_action_left = 1
-	_check(f.actions.stone_armor_reason(mage, Vector2i(3, 7)) == "이미 돌갑옷이 걸려 있음"
+	_check(f.actions.stone_armor_reason(mage, Vector2i(3, 7)) == "이미 모래갑옷이 걸려 있음"
 		and not f.actions.stone_armor(mage, Vector2i(3, 7)) and f.actions.grid.armor_class(warrior) == before + 2,
 		"이미 걸린 대상에게 다시 쓸 수 없고 AC가 쌓이지 않음")
-	_check(f.actions.stone_armor(mage, Vector2i(3, 4)) and mage.stone_armored and mage.stone_armor_left == 0, "본인에게도 걸 수 있음")
+	_check(f.actions.stone_armor(mage, Vector2i(3, 4)) and mage.stone_armor_bonus == 2 and mage.stone_armor_left == 0, "본인에게도 걸 수 있음")
 	mage.bonus_action_left = 1
 	_check(not f.actions.can_use(mage, "stone_armor")
 		and f.actions.unavailable_reason(mage, "stone_armor") == "이번 전투의 횟수를 모두 씀", "두 번 쓰면 이번 전투에는 못 씀")
 	mage.begin_stage(false)
-	_check(mage.stone_armor_left == 2 and not mage.stone_armored, "다음 전투에 2회로 회복하고 돌갑옷은 사라짐")
+	_check(mage.stone_armor_left == 2 and mage.stone_armor_bonus == 0, "다음 전투에 2회로 회복하고 모래갑옷은 사라짐")
 	var g: Fixture = _fixture()
-	g.units[0].concentration_turns = 1
-	_check(not g.actions.can_use(g.units[0], "stone_armor"), "집중 중에는 쓸 수 없음")
+	for case: Array in [[4, 1], [6, 1], [8, 2], [10, 2], [12, 3], [20, 3]]:
+		g.units[0].growth.die_steps[CombatUnit.Ability.WILL] = 0
+		CombatUnitDefinitions.ALLY_MAGE["abilities"][CombatUnit.Ability.WILL] = case[0]
+		_check(CombatActionRules.stone_armor_bonus(g.units[0]) == case[1] and CombatActionRules.antlion_dc(case[0]) == 11 + CombatChecks.DIE_SIDES.find(case[0]),
+			"의지 d%d: AC +%d, 개미지옥 DC는 10 + 단계" % case)
+	CombatUnitDefinitions.ALLY_MAGE["abilities"][CombatUnit.Ability.WILL] = 8
 	var status: Array[Dictionary] = CombatStatusClock.status_entries(warrior, 0)
-	_check(status.any(func(entry: Dictionary) -> bool: return entry.get("id") == "stone_armor"), "상태 줄에 돌갑옷 표시")
+	_check(status.any(func(entry: Dictionary) -> bool: return entry.get("id") == "stone_armor"), "상태 줄에 모래갑옷 표시")
 
 
 func _test_stone_armor_preview_note() -> void:
@@ -1046,7 +1302,7 @@ func _test_stone_armor_preview_note() -> void:
 	var selection: CombatSelection = CombatSelection.new()
 	selection.choose_action(mage, f.actions, "stone_armor")
 	var idle: String = selection.build_preview(mage, f.actions, f.units).target_note
-	_check(idle == "돌갑옷\n좌클릭 아군 (본인 포함)", "고르기 전에는 고를 대상만: " + idle)
+	_check(idle == "모래갑옷\n좌클릭 아군 (본인 포함)", "고르기 전에는 고를 대상만: " + idle)
 	_check(selection.choose_aim(mage, f.actions, Vector2i(3, 7)).is_empty(), "첫 클릭은 미리보기")
 	var preview: String = selection.build_preview(mage, f.actions, f.units).target_note
 	var ac: int = f.actions.grid.armor_class(f.units[1])
@@ -1059,59 +1315,59 @@ func _test_stone_armor_preview_note() -> void:
 func _test_stone_armor_movement() -> void:
 	var f: Fixture = _fixture(1)
 	var warrior: CombatUnit = f.units[1]
-	warrior.stone_armored = true
+	warrior.stone_armor_bonus = 2
 	f.actions.resolution.land(warrior, Vector2i(2, 7))
-	_check(warrior.cell == Vector2i(2, 7) and warrior.stone_armored, "강제 이동으로는 돌갑옷이 유지됨")
+	_check(warrior.cell == Vector2i(2, 7) and warrior.stone_armor_bonus == 2, "강제 이동으로는 모래갑옷이 유지됨")
 	f.actions.dice = _dice([], [])
-	_check(await f.actions.move_to(warrior, Vector2i(2, 8)) and not warrior.stone_armored, "스스로 걸으면 돌갑옷이 사라짐")
-	_check(f.logs.any(func(line: String) -> bool: return "돌갑옷 해제" in line), "해제를 로그에 남김")
+	_check(await f.actions.move_to(warrior, Vector2i(2, 8)) and warrior.stone_armor_bonus == 0, "스스로 걸으면 모래갑옷이 사라짐")
+	_check(f.logs.any(func(line: String) -> bool: return "모래갑옷 해제" in line), "해제를 로그에 남김")
 	var g: Fixture = _fixture(1)
 	var jumper: CombatUnit = g.units[1]
-	jumper.stone_armored = true
+	jumper.stone_armor_bonus = 2
 	g.actions.dice = _dice([], [])
-	_check(await g.actions.jump_to(jumper, Vector2i(3, 9)) and jumper.cell == Vector2i(3, 9) and not jumper.stone_armored,
-		"점프해도 돌갑옷이 사라짐")
+	_check(await g.actions.jump_to(jumper, Vector2i(3, 9)) and jumper.cell == Vector2i(3, 9) and jumper.stone_armor_bonus == 0,
+		"점프해도 모래갑옷이 사라짐")
 	# 강철 돌진: 밀린 대상은 강제 이동이라 유지되고, 전진한 시전자는 스스로 움직여 풀린다.
 	var c: Fixture = _fixture(1)
 	var charger: CombatUnit = c.units[1]
 	var pushed: CombatUnit = c.units[2]
 	pushed.cell = Vector2i(3, 8)
-	charger.stone_armored = true
-	pushed.stone_armored = true
+	charger.stone_armor_bonus = 2
+	pushed.stone_armor_bonus = 2
 	c.actions.dice = _dice([19, 1], [20, 20])
 	_check(await c.actions.steel_charge(charger, pushed) and charger.cell == Vector2i(3, 8)
-		and pushed.cell == Vector2i(3, 9) and not charger.stone_armored and pushed.stone_armored,
+		and pushed.cell == Vector2i(3, 9) and charger.stone_armor_bonus == 0 and pushed.stone_armor_bonus == 2,
 		"강철 돌진: 전진한 시전자는 풀리고 밀린 대상은 유지")
 	var h: Fixture = _fixture(1)
-	h.units[1].stone_armored = true
+	h.units[1].stone_armor_bonus = 2
 	h.actions.status_clock.on_incapacitated(h.units[1])
-	_check(not h.units[1].stone_armored, "전투 불능이 되면 사라짐")
+	_check(h.units[1].stone_armor_bonus == 0, "전투 불능이 되면 사라짐")
 
 
-## 저장: 돌갑옷 상태와 남은 횟수를 유닛 저장에 담고 되돌린다. 잘못된 값은 거부한다.
+## 저장: 모래갑옷 상태와 남은 횟수를 유닛 저장에 담고 되돌린다. 잘못된 값은 거부한다.
 func _test_stone_armor_save() -> void:
 	var f: Fixture = _fixture()
 	var mage: CombatUnit = f.units[0]
 	f.actions.stone_armor(mage, Vector2i(3, 7))
 	var data: Dictionary = f.units[1].save_state(f.units)
 	var mage_data: Dictionary = mage.save_state(f.units)
-	_check(data.get("stone_armored") == true and mage_data.get("stone_armor_left") == 1
+	_check(data.get("stone_armor_bonus") == 2 and mage_data.get("stone_armor_left") == 1
 		and CombatUnit.is_valid_state(data, 4, Vector2i(10, 10)) and CombatUnit.is_valid_state(mage_data, 4, Vector2i(10, 10)),
-		"돌갑옷과 남은 횟수 저장은 유효")
+		"모래갑옷과 남은 횟수 저장은 유효")
 	var g: Fixture = _fixture()
 	g.units[1].load_state(data, g.units)
 	g.units[0].load_state(mage_data, g.units)
-	_check(g.units[1].stone_armored and g.units[0].stone_armor_left == 1
-		and g.actions.grid.armor_class(g.units[1]) == f.actions.grid.armor_class(f.units[1]), "되돌리면 돌갑옷·AC·남은 횟수가 같음")
+	_check(g.units[1].stone_armor_bonus == 2 and g.units[0].stone_armor_left == 1
+		and g.actions.grid.armor_class(g.units[1]) == f.actions.grid.armor_class(f.units[1]), "되돌리면 모래갑옷·AC·남은 횟수가 같음")
 	var too_many: Dictionary = mage_data.duplicate(true)
 	too_many.stone_armor_left = 3
 	_check(not CombatUnit.is_valid_state(too_many, 4, Vector2i(10, 10)), "남은 횟수 3 거부")
 	var downed: Dictionary = data.duplicate(true)
 	downed.hit_points = 0
-	_check(not CombatUnit.is_valid_state(downed, 4, Vector2i(10, 10)), "전투 불능 유닛의 돌갑옷 거부")
+	_check(not CombatUnit.is_valid_state(downed, 4, Vector2i(10, 10)), "전투 불능 유닛의 모래갑옷 거부")
 	var wrong: Dictionary = data.duplicate(true)
-	wrong.stone_armored = 1
-	_check(not CombatUnit.is_valid_state(wrong, 4, Vector2i(10, 10)), "돌갑옷 값의 타입이 틀리면 거부")
+	wrong.stone_armor_bonus = true
+	_check(not CombatUnit.is_valid_state(wrong, 4, Vector2i(10, 10)), "모래갑옷 값의 타입이 틀리면 거부")
 
 
 ## 개미지옥 그림: 저장에는 칸만 있으므로 칸에서 가운데를 되짚는다. 모서리·낭떠러지·벽·높이 차로 칸이 빠져도 원래 가운데여야 한 구덩이로 이어진다.
@@ -1127,7 +1383,7 @@ func _test_antlion_art_center() -> void:
 	for y: int in range(grid.map_size.y):
 		for x: int in range(grid.map_size.x):
 			var center: Vector2i = Vector2i(x, y)
-			var sites: Array[Vector2i] = f.actions.grounds.antlion_sites(center) if grid.is_aimable(center) else ([] as Array[Vector2i])
+			var sites: Array[Vector2i] = f.actions.grounds.sand_sites(center) if grid.is_aimable(center) else ([] as Array[Vector2i])
 			if not sites.is_empty() and CombatGroundArt.antlion_center(sites, grid) != center:
 				wrong.append(center)
 	_check(wrong.is_empty(), "칸에서 되짚은 개미지옥 가운데가 다름: %s" % [wrong])
@@ -1416,9 +1672,10 @@ func _test_rock_sled_aim() -> void:
 		and Vector2i(3, 4) in f.actions.aim_cells(mage, "rock_sled"), "갈 칸이 없는 아군은 고를 수 없음")
 	f.actions.grid.heights.clear()
 	var g: Fixture = _fixture()
-	g.units[0].concentration_turns = 1
+	g.units[0].antlion_turns = 1
+	g.units[0].sandstorm_turns = 1
 	_check(not g.actions.can_use(g.units[0], "rock_sled")
-		and g.actions.unavailable_reason(g.units[0], "rock_sled") == "집중 중에는 쓸 수 없음", "집중 중에는 쓸 수 없음")
+		and g.actions.unavailable_reason(g.units[0], "rock_sled") == "집중을 2개 유지하는 동안 쓸 수 없음", "집중 2개면 쓸 수 없음")
 	var h: Fixture = _fixture()
 	h.units[0].spell_slots = 0
 	_check(not h.actions.can_use(h.units[0], "rock_sled")
@@ -1426,7 +1683,7 @@ func _test_rock_sled_aim() -> void:
 	_check("거리 제한 없음" in CombatActionRules.range_text(mage, "rock_sled"), "호버 사거리 줄")
 
 
-## 바위 썰매 실행: 대상의 이동력을 쓰지 않고, 기회 공격·개미지옥 탈출 판정 없이 옮기며, 돌갑옷은 남는다.
+## 바위 썰매 실행: 대상의 이동력을 쓰지 않고, 기회 공격·개미지옥 탈출 판정 없이 옮기며, 모래갑옷은 남는다.
 ## 마법사 본인에게 써도 집중을 시작하지 않는다.
 func _test_rock_sled_cast() -> void:
 	var f: Fixture = _fixture()
@@ -1434,8 +1691,8 @@ func _test_rock_sled_cast() -> void:
 	var warrior: CombatUnit = f.units[1]
 	var enemy: CombatUnit = f.units[2]
 	enemy.cell = Vector2i(2, 7)
-	warrior.stone_armored = true
-	f.actions.grounds.place_antlion(mage, Vector2i(3, 7))
+	warrior.stone_armor_bonus = 2
+	f.actions.grounds.place_sand(mage, Vector2i(3, 7), "antlion")
 	var steps: int = warrior.movement_left
 	f.actions.dice = _dice([], [])
 	var command: CombatActions.Command = CombatActions.Command.new()
@@ -1444,10 +1701,10 @@ func _test_rock_sled_cast() -> void:
 	command.cell = Vector2i(3, 7)
 	command.destination = Vector2i(6, 8)
 	_check(await f.actions.execute_command(mage, command) and warrior.cell == Vector2i(6, 8), "아군을 목적지로 옮김")
-	_check(warrior.movement_left == steps and warrior.stone_armored, "대상의 이동력은 그대로이고 돌갑옷도 남음")
+	_check(warrior.movement_left == steps and warrior.stone_armor_bonus == 2, "대상의 이동력은 그대로이고 모래갑옷도 남음")
 	_check(enemy.reaction_left == 1 and warrior.hit_points == warrior.get_max_hit_points(), "주변 적의 기회 공격 없음")
 	_check(not f.logs.any(func(line: String) -> bool: return "탈출" in line), "개미지옥 탈출 판정 없음")
-	_check(mage.action_left == 0 and mage.spell_slots == CombatActionRules.SPELL_SLOTS - 1 and mage.concentration_turns == 0,
+	_check(mage.action_left == 0 and mage.spell_slots == CombatActionRules.SPELL_SLOTS - 1 and mage.antlion_turns == 0,
 		"행동 1과 마법 슬롯 1을 쓰고 집중은 시작하지 않음")
 	_check(f.logs.any(func(line: String) -> bool: return "바위 썰매" in line and "마법 슬롯 2칸 남음" in line), "로그에 남은 슬롯")
 	_check(not f.actions.can_use(mage, "rock_sled"), "행동을 써서 이번 턴에는 다시 못 씀")
@@ -1459,7 +1716,7 @@ func _test_rock_sled_cast() -> void:
 	_check(not await g.actions.rock_sled(self_mage, Vector2i(3, 4), Vector2i(9, 9)), "4칸 밖 목적지는 거부")
 	_check(not await g.actions.rock_sled(self_mage, Vector2i(5, 4), Vector2i(5, 5)), "적은 옮길 수 없음")
 	_check(await g.actions.rock_sled(self_mage, Vector2i(3, 4), Vector2i(1, 3)) and self_mage.cell == Vector2i(1, 3)
-		and self_mage.movement_left == walk and self_mage.concentration_turns == 0,
+		and self_mage.movement_left == walk and self_mage.antlion_turns == 0,
 		"본인에게 쓰면 이동력 소모·집중 없이 옮겨짐")
 
 
@@ -1560,11 +1817,12 @@ func _test_stone_fairy_summon() -> void:
 	mage.begin_stage(false)
 	_check(mage.stone_fairy_left == 1, "다음 전투에 1회로 회복")
 	var g: Fixture = _fixture()
-	g.units[0].concentration_turns = 1
-	_check(not g.actions.can_use(g.units[0], "stone_fairy"), "집중 중에는 쓸 수 없음")
+	g.units[0].antlion_turns = 1
+	g.units[0].sandstorm_turns = 1
+	_check(not g.actions.can_use(g.units[0], "stone_fairy"), "집중 2개면 쓸 수 없음")
 	var w: Fixture = _fixture()
 	_summon(w, Vector2i(2, 6))
-	_check(w.actions.antlion(w.units[0], Vector2i(5, 5)) and w.units[0].concentration_turns > 0,
+	_check(w.actions.cast_sand(w.units[0], "antlion", Vector2i(5, 5)) and w.units[0].antlion_turns > 0,
 		"같은 턴에 부른 뒤 집중 스킬(행동)을 쓸 수 있음")
 
 
@@ -1701,7 +1959,7 @@ func _test_rock_sled_upgrade() -> void:
 	var mage: CombatUnit = f.units[0]
 	mage.growth.upgraded.append("rock_sled")
 	mage.spell_slots = 0
-	_check(f.actions.can_use(mage, "rock_sled") and not f.actions.can_use(mage, "antlion"), "슬롯이 없어도 첫 썰매는 씀")
+	_check(f.actions.can_use(mage, "rock_sled") and f.actions.can_use(mage, "antlion"), "슬롯이 없어도 첫 썰매는 씀. 개미지옥은 슬롯을 쓰지 않음")
 	_check(CombatActionRules.act_uses_text(mage, "rock_sled") == "이번에는 마법 슬롯 소모 없음", "설명에 알림")
 	f.actions.dice = _dice([], [])
 	_check(await f.actions.rock_sled(mage, Vector2i(3, 7), Vector2i(3, 9)) and mage.spell_slots == 0 and mage.free_sled_left == 0, "슬롯을 쓰지 않음")
@@ -1740,7 +1998,7 @@ func _test_stone_fairy_turns() -> void:
 	_check(not f.turns.is_turn_finished(fairy) and f.turns.select_unit(fairy) and f.turns.current_unit == fairy,
 		"부른 라운드에 Tab으로 고를 수 있음")
 	_check(fairy.movement_left == 3 and fairy.action_left == 1 and fairy.reaction_left == 1, "부른 라운드의 턴 자원")
-	mage.concentration_turns = 2
+	mage.antlion_turns = 2
 	f.actions.dice = _dice([], [])
 	_check(await f.actions.move_to(fairy, Vector2i(4, 8)) and fairy.cell == Vector2i(4, 8) and fairy.movement_left == 1,
 		"마법사가 집중 중이어도 요정은 움직임")

@@ -107,10 +107,10 @@ func _lost(f: Fixture) -> Array:
 	return f.units.slice(2).map(func(unit: CombatUnit) -> int: return HP - unit.hit_points)
 
 
-## 가장 단단한 적: 고철로봇 AC 7에 돌갑옷 2를 더해 9다.
+## 가장 단단한 적: 고철로봇 AC 7에 모래갑옷 2를 더해 9다.
 func _toughen(unit: CombatUnit) -> void:
 	unit.kind = CombatUnit.Kind.SCRAP_ROBOT_3000
-	unit.stone_armored = true
+	unit.stone_armor_bonus = 2
 	unit.hit_points = HP
 
 

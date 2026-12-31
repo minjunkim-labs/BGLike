@@ -373,7 +373,7 @@ func _practice_skill(actor: CombatUnit) -> String:
 	return TutorialContent.PRACTICE_SKILLS.get(actor.kind, "")
 
 
-## 버튼을 고른 뒤 자신의 칸을 눌러야 하는 스킬인지(돌갑옷).
+## 버튼을 고른 뒤 자신의 칸을 눌러야 하는 스킬인지(모래갑옷).
 func _aims_self(skill: String) -> bool:
 	return CombatActionRules.target_mode(skill) == CombatActionRules.TargetMode.AIM_CELL
 

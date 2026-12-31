@@ -42,9 +42,10 @@ class Shape extends RefCounted:
 		good = is_good
 
 
-## 판정이 아니라 효과의 크기를 정하는 능력치. 장막과 함성은 굴리고, 바위벽의 내구도와 요정의 HP는 면 수를 그대로 쓴다.
+## 판정이 아니라 효과의 크기를 정하는 능력치. 장막과 함성은 굴리고, 바위벽의 내구도와 요정의 HP는 면 수를, 모래갑옷과 개미지옥은 주사위의 단계를 쓴다.
 const SIZE_ABILITIES: Dictionary[String, CombatUnit.Ability] = {
 	"holy_veil": CombatUnit.Ability.HEALTH, "battle_cry": CombatUnit.Ability.WILL, "rock_wall": CombatUnit.Ability.FINESSE,
+	"stone_armor": CombatUnit.Ability.WILL, "antlion": CombatUnit.Ability.WILL,
 	"stone_fairy": CombatUnit.Ability.FINESSE
 }
 ## 수치 앞의 12 논리px 그림.
@@ -88,6 +89,7 @@ static var _intros: LocalizedValue = LocalizedValue.new(func() -> Dictionary[Str
 	"keystone": TranslationServer.tr("엄폐를 넘는 돌로 공격합니다."),
 	"rock_wall": TranslationServer.tr("길과 시야를 막는 벽을 세웁니다. 이미 내 바위벽이 있는 칸에 쓰면 바위벽을 해제합니다."),
 	"antlion": TranslationServer.tr("빠져나오기 힘든 모래 함정을 만듭니다."),
+	"sandstorm": TranslationServer.tr("안에서 턴을 시작하면 피해를 주는 모래바람을 부릅니다."),
 	"crust_wave": TranslationServer.tr("한 줄 3칸을 공격하고 2칸 밀칩니다."),
 	"rock_sled": TranslationServer.tr("아군 1명을 빈 칸으로 옮깁니다."),
 	"stone_armor": TranslationServer.tr("아군 1명의 AC를 올립니다."),
@@ -96,7 +98,8 @@ static var _intros: LocalizedValue = LocalizedValue.new(func() -> Dictionary[Str
 	"arrow_barrage": TranslationServer.tr("모은 애기살을 적 하나에게 쏩니다."),
 	"phalanx": TranslationServer.tr("인접한 아군이 있으면 둘 다 AC가 오릅니다."),
 	"brawn": TranslationServer.tr("기회 공격으로 적의 이동을 막습니다."),
-	"moving_shot": TranslationServer.tr("원거리 공격 뒤 주변 빈 칸으로 이동합니다.")
+	"moving_shot": TranslationServer.tr("원거리 공격 뒤 주변 빈 칸으로 이동합니다."),
+	"two_wells": TranslationServer.tr("집중을 2개까지 유지합니다.")
 })
 ## 적 스킬이 하는 일 한 줄. 공격은 이름과 수치로 충분하다.
 static var ENEMY_EFFECTS: Dictionary[String, String]:
@@ -134,13 +137,10 @@ static var _warnings: LocalizedValue = LocalizedValue.new(func() -> Dictionary[S
 	return {
 	"antlion": TranslationServer.tr("아군도 걸립니다."),
 	"poison_fog_bottle": TranslationServer.tr("아군도 걸립니다."),
+	"sandstorm": TranslationServer.tr("아군도 맞습니다."),
 	"firework_arrow": TranslationServer.tr("아군과 자신도 맞습니다."),
 	"crust_wave": TranslationServer.tr("아군도 맞고 밀립니다.")
 })
-## 집중으로 유지하는 스킬을 고르기 전에 대가를 알린다. 짧은 설명에 보이고, 펼친 설명은 `집중`의 용어 풀이가 말한다.
-static var CONCENTRATION_WARNING: String:
-	get:
-		return TranslationServer.tr("집중하는 동안 행동할 수 없습니다. 이동하면 끝납니다.")
 ## 규칙 표에서 그림과 색으로 구분하는 속성.
 const WATER_COLOR: Color = Color("5cc8ff")
 const FIRE_COLOR: Color = Color("ffb454")
@@ -155,7 +155,7 @@ static var TERMS: Dictionary[String, String]:
 		return _terms.value()
 static var _terms: LocalizedValue = LocalizedValue.new(func() -> Dictionary[String, String]:
 	return {
-	TranslationServer.tr("집중"): TranslationServer.tr("행동, 보조 행동, 반응 불가. 이동하거나 기절하면 종료, 피해를 받아도 유지"),
+	TranslationServer.tr("집중"): TranslationServer.tr("유지하는 동안 이동 불가. 두 우물이 없거나 2개를 유지하면 행동도 불가. 기절하면 종료, 피해를 받아도 유지"),
 	TranslationServer.tr("산만함"): TranslationServer.tr("명중굴림과 내성굴림 불리"),
 	TranslationServer.tr("곡사"): TranslationServer.tr("엄폐와 막힌 길을 넘어감"),
 	TranslationServer.tr("가려진"): TranslationServer.tr("지형, 오브젝트, 적이 사이에 있음"),
@@ -168,10 +168,21 @@ static var _terms: LocalizedValue = LocalizedValue.new(func() -> Dictionary[Stri
 })
 
 
+## 집중으로 유지하는 스킬을 고르기 전에 대가를 알린다. 짧은 설명에 보이고, 펼친 설명은 `집중`의 용어 풀이가 말한다.
+## 전투에서 다른 집중을 유지하는 중이면 행동도 막힌다는 것과 더 쓰는 마법 슬롯을 알린다. 이긴 뒤의 정비에는 전투의 집중이 남아 있을 수 있어 보지 않는다.
+static func concentration_warning(actor: CombatUnit, skill: String, in_battle: bool = true) -> String:
+	var second: bool = in_battle and actor.concentrations().any(func(held: String) -> bool: return held != skill)
+	var warning: String = (TranslationServer.tr("집중: 유지하는 동안 이동 불가") if CombatActionRules.belongs_to(actor, "two_wells") and not second
+		else TranslationServer.tr("집중: 유지하는 동안 이동, 행동 불가"))
+	if in_battle and CombatActionRules.second_concentration_slots(actor, skill) > 0:
+		warning += "\n" + TranslationServer.tr("두 번째 집중: 마법 슬롯 1")
+	return warning
+
+
 ## 강화한 값을 수치나 규칙 줄이 이미 보이는 스킬. 규칙에 같은 말을 되풀이하지 않는다.
 const UPGRADES_IN_FACTS: Array[String] = ["sweep", "phalanx", "battle_cry",
 	"aegisal", "firework_arrow", "bow_bash", "trick_arrow", "whistle", "stealth", "oil_throw", "reflex",
-	"rock_wall", "crust_wave", "stone_fairy"]
+	"rock_wall", "crust_wave", "stone_fairy", "stone_armor", "antlion", "sandstorm"]
 
 
 ## 핵심 효과 한 줄. 없는 동작은 빈 글이다. 강화로 효과가 달라진 스킬은 달라진 효과를 적는다.
@@ -201,6 +212,9 @@ static func rules(actor: CombatUnit, skill: String, growth: bool = true) -> Pack
 	if skill not in CombatActionRules.PASSIVES:
 		text = CombatActionRules.effect(actor, skill)
 	var lines: PackedStringArray = text.split("\n", false)
+	# 강화하면 없어지는 대가다.
+	if skill == "two_wells" and (actor == null or not growth or not actor.has_upgrade(skill)):
+		lines.append(TranslationServer.tr("두 번째 집중: 마법 슬롯 1"))
 	if actor == null or not growth:
 		return lines
 	var tree: CombatSkillTree = actor.growth.tree()
@@ -396,7 +410,7 @@ static func shape(skill: String, actor: CombatUnit = null) -> Shape:
 			return Shape.new(_block(1, 3, -1, 1), true)
 		"crust_wave":
 			return Shape.new(_block(1, CombatActionRules.CRUST_WAVE_LENGTH, 0, 0), true)
-		"antlion", "firework_arrow", "oil_throw", "oil_bottle", "poison_fog_bottle", "water_bottle":
+		"antlion", "sandstorm", "firework_arrow", "oil_throw", "oil_bottle", "poison_fog_bottle", "water_bottle":
 			return Shape.new(_block(-1, 1, -1, 1))
 		"cross_slash", "counter", "opportunity":
 			return Shape.new(CombatGrid.surrounding_cells(Vector2i.ZERO), true)
@@ -498,7 +512,10 @@ static func facts(actor: CombatUnit, skill: String, units: Array[CombatUnit] = [
 				TranslationServer.tr("%d (솜씨 주사위의 면 수)") % CombatProps.wall_durability(actor)), Fact.new("area", TranslationServer.tr("높이"), "2")])
 		"antlion":
 			found.append_array([_summary("fallen", TranslationServer.tr("명중굴림 불리 · 이동력 절반")),
-				Fact.new("save", TranslationServer.tr("탈출"), TranslationServer.tr("힘 %d 이상") % CombatGrounds.ESCAPE_DC), _concentration()])
+				Fact.new("save", TranslationServer.tr("탈출"), TranslationServer.tr("힘 %d 이상") % CombatActionRules.antlion_dc(actor.get_ability_sides(CombatUnit.Ability.WILL))),
+				_concentration(skill)])
+		"sandstorm":
+			found.append_array([_damage(_halved_damage(actor, skill), _halved_damage(actor, skill, TranslationServer.tr("(올림)"))), _concentration(skill)])
 		"crust_wave":
 			found.append_array([_damage(damage), _save(actor, skill, TranslationServer.tr("실패하면 기절"))])
 		"rock_sled":
@@ -506,7 +523,8 @@ static func facts(actor: CombatUnit, skill: String, units: Array[CombatUnit] = [
 				TranslationServer.tr("걸어서 %d칸 안") % CombatActionRules.ROCK_SLED_DISTANCE,
 				TranslationServer.tr("걸어서 %d칸 안의 빈 칸") % CombatActionRules.ROCK_SLED_DISTANCE))
 		"stone_armor":
-			found.append_array([Fact.new("ac", TranslationServer.tr("효과"), "AC +%d" % CombatActionRules.STONE_ARMOR_BONUS),
+			found.append_array([Fact.new("ac", TranslationServer.tr("효과"), "AC +%d" % CombatActionRules.stone_armor_bonus(actor),
+				TranslationServer.tr("AC +%d (의지 d4·d6 +1, d8·d10 +2, d12·d20 +3)") % CombatActionRules.stone_armor_bonus(actor)),
 				Fact.new("time", TranslationServer.tr("지속"), TranslationServer.tr("대상이 이동할 때까지"))])
 		"stone_fairy":
 			var definition: Dictionary = CombatUnitDefinitions.STONE_FAIRY
@@ -552,7 +570,7 @@ static func range_fact(actor: CombatUnit, skill: String) -> Fact:
 			return _range(allies, TranslationServer.tr("%s(본인 포함), 높이 ±1") % allies)
 		"stone_fairy":
 			return _range(cells, TranslationServer.tr("%s의 빈 칸, 높이 ±1") % cells)
-		"antlion":
+		"antlion", "sandstorm":
 			return _range(cells, TranslationServer.tr("%s 곡사, 범위 3×3") % cells)
 		"oil_throw", "oil_bottle", "poison_fog_bottle", "water_bottle":
 			return _range(cells, TranslationServer.tr("%s, 범위 3×3") % cells)
@@ -617,8 +635,8 @@ static func _summary(icon: String, value: String) -> Fact:
 
 
 static func _turns(turns: int) -> Fact:
-	return Fact.new("time", TranslationServer.tr("지속"), TranslationServer.tr("%d턴") % turns)
+	return Fact.new("time", TranslationServer.tr("지속"), TranslationServer.tr_n("%d턴", "%d턴", turns) % turns)
 
 
-static func _concentration() -> Fact:
-	return Fact.new("time", TranslationServer.tr("지속"), TranslationServer.tr("집중 최대 %d턴") % CombatActionRules.CONCENTRATION_TURNS)
+static func _concentration(skill: String) -> Fact:
+	return Fact.new("time", TranslationServer.tr("지속"), TranslationServer.tr("집중 %d턴") % CombatActionRules.CONCENTRATION_TURNS[skill])
