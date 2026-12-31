@@ -428,6 +428,22 @@ func _test_wear_dice() -> void:
 	_check(texts.count("필요") == 2 and "d4" in texts and "d20" in texts, "두 장비마다 필요한 주사위를 보임: %s" % [texts])
 	for unit: CombatUnit in party:
 		_check("d%d" % unit.get_ability_sides(CombatUnit.Ability.HEALTH) in texts, "%s의 지금 건강 주사위를 보임: %s" % [unit.get_short_name(), texts])
+	# 하나짜리 상품도 필요한 주사위와 지금 주사위를 함께 보인다. 지하수의 인도자는 영어 이름이 길어 이름을 윗줄로 올린다.
+	for locale: String in ["ko", "en"]:
+		TranslationServer.set_locale(locale)
+		for id: String in ["shortbow", "trial_armor", "wanderer_armor", "groundwater_guide"]:
+			var single: Dictionary = HubItems.best(loot, id)
+			var wearers: Array[CombatUnit] = ItemComparison.wearers(loot, single, party)
+			club.prizes[ShellClubRules.Prize.UNIQUE] = [single]
+			screen.choose("")
+			screen.choose(ShellClubScreen.PRIZE % ShellClubRules.Prize.UNIQUE)
+			await process_frame
+			texts = _detail_texts()
+			_check(texts.count(tr("필요")) == 1 and "d20" in texts, "%s: %s의 필요한 주사위를 보임: %s" % [locale, id, texts])
+			_check(not wearers.is_empty(), "%s: %s를 쓰는 아군이 있음" % [locale, id])
+			for unit: CombatUnit in wearers:
+				_check("d%d" % loot.wear_check(unit, single).current_sides in texts, "%s: %s의 %s 지금 주사위를 보임: %s" % [locale, id, unit.get_short_name(), texts])
+	TranslationServer.set_locale("ko")
 	# 유유자적은 민첩을 본다. 시작 주사위의 궁수는 d8이라 +4(d10)가 모자라고 +3은 맞는다.
 	MonsterBaseline.use_starting_dice()
 	for step: int in [3, 4]:
