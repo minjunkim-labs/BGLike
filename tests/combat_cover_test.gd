@@ -333,10 +333,10 @@ func _test_direct_vs_indirect_actions() -> void:
 	var archer: CombatUnit = f["units"][0]
 	var enemy: CombatUnit = f["units"][1]
 	_check(not actions.can_target(archer, enemy, "attack"), "바위 뒤 적은 궁수 기본 공격(직사) 대상 불가")
-	archer.potions.assign(["oil_bottle"])
-	for action: String in ["trick_arrow", "firework_arrow", "oil_throw", "oil_bottle"]:
-		# 기름병의 사거리는 3이라 바위 바로 뒤의 빈 칸을, 두 화살은 빈 칸과 적의 칸을 겨눈다.
-		for cell: Vector2i in ([Vector2i(3, 0)] if action.begins_with("oil") else [Vector2i(3, 0), enemy.cell]) as Array[Vector2i]:
+	archer.potions.assign(["oil_bottle", "poison_fog_bottle", "water_bottle"])
+	for action: String in ["trick_arrow", "firework_arrow", "oil_throw", "oil_bottle", "poison_fog_bottle", "water_bottle"]:
+		# 병은 바위 바로 뒤의 빈 칸을, 두 화살은 빈 칸과 적의 칸을 겨눈다.
+		for cell: Vector2i in ([Vector2i(3, 0)] if action not in CombatActionRules.FIRE_ACTIONS else [Vector2i(3, 0), enemy.cell]) as Array[Vector2i]:
 			var cover: CombatCover.Result = actions.cover_for_cell(archer, cell, action)
 			_check(not actions.can_aim(archer, action, cell) and cell not in actions.aim_cells(archer, action)
 				and cell in actions.open_aim_cells(archer, action)
@@ -346,7 +346,7 @@ func _test_direct_vs_indirect_actions() -> void:
 			"%s: 바위 칸과 옆으로 비킨 칸은 겨눔" % action)
 	_check(not await actions.trick_arrow(archer, enemy.cell) and not await actions.firework_arrow(archer, enemy.cell)
 		and not actions.throw_oil(archer, Vector2i(3, 0)) and not actions.throw_oil(archer, Vector2i(3, 0), "oil_bottle")
-		and archer.action_left == 1 and archer.bonus_action_left == 1 and archer.potions == ["oil_bottle"]
+		and archer.action_left == 1 and archer.bonus_action_left == 1 and archer.potions.size() == 3
 		and archer.firework_arrow_left == 1 and archer.oil_throw_left == 1, "가려진 칸에 쓰면 거부하고 아무것도 쓰지 않음")
 	_check(actions.can_aim(archer, "firework_arrow", archer.cell), "폭죽 화살은 자기 발밑을 겨눔")
 	_check(actions.can_aim(archer, "fog", enemy.cell) and not actions.cover_for_cell(archer, enemy.cell, "keystone").blocked,
@@ -734,7 +734,7 @@ func _check_aimed_cell_hover(battle: Node2D, archer: CombatUnit, enemy: CombatUn
 		await _hover_cell(battle, Vector2i(5, 4) if action == "whistle" else Vector2i(4, 4))
 		_check(_beam(map) == "cut" and tip.visible and tip_label.text == "바위에 가려짐",
 			"%s: 막힌 곳에 올리면 이유와 막는 곳까지의 점줄" % action)
-		_check(enemy.is_cover_blocked == (action != "oil_bottle"), "%s: 사거리 안의 가려진 적만 회색" % action)
+		_check(enemy.is_cover_blocked == (CombatGrid.distance(archer.cell, enemy.cell) <= CombatActionRules.aim_range(archer, action) or action == "whistle"), "%s: 사거리 안의 가려진 적만 회색" % action)
 		if action == "whistle":
 			continue
 		_check(battle.get("actions").can_use(archer, action), "%s: 일부 칸만 막혔으면 쓸 수 있음" % action)

@@ -133,7 +133,7 @@ func odds() -> Control:
 func cells() -> Control:
 	var around: Array[Vector2i] = CombatGrid.surrounding_cells(Vector2i(1, 1))
 	var beside: Array[Vector2i] = CombatGrid.bordering_cells(Vector2i(1, 1))
-	var puddle: Array[Vector2i] = [Vector2i(1, 0), Vector2i(0, 1), Vector2i(1, 1), Vector2i(2, 1), Vector2i(1, 2)]
+	var puddle: Array[Vector2i] = CombatGrounds.square_cells(Vector2i(1, 1))
 	var field: Array[String] = ["ggg", "ggg", "ggg"]
 	return UiType.column([
 		_cards([

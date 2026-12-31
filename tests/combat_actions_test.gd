@@ -254,7 +254,7 @@ func _test_belongs_to_class_definitions() -> void:
 			and not CombatActionRules.belongs_to(barbarian, action)
 			and not CombatActionRules.belongs_to(novice_archer, action),
 			"궁수 class_actions 소속 일치: " + action)
-	for common: String in ["attack", "shove", "potion", "oil_bottle", "jump"]:
+	for common: String in ["attack", "shove", "potion", "mana_potion", "oil_bottle", "poison_fog_bottle", "water_bottle", "jump"]:
 		_check(CombatActionRules.belongs_to(warrior, common) and CombatActionRules.belongs_to(archer, common),
 			"아군 공용 동작 허용: " + common)
 	_check(CombatActionRules.belongs_to(warrior, "opportunity") and not CombatActionRules.belongs_to(archer, "opportunity"),
@@ -1050,7 +1050,7 @@ func _test_crate_drop() -> void:
 	var actor: CombatUnit = f.units[0]
 	var crate: CombatGrid.Prop = f.actions.create_prop(Vector2i(4, 5), "crate")
 	# 피해 6으로 한 번에 부순다. 이어서 카테고리 1(무기), 무기 선택 1(철검), 무기 수치 1막 범위 공격 2·피해 3.
-	f.actions.dice = _dice_for([2, 1, 1, 2, 3], [20, 8, 2, 2, 3])
+	f.actions.dice = _dice_for([2, 1, 1, 2, 3], [20, 56, 2, 2, 3])
 	_check(await f.actions.attack_prop(actor, crate) and f.actions.get_props().is_empty(),
 		"내구도 6 상자를 한 번에 부순다")
 	var dropped: Dictionary = f.actions.floor_loot.item_at(Vector2i(4, 5))
@@ -1069,7 +1069,7 @@ func _test_crate_drop() -> void:
 	var third: Fixture = _fixture()
 	third.actions.act_number = 3
 	var rock_crate: CombatGrid.Prop = third.actions.create_prop(Vector2i(4, 5), "crate")
-	third.actions.dice = _dice_for([2, 1, 1, 5, 7], [20, 8, 2, 6, 9])
+	third.actions.dice = _dice_for([2, 1, 1, 5, 7], [20, 56, 2, 6, 9])
 	await third.actions.attack_prop(third.units[0], rock_crate)
 	_check(third.actions.floor_loot.item_at(Vector2i(4, 5)).get("stats") == {"attack_bonus": 5, "damage_bonus": 7},
 		"3막 상자는 3막 수치 범위로 굴린다")
@@ -1740,7 +1740,10 @@ func _expected_costs() -> Dictionary[String, ActionCost]:
 		"shove": ActionCost.new(0, 1, 0, 0, false),
 		"jump": ActionCost.new(0, 1, 0, 0, false),
 		"potion": ActionCost.new(0, 1, 0, 0, true),
+		"mana_potion": ActionCost.new(0, 1, 0, 0, true),
 		"oil_bottle": ActionCost.new(0, 1, 0, 0, true),
+		"poison_fog_bottle": ActionCost.new(0, 1, 0, 0, true),
+		"water_bottle": ActionCost.new(0, 1, 0, 0, true),
 		"oil_throw": ActionCost.new(0, 1, 0, 0, true),
 		"stealth": ActionCost.new(0, 1, 0, 0, true),
 		"opportunity": ActionCost.new(0, 0, 1, 0, false),
@@ -1807,9 +1810,9 @@ func _test_action_cost_table() -> void:
 					short.pull_cooldown = 1
 					_check(CombatActionRules.shortfall(short, action) == CombatActionRules.Shortfall.COOLDOWN,
 						"%s: 쉬는 턴이면 COOLDOWN" % label)
-	# 물약 두 가지는 가방이 비어 횟수(USES)까지만 보고, 장비 부여 동작은 장착 시에만 보유한다.
+	# 물약은 가방이 비어 횟수(USES)까지만 보고, 장비 부여 동작은 장착 시에만 보유한다.
 	for action: String in costs:
-		_check(covered.has(action) or action in ["potion", "oil_bottle", "vine_pull", "arrow_barrage"], "동작 비용 표가 %s의 지불을 확인함" % action)
+		_check(covered.has(action) or action in CombatActionRules.POTION_ITEM or action in ["vine_pull", "arrow_barrage"], "동작 비용 표가 %s의 지불을 확인함" % action)
 	for action: String in actions:
 		_check(costs.has(action), "동작 비용 표에 %s가 있음" % action)
 
@@ -1846,7 +1849,7 @@ func _test_action_range_superset_table() -> void:
 			actor.aegisal_left = 2
 		actor.hit_points = actor.get_max_hit_points()
 		actor.cell = Vector2i(4, 4)
-		actor.potions.assign(["healing_potion", "oil_bottle"])
+		actor.potions.assign(CombatActionRules.POTION_ITEM.values())
 		CombatActionRules.restore_uses(actor)
 		CombatActionRules.restore_combat_uses(actor)
 		ScriptedDice.start_turn(actor)
@@ -4078,11 +4081,14 @@ func _test_self_actions() -> void:
 	_check(warrior.battle_cry_left == 0 and not f.actions.can_use(warrior, "battle_cry"),
 		"자기 턴은 전투마다 횟수를 회복하지 않음")
 	ScriptedDice.start_turn(warrior)
+	warrior.armor = {"stats": {"max_hit_points": 20, "health_modifier": 3}}
 	warrior.hit_points = 1
 	warrior.potions.assign(["healing_potion"])
-	f.actions.dice = _dice_for([4, 4], [4, 4])
-	_check(f.actions.use_self(warrior, "potion"), "물약 사용")
-	_check(warrior.hit_points == 11 and warrior.potions.size() == 0, "보유 물약 소비와2d4+2 회복")
+	# 회복량은 굴리지 않고 건강 주사위의 면 수 + 2다. 장비의 건강 가감은 더하지 않는다(#1229).
+	f.actions.dice = _dice_for([], [])
+	var healed: int = warrior.get_ability_sides(CombatUnit.Ability.HEALTH) + 2
+	_check(healed == 14 and f.actions.use_self(warrior, "potion"), "물약 사용")
+	_check(warrior.hit_points == 1 + healed and warrior.potions.size() == 0, "보유 물약 소비와 건강 d12 + 2 회복")
 	ScriptedDice.start_turn(warrior)
 	_check(not f.actions.use_self(warrior, "potion"), "물약 횟수 회복 없음")
 	# #575: 기름병은 회복 물약의 개수에 들지 않고, 회복은 회복 물약 칸 하나만 비운다.
@@ -4097,9 +4103,8 @@ func _test_self_actions() -> void:
 		"내 동작 중에만 곧 쓸 수 있다고 알린다")
 	f.actions.busy = false
 	warrior.potions.assign(["oil_bottle", "healing_potion", "healing_potion"])
-	f.actions.dice = _dice_for([4, 4], [4, 4])
-	_check(f.actions.use_self(warrior, "potion") and warrior.hit_points == 11
-		and warrior.potions == ["oil_bottle", "healing_potion"], "회복 물약 사용은 회복 물약 한 칸만 비우고 2d4+2 회복")
+	_check(f.actions.use_self(warrior, "potion") and warrior.hit_points == 1 + healed
+		and warrior.potions == ["oil_bottle", "healing_potion"], "회복 물약 사용은 회복 물약 한 칸만 비움")
 	warrior.potions.clear()
 	f.turns.select_unit(f.units[1])
 	var archer: CombatUnit = f.units[1]
@@ -4297,7 +4302,7 @@ func _test_status_signals() -> void:
 	i.actions.oil_ignited.connect(func(cells: Array[Vector2i]) -> void: i_ignited.append(cells))
 	_check(not i.actions.ignite(Vector2i(4, 4), i.units[1]) and i_ignited.is_empty(), "기름이 없는 칸의 점화는 신호가 없다")
 	i.actions.create_oil(i.units[1], Vector2i(7, 7))
-	var laid: Array[Vector2i] = i.actions.oil_sites(Vector2i(7, 7), "oil_bottle")
+	var laid: Array[Vector2i] = i.actions.oil_sites(Vector2i(7, 7))
 	_check(i.actions.ignite(laid[0], i.units[1]) and i_ignited.size() == 1 and i_ignited[0].size() == laid.size()
 		and laid.all(func(cell: Vector2i) -> bool: return cell in i_ignited[0]), "점화는 이어진 기름 칸 전체로 oil_ignited 한 번")
 

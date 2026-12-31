@@ -68,6 +68,7 @@ func _dice(values: Array[int], sides: Array[int]) -> ScriptedDice:
 func _run() -> void:
 	_test_stats()
 	_test_playable()
+	_test_mana_potion()
 	_test_ownership_and_damage_type()
 	_test_range()
 	await _test_damage_formula()
@@ -151,6 +152,31 @@ func _test_stats() -> void:
 		for side: String in ["left", "right"]:
 			_check(ResourceLoader.exists("res://scenes/combat/art/units/mage/%s/%s/000.png" % [art_state, side]),
 				"마법사 도트 %s/%s" % [art_state, side])
+
+
+## 마나 물약(#1229): 마법사만 마시고 슬롯 1칸을 채운다. 다른 직업도 들고 건넬 수는 있다.
+func _test_mana_potion() -> void:
+	var f: Fixture = _fixture()
+	var mage: CombatUnit = f.units[0]
+	var warrior: CombatUnit = f.units[1]
+	var popups: Array = []
+	f.actions.icon_feedback.connect(func(unit: CombatUnit, icon: String, text: String) -> void: popups.append([unit, icon.get_file(), text]))
+	mage.potions.assign(["mana_potion", "mana_potion"])
+	mage.spell_slots = CombatActionRules.SPELL_SLOTS
+	_check(not f.actions.can_use(mage, "mana_potion") and f.actions.unavailable_reason(mage, "mana_potion") == "마법 슬롯이 이미 최대"
+		and not f.actions.use_self(mage, "mana_potion") and mage.potions.size() == 2, "슬롯이 가득 차면 마시지 못함")
+	mage.spell_slots = 1
+	_check(f.actions.use_self(mage, "mana_potion") and mage.spell_slots == 2 and mage.bonus_action_left == 0 and mage.action_left == 1
+		and mage.potions == ["mana_potion"], "보조 행동으로 슬롯 1칸을 회복하고 물약 한 칸을 씀")
+	_check(popups == [[mage, "mana_potion.png", "+1"]], "머리 위에 마나 물약 그림과 +1: %s" % [popups])
+	_check(not f.actions.can_use(mage, "mana_potion"), "보조 행동을 다 쓰면 마시지 못함")
+	warrior.potions.assign(["mana_potion"])
+	warrior.spell_slots = 0
+	f.turns.current_unit = warrior
+	_check(not f.actions.can_use(warrior, "mana_potion") and f.actions.unavailable_reason(warrior, "mana_potion") == "마법사만 사용 가능"
+		and not f.actions.use_self(warrior, "mana_potion") and warrior.potions == ["mana_potion"], "마법사가 아니면 마시지 못함")
+	_check(f.actions.loot.can_receive(warrior, f.actions.loot.make_item("mana_potion")) and f.actions.loot.transfer_potion(warrior, mage)
+		and mage.potions.size() == 2, "다른 직업도 들고 마법사에게 건넴")
 
 
 func _test_playable() -> void:
@@ -1573,7 +1599,7 @@ func _test_stone_fairy_stats() -> void:
 	_check(fairy.get_display_name() == "돌멩이 요정" and fairy.get_art_id() == "stone_fairy", "이름과 그림")
 	for action: String in ["attack", "opportunity"]:
 		_check(CombatActionRules.belongs_to(fairy, action), "요정의 동작: %s" % action)
-	for action: String in ["jump", "shove", "potion", "oil_bottle", "counter", "stone_fairy", "keystone", "sweep"]:
+	for action: String in ["jump", "shove", "potion", "mana_potion", "oil_bottle", "counter", "stone_fairy", "keystone", "sweep"]:
 		_check(not CombatActionRules.belongs_to(fairy, action), "요정에게 없는 동작: %s" % action)
 	_check(f.actions.can_target(fairy, f.units[2], "attack") == false, "주변이 아닌 적은 공격할 수 없음")
 	f.units[2].cell = Vector2i(5, 6)

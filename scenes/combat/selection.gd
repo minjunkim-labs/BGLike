@@ -779,11 +779,15 @@ func _aim_note(snapshot: Preview, actor: CombatUnit, actions: CombatActions, uni
 			return _whistle_note(actor, facing_preview, _preview_cell != Vector2i(-1, -1), sweep_targets)
 		"crust_wave":
 			return _crust_wave_note(snapshot, actor, actions, _preview_cell != Vector2i(-1, -1), sweep_targets)
-		"oil_throw", "oil_bottle":
-			var oil: CombatActionNote = CombatActionNote.of(_selected_action, actor)
+		"oil_throw", "oil_bottle", "poison_fog_bottle", "water_bottle":
+			var bottle: CombatActionNote = CombatActionNote.of(_selected_action, actor)
 			if not actions.can_aim(actor, _selected_action, _preview_cell):
-				return oil.pick(tr("기름을 깔 칸"))
-			return oil.fact((tr("3×3칸, %d턴") if _selected_action in CombatActionRules.SQUARE_OIL_ACTIONS else tr("십자 5칸, %d턴")) % CombatGrounds.TURNS).confirm(tr("던지기"))
+				return bottle.pick(tr("독안개를 깔 칸") if _selected_action == "poison_fog_bottle"
+					else tr("물 칸으로 바꿀 칸") if _selected_action == "water_bottle" else tr("기름을 깔 칸"))
+			bottle.fact(tr("3×3칸, %d턴") % CombatGrounds.TURNS).confirm(tr("던지기"))
+			if _selected_action == "poison_fog_bottle":
+				_caught(bottle, tr("대상: %s"), tr("아군도 걸림"), actions, actions.aim_area(actor, _selected_action, _preview_cell))
+			return bottle
 		"trick_arrow", "firework_arrow":
 			return _arrow_note(snapshot, actor, actions, units, _selected_action, _preview_cell)
 		"keystone":

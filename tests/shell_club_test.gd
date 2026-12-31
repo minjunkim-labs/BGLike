@@ -184,8 +184,9 @@ func _test_opening() -> void:
 			var values: Array = seen[stat].keys()
 			values.sort()
 			_check(values == expected[stat], "%d막 뒤 일반 상품의 %s: %s" % [act, stat, values])
-	var ratio: float = potions["healing_potion"] / float(potions["healing_potion"] + potions["oil_bottle"])
-	_check(potions["oil_bottle"] > 0 and absf(ratio - 0.75) < 0.1, "회복 물약과 기름병은 3:1: %.2f" % ratio)
+	var total: int = potions.values().reduce(func(sum: int, count: int) -> int: return sum + count, 0)
+	_check(potions.size() == 4 and not potions.has("mana_potion") and absf(potions["healing_potion"] / float(total) - 4.0 / 7.0) < 0.1,
+		"물약 상품은 마나 물약을 뺀 네 종류이고 회복 물약이 7분의 4: %s" % potions)
 
 
 ## 상품과 절대성공 칸의 유니크도 다음 막의 범위다. 회복 주사위 모양과 능력치 가감처럼 유니크만 갖는 값도 같다(#1201).

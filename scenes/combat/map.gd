@@ -35,6 +35,9 @@ var _occlude_columns: Dictionary[int, Array] = {}
 var _occlude_columns_ready: bool = false
 var _height_edges: Array[Node2D] = []
 var _grass_fringes: Array[Node2D] = []
+## 물병이 잠시 물로 바꾼 칸(#1229). 맵을 다시 짓지 않고 이 칸의 바닥 그림만 바꾼다.
+var _poured_cells: Array[Vector2i] = []
+var _stage: CombatStage
 ## 막힌 점줄과 머리 위 겹화살표. 하나를 계속 쓴다.
 var _aim_view: CombatAimView
 ## 겨눈 칸의 주황 테두리와, 막는 것이 선 칸의 붉은 테두리.
@@ -112,7 +115,7 @@ const PATH_GHOST_ALPHA: float = 0.45
 const ROCK_PATH_COLOR: Color = Color("f59e0b")
 const ROCK_HIT_COLOR: Color = Color("ef4444")
 ## 장판의 남은 턴을 세는 점의 색과 간격(논리px).
-const GROUND_COLORS: Dictionary[String, Color] = {"burn": Color("ffb454"), "fog": Color("c4b5fd"), "oil": Color("968c79")}
+const GROUND_COLORS: Dictionary[String, Color] = {"burn": Color("ffb454"), "fog": Color("c4b5fd"), "oil": Color("968c79"), "water": Color("5cc8ff")}
 const PIP_STEP: float = 3.0
 ## 이동 경로의 기회 공격 사전 경고 아이콘 색(#733).
 const OPPORTUNITY_WARNING_BG: Color = Color(Color("4a1d24"), 0.92)
@@ -168,6 +171,8 @@ func build_grid(combat_grid: CombatGrid, floors: TileSet, stage: CombatStage = n
 	for effect: Node2D in _prop_effects.duplicate():
 		effect.free()
 	grid = combat_grid
+	_stage = stage
+	_poured_cells.clear()
 	_occlude_columns_ready = false
 	reveal_units([])
 	show_turn_tile(Vector2i(-1, -1), false)
@@ -241,7 +246,7 @@ func build_grid(combat_grid: CombatGrid, floors: TileSet, stage: CombatStage = n
 
 ## 칸의 바닥 재질(그 재질이 시작하는 열). 겹치면 물 > 석재 > 길 순이다.
 func _material_of(cell: Vector2i, stage: CombatStage) -> int:
-	if grid.water_cells.has(cell):
+	if grid.water_cells.has(cell) or _poured_cells.has(cell):
 		return WATER_COLUMN
 	if stage != null and stage.stone_cells.has(cell):
 		return STONE_COLUMN
@@ -1031,9 +1036,29 @@ func show_grounds(grounds: Array[CombatGrounds.Ground]) -> void:
 	for marker: Node2D in _ground_markers:
 		marker.free()
 	_ground_markers.clear()
+	_show_poured(grounds)
 	var pits: Array[Dictionary] = _antlion_pits(grounds)
 	_show_hazards(grounds, pits)
 	_show_antlions(pits)
+
+
+## 물병이 만든 물 칸은 맵의 물 칸과 같은 바닥으로 바꿔 그리고, 사라지면 원래 바닥으로 되돌린다.
+func _show_poured(grounds: Array[CombatGrounds.Ground]) -> void:
+	var poured: Array[Vector2i] = []
+	for ground: CombatGrounds.Ground in grounds:
+		if ground.kind == "water":
+			poured.append(ground.cell)
+	if poured == _poured_cells:
+		return
+	var changed: Array[Vector2i] = _poured_cells + poured
+	_poured_cells = poured
+	for cell: Vector2i in changed:
+		set_cell(cell, get_cell_source_id(cell), Vector2i(ground_column(_material_of(cell, _stage), cell), 0))
+	# 물가의 풀도 바뀐 바닥에 맞춘다.
+	for marker: Node2D in _grass_fringes:
+		marker.free()
+	_grass_fringes.clear()
+	_show_grass_fringes(_stage)
 
 
 ## 불·독안개·기름도 칸 전체를 덮는 바닥 그림이다. 맞닿은 독안개와 기름은 한 덩이로 이어진다. 남은 턴은 칸 앞쪽 모서리에 점으로 센다.
@@ -1062,7 +1087,7 @@ func _show_hazards(grounds: Array[CombatGrounds.Ground], pits: Array[Dictionary]
 static func hazard_turns(grounds: Array[CombatGrounds.Ground]) -> Dictionary[Vector2i, Dictionary]:
 	var turns: Dictionary[Vector2i, Dictionary] = {}
 	for ground: CombatGrounds.Ground in grounds:
-		if CombatGroundArt.HAZARD_ROWS.has(ground.kind):
+		if GROUND_COLORS.has(ground.kind):
 			var kinds: Dictionary = turns.get_or_add(ground.cell, {})
 			kinds[ground.kind] = maxi(kinds.get(ground.kind, 0), ground.turns_left)
 	return turns

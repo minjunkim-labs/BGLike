@@ -6,7 +6,7 @@ extends RefCounted
 ## 복합 비용 스킬은 첫 자원의 묶음에 둔다(십자 베기는 임시로 행동, 9-3).
 const GROUPS: Array[Array] = [
 	["attack", "arrow_barrage", "sweep", "cross_slash", "battle_cry", "spawn", "pull", "spin", "trick_arrow", "firework_arrow", "whistle", "keystone", "rock_wall", "antlion", "crust_wave", "rock_sled"],
-	["holy_veil", "steel_charge", "vine_pull", "second_wind", "aegisal", "bow_bash", "disengage", "shove", "jump", "potion", "oil_bottle", "oil_throw", "stealth", "stone_armor", "stone_fairy"],
+	["holy_veil", "steel_charge", "vine_pull", "second_wind", "aegisal", "bow_bash", "disengage", "shove", "jump", "potion", "mana_potion", "oil_bottle", "poison_fog_bottle", "water_bottle", "oil_throw", "stealth", "stone_armor", "stone_fairy"],
 	["opportunity", "counter", "reflex"]
 ]
 ## 묶음의 자원과 함께 모두 소비하는 추가 비용 종류.
@@ -33,7 +33,8 @@ static var _names: LocalizedValue = LocalizedValue.new(func() -> Dictionary[Stri
 	"sweep": TranslationServer.tr("휩쓸기"), "cross_slash": TranslationServer.tr("십자 베기"), "steel_charge": TranslationServer.tr("강철 돌진"),
 	"holy_veil": TranslationServer.tr("성스러운 장막"), "battle_cry": TranslationServer.tr("전투의 함성"),
 	"aegisal": TranslationServer.tr("애기살 급조"), "bow_bash": TranslationServer.tr("활 후려치기"), "disengage": TranslationServer.tr("물러서며 쏘기"),
-	"shove": TranslationServer.tr("밀치기"), "potion": TranslationServer.tr("회복 물약"), "oil_bottle": TranslationServer.tr("기름병"), "opportunity": TranslationServer.tr("기회 공격"),
+	"shove": TranslationServer.tr("밀치기"), "potion": TranslationServer.tr("회복 물약"), "mana_potion": TranslationServer.tr("마나 물약"), "oil_bottle": TranslationServer.tr("기름병"),
+	"poison_fog_bottle": TranslationServer.tr("독안개 병"), "water_bottle": TranslationServer.tr("물병"), "opportunity": TranslationServer.tr("기회 공격"),
 	"spawn": TranslationServer.tr("새끼 낳기"), "pull": TranslationServer.tr("만능팔"), "spin": TranslationServer.tr("회전회오리"), "jump": TranslationServer.tr("점프"),
 	"counter": TranslationServer.tr("반격"), "oil_throw": TranslationServer.tr("기름병 던지기"),
 	"trick_arrow": TranslationServer.tr("장난스러운 화살"), "firework_arrow": TranslationServer.tr("폭죽 화살"),
@@ -73,6 +74,9 @@ static var _effects: LocalizedValue = LocalizedValue.new(func() -> Dictionary[St
 	"counter": TranslationServer.tr("조건: 나를 노린 명중굴림이 빗나감"),
 	"oil_throw": TranslationServer.tr("조준 불가: 가려진 칸\n진입, 이탈: 턴마다 한 번 내성굴림\n불이 닿으면: 위의 대상에게 화상 %d중첩, 최대 %d중첩\n기름병 아이템: 소모하지 않음") % [OIL_BURN_STACKS, OIL_BURN_LIMIT],
 	"oil_bottle": TranslationServer.tr("조준 불가: 가려진 칸\n진입, 이탈: 턴마다 한 번 내성굴림\n불이 닿으면: 위의 대상에게 화상 %d중첩, 최대 %d중첩\n소모: 기름병 1개") % [OIL_BURN_STACKS, OIL_BURN_LIMIT],
+	"mana_potion": TranslationServer.tr("사용 가능: 마법사만\n회복량: 최대 %d칸까지") % SPELL_SLOTS,
+	"poison_fog_bottle": TranslationServer.tr("아군도 걸립니다.\n조준 불가: 가려진 칸\n내성굴림: 깔릴 때, 들어갈 때, 안에서 턴을 시작할 때\n독: %d턴 지속, 턴 시작 시 건강 %d 이상이면 1중첩 해제\n소모: 독안개 병 1개") % [BOTTLE_POISON_TURNS, CombatStatusClock.POISON_DC],
+	"water_bottle": TranslationServer.tr("조준 불가: 가려진 칸\n물 칸: 명중굴림 불리, 화상 면역\n소모: 물병 1개"),
 	"trick_arrow": TranslationServer.tr("눈 | 속성 | 명중 | 칸 (빗나가도)\n1 | 삐끗 | 피해만 | -\n2~3 | 물 | 화상 해제 | 기름, 불 제거\n4~6 | 화염 | 화상 1중첩 | 기름에 점화\n아군이 있는 칸: 조준 가능\n조준 불가: 가려진 칸"),
 	"firework_arrow": TranslationServer.tr("아군과 자신도 맞습니다.\n조준 불가: 가려진 칸\n폭발: 가려진 칸에도 닿음\n기름: 점화"),
 	"reflex": TranslationServer.tr("사용 불가: 명중굴림이 없는 공격, 넘어진 동안"),
@@ -182,9 +186,9 @@ enum RangeKind {
 ## 유닛을 대상으로 지정하는 동작. CombatActions.can_target과 target_mode의 단일 기준이다.
 const UNIT_TARGET_ACTIONS: Array[String] = ["attack", "arrow_barrage", "cross_slash", "steel_charge", "bow_bash", "shove", "pull"]
 ## 대상 없이 바로 쓰는 동작.
-const SELF_TARGET: Array[String] = ["holy_veil", "battle_cry", "second_wind", "aegisal", "disengage", "potion", "stealth", "vine_pull"]
+const SELF_TARGET: Array[String] = ["holy_veil", "battle_cry", "second_wind", "aegisal", "disengage", "potion", "mana_potion", "stealth", "vine_pull"]
 ## 칸을 조준하는 동작. 한 번 눌러 칸(과 범위)을 보고, 같은 칸을 다시 누르면 실행한다.
-const AIM_ACTIONS: Array[String] = ["oil_throw", "oil_bottle", "trick_arrow", "firework_arrow", "fog", "keystone", "rock_wall", "antlion", "stone_armor", "rock_sled", "stone_fairy"]
+const AIM_ACTIONS: Array[String] = ["oil_throw", "oil_bottle", "poison_fog_bottle", "water_bottle", "trick_arrow", "firework_arrow", "fog", "keystone", "rock_wall", "antlion", "stone_armor", "rock_sled", "stone_fairy"]
 ## 칸을 눌러 방향을 고르는 동작. 휩쓸기는 주변 칸으로 정면 반달을, 효시는 아무 칸으로 세 줄 폭의 띠를, 지각 해일은 아무 칸으로 상하좌우 한 줄을 정한다.
 const FACING_ACTIONS: Array[String] = ["sweep", "whistle", "crust_wave"]
 ## 아무 칸이나 가리켜 방향만 정하는 동작. 누르기 전에도 마우스가 가리키는 쪽을 미리 보인다.
@@ -247,10 +251,10 @@ static func range_bounds(actor: CombatUnit, action: String) -> Vector2i:
 	return Vector2i(-1, -1)
 ## 쓰면 은신이 풀리는 피해를 주는 공격 동작 (궁수 문서 「은신」). 이동·기름병 던지기·효시·애기살 급조는 풀지 않는다.
 const STEALTH_BREAKERS: Array[String] = ["attack", "arrow_barrage", "trick_arrow", "firework_arrow", "bow_bash"]
-## 칸 조준 동작의 사거리와 반경 (skill-types.md 5-2). 최소 사거리는 기본 0, 기름병 던지기는 1(궁수 문서). 기준점(목표 칸)은 기본값이라 필드가 없다. 엄폐에 막히는 동작은 CombatCover.DIRECT_ACTIONS다.
+## 칸 조준 동작의 사거리와 반경 (skill-types.md 5-2). 최소 사거리는 기본 0, 던지는 병은 1(궁수 문서). 기준점(목표 칸)은 기본값이라 필드가 없다. 엄폐에 막히는 동작은 CombatCover.DIRECT_ACTIONS다.
 ## 화염 속성 동작. 나무 칸을 목표로 고를 수 있고 닿으면 나무가 탄다(환경요소 5장).
 const FIRE_ACTIONS: Array[String] = ["trick_arrow", "firework_arrow"]
-const AIM_RANGES: Dictionary[String, int] = {"fog": 4, "trick_arrow": 4, "firework_arrow": 4, "keystone": 3, "rock_wall": 3, "antlion": 3, "stone_armor": 3, "stone_fairy": 3}
+const AIM_RANGES: Dictionary[String, int] = {"fog": 4, "oil_bottle": 4, "poison_fog_bottle": 4, "water_bottle": 4, "trick_arrow": 4, "firework_arrow": 4, "keystone": 3, "rock_wall": 3, "antlion": 3, "stone_armor": 3, "stone_fairy": 3}
 ## 만능팔의 사거리 (몬스터 문서). 주변의 대상은 끌어올 필요가 없어 최소 2다.
 const PULL_MIN_RANGE: int = 2
 const PULL_RANGE: int = 3
@@ -258,15 +262,19 @@ const PULL_RANGE: int = 3
 const FIXED_RANGES: Dictionary[String, Vector2i] = {
 	"pull": Vector2i(PULL_MIN_RANGE, PULL_RANGE)
 }
-const AIM_MIN_RANGES: Dictionary[String, int] = {"oil_throw": 1, "oil_bottle": 1, "trick_arrow": 1, "keystone": 1, "rock_wall": 1, "antlion": 2, "stone_fairy": 1}
-const AIM_RADII: Dictionary[String, int] = {"fog": 1, "oil_throw": 1, "oil_bottle": 1, "firework_arrow": 1}
-## 사거리가 시전자의 능력치 주사위 면 수 ÷ 2인 칸 조준 동작과 그 능력치 (궁수 문서, 기름병 던지기).
-const AIM_ABILITIES: Dictionary[String, CombatUnit.Ability] = {
-	"oil_throw": CombatUnit.Ability.AGILITY, "oil_bottle": CombatUnit.Ability.STRENGTH
-}
-## 기름 장판을 까는 동작. 3×3으로 까는 것(SQUARE_OIL_ACTIONS)과 십자로 까는 것이 있고, 깔 수 있는 칸의 규칙은 같다(#576).
+const AIM_MIN_RANGES: Dictionary[String, int] = {"oil_throw": 1, "oil_bottle": 1, "poison_fog_bottle": 1, "water_bottle": 1, "trick_arrow": 1, "keystone": 1, "rock_wall": 1, "antlion": 2, "stone_fairy": 1}
+const AIM_RADII: Dictionary[String, int] = {"fog": 1, "oil_throw": 1, "oil_bottle": 1, "poison_fog_bottle": 1, "water_bottle": 1, "firework_arrow": 1}
+## 사거리가 시전자의 능력치 주사위 면 수 ÷ 2인 칸 조준 동작과 그 능력치 (궁수 문서, 기름병 던지기). 던지는 병 아이템은 누가 던지든 AIM_RANGES다(#1229).
+const AIM_ABILITIES: Dictionary[String, CombatUnit.Ability] = {"oil_throw": CombatUnit.Ability.AGILITY}
+## 기름 장판을 3×3으로 까는 동작. 궁수의 스킬과 기름병 아이템이고, 깔 수 있는 칸의 규칙은 같다(#576).
 const OIL_ACTIONS: Array[String] = ["oil_throw", "oil_bottle"]
-const SQUARE_OIL_ACTIONS: Array[String] = ["oil_throw"]
+## 던지는 병 아이템. 물약 칸 하나를 쓰고 3×3칸에 장판을 3턴 깐다(#1229).
+const THROWN_BOTTLES: Array[String] = ["oil_bottle", "poison_fog_bottle", "water_bottle"]
+## 독안개 병이 까는 독안개의 건강 내성 DC와, 그 독이 저절로 사라지기까지의 턴.
+const BOTTLE_FOG_DC: int = 6
+const BOTTLE_POISON_TURNS: int = 3
+## 회복 물약이 건강 주사위의 면 수에 더하는 양.
+const POTION_HEAL_BONUS: int = 2
 
 
 ## 칸 조준 동작의 최소 사거리. 정하지 않은 동작은 0이다.
@@ -378,7 +386,10 @@ const CONCENTRATION_TURNS: int = 3
 const COOLDOWNS: Dictionary[String, int] = {"pull": 2}
 const COOLDOWN_COUNTERS: Dictionary[String, StringName] = {"pull": &"pull_cooldown"}
 ## 물약 동작이 쓰는 아이템 종류(id). 이 동작의 남은 횟수는 그 종류의 물약 칸 수다(#575).
-const POTION_ITEM: Dictionary[String, String] = {"potion": "healing_potion", "oil_bottle": "oil_bottle"}
+const POTION_ITEM: Dictionary[String, String] = {
+	"potion": "healing_potion", "mana_potion": "mana_potion", "oil_bottle": "oil_bottle",
+	"poison_fog_bottle": "poison_fog_bottle", "water_bottle": "water_bottle"
+}
 ## 막 시작에 회복하는 횟수. 물약은 보유 개수라서 회복하지 않는다.
 const USES_PER_ACT: Dictionary[String, int] = {
 	"second_wind": 1, "disengage": 2, "firework_arrow": 1
@@ -609,6 +620,16 @@ static func full_uses(growth: CombatGrowth, action: String) -> int:
 static func restore_uses(unit: CombatUnit) -> void:
 	for action: String in USES_PER_ACT:
 		unit.set(USE_COUNTERS[action], full_uses(unit.growth, action))
+
+
+## 회복 물약이 채우는 HP. 굴리지 않고 마신 캐릭터의 건강 주사위로 정한다(#1229). 장비의 건강 가감은 더하지 않는다.
+static func potion_heal(actor: CombatUnit) -> int:
+	return actor.get_ability_sides(CombatUnit.Ability.HEALTH) + POTION_HEAL_BONUS
+
+
+## 마법 슬롯을 쓰는 직업인지. 다른 직업도 마나 물약을 들고 건넬 수 있지만 마시지는 못한다(#1229).
+static func has_spell_slots(actor: CombatUnit) -> bool:
+	return actor.is_ally and actor.kind == CombatUnit.Kind.MAGE
 
 
 ## 전투가 시작될 때 이 유닛이 회복하는 마법 슬롯 칸 수. 장비의 몫을 더한다.

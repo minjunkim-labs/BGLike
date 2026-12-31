@@ -372,7 +372,7 @@ func _test_linked_grounds(map: CombatMap) -> void:
 		_check(CombatGroundArt.ground_links(Vector2i.ZERO, near.has) in CombatGroundArt.LINKED, "어떤 이웃에도 모양이 있다: %d" % links)
 	# 비트: 위 1, 오른쪽 2, 아래 4, 왼쪽 8, 그 사이 모서리 16(위·오른쪽)부터 시계 방향.
 	var block: Array[Vector2i] = [Vector2i(0, 0), Vector2i(1, 0), Vector2i(0, 1), Vector2i(1, 1)]
-	var cross: Array[Vector2i] = CombatGrounds.cross_cells(Vector2i(1, 1))
+	var cross: Array[Vector2i] = ([Vector2i(1, 1)] as Array[Vector2i]) + CombatGrid.bordering_cells(Vector2i(1, 1))
 	_check(CombatGroundArt.ground_links(Vector2i(1, 1), cross.has) == 15 and CombatGroundArt.ground_links(Vector2i(1, 0), cross.has) == 4,
 		"십자의 가운데는 네 변이, 끝은 한 변만 이어진다")
 	_check(CombatGroundArt.ground_links(Vector2i(0, 0), block.has) == 2 + 4 + 32, "네 칸이 모이면 모서리까지 이어진다")

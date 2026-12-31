@@ -503,7 +503,7 @@ func _test_trick_arrow() -> void:
 	f.actions.create_oil(archer, Vector2i(7, 4))
 	f.actions.dice = _dice([1, 12], [6, 12])
 	await f.actions.trick_arrow(archer, Vector2i(7, 4))
-	_check(target.hit_points == 6 - 1 and _burns(target) == 0 and _oil_count(f) == 5, "삐끗: 피해 1, 장판 변화 없음")
+	_check(target.hit_points == 6 - 1 and _burns(target) == 0 and _oil_count(f) == 9, "삐끗: 피해 1, 장판 변화 없음")
 	# 빗나가도 속성은 칸에 닿는다: 화염이 기름을 점화하고 칸 위 유닛에 화상 2중첩. 유닛 효과(피해)는 없음.
 	archer.action_left = 1
 	f.actions.dice = _dice([5, 1], [6, 12])
@@ -514,7 +514,7 @@ func _test_trick_arrow() -> void:
 	f.actions.create_oil(archer, Vector2i(4, 2))
 	f.actions.dice = _dice([2], [6])
 	await f.actions.trick_arrow(archer, Vector2i(4, 3))
-	_check(_oil_count(f) == 4, "물은 닿은 칸의 기름 하나를 지움")
+	_check(_oil_count(f) == 8, "물은 닿은 칸의 기름 하나를 지움")
 	# 빈 칸은 판정 없이 닿는다(d6 하나만 굴림).
 	var g: Fixture = _fixture()
 	var shooter: CombatUnit = g.units[0]
@@ -830,7 +830,7 @@ func _test_firework_arrow() -> void:
 	restarted.actions.create_oil(restarted.units[0], Vector2i(5, 4))
 	restarted.actions.acted.connect(func(_unit: CombatUnit, _action: String) -> void: restarted.actions.resolution.bump_revision())
 	await restarted.actions.firework_arrow(restarted.units[0], Vector2i(5, 4))
-	_check(_oil_count(restarted) == 5, "신호 중 재시작하면 새 전투의 기름은 그대로")
+	_check(_oil_count(restarted) == 9, "신호 중 재시작하면 새 전투의 기름은 그대로")
 	# 궁수가 쓰러져도 남은 대상은 처리한다.
 	var k: Fixture = _fixture()
 	k.units[0].hit_points = 1

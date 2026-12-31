@@ -56,6 +56,7 @@ const CUES: Dictionary = {
 ## 동작(CombatResolution.acted) → cue.
 const ACTION_CUES: Dictionary[String, StringName] = {
 	"shove": &"shove", "whistle": &"whistle_arrow", "oil_throw": &"bottle_oil", "oil_bottle": &"bottle_oil",
+	"poison_fog_bottle": &"bottle_oil", "water_bottle": &"bottle_oil",
 	"pick_up": &"pickup", "firework_arrow": &"fire_burst",
 }
 ## 턴 시작 틱(CombatResolution.ticking) → 타격음을 대신하는 cue.
@@ -212,7 +213,7 @@ static func hit_cue(target: Object) -> StringName:
 
 
 static func step_cue(grid: CombatGrid, stage: CombatStage, cell: Vector2i) -> StringName:
-	if grid != null and grid.water_cells.has(cell):
+	if grid != null and grid.is_water(cell):
 		return &"step_water"
 	if stage != null and stage.stone_cells.has(cell):
 		return &"step_stone"

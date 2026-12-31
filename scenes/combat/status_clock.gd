@@ -405,7 +405,7 @@ func apply_status(source: CombatUnit, target: CombatUnit, kind: String,
 ## 기름불은 상한도 올린다(OIL_BURN_LIMIT). 불은 누가 붙여도 같으므로 시전자를 받지 않는다. 물 칸 위의 유닛은 타지 않는다.
 func apply_burn(target: CombatUnit, stacks: int = 1, limit: int = CombatActionRules.BURN_LIMIT) -> bool:
 	if (not is_instance_valid(target) or target not in _resolution.units or target.hit_points <= 0
-			or target.cell in _resolution.grid.water_cells):
+			or _resolution.grid.is_water(target.cell)):
 		return false
 	target.burn_limit = maxi(target.burn_limit, limit)
 	target.burn_stacks = mini(target.burn_stacks + stacks, target.burn_limit)
@@ -422,9 +422,9 @@ func apply_fallen(unit: CombatUnit) -> void:
 	_resolution.changed.emit()
 
 
-## 독안개로 얻은 독 중첩은 기간이 없고(turns_left 0) 시전자가 쓰러져도 남는다.
-func apply_fog_poison(source: CombatUnit, target: CombatUnit, dc: int) -> void:
-	target.status_effects.append(CombatUnit.StatusEffect.new("poison", source, 0, dc))
+## 독안개로 얻은 독 중첩. turns가 0이면 기간이 없다(독안개 거미). 독안개 병의 독은 던진 유닛의 턴으로 줄고, 던진 유닛이 쓰러져도 남는다.
+func apply_fog_poison(source: CombatUnit, target: CombatUnit, dc: int, turns: int = 0) -> void:
+	target.status_effects.append(CombatUnit.StatusEffect.new("poison", source, turns, dc))
 	_resolution.status_applied.emit(target, "poison")
 	_resolution.logged.emit(tr("%s 독안개: 독 부여") % target.get_display_name())
 	_resolution.changed.emit()
@@ -452,7 +452,7 @@ func mark_oil_slipped(unit: CombatUnit) -> void:
 
 
 func clear_burn_in_water(unit: CombatUnit) -> void:
-	if unit.cell not in _resolution.grid.water_cells or unit.burn_stacks == 0:
+	if not _resolution.grid.is_water(unit.cell) or unit.burn_stacks == 0:
 		return
 	var start_revision: int = _resolution.revision
 	unit.clear_burn()
