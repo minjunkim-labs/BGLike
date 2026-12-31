@@ -2283,9 +2283,12 @@ func show_chances(chances: Dictionary[CombatUnit, CombatChecks.AttackPreview]) -
 func show_push_results(notes: Dictionary[CombatUnit, String], stuns: Dictionary[CombatUnit, float]) -> void:
 	var units: Array[CombatUnit] = notes.keys()
 	units.append_array(stuns.keys().filter(func(unit: CombatUnit) -> bool: return not notes.has(unit)))
+	# 화면 아래쪽 유닛부터 놓아, 겹치는 표가 위로 비켜선다.
+	units.sort_custom(func(a: CombatUnit, b: CombatUnit) -> bool: return a.global_position.y > b.global_position.y)
 	for unit: CombatUnit in units:
 		var tag: CombatAimTag = CombatAimTag.new()
 		tag.obstacles = panel_rects
+		tag.placed = _chance_tags.duplicate()
 		add_child(tag)
 		move_child(tag, aim_tag.get_index())
 		tag.show_push(unit, notes.get(unit, ""), stuns.get(unit, 0.0))
