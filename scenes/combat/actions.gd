@@ -334,15 +334,15 @@ func apply_status(source: CombatUnit, target: CombatUnit, kind: String,
 	return status_clock.apply_status(source, target, kind, dc, allow_downed_source)
 
 
-func oil_sites(center: Vector2i) -> Array[Vector2i]:
-	return grounds.oil_sites(center)
+func oil_sites(center: Vector2i, action: String) -> Array[Vector2i]:
+	return grounds.oil_sites(center, action)
 
 
-func create_oil(source: CombatUnit, center: Vector2i) -> bool:
-	return grounds.create_oil(source, center)
+func create_oil(source: CombatUnit, center: Vector2i, action: String = "oil_bottle") -> bool:
+	return grounds.create_oil(source, center, action)
 
 
-## 기름병 던지기(궁수 스킬, 보조 행동, 전투마다 1)와 기름병 아이템(물약 칸 1개, #576). 목표 칸 십자 5칸에 기름을 깐다.
+## 기름병 던지기(궁수 스킬, 보조 행동)와 기름병 아이템(물약 칸 1개, #576). 깔리는 모양은 CombatGrounds.oil_pattern이 정한다.
 func throw_oil(caster: CombatUnit, cell: Vector2i, action: String = "oil_throw") -> bool:
 	if (action not in CombatActionRules.OIL_ACTIONS or not status_clock.can_act(caster) or not CombatActionRules.is_ready(caster, action)
 		or not can_aim(caster, action, cell)):
@@ -353,7 +353,7 @@ func throw_oil(caster: CombatUnit, cell: Vector2i, action: String = "oil_throw")
 	# 무빙샷 준비는 다른 동작을 실행하면 사라진다(궁수 문서).
 	caster.moving_shot_ready = false
 	acted.emit(caster, action)
-	return create_oil(caster, cell)
+	return create_oil(caster, cell, action)
 
 
 ## 넘어진 유닛이 지금 일어날 수 있는지. 자기 턴에 남은 이동력이 일어서기 비용 이상이어야 한다.
@@ -846,7 +846,7 @@ func shove_landing(target: CombatUnit, destination: Vector2i) -> String:
 	if grid.pits.has(destination):
 		return tr("낙사")
 	var notes: Array[String] = []
-	if destination in grid.water_cells and target.get_status_count("burn") > 0:
+	if destination in grid.water_cells and target.burn_stacks > 0:
 		notes.append(tr("물: 화상 해제"))
 	var fall: int = fall_damage(target, destination)
 	if fall > 0:
@@ -959,7 +959,7 @@ func open_aim_cells(actor: CombatUnit, action: String, from_cell: Vector2i = Vec
 		action in CombatActionRules.FIRE_ACTIONS)
 	if action in CombatActionRules.OIL_ACTIONS:
 		# 깔릴 칸이 하나도 없는 목표는 고를 수 없다(자원만 쓰고 효과 없는 던지기를 막는다).
-		cells = cells.filter(func(cell: Vector2i) -> bool: return not oil_sites(cell).is_empty())
+		cells = cells.filter(func(cell: Vector2i) -> bool: return not oil_sites(cell, action).is_empty())
 	elif action == "keystone":
 		cells = cells.filter(func(cell: Vector2i) -> bool: return keystone_target(actor, cell) != null)
 	elif action == "rock_wall":
@@ -1045,7 +1045,7 @@ func aim_area(actor: CombatUnit, action: String, cell: Vector2i) -> Array[Vector
 	if actor == null or action not in CombatActionRules.AIM_RADII:
 		return []
 	if action in CombatActionRules.OIL_ACTIONS:
-		return oil_sites(cell)
+		return oil_sites(cell, action)
 	return grid.area_cells(cell, CombatActionRules.AIM_RADII[action], false, action in CombatActionRules.FIRE_ACTIONS)
 
 
@@ -1591,8 +1591,8 @@ func rock_sled(actor: CombatUnit, cell: Vector2i, destination: Vector2i) -> bool
 	return true
 
 
-## 장난스러운 화살(궁수, 행동, 무제한): 칸을 겨눈다. d6 눈이 속성(1 삐끗, 2~3 물, 4~6 화염)과 피해를 정한다.
-## 칸에 유닛이 있으면(아군 포함) 솜씨 명중굴림을 하고, 속성은 명중과 무관하게 칸에 닿는다. 유닛 효과(피해·화상·화상 제거)는 명중해야 한다.
+## 장난스러운 화살(궁수, 행동, 무제한): 칸을 겨눈다. d6 눈이 피해와 속성(CombatActionRules.trick_attribute)을 정한다.
+## 칸에 유닛이 있으면(아군 포함) 민첩 명중굴림을 하고, 속성은 명중과 무관하게 칸에 닿는다. 유닛 효과(피해·화상·화상 제거)는 명중해야 한다.
 func trick_arrow(actor: CombatUnit, cell: Vector2i) -> bool:
 	if not status_clock.can_act(actor) or not CombatActionRules.is_ready(actor, "trick_arrow") or not can_aim(actor, "trick_arrow", cell):
 		return false
@@ -1605,8 +1605,9 @@ func trick_arrow(actor: CombatUnit, cell: Vector2i) -> bool:
 	# 속성을 정하는 주사위라 능력치와 상관없고, 면(4-11)도 1~6을 그대로 쓴다.
 	var sides: int = CombatActionRules.TRICK_ARROW_SIDES
 	var face: int = dice.roll(sides)
-	var attribute: String = CombatActionRules.trick_attribute(face)
-	logged.emit(tr("%s 장난스러운 화살: d%d = %d · %s") % [actor.get_display_name(), sides, face,
+	var attribute: String = CombatActionRules.trick_attribute(actor, face)
+	var arrow_name: String = CombatActionRules.name_of("trick_arrow", actor)
+	logged.emit("%s %s: d%d = %d · %s" % [actor.get_display_name(), arrow_name, sides, face,
 		{"": tr("삐끗"), "water": tr("물"), "fire": tr("화염")}[attribute]])
 	var target: CombatUnit = grid.unit_at(cell)
 	if target != null and target.hit_points <= 0:
@@ -1636,14 +1637,14 @@ func trick_arrow(actor: CombatUnit, cell: Vector2i) -> bool:
 		last_damage_rolls = [face]
 		last_damage = face
 		resolution.damage(target, face, false, CombatResolution.cause_text(actor, "trick_arrow"))
-		logged.emit(CombatResolution.damage_text(target, face, "%s · d%d %d" % [CombatActionRules.NAMES["trick_arrow"], sides, face]))
+		logged.emit(CombatResolution.damage_text(target, face, "%s · d%d %d" % [arrow_name, sides, face]))
 		feedback.emit(target, str(face))
 		struck.emit(actor, target, target.cell, true)
 		if revision == resolution.revision and target.hit_points > 0:
 			if attribute == "fire":
 				apply_status(actor, target, "burn")
 			elif attribute == "water":
-				status_clock.remove_burns(target)
+				target.clear_burn()
 				changed.emit()
 	if revision != resolution.revision:
 		return true
@@ -1652,7 +1653,7 @@ func trick_arrow(actor: CombatUnit, cell: Vector2i) -> bool:
 	return true
 
 
-## 폭죽 화살(궁수, 행동, 막당 1): 반경 1의 칸에 화염이 닿아 점화하고, 영역 안의 모든 유닛(아군·자신 포함)이 민첩 내성굴림을 한다.
+## 폭죽 화살(궁수, 행동): 반경 1의 칸에 화염이 닿아 점화하고, 영역 안의 모든 유닛(아군·자신 포함)이 민첩 내성굴림을 한다.
 ## 피해는 솜씨 주사위 두 눈의 합에 장비의 솜씨 가감을 한 번 더한다. 내성에 성공하면 절반이다. 화상은 주지 않는다.
 func firework_arrow(actor: CombatUnit, cell: Vector2i) -> bool:
 	if (not status_clock.can_act(actor) or not CombatActionRules.is_ready(actor, "firework_arrow")
@@ -1724,8 +1725,8 @@ func _firework_hit(actor: CombatUnit, target: CombatUnit, saved: bool) -> void:
 	struck.emit(actor, target, target.cell, true)
 
 
-## 활 후려치기: 보조 행동으로 주변의 적을 힘 d6 명중굴림·피해. 명중하고 대상이 살아 있으면 1칸 밀친다(내성 없음).
-## 밀려날 칸이 막혔거나 보스면 피해만 준다. 밀침은 강철 돌진과 같은 착지(낙하·낭떠러지·장판)다.
+## 활 후려치기: 보조 행동으로 주변의 적을 솜씨 명중굴림·피해. 명중하고 대상이 살아 있으면 bash_distance칸까지 밀친다(내성 없음).
+## 밀려날 칸이 막혔거나 보스면 피해만 준다. 밀침은 칸마다 강철 돌진과 같은 착지(낙하·낭떠러지·장판)다. 절대성공이면 밀린 뒤 넘어지고, 보스는 넘어지지 않는다.
 func bow_bash(actor: CombatUnit, target: CombatUnit) -> bool:
 	if not status_clock.can_act(actor) or not can_target(actor, target, "bow_bash"):
 		return false
@@ -1735,12 +1736,25 @@ func bow_bash(actor: CombatUnit, target: CombatUnit) -> bool:
 	CombatActionRules.pay(actor, "bow_bash")
 	changed.emit()
 	if await _perform_attack(actor, target, "bow_bash") and not is_over() and target.hit_points > 0:
-		if grid.can_shove(actor, target):
-			resolution.land(target, grid.push_destination(actor.cell, target.cell))
-			logged.emit(tr("%s 활 후려치기: %s 1칸 밀침") % [actor.get_display_name(), target.get_display_name()])
+		var revision: int = resolution.revision
+		var knocks_down: bool = last_attack.face == CombatChecks.Face.ABSOLUTE_SUCCESS and not target.is_boss()
+		var path: Array[Vector2i] = grid.push_path(actor, target, CombatActionRules.bash_distance(actor))
+		for step: Vector2i in path:
+			resolution.land(target, step)
+			if not resolution.is_same_combat(target, revision) or target.hit_points <= 0 or is_over():
+				break
+		if revision != resolution.revision:
+			return true
+		if not resolution.is_same_combat(target, revision):
+			_finish()
+			return true
+		if not path.is_empty():
+			logged.emit(tr("%s 활 후려치기: %s %d칸 밀침") % [actor.get_display_name(), target.get_display_name(), path.size()])
 		else:
 			logged.emit((tr("%s 활 후려치기: 보스는 밀리지 않아 피해만") if target.is_push_immune()
 				else tr("%s 활 후려치기: 밀려날 칸이 막혀 피해만")) % actor.get_display_name())
+		if knocks_down and target.hit_points > 0 and not target.fallen and not is_over():
+			status_clock.apply_fallen(target)
 	_finish()
 	return true
 
@@ -1833,7 +1847,7 @@ func use_self(actor: CombatUnit, action: String) -> bool:
 			resolution.status_applied.emit(actor, "stealth")
 		"aegisal":
 			# 상한 없이 누적한다(궁수 문서). 기본 공격마다 1발을 쓴다.
-			actor.aegisal_left += CombatActionRules.AEGISAL_SHOTS
+			actor.aegisal_left += CombatActionRules.aegisal_shots(actor)
 			logged.emit(tr("%s 애기살 급조: 애기살 %d발") % [actor.get_display_name(), actor.aegisal_left])
 			icon_feedback.emit(actor, "aegisal", str(actor.aegisal_left))
 		"disengage":
@@ -1868,7 +1882,7 @@ func can_whistle(actor: CombatUnit, facing: Vector2i) -> bool:
 		and actor.cell != facing and grid.is_inside(facing))
 
 
-## 효시(궁수, 행동, 전투마다 1): 겨눈 방향의 띠 안에서 가려지지 않은 적이 의지 내성굴림을 한다. 실패하면 산만함 2턴을 받는다. 피해는 없다.
+## 효시(궁수, 행동): 겨눈 방향의 띠 안에서 가려지지 않은 적이 의지 내성굴림을 한다. 실패하면 산만함 2턴을 받는다. 피해는 없다.
 ## DC는 시전자의 솜씨로 계산한다.
 ## 대상은 시전 때 정하고 모두 한 번에 굴린다. 무빙샷은 켜지 않는다.
 func whistle(actor: CombatUnit, facing: Vector2i) -> bool:

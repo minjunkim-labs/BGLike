@@ -852,11 +852,12 @@ func _test_strength_validation() -> void:
 	var source: CombatUnit = _unit(CombatUnit.Kind.WARRIOR, false, Vector2i(4, 4))
 	var target: CombatUnit = _unit(CombatUnit.Kind.WARRIOR, true, Vector2i(4, 5))
 	var units: Array[CombatUnit] = [source, target]
-	target.status_effects.append(CombatUnit.StatusEffect.new("burn", source, 2, 0))
+	target.burn_stacks = 1
+	target.burn_turns = 2
 	var saved: Dictionary = target.save_state(units)
-	_check(CombatUnit.is_valid_state(saved, 2, Vector2i(10, 10)), "화상 DC 0 저장 허용")
-	saved.statuses[0][3] = 5
-	_check(not CombatUnit.is_valid_state(saved, 2, Vector2i(10, 10)), "복원 때 사라질 잘못된 화상 DC 거부")
+	_check(CombatUnit.is_valid_state(saved, 2, Vector2i(10, 10)) and saved.statuses.is_empty(), "화상은 상태 이상 목록 밖에 저장")
+	saved.statuses = [["burn", 0, 2, 0]]
+	_check(not CombatUnit.is_valid_state(saved, 2, Vector2i(10, 10)), "옛 형식의 시전자별 화상 거부")
 	var actions: CombatActions = CombatActions.new()
 	var turns: CombatTurns = CombatTurns.new()
 	actions.initialize(units, turns)

@@ -1128,13 +1128,12 @@ func _test_reaction_icons() -> void:
 	# 아이콘은 꼬리 모서리(corner)에서 세로 절반 위(position = corner - (0, 5))에서 커지기 시작한다.
 	presentation.show_reaction(ally, "shock")
 	var plain_corner: float = presentation.reaction_icons()[0].position.y + 5.0
-	var effects_before: Array[CombatUnit.StatusEffect] = ally.status_effects.duplicate()
-	ally.status_effects.append(CombatUnit.StatusEffect.new("burn", enemy, 2, 10))
+	ally.burn_stacks = 1
 	presentation.show_reaction(ally, "shock")
 	var raised: Sprite2D = presentation.reaction_icons()[0]
 	var raised_corner: Vector2 = presentation.get_global_transform_with_canvas() * (raised.position + Vector2(0, 5))
 	var status_top: float = ally.get_status_area().position.y
-	ally.status_effects = effects_before
+	ally.clear_burn()
 	_check(presentation.reaction_icons().size() == 1 and raised.position.y + 5.0 < plain_corner
 		and raised_corner.y <= status_top,
 		"상태 아이콘이 있으면 반응 아이콘을 그 줄 위로 올린다: %s / %s" % [raised_corner.y, status_top])

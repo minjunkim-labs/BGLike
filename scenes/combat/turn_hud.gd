@@ -1484,9 +1484,9 @@ func refresh_actions(actions: CombatActions, selected: String, last_ally: Combat
 					_hotkeys[action].text = str(_hotkey_slots.size())
 					_hotkeys[action].visible = true
 					_hotkeys[action].modulate = Color.WHITE if ally_turn else Color("8a939b")
-				if action == "attack":
-					button.icon = CombatActionRules.icon_of(action, shown)
-				button.tooltip_text = CombatActionRules.NAMES[action]
+				button.icon = CombatActionRules.icon_of(action, shown)
+				button.accessibility_name = CombatActionRules.name_of(action, shown)
+				button.tooltip_text = button.accessibility_name
 				button.set_meta(&"tooltip_stale_action", action)
 			var active: bool = ally_turn and not locked and actions.can_use(actor, action)
 			var uses: int = CombatActionRules.uses_left(shown, action)
@@ -1546,7 +1546,7 @@ func _build_stale_tooltip(target: Control) -> void:
 	target.remove_meta(&"tooltip_stale_action")
 	if _tip_actions == null or not is_instance_valid(_tip_actor):
 		return
-	target.tooltip_text = CombatActionRules.NAMES[action] + "\n" + action_details(_tip_actions, _tip_actor, action)
+	target.tooltip_text = CombatActionRules.name_of(action, _tip_actor) + "\n" + action_details(_tip_actions, _tip_actor, action)
 	var reach_note: String = _reach_note(action)
 	if not reach_note.is_empty():
 		target.tooltip_text += "\n" + reach_note

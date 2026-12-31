@@ -695,8 +695,9 @@ func _hidden_rivals(stage_battle: Node2D, label: String, stats_expanded: bool = 
 	for acting: CombatUnit in stage_units:
 		ScriptedDice.arrange_turns(stage_turns, stage_units, [acting])
 		if effects:  # 상태 줄이 세 줄 이상으로 길어진 창
-			for kind_name: String in ["burn", "poison"]:
-				acting.status_effects.append(CombatUnit.StatusEffect.new(kind_name, acting, 2))
+			acting.burn_stacks = 1
+			acting.burn_turns = 2
+			acting.status_effects.append(CombatUnit.StatusEffect.new("poison", acting, 2))
 			acting.distracted_turns = 2
 			acting.fallen = true
 			if acting.is_ally:

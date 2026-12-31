@@ -7,6 +7,8 @@ extends RefCounted
 var title: String = ""
 ## 그림을 앞에 붙일 동작. 없으면 비어 있다.
 var action: String = ""
+## 동작을 쓰는 유닛. 강화한 스킬은 그림과 이름이 다를 수 있다.
+var actor: CombatUnit
 var facts: Array[String] = []
 ## facts 가운데 뒤따르는 줄의 이름. 흐리게 보인다.
 var heads: Array[String] = []
@@ -19,10 +21,11 @@ var step: String = ""
 var confirms: bool = false
 
 
-static func of(for_action: String) -> CombatActionNote:
+static func of(for_action: String, by: CombatUnit = null) -> CombatActionNote:
 	var note: CombatActionNote = CombatActionNote.new()
 	note.action = for_action
-	note.title = CombatActionRules.NAMES[for_action]
+	note.actor = by
+	note.title = CombatActionRules.name_of(for_action, by)
 	return note
 
 

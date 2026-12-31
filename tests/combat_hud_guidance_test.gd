@@ -222,7 +222,7 @@ func _test_guidance() -> void:
 				_check("\n" + CombatActionRules.cost_text(action) in hud.action_tooltip_text(action),
 					"복합 비용 스킬 호버에 비용 표시: " + action)
 			if action in CombatActionRules.USES_PER_COMBAT:
-				_check("\n전투마다 %d회 · %d회 남음" % [CombatActionRules.USES_PER_COMBAT[action], CombatActionRules.uses_left(unit, action)] in hud.action_tooltip_text(action),
+				_check("\n전투마다 %d회 · %d회 남음" % [CombatActionRules.full_uses(unit.growth, action), CombatActionRules.uses_left(unit, action)] in hud.action_tooltip_text(action),
 					"전투마다 횟수 스킬 호버에 남은 횟수 표시: " + action)
 			if action == "firework_arrow":
 				removed_hints.erase("막마다 ")
@@ -232,10 +232,10 @@ func _test_guidance() -> void:
 				_check(removed not in hud.action_tooltip_text(action), "호버에서 안내 제거: %s / %s" % [action, removed])
 			_check(unit.hit_points == hp and [unit.action_left, unit.bonus_action_left, unit.shield_points] == uses,
 				"호버는 동작 실행·자원 소비 없음: " + action)
-	_check("사거리: 주변 1칸\n명중: 힘 d6\n피해: 힘 d6" in hud.action_tooltip_text("bow_bash")
+	_check("사거리: 주변 1칸\n명중: 솜씨 d20\n피해: 솜씨 d20" in hud.action_tooltip_text("bow_bash")
 		and "사거리: 1~4칸\n명중: 솜씨 d20\n피해: 솜씨 d20" in hud.action_tooltip_text("attack")
 		and "저항: 대상의 힘 4 이상" in hud.action_tooltip_text("shove"),
-		"궁수 활 후려치기 호버에 힘 d6과 밀침, 기본 공격 사거리 1~4, 밀치기 호버에 대상의 저항 조건 표시")
+		"궁수 활 후려치기 호버에 솜씨 d20과 밀침, 기본 공격 사거리 1~4, 밀치기 호버에 대상의 저항 조건 표시")
 	await _test_focus_tooltips(buttons)
 	await _test_tooltip_column(buttons)
 	# 비활성 버튼은 비용 소진·횟수 소진·효과 없음의 이유를 호버에 유지한다.
@@ -442,8 +442,9 @@ func _test_unit_panel_status_hover() -> void:
 	ally.is_stunned = true
 	ally.fallen = true
 	ally.stealthed = true
-	ally.status_effects.append(CombatUnit.StatusEffect.new("burn", units[2], 2))
-	ally.status_effects.append(CombatUnit.StatusEffect.new("burn", units[2], 1))
+	ally.burn_stacks = 4
+	ally.burn_limit = CombatActionRules.OIL_BURN_LIMIT
+	ally.burn_turns = 3
 	ally.status_effects.append(CombatUnit.StatusEffect.new("poison", units[2], 4, 4))
 	ally.status_effects.append(CombatUnit.StatusEffect.new("poison", units[2], 3, 4))
 	ally.pull_cooldown = 1
@@ -463,7 +464,7 @@ func _test_unit_panel_status_hover() -> void:
 		"기절": "기절시킨 유닛의 다음 턴 시작 시 해제",
 		"넘어짐": "민첩 내성 불리",
 		"은신": "대상 지정 불가",
-		"화상2": "중첩당 피해 1d4\n물 칸이나 물 속성에 닿으면 해제\n\f남은 턴: 2, 1",
+		"화상 4/6 · 3턴": "중첩당 피해 1d4\n물 칸이나 물 속성에 닿으면 해제\n\f새 화상: 지속 3턴으로 갱신\n상한 3중첩, 기름이 탈 때 위에 있었으면 6중첩",
 		"독2": "건강 내성(4 이상) 성공: 1중첩 해제\n남은 턴: 4, 3",
 		"만능팔 대기": "끝나면 다시 사용 가능",
 		"애기살 2발": "피해 주사위 2번 중 높은 값",
@@ -484,7 +485,7 @@ func _test_unit_panel_status_hover() -> void:
 	for label: String in by_label:
 		drawn[label] = " ".join(by_label[label].find_children("*", "Label", true, false).map(
 			func(text: Node) -> String: return (text as Label).text))
-	_check(drawn["화상2"].begins_with("화상 ×2") and drawn["방어막 7 (3턴)"] == "방어막 7 3턴" and drawn["전투의 함성 명중 +3 (2턴)"] == "명중 +3 2턴"
+	_check(drawn["화상 4/6 · 3턴"] == "화상 4/6 3턴" and drawn["방어막 7 (3턴)"] == "방어막 7 3턴" and drawn["전투의 함성 명중 +3 (2턴)"] == "명중 +3 2턴"
 		and drawn["넘어짐"] == "넘어짐" and drawn["만능팔 대기"] == "만능팔 대기 1턴", "상태 칸이 그리는 글: %s" % str(drawn))
 	_check(by_label.values().all(func(button: Button) -> bool:
 		return button.find_children("*", "TextureRect", true, false).any(func(icon: Node) -> bool: return (icon as TextureRect).texture != null)),
@@ -565,6 +566,7 @@ func _test_unit_panel_status_hover() -> void:
 	await process_frame
 	boss.free()
 	ally.status_effects.clear()
+	ally.clear_burn()
 	ally.fallen = false
 	ally.stealthed = false
 	ally.pull_cooldown = 0
@@ -636,8 +638,10 @@ func _test_overload_and_water_guidance() -> void:
 	# 가장 긴 상태 줄도 HFlowContainer에서 상태 항목 사이에서만 줄을 바꾼다(단어 중간을 끊지 않음).
 	robot.hit_points = robot.get_max_hit_points()
 	robot.overloaded = false
-	for kind_name: String in ["burn", "poison"]:
-		robot.status_effects.append(CombatUnit.StatusEffect.new(kind_name, units[0], 2))
+	robot.burn_stacks = 6
+	robot.burn_limit = CombatActionRules.OIL_BURN_LIMIT
+	robot.burn_turns = 3
+	robot.status_effects.append(CombatUnit.StatusEffect.new("poison", units[0], 2))
 	robot.pull_cooldown = 1
 	hud.set_stats_expanded(true)
 	hud.show_unit(robot)
@@ -653,6 +657,7 @@ func _test_overload_and_water_guidance() -> void:
 		"가장 긴 상태 줄은 항목 단위로 줄바꿈하고, 적의 특성은 스킬 옆에 둠: " + long_status)
 	hud.set_stats_expanded(false)
 	robot.status_effects.clear()
+	robot.clear_burn()
 	robot.pull_cooldown = 0
 	robot.hit_points = 20
 	hud.show_unit(units[0])

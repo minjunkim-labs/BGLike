@@ -87,10 +87,10 @@ func _ready() -> void:
 	var shape: CombatSkillGuide.Shape = CombatSkillGuide.shape("opportunity" if _skill == "attack" and _actor.get_attack_range() == 1 else _skill)
 	var picture: Control = null
 	if _skill in CombatSkillMotion.SKILLS:
-		picture = CombatSkillMotion.new(_skill)
+		picture = CombatSkillMotion.new(_skill, CombatActionRules.bash_distance(_actor))
 	elif shape != null:
 		picture = ShapeView.new(shape)
-	var intro: String = CombatSkillGuide.intro(_skill)
+	var intro: String = CombatSkillGuide.intro(_skill, _actor)
 	if not intro.is_empty():
 		if picture != null and _shown_facts().is_empty():
 			# 수치가 없으면 그림을 핵심 효과 옆에 둔다.
@@ -160,7 +160,7 @@ func _build_header() -> void:
 	top_gap.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	top_gap.custom_minimum_size.y = NAME_TOP_GAP
 	column.add_child(top_gap)
-	var title: String = CombatActionRules.PASSIVE_NAMES[_skill] if _is_passive() else CombatActionRules.NAMES[_skill]
+	var title: String = CombatActionRules.name_of(_skill, _actor)
 	var title_label: Label = _label(title, NAME_COLOR)
 	title_label.theme_type_variation = &"HeadingLabel"
 	title_label.remove_theme_font_size_override("font_size")
@@ -239,8 +239,7 @@ func _uses_text() -> String:
 	var per_combat: bool = _skill in CombatActionRules.USES_PER_COMBAT
 	if not per_combat and _skill not in CombatActionRules.USES_PER_ACT:
 		return ""
-	var total: int = CombatActionRules.USES_PER_COMBAT[_skill] if per_combat else CombatActionRules.USES_PER_ACT[_skill]
-	var amount: String = "%d/%d" % [CombatActionRules.uses_left(_actor, _skill), total]
+	var amount: String = "%d/%d" % [CombatActionRules.uses_left(_actor, _skill), CombatActionRules.full_uses(_actor.growth, _skill)]
 	return (tr("전투마다 %s") if per_combat else tr("막마다 %s")) % amount
 
 
@@ -382,7 +381,7 @@ func _build_rules() -> void:
 			keys.add_child(help)
 			add_child(keys)
 		return
-	var seen: String = CombatSkillGuide.intro(_skill) + "\n" + "\n".join(rules) + "\n" + _reason
+	var seen: String = CombatSkillGuide.intro(_skill, _actor) + "\n" + "\n".join(rules) + "\n" + _reason
 	if not _is_passive():
 		for fact: CombatSkillGuide.Fact in CombatSkillGuide.facts(_actor, _skill, _units):
 			seen += "\n" + fact.full
