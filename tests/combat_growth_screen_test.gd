@@ -249,6 +249,14 @@ func _test_detail_keys() -> void:
 	await create_timer(0.4).timeout
 	Input.action_release(&"description_down")
 	_check(scroll.scroll_vertical > 0, "펼친 설명을 Page Down으로 넘김")
+	scroll.scroll_vertical = 0
+	var pan: InputEventPanGesture = InputEventPanGesture.new()
+	pan.delta = Vector2(0.0, 0.25)
+	pan.position = scroll.get_global_rect().get_center()
+	for step: int in range(40):
+		root.push_input(pan, true)
+		await process_frame
+	_check(scroll.scroll_vertical >= 4, "트랙패드로 천천히 넘겨도 움직임: %s" % scroll.scroll_vertical)
 
 
 ## 한국어와 영어 모두 어느 능력치나 스킬을 골라도 화면이 밀리지 않고 버튼이 다 보인다.
