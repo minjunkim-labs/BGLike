@@ -1115,7 +1115,9 @@ func _tend_feedback() -> void:
 			following = true
 		elif popup.has_meta("feedback_carried"):
 			popup.remove_meta("feedback_carried")
-			if _meets_wall(popup, popup.path_rect(), walls) or units.any(func(other: CombatUnit) -> bool: return other.occupies(popup.path_rect())):
+			# 떠난 자리에서 옆으로 밀려났던 팝업은 멈춘 자리에서 다시 머리 위로 간다.
+			var aside: float = absf(popup.get_rect().get_center().x - unit.head_rect().get_center().x)
+			if aside > SpotSearch.LEAN or _meets_wall(popup, popup.path_rect(), walls) or units.any(func(other: CombatUnit) -> bool: return other.occupies(popup.path_rect())):
 				_add_once(unsettled, unit)
 				continue
 		var drawn: Rect2 = popup.drawn_rect().grow(1.0)
@@ -1269,7 +1271,8 @@ func _feedback_position(unit: CombatUnit, popup: CombatPopup, obstacles: Array[R
 		blocked.append(area.grow(CombatPopup.PADDING))
 	var own_bar: Rect2 = unit.overhead_rect()
 	own_bar.position += unit.position
-	blocked.append(own_bar)
+	# 위가 좁으면 자기 HP 바에는 맞닿아도 된다.
+	blocked.append(own_bar if not unit.get_status_icons().is_empty() else own_bar.grow_side(SIDE_TOP, -1.0))
 	var search: SpotSearch = SpotSearch.new()
 	search.head_bottom = home.end.y
 	search.shapes = unit.body_shapes()
@@ -1318,6 +1321,8 @@ class SpotSearch extends RefCounted:
 	const REACH: Vector2 = Vector2(48, 48)
 	## 가로로 비켜난 거리 1px의 값. 머리 바로 옆은 머리 위에 자리가 없을 때만 쓴다.
 	const ASIDE: float = 0.75
+	## 머리에서 가로로 이만큼까지는 머리 위로 읽힌다.
+	const LEAN: float = 12.0
 	## 머리보다 아래로 내려간 거리 1px의 값.
 	const BELOW: float = 1.0
 	## 떠오르지 못할 때, 다른 유닛의 HP 바를 덮을 때, 다른 유닛의 머리에 더 가까워 그 유닛의 숫자로 보일 때의 흠.
@@ -1357,11 +1362,12 @@ class SpotSearch extends RefCounted:
 			if absf(x) * ASIDE >= minf(cost, limit):
 				return
 			for up: bool in ([true] if above else [true, false]):
-				var y: float = 0.0 if up else step
+				var y: float = 0.0
 				while y <= REACH.y:
 					var at: Vector2 = base + Vector2(x, -y if up else y)
 					var gap: float = _gap(Rect2(at, size), home)
-					y += maxf(step, _try(at, gap + absf(x) * ASIDE, gap, limit, up))
+					var way: float = _try(at, gap + absf(x) * ASIDE, gap, limit, up)
+					y += maxf(CombatPopup.ART_SCALE, way) if way > 0.0 else step
 
 	## 머리 둘레가 모두 막혔다(유닛이 창 뒤에 있음). 화면 안에서 머리에 가장 가까운 빈자리를 쓴다. 그것도 없으면 몸은 보지 않고 false를 돌려준다.
 	func run_far(home: Rect2) -> bool:
