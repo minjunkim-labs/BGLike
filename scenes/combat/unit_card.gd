@@ -60,7 +60,7 @@ class StatCell extends HBoxContainer:
 			draw_rect(Rect2(Vector2.ZERO, size), FOCUS_COLOR, false, 1.0)
 
 
-## 능력치 하나. 왼쪽에 능력치 그림을, 오른쪽에 이름과 굴리는 주사위를 두 줄로 적는다. 장비와 레벨의 가감은 주사위 뒤에 붙는다.
+## 능력치 하나. 왼쪽에 능력치 그림을, 오른쪽에 이름과 굴리는 주사위를 두 줄로 적는다. 장비의 가감은 주사위 뒤에 붙는다.
 class AbilitySlot extends HBoxContainer:
 	var ability: CombatUnit.Ability
 	var icon_rect: TextureRect = UiType.icon(null, ABILITY_SIDE)
@@ -96,7 +96,7 @@ class AbilitySlot extends HBoxContainer:
 	func show_die(unit: CombatUnit) -> void:
 		die_label.text = "d%d" % unit.get_ability_sides(ability)
 		attack_mark.visible = ability == unit.get_attack_ability()
-		var modifier: int = unit.get_equipment_modifier(ability) + unit.dice_level
+		var modifier: int = unit.get_ability_modifier(ability)
 		modifier_label.visible = modifier != 0
 		modifier_label.text = "%+d" % modifier
 		modifier_label.add_theme_color_override("font_color", CombatActionRules.GOOD_COLOR if modifier > 0 else CombatActionRules.BAD_COLOR)

@@ -63,7 +63,6 @@ func _run() -> void:
 	GameSave.autosave = true
 	if shard == 0:
 		await _test_format_state()
-		await _test_party_level_state()
 		await _test_oil_bottle_save()
 		await _test_tree_save()
 	for stage_index: int in range(STAGE_COUNT):
@@ -157,7 +156,7 @@ func _test_format_state() -> void:
 		var unit: CombatUnit = actions.units[index]
 		_check(state.units[index].initiative_roll == unit.initiative_roll
 			and unit.initiative_roll >= 1 and unit.initiative_roll <= CombatChecks.highest_value(unit.get_ability_sides(CombatUnit.Ability.AGILITY)),
-			"주사위 레벨과 장비의 민첩 가감을 더하기 전 눈을 저장: %d" % index)
+			"장비의 민첩 가감을 더하기 전 눈을 저장: %d" % index)
 	var restored: Node2D = _battle(-1)
 	_check(restored.call("restore_combat", state) and restored.call("combat_state") == state,
 		"형식 3의 DC·장비·이니셔티브를 포함한 상태 왕복")
@@ -219,38 +218,6 @@ func _test_oil_bottle_save() -> void:
 	var restored_units: Array[CombatUnit] = restored.get("units")
 	restored_party[0].load_state(state.units[0], restored_units)
 	_check(restored_party[0].potions == ["healing_potion"], "유닛 저장을 되돌려도 기름병 칸은 빈 채로 남음")
-	await _free(restored)
-	await _free(battle)
-
-
-## 파티 레벨(#477)은 전투 칸에 저장하고 이어하기가 아군에 다시 맞춘다. 복원이 HP를 다시 늘리지 않는다.
-func _test_party_level_state() -> void:
-	var battle: Node2D = _battle(3)
-	var party: Array[CombatUnit] = battle.get("party")
-	(battle.get("progress") as CombatActProgress).level = 1
-	battle.call("_sync_party_level")
-	party[0].hit_points = 9
-	var state: Dictionary = battle.call("combat_state")
-	_check(state.level == 1 and party[0].get_max_hit_points() == 17 and state.units[0].hit_points == 9,
-		"전투 칸에 파티 레벨과 레벨 반영 HP를 저장")
-	_check(GameSave.write(2, 1, {"combat": state}) == OK and GameSave.read().sections.combat.level == 1,
-		"파일을 거쳐도 레벨을 보존")
-	var restored: Node2D = _battle(-1)
-	_check(restored.call("restore_combat", state) and restored.call("combat_state") == state,
-		"레벨 1 상태 왕복")
-	var restored_party: Array[CombatUnit] = restored.get("party")
-	_check((restored.get("progress") as CombatActProgress).level == 1
-		and restored_party.all(func(unit: CombatUnit) -> bool: return unit.dice_level == 1)
-		and restored_party[0].hit_points == 9 and restored_party[0].get_max_hit_points() == 17,
-		"복원은 모든 아군에 레벨 1을 맞추고 저장한 HP를 그대로 둠(다시 늘리지 않음)")
-	_check(state.units[0].initiative_roll == party[0].initiative_roll
-		and restored_party[0].get_initiative() == party[0].initiative_roll + 1,
-		"민첩 가감이 없는 전사는 저장한 눈에 주사위 레벨 1을 한 번만 더한다")
-	var lower: Dictionary = state.duplicate(true)
-	lower.level = 0
-	lower.units[0].hit_points = 4
-	_check(restored.call("restore_combat", lower) and restored_party[0].dice_level == 0
-		and restored_party[0].hit_points == 4, "레벨 0 저장을 복원하면 레벨이 내려가도 저장한 HP 그대로")
 	await _free(restored)
 	await _free(battle)
 
@@ -525,10 +492,6 @@ func _test_rejects_bad_saves() -> void:
 	var tree: Vector2i = (stages[good.stage] as CombatStage).tree_cells()[0]
 	var enemy: int = (good.units as Array).find_custom(func(unit: Dictionary) -> bool: return not unit.ally)
 	var cases: Dictionary[String, Callable] = {
-		"파티 레벨이 없음": func(state: Dictionary) -> void: state.erase("level"),
-		"음수 파티 레벨": func(state: Dictionary) -> void: state.level = -1,
-		"파티 레벨이 정수가 아님": func(state: Dictionary) -> void: state.level = 1.0,
-		"깬 막 수보다 큰 파티 레벨": func(state: Dictionary) -> void: state.level = 2,
 		"골드가 없음": func(state: Dictionary) -> void: state.erase("gold"),
 		"음수 골드": func(state: Dictionary) -> void: state.gold = -1,
 		"골드가 정수가 아님": func(state: Dictionary) -> void: state.gold = 25.0,

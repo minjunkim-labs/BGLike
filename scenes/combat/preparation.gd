@@ -551,7 +551,7 @@ func _card_stat(icon: String, title: String, value: String) -> HBoxContainer:
 ## 능력치 하나. 위는 주사위와 가감, 아래는 전투의 유닛 정보와 같은 그림과 이름이다. 이름이 칸보다 넓은 언어에서는 이름을 빼고 올렸을 때 보인다.
 func _ability_slot(unit: CombatUnit, ability: CombatUnit.Ability) -> Control:
 	var die: HBoxContainer = UiType.row([UiType.body("d%d" % unit.get_ability_sides(ability))], 0)
-	var modifier: int = unit.get_equipment_modifier(ability) + unit.dice_level
+	var modifier: int = unit.get_ability_modifier(ability)
 	if modifier != 0:
 		var change: Label = UiType.note("%+d" % modifier)
 		change.add_theme_color_override("font_color", CombatActionRules.GOOD_COLOR if modifier > 0 else CombatActionRules.BAD_COLOR)

@@ -42,9 +42,9 @@ class Shape extends RefCounted:
 		good = is_good
 
 
-## 판정이 아니라 효과의 크기를 굴리는 능력치. CombatStatusClock과 CombatActions가 직접 굴린다.
+## 판정이 아니라 효과의 크기를 굴리는 능력치. CombatStatusClock이 직접 굴린다.
 const ROLLED_ABILITIES: Dictionary[String, CombatUnit.Ability] = {
-	"holy_veil": CombatUnit.Ability.HEALTH, "battle_cry": CombatUnit.Ability.WILL, "trick_arrow": CombatUnit.Ability.INTELLIGENCE
+	"holy_veil": CombatUnit.Ability.HEALTH, "battle_cry": CombatUnit.Ability.WILL
 }
 ## 수치 앞의 12 논리px 그림.
 const FACT_ICONS: Dictionary[String, String] = {
@@ -223,10 +223,9 @@ static func ability_tip(unit: CombatUnit, ability: CombatUnit.Ability) -> String
 ## 유닛이 능력치를 쓰는 곳. 한 줄이 `쓰임: 무엇`이다. 지금 가진 동작과 장비, 이 유닛이 받을 수 있는 내성굴림만 적는다.
 static func ability_uses(unit: CombatUnit, ability: CombatUnit.Ability) -> PackedStringArray:
 	var lines: PackedStringArray = []
-	var definition: Dictionary = CombatUnitDefinitions.for_unit(unit.kind, unit.is_ally)
 	var basics: PackedStringArray = []
 	if ability == CombatUnit.Ability.AGILITY:
-		if not (unit.has_fixed_stats() and definition.has("armor_class")):
+		if not unit.has_fixed_stats():
 			basics.append("AC")
 		if unit.initiative_roll != 0:
 			basics.append(TranslationServer.tr("차례 순서"))
@@ -380,8 +379,8 @@ static func facts(actor: CombatUnit, skill: String, units: Array[CombatUnit] = [
 				_damage(CombatActionRules.counter_damage_text(actor))])
 		"trick_arrow":
 			found.append_array([_hit(actor, skill),
-				_damage(TranslationServer.tr("지능 d%d") % actor.get_ability_sides(CombatUnit.Ability.INTELLIGENCE),
-					TranslationServer.tr("지능 d%d, 명중하면 나온 수만큼") % actor.get_ability_sides(CombatUnit.Ability.INTELLIGENCE))])
+				_damage("d%d" % CombatActionRules.TRICK_ARROW_SIDES,
+					TranslationServer.tr("d%d, 명중하면 나온 수만큼") % CombatActionRules.TRICK_ARROW_SIDES)])
 		"firework_arrow":
 			found.append_array([_save(actor, skill, TranslationServer.tr("성공하면 피해 절반")),
 				_damage(CombatActionRules.firework_damage_text(actor))])

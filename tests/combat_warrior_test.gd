@@ -91,7 +91,7 @@ func _test_stats() -> void:
 	var barbarian: CombatUnit = f.units[2]
 	_check(warrior.get_ability_sides(CombatUnit.Ability.WILL) == 8, "전사 의지 d8")
 	_check(warrior.get_max_hit_points() == 11 and archer.get_max_hit_points() == 9,
-		"아군 최대 HP = 건강 면 수 ÷ 2 × (레벨 0 + 1) + 5: 전사 11, 궁수 9")
+		"아군 최대 HP = 건강 면 수 + 기본값: 전사 11, 궁수 9")
 	_check(barbarian.get_max_hit_points() == 12, "몬스터 HP는 그대로")
 	warrior.begin_turn()
 	archer.begin_turn()
@@ -191,11 +191,10 @@ func _test_steel_charge() -> void:
 	var f: Fixture = _fixture()
 	var warrior: CombatUnit = f.units[0]
 	var barbarian: CombatUnit = f.units[2]
-	warrior.dice_level = 2
-	warrior.weapon = {"stats": {"strength_modifier": -1, "damage_bonus": 2}}
+	warrior.weapon = {"stats": {"strength_modifier": 1, "damage_bonus": 2}}
 	f.actions.dice = _dice([15, 2], [20, 20])
 	_check(await f.actions.steel_charge(warrior, barbarian), "주변의 적에게 강철 돌진")
-	_check(barbarian.hit_points == 12 - 7, "힘 눈 6 + 주사위 레벨 2 + 장비 힘 가감(-1) = 피해 7, 피해 보정 +2는 제외")
+	_check(barbarian.hit_points == 12 - 7, "힘 눈 6 + 장비 힘 가감 1 = 피해 7, 피해 보정 +2는 제외")
 	_check(barbarian.cell == Vector2i(6, 4) and warrior.cell == Vector2i(5, 4), "대상을 1칸 밀고 비워진 칸으로 1칸 전진")
 	_check(warrior.movement_left == 2 and warrior.bonus_action_left == 0 and warrior.steel_charge_left == 0
 		and warrior.action_left == 1, "보조 행동과 이동력 1만 소비하고 전진에는 이동력을 더 쓰지 않음")
@@ -295,22 +294,21 @@ func _test_sweep_signal() -> void:
 func _test_modified_roll_logs() -> void:
 	var f: Fixture = _fixture()
 	var warrior: CombatUnit = f.units[0]
-	warrior.dice_level = 1
-	warrior.weapon = {"stats": {"strength_modifier": 2, "damage_bonus": 2, "health_modifier": -6, "will_modifier": 1}}
+	warrior.weapon = {"stats": {"strength_modifier": 3, "damage_bonus": 2, "health_modifier": -5, "will_modifier": 2}}
 	f.actions.dice = _dice([11, 2, 1, 4], [20, 20, 12, 8])
 	await f.actions.sweep(warrior, Vector2i(5, 4))
 	_check(f.logs.any(func(line: String) -> bool: return "힘 d20 15 + 3 = 18 (필요 AC" in line),
-		"명중은 눈에 레벨과 장비를 합쳐 한 번 더함")
-	_check(f.logs.any(func(line: String) -> bool: return "에게 피해 7 (휩쓸기 · 힘 d20+2 +1 → 9 ÷ 2 → 5 + 2)" in line)
+		"명중은 눈에 장비 가감을 한 번 더함")
+	_check(f.logs.any(func(line: String) -> bool: return "에게 피해 7 (휩쓸기 · 힘 d20+3 → 9 ÷ 2 → 5 + 2)" in line)
 		and f.units[2].hit_points == 5, "휩쓸기는 보정한 굴림값을 절반으로 올린 뒤 피해 가산을 더함")
 	warrior.action_left = 1
 	f.actions.use_self(warrior, "holy_veil")
-	_check(f.logs.any(func(line: String) -> bool: return "건강 d12-6 +1 → [1] · 방어막 1" in line)
-		and warrior.shield_points == 1, "장막은 건강 감산과 레벨을 표시하고 최소 굴림값 1을 적용")
+	_check(f.logs.any(func(line: String) -> bool: return "건강 d12-5 → [1] · 방어막 1" in line)
+		and warrior.shield_points == 1, "장막은 건강 감산을 표시하고 최소 굴림값 1을 적용")
 	warrior.action_left = 1
 	f.actions.use_self(warrior, "battle_cry")
-	_check(f.logs.any(func(line: String) -> bool: return "의지 d8+1 +1 → [7] · 아군 명중 +7" in line)
-		and f.units[1].battle_cry_bonus == 7, "함성은 의지와 레벨을 더한 굴림값만큼 아군 명중에 가산")
+	_check(f.logs.any(func(line: String) -> bool: return "의지 d8+2 → [7] · 아군 명중 +7" in line)
+		and f.units[1].battle_cry_bonus == 7, "함성은 장비 가감을 더한 의지 굴림값만큼 아군 명중에 가산")
 
 
 func _test_sweep() -> void:
@@ -752,13 +750,13 @@ func _counter_fixture(answer: bool, prompts: Array[Array], order: Array[int] = [
 
 
 func _test_counter() -> void:
-	# 야만인 힘 d10 4 + 3 = 7은 전사 AC 8(팔랑크스 1, 갑옷 1)에 빗나간다. 반격은 명중굴림 없이 민첩 d8만 굴린다.
+	# 야만인 힘 d10 4 + 3 = 7은 전사 AC 8(민첩 d8 3, 팔랑크스 1, 갑옷 4)에 빗나간다. 반격은 명중굴림 없이 민첩 d8만 굴린다.
 	var prompts: Array[Array] = []
 	var f: Fixture = _counter_fixture(true, prompts)
 	var warrior: CombatUnit = f.units[0]
 	var barbarian: CombatUnit = f.units[2]
 	warrior.weapon = {"stats": {"damage_bonus": 2}}
-	warrior.armor = {"stats": {"defense_bonus": 1}}
+	warrior.armor = {"stats": {"defense_bonus": 4}}
 	f.actions.dice = _dice([2, 2], ScriptedDice.attack_sides(barbarian) + ScriptedDice.damage_sides(warrior, "counter"))
 	_check(await f.actions.attack(barbarian, warrior), "야만인이 전사를 공격")
 	_check(f.actions.last_attack.face == CombatChecks.Face.NORMAL and not f.actions.last_attack.success,
@@ -786,14 +784,13 @@ func _test_counter() -> void:
 	# 넘기면 반응을 쓰지 않는다. 절대실패(1)도 빗나감이다.
 	prompts.clear()
 	var declined: Fixture = _counter_fixture(false, prompts)
-	declined.units[0].dice_level = 2
 	declined.units[0].weapon = {"stats": {"agility_modifier": -1, "damage_bonus": 3}}
 	declined.actions.dice = _dice([1], ScriptedDice.attack_sides(declined.units[2]))
 	await declined.actions.attack(declined.units[2], declined.units[0])
 	_check(prompts.size() == 1 and declined.units[0].reaction_left == 1 and declined.units[2].hit_points == 12,
 		"절대실패에도 묻고, 넘기면 반응과 피해 없음")
-	_check(prompts.size() == 1 and "피해 민첩 d8-1 +2+3" in prompts[0][1],
-		"반격 확인 창에 민첩 가감, 레벨, 피해 보정을 한 번씩 표시: " + str(prompts))
+	_check(prompts.size() == 1 and "피해 민첩 d8-1+3" in prompts[0][1],
+		"반격 확인 창에 민첩 가감, 피해 보정을 한 번씩 표시: " + str(prompts))
 	# 명중, 반응 없음, 기절이면 묻지 않는다.
 	for case: String in ["hit", "no_reaction", "stunned"]:
 		prompts.clear()

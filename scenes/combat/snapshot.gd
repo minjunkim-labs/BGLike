@@ -224,10 +224,8 @@ static func _is_valid_hub(hub: Variant, combat: Dictionary, loot: CombatLoot, st
 ## 검증된 전투 상태를 progress·loot·units·actions·turns에 순서대로 복원한다.
 static func apply_combat(state: Dictionary, progress: CombatActProgress, loot: CombatLoot,
 		units: Array[CombatUnit], actions: CombatActions, turns: CombatTurns,
-		spawn_enemy: Callable, sync_party_level: Callable) -> AppliedCombat:
+		spawn_enemy: Callable) -> AppliedCombat:
 	progress.load_state(state)
-	# 유닛 load_state 전에 맞춘다. 레벨 setter가 보정한 HP를 저장한 HP로 덮는다.
-	sync_party_level.call()
 	loot.bag.assign(state.bag)
 	loot.gold = state.gold
 	loot.refining_stones = state.refining_stones

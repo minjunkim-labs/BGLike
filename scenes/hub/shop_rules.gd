@@ -80,7 +80,7 @@ func has_dealt() -> bool:
 	return not deal.is_empty()
 
 
-## 흥정이나 감정에 굴리는 지능 주사위의 면 수. 레벨과 장비 가감은 쓰지 않는다.
+## 흥정이나 감정에 굴리는 지능 주사위의 면 수. 장비 가감은 쓰지 않는다.
 func die_sides(ally: int) -> int:
 	return party[ally].get_ability_sides(CombatUnit.Ability.INTELLIGENCE)
 

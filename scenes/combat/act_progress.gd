@@ -11,8 +11,6 @@ var stage_index: int = 0
 var graduated: bool = false
 ## 1-1을 첫 판용 배치로 열었는지(#900). 새로 시작할 때 정하고, 이어하기는 저장한 값을 따른다.
 var first_layout: bool = false
-## 파티 주사위 레벨. 모든 캐릭터와 6개 능력치가 공유한다. 새 게임은 0이고 막의 마지막 스테이지를 이길 때 1 오른다 (#477).
-var level: int = 0
 ## 이번 런에서 열린 거점 시설의 id를 나온 순서로. 같은 시설을 다시 뽑지 않고, 거점 화면의 저장은 마지막 시설의 것이다(#1166).
 var facilities: Array[String] = []
 ## 이번 스테이지의 드랍. 승리를 처음 기록할 때 한 번만 굴린다.
@@ -72,12 +70,10 @@ func record_victory(loot: CombatLoot, monster_count: int, dice: CombatDice,
 	rewards.append_array(picked.duplicate(true))
 	loot.earn_gold(stage_gold())
 	_victory_recorded = true
-	if is_last_in_act():
-		level = act_number()
 
 
 func save_state() -> Dictionary:
-	return {"stage": stage_index, "rewards": rewards, "rewarded": _victory_recorded, "level": level,
+	return {"stage": stage_index, "rewards": rewards, "rewarded": _victory_recorded,
 		"first_layout": first_layout, "facilities": facilities}
 
 
@@ -88,7 +84,6 @@ func load_state(data: Dictionary) -> void:
 	graduated = false
 	rewards.assign(data.rewards)
 	_victory_recorded = data.rewarded
-	level = data.level
 	facilities.assign(data.facilities)
 	# 막 하나에 시설 하나라, 깬 막의 수만큼 나왔으면 이번 거점은 이미 지났거나 지금 열려 있다.
 	hub_visited = _victory_recorded and is_last_in_act() and facilities.size() >= act_number()
@@ -111,12 +106,9 @@ static func is_valid_state(data: Variant, count: int, loot: CombatLoot) -> bool:
 	var acts_cleared: int = (data.stage / STAGES_PER_ACT
 		+ (1 if data.rewarded and data.stage % STAGES_PER_ACT == STAGES_PER_ACT - 1 else 0))
 	# 거점은 막 하나에 많아야 하나이고 3막 뒤에는 없다. 나올 수 있는 시설이 모자란 막은 거점 없이 지난다 (#1166).
-	if not (data.get("facilities") is Array and data.facilities.size() <= mini(acts_cleared, count / STAGES_PER_ACT - 1)
+	return (data.get("facilities") is Array and data.facilities.size() <= mini(acts_cleared, count / STAGES_PER_ACT - 1)
 			and data.facilities.all(HubFacilities.is_open)
-			and data.facilities.all(func(id: String) -> bool: return data.facilities.count(id) == 1)):
-		return false
-	# 파티 레벨은 깬 막 수를 넘을 수 없다.
-	return data.get("level") is int and data.level >= 0 and data.level <= acts_cleared
+			and data.facilities.all(func(id: String) -> bool: return data.facilities.count(id) == 1))
 
 
 ## 정비 단계를 마친 뒤 다음 스테이지로 간다. 마지막 스테이지면 3막 졸업이다.

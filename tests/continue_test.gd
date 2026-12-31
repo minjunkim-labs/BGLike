@@ -234,7 +234,7 @@ func _test_unreadable() -> void:
 	_check(not GameSave.autosave and FileAccess.get_file_as_bytes(GameSave.path) == bytes, "맞지 않는 저장을 덮지 않음")
 
 
-## 승리 창은 받은 골드와 아이템을 보이고, 막을 깬 때에만 오른 최대 HP·AC의 전과 후를 보인다.
+## 승리 창은 받은 골드와 아이템만 보인다.
 func _test_victory_gains() -> void:
 	for stage: int in [0, 2, 5]:
 		var title: TitleScreen = await _open_title()
@@ -243,23 +243,14 @@ func _test_victory_gains() -> void:
 		battle.set_process(false)
 		var progress: CombatActProgress = battle.get("progress")
 		progress.stage_index = stage
-		progress.level = stage / 3
-		battle.call("_sync_party_level")
 		battle.call("_start_stage", false)
 		battle.call("start_battle")
-		var party: Array[CombatUnit] = battle.get("party")
-		var before: Array = party.map(func(unit: CombatUnit) -> Array: return [unit.get_max_hit_points(), unit.get_armor_class()])
 		var actions: CombatActions = battle.get("actions")
 		for unit: CombatUnit in actions.units:
 			if not unit.is_ally:
 				actions.incapacitate(unit)
 		actions.changed.emit()
 		var expected: Array[String] = ["+%d" % CombatActProgress.STAGE_GOLD[stage / 3]]
-		if progress.is_last_in_act():
-			for index: int in party.size():
-				_check(party[index].get_max_hit_points() > before[index][0], "막을 깨면 최대 HP가 오름")
-				expected.append_array(["HP", str(before[index][0]), "→", str(party[index].get_max_hit_points()),
-					"AC", str(before[index][1]), "→", str(party[index].get_armor_class()), "+1"])
 		var hud: CombatTurnHud = battle.get_node("UI/TurnHud") as CombatTurnHud
 		_check(not progress.rewards.is_empty() and _gain_texts(hud) == expected, "%d번째 스테이지의 승리 창: %s" % [stage + 1, _gain_texts(hud)])
 		var item_count: int = mini(progress.rewards.size(), CombatTurnHud.RESULT_ITEMS)
@@ -359,16 +350,14 @@ func _test_run_end() -> void:
 		var way: String = "전투 포기" if give_up else "전멸"
 		var battle: Node2D = await _select_party(await _open_title(), [0, 2])
 		var progress: CombatActProgress = battle.get("progress")
-		# 2-2에서 장비·가방·물약·레벨을 가진 채 진다. 막 재시작이면 2-1로 돌아갈 자리다.
+		# 2-2에서 장비·가방·물약을 가진 채 진다. 막 재시작이면 2-1로 돌아갈 자리다.
 		progress.stage_index = 4
-		progress.level = 1
 		(battle.get("loot") as CombatLoot).gold = 110
 		battle.call("_start_stage", true)
 		battle.call("start_battle")
 		# 적이 먼저면 결과 버튼이 적 턴 동안 잠긴다. 그 경우는 pause_test가 본다.
 		var turns: CombatTurns = battle.get("turns") as CombatTurns
-		while not turns.current_unit.is_ally:
-			turns.start(battle.get("units"), CombatDice.new())
+		ScriptedDice.arrange_turns(turns, battle.get("units"), battle.get("party"))
 		await _settle()
 		var loot: CombatLoot = battle.get("loot")
 		var party: Array[CombatUnit] = battle.get("party")
@@ -441,12 +430,12 @@ func _test_run_end() -> void:
 		battle = await _select_party(title, [0, 2])
 		party = battle.get("party")
 		progress = battle.get("progress")
-		_check(progress.stage_index == 0 and progress.level == 0 and (battle.get("loot") as CombatLoot).bag.is_empty()
+		_check(progress.stage_index == 0 and (battle.get("loot") as CombatLoot).bag.is_empty()
 			and (battle.get("loot") as CombatLoot).gold == 0 and (battle.get("loot") as CombatLoot).earned_uniques.is_empty()
 			and party.all(func(unit: CombatUnit) -> bool:
-				return (unit.weapon.is_empty() and unit.armor.is_empty() and unit.potions.is_empty() and unit.dice_level == 0
+				return (unit.weapon.is_empty() and unit.armor.is_empty() and unit.potions.is_empty()
 					and unit.hit_points == unit.get_max_hit_points() and unit.spell_slots == CombatActionRules.max_spell_slots(unit))),
-			way + ": 새 게임은 장비·가방·물약·레벨·골드·마법 슬롯이 처음 상태")
+			way + ": 새 게임은 장비·가방·물약·골드·마법 슬롯이 처음 상태")
 	# 스위치가 꺼진 전투(테스트 진입·장면 직접 실행)는 져도 사용자의 저장을 건드리지 않는다.
 	await _settle()
 	GameSave.autosave = false

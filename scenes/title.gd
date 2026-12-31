@@ -223,7 +223,7 @@ func _choose_debug_party(item: int) -> void:
 
 ## 고른 스테이지를 유니크 장비가 든 가방의 정비 화면부터 연다. 정비를 마치면 그 스테이지의 전투 준비로 간다.
 ## facility가 있으면 정비 앞에 그 거점 시설을 열고, 유니크 대신 일반 장비와 재화를 준다. 그때 index는 다음 막의 첫 스테이지다.
-## 자동 저장을 꺼서 사용자의 저장 파일을 읽지도 쓰지도 않는다. 파티는 첫 레벨이다. 출시 빌드에서는 아무것도 하지 않는다.
+## 자동 저장을 꺼서 사용자의 저장 파일을 읽지도 쓰지도 않는다. 출시 빌드에서는 아무것도 하지 않는다.
 func start_debug_stage(index: int, party: Array[CombatUnit.Kind], facility: String = "") -> void:
 	if not debug_entry or index < 0 or index >= DEBUG_STAGE_COUNT:
 		return

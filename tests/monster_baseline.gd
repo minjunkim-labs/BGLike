@@ -1,5 +1,6 @@
 extends RefCounted
-## 몬스터 수치 튜닝(2026-11, #702) 이전의 몬스터 수치와 독 틱 피해, 아군 최대 HP의 직업 기본값(#1104 이전).
+## 몬스터 수치 튜닝(2026-11, #702) 이전의 몬스터 수치와 독 틱 피해, 그리고 검사용으로 정한 큰 아군 주사위와 최대 HP.
+## 아군 값은 게임에 있던 값이 아니다. 기존 검사가 가정하는 HP(전사 11, 궁수 9)에 맞춰 건강 주사위와 기본 HP를 골랐다.
 ## 기존 회귀 검사는 판정·AI·장판 규칙을 검증하려고 이 값을 가정한다. `apply()`로 실제 정의를 이 값으로 되돌린 뒤 검사한다.
 ## AC도 그때 민첩 주사위로 계산하던 값으로 고정한다. 주사위 면이 바뀌어(#1221) 표준값이 달라졌다.
 ## 지금 쓰는 실제 값은 tests/combat_monster_stats_test.gd가 따로 검사한다.
@@ -93,6 +94,21 @@ static func _fog_spider() -> Dictionary:
 	}
 
 
+## 아군의 실제 시작 주사위. 착용 조건처럼 직업의 시작 주사위를 보는 규칙은 use_starting_dice()로 되돌리고 검사한다.
+static var _starting_base_hit_points: int = 0
+static var _starting_dice: Dictionary[CombatUnit.Kind, Array] = {}
+
+
+## 아군의 주사위와 기본 최대 HP만 실제 시작 값으로 되돌린다. apply()가 바꾼 몬스터와 DC 보정은 그대로다.
+## 이어지는 검사가 큰 주사위를 쓰면 use_grown_dice()를 다시 부른다.
+static func use_starting_dice() -> void:
+	if _starting_dice.is_empty():
+		return
+	CombatUnitDefinitions.ally_base_hit_points = _starting_base_hit_points
+	for kind: CombatUnit.Kind in _starting_dice:
+		CombatUnitDefinitions.ALLY_DEFINITIONS[kind]["abilities"] = _starting_dice[kind]
+
+
 static func apply() -> void:
 	CombatUnitDefinitions.NOVICE_BARBARIAN.clear()
 	CombatUnitDefinitions.NOVICE_BARBARIAN.merge(_novice_barbarian())
@@ -110,5 +126,21 @@ static func apply() -> void:
 	CombatUnitDefinitions.MOTHER_SPIDER.merge(_mother_spider())
 	CombatUnitDefinitions.FOG_SPIDER.clear()
 	CombatUnitDefinitions.FOG_SPIDER.merge(_fog_spider())
-	CombatUnitDefinitions.ally_base_hit_points = 5
+	use_grown_dice()
+	# 위 몬스터의 명중 가산은 낮추기 전 값이라 그만큼 메우는 DC 보정도 없다(#1222).
+	CombatActionRules.DC_BONUSES.clear()
 	CombatActionRules.poison_tick_damage = 1
+
+
+## 아군만 자란 뒤의 큰 주사위로 고정한다. 면 수가 많아야 드러나는 규칙(사거리, 확률표)을 검사할 때 쓴다.
+static func use_grown_dice() -> void:
+	if _starting_dice.is_empty():
+		_starting_base_hit_points = CombatUnitDefinitions.ally_base_hit_points
+		for kind: CombatUnit.Kind in CombatUnitDefinitions.ALLY_DEFINITIONS:
+			_starting_dice[kind] = CombatUnitDefinitions.ALLY_DEFINITIONS[kind]["abilities"]
+	# 순서는 CombatUnit.Ability와 같다.
+	CombatUnitDefinitions.ALLY_WARRIOR["abilities"] = [20, 8, 6, 4, 8, 12]
+	CombatUnitDefinitions.ALLY_ARCHER["abilities"] = [6, 12, 20, 6, 4, 10]
+	CombatUnitDefinitions.ALLY_MAGE["abilities"] = [4, 8, 10, 20, 8, 6]
+	# 최대 HP를 기존 검사가 가정하는 전사 11, 궁수 9로 맞춘다(건강 면 수 - 1).
+	CombatUnitDefinitions.ally_base_hit_points = -1

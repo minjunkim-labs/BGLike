@@ -483,12 +483,12 @@ func _test_warrior() -> void:
 	var costs: Dictionary = hud.get("_costs")
 	var titles: Array = hud.get("_titles")
 	_check(hud.unit_label.text == "아군 전사" and "HP 11/11" in hud.stats_text()
-		and "AC 7" in hud.stats_text() and "팔랑크스 AC +1" in hud.status_text()
+		and "AC 4" in hud.stats_text() and "팔랑크스 AC +1" in hud.status_text()
 		and "이동력 3/3" in hud.stats_text(),
-		"현재 유닛 정보: HP·AC(민첩 d8 표준값 6 + 주사위 레벨 0 + 장비 민첩 가감 0 + 팔랑크스 1) 표시")
+		"현재 유닛 정보: HP·AC(민첩 d8 단계 3 + 팔랑크스 1) 표시")
 	_check(hud.health_bar.value == 11, "현재 유닛 HP 바")
 	var shown: Array = hud.stat_cells.values().map(func(cell: CombatUnitCard.StatCell) -> String: return cell.value_label.text)
-	_check(shown == ["11/11", "7", "+0", "1칸", "3/3"], "수치 칸에 보이는 값: %s" % str(shown))
+	_check(shown == ["11/11", "4", "+0", "1칸", "3/3"], "수치 칸에 보이는 값: %s" % str(shown))
 	var titles_shown: Array = hud.stat_cells.values().map(func(cell: CombatUnitCard.StatCell) -> String: return (cell.get_node("Title") as Label).text)
 	_check(titles_shown == ["HP", "AC", "명중", "사거리", "이동력"], "수치마다 이름을 붙임: %s" % str(titles_shown))
 	var ac_label: Label = hud.stat_cells["ac"].value_label
@@ -743,7 +743,7 @@ func _test_archer_and_enemy() -> void:
 	var before: int = units[0].movement_left
 	hud.unit_selected.emit(units[1])
 	_check(turns.current_unit == units[1] and units[0].movement_left == before, "초상 전환 자원 유지")
-	_check_ability_slots(["d6", "d12", "d20", "d6", "d4", "d8"], "궁수로 전환하면 능력치 주사위 갱신")
+	_check_ability_slots(["d6", "d12", "d20", "d6", "d4", "d10"], "궁수로 전환하면 능력치 주사위 갱신")
 	# 궁수의 반응 칸에는 반사신경만 있다. 기회 공격·반격은 없다.
 	_check((containers[2] as Control).visible and (buttons["reflex"] as Button).visible
 		and not (buttons["opportunity"] as Button).visible and not (buttons["counter"] as Button).visible,

@@ -63,13 +63,18 @@ func _run() -> void:
 		_test_potion_slots()
 		_test_drop_pool_party_filter(loot)
 		_test_drop_roll(loot)
+		MonsterBaseline.use_starting_dice()
 		_test_earned_uniques()
+		MonsterBaseline.apply()
 		_test_unique_effect_hooks(loot)
+	# 유니크의 착용 조건은 직업의 시작 주사위다.
+	MonsterBaseline.use_starting_dice()
 	await _test_archer_unique_preparation_ui()
 	await _test_preparation_badge_and_run_track()
 	await _test_preparation_detail_fits_catalog()
 	await _test_english_preparation_layout()
 	await _test_preparation_full_bag_compare()
+	MonsterBaseline.apply()
 	await _test_reward_flow()
 	await _test_crate_loot_flow()
 	await _test_full_bag_finish()
@@ -909,7 +914,7 @@ func _test_armor_unequip_scene() -> void:
 	var warrior_armor: Dictionary = loot.make_item("trial_armor", {"defense_bonus": 1, "max_hit_points": 5})
 	var archer_armor: Dictionary = loot.make_item("trial_armor", {"defense_bonus": 2, "max_hit_points": 2})
 	party[0].armor = warrior_armor
-	party[0].hit_points = 1
+	party[0].hit_points = 7
 	party[1].armor = archer_armor
 	# 꺼진 주기(궁수 물약 한도)·넘기기(전사 물약 없음)의 포커스 설명 검사에 쓴다(#274).
 	party[0].potions.assign([])
@@ -955,9 +960,9 @@ func _test_armor_unequip_scene() -> void:
 		"정비 화면의 장착 방어구 해제 버튼")
 	if unequip != null:
 		await _click(unequip)
-		# 1막 마지막 스테이지 승리로 파티 레벨 1이 되어 최대 HP가 17이다(#477). 잃은 HP 15는 그대로다.
+		# 방어구를 벗어 최대 HP가 16에서 11이 된다. 잃은 HP 9는 그대로다.
 		_check(party[0].armor.is_empty() and party[0].hit_points == 2
-			and party[0].get_max_hit_points() == 17 and loot.bag.size() == 12
+			and party[0].get_max_hit_points() == 11 and loot.bag.size() == 12
 			and loot.bag.back() == warrior_armor and preparation.continue_button.has_focus(),
 			"실제 해제 버튼은 잃은 HP를 유지하고 방어구를 가방 빈 칸에 보관")
 		unequip = await _pick(preparation, "Armor0", "UnequipArmor0")
@@ -976,9 +981,8 @@ func _test_armor_unequip_scene() -> void:
 		if blocked != null:
 			await _click(blocked)
 		# 비활성 버튼은 pressed를 내지 않으므로 화면 처리기의 거절도 직접 확인한다.
-		# 승리로 올라간 파티 레벨 1이 궁수 최대 HP를 4 늘렸다(#477).
 		preparation.unequip_armor(1)
-		_check(party[1].armor == archer_armor and party[1].hit_points == archer_hit_points + 4
+		_check(party[1].armor == archer_armor and party[1].hit_points == archer_hit_points
 			and loot.bag.size() == 12, "가득 찬 가방에서 해제 입력은 방어구·HP·가방 보존")
 		await _check_preparation_focus_tooltips(preparation)
 		party[0].potions = ["healing_potion", "oil_bottle"]
@@ -1000,7 +1004,7 @@ func _test_armor_unequip_scene() -> void:
 		await _click(preparation.continue_button)
 		_check(not preparation.visible and battle.progress.act_number() == 2
 			and battle.progress.stage_in_act() == 1 and party[0].armor.is_empty()
-			and party[0].hit_points == 17 and party[1].armor == archer_armor
+			and party[0].hit_points == 11 and party[1].armor == archer_armor
 			and party[0].potions == ["healing_potion", "oil_bottle"]
 			and party[1].potions == ["healing_potion"]
 			and loot.bag.size() == 12 and loot.bag.back() == warrior_armor,
@@ -1734,8 +1738,8 @@ func _test_scaled_combat() -> void:
 	ScriptedDice.arrange_turns(turns, units, [actor, target])
 	_check(turns.current_unit == actor, "장비 전투 fixture는 검사 대상 적이 먼저 행동")
 	var preview: CombatChecks.AttackPreview = (battle.get("actions") as CombatActions).grid.attack_preview(actor, target)
-	_check(target.get_armor_class() == 6 and is_equal_approx(preview.chance, 0.9),
-		"3막 야만인 힘d10+3 대 장비 없는 전사 AC 6 미리보기 90%% (AC %d, %.4f)" % [target.get_armor_class(), preview.chance])
+	_check(target.get_armor_class() == 3 and is_equal_approx(preview.chance, 0.9),
+		"3막 야만인 힘d10+3 대 장비 없는 전사 AC 3 미리보기 90%% (AC %d, %.4f)" % [target.get_armor_class(), preview.chance])
 	var actions: CombatActions = battle.get("actions") as CombatActions
 	target.reaction_left = 0
 	actions.dice = ScriptedDice.new([10, 2], ScriptedDice.attack_sides(actor) + ScriptedDice.damage_sides(actor))
@@ -2095,9 +2099,9 @@ func _test_archer_unique_preparation_ui() -> void:
 	var expected_blockers: Array[Dictionary] = [
 		{"index": 0, "blocked_ally": 1, "allowed_ally": 0, "reason": "착용 조건: 근접 무기"},
 		{"index": 1, "blocked_ally": 0, "allowed_ally": 1, "reason": "착용 조건: 원거리 무기"},
-		{"index": 2, "blocked_ally": 0, "allowed_ally": 1, "reason": "착용 조건: 솜씨 d20 · 민첩 d12"},
-		{"index": 3, "blocked_ally": 0, "allowed_ally": 1, "reason": "착용 조건: 솜씨 d20 · 민첩 d12"},
-		{"index": 4, "blocked_ally": 0, "allowed_ally": 1, "reason": "착용 조건: 솜씨 d20 · 민첩 d12"},
+		{"index": 2, "blocked_ally": 0, "allowed_ally": 1, "reason": "착용 조건: 솜씨 d8 · 민첩 d8"},
+		{"index": 3, "blocked_ally": 0, "allowed_ally": 1, "reason": "착용 조건: 솜씨 d8 · 민첩 d8"},
+		{"index": 4, "blocked_ally": 0, "allowed_ally": 1, "reason": "착용 조건: 솜씨 d8 · 민첩 d8"},
 	]
 	for spec: Dictionary in expected_blockers:
 		var idx: int = int(spec["index"])

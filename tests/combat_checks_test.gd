@@ -38,8 +38,7 @@ func _run() -> void:
 	_test_ability_modifier_math()
 	_test_ability_modifier_units()
 	await _test_ability_modifier_attack()
-	_test_party_level_units()
-	await _test_party_level_attack()
+	_test_monster_fixed_stats()
 	await _test_battle_rolls()
 	await _test_damage_rolls()
 	await _test_spin_saves()
@@ -134,7 +133,7 @@ func _test_unit_definitions() -> void:
 		and ally_archer["attack_ability"] == CombatUnit.Ability.FINESSE
 		and ally_archer["is_ranged"] and ally_archer["direct_fire"]
 		and ally_archer["attack_range"] == 4 and ally_archer["movement"] == 4
-		and ally_archer["abilities"] == [6, 12, 20, 6, 4, 8],
+		and ally_archer["abilities"] == [6, 12, 20, 6, 4, 10],
 		"ALLY_ARCHER 정의 필드 일치")
 	_check(CombatUnitDefinitions.for_unit(CombatUnit.Kind.WARRIOR, false) == CombatUnitDefinitions.NOVICE_BARBARIAN
 		and CombatUnitDefinitions.for_unit(CombatUnit.Kind.ARCHER, false) == CombatUnitDefinitions.NOVICE_ARCHER
@@ -186,7 +185,7 @@ func _test_unit_definitions() -> void:
 func _test_ability_dice() -> void:
 	for profile: Array in [
 		[CombatUnit.Kind.WARRIOR, true, [20, 8, 6, 4, 8, 12]],
-		[CombatUnit.Kind.ARCHER, true, [6, 12, 20, 6, 4, 8]],
+		[CombatUnit.Kind.ARCHER, true, [6, 12, 20, 6, 4, 10]],
 		[CombatUnit.Kind.WARRIOR, false, [10, 6, 4, 4, 4, 4]],
 		[CombatUnit.Kind.ARCHER, false, [4, 10, 4, 4, 4, 4]],
 		[CombatUnit.Kind.SPIDERLING, false, [4, 8, 4, 4, 4, 4]],
@@ -401,13 +400,13 @@ func _test_monster_absolute_attack() -> void:
 	var before: int = warrior.hit_points
 	actions.dice = ScriptedDice.new([12], ScriptedDice.attack_sides(robot))
 	_check(await actions.attack(robot, warrior) and not actions.last_attack.success and warrior.hit_points == before,
-		"절대성공면이 없는 몬스터는 가장 높은 면도 AC 105에 빗나감")
+		"절대성공면이 없는 몬스터는 가장 높은 면도 AC 102에 빗나감")
 	robot.absolute_faces[CombatUnit.Ability.STRENGTH] = 1
 	robot.action_left = 1
 	actions.dice = ScriptedDice.new([12, 2], ScriptedDice.attack_sides(robot) + ScriptedDice.damage_sides(robot))
 	_check(await actions.attack(robot, warrior) and actions.last_attack.success
-		and actions.last_attack.face == CombatChecks.Face.ABSOLUTE_SUCCESS and actions.grid.armor_class(warrior) == 105,
-		"몬스터의 절대성공면은 AC 105에도 명중")
+		and actions.last_attack.face == CombatChecks.Face.ABSOLUTE_SUCCESS and actions.grid.armor_class(warrior) == 102,
+		"몬스터의 절대성공면은 AC 102에도 명중")
 	_check(actions.last_damage_rolls == [5] and actions.last_damage == 7 and warrior.hit_points == before - 7,
 		"절대성공으로 명중해도 추가 피해 없이 힘 d12 5 + 피해 보정 2")
 	turns.turn_started.disconnect(actions.status_clock.on_turn_started)
@@ -460,7 +459,7 @@ func _test_hit_chances() -> void:
 func _test_saving_throws() -> void:
 	var normal: CombatChecks.RollMode = CombatChecks.RollMode.NORMAL
 	_check(CombatChecks.save_dc(12, 3) == 13 and CombatChecks.save_dc(12, 3, 2) == 15 and CombatChecks.save_dc(20, 0) == 15,
-		"레벨 0·능력치 가감 0인 표본의 DC = 시전 능력치 표준값 + 명중 가산 + 스킬의 DC 보정(기본 0)")
+		"능력치 가감 0인 표본의 DC = 시전 능력치 표준값 + 명중 가산 + 스킬의 DC 보정(기본 0)")
 	var result: CombatChecks.RollResult = CombatChecks.saving_throw(20, 1, 10, normal, ScriptedDice.new([5], [20]))
 	_check(result.rolls == [9] and result.total == 10 and result.success
 		and result.face == CombatChecks.Face.NORMAL, "내성 굴림이 DC와 같으면 성공, 시전자는 굴리지 않음")
@@ -517,7 +516,7 @@ func _test_hit_rolls() -> void:
 			"고른 굴림이 절대면이면 절대면 효과 적용")
 
 
-## 능력치 가감(#456): 굴림값 = max(1, 눈 + modifier). modifier는 주사위 레벨과 장비의 능력치 가감 합이다.
+## 능력치 가감(#456): 굴림값 = max(1, 눈 + modifier). modifier는 장비의 능력치 가감 합이다.
 ## 가산은 굴림값에 더한다. 절대면은 눈 기준이다 (item-form.md 3장).
 func _test_ability_modifier_math() -> void:
 	var normal: CombatChecks.RollMode = CombatChecks.RollMode.NORMAL
@@ -549,12 +548,14 @@ func _test_ability_modifier_units() -> void:
 	_check(warrior.get_ability_modifier(CombatUnit.Ability.STRENGTH) == 2
 		and warrior.get_ability_modifier(CombatUnit.Ability.AGILITY) == -1
 		and warrior.get_ability_modifier(CombatUnit.Ability.WILL) == 0, "장비의 능력치 가감을 합침")
-	_check(warrior.get_armor_class() == CombatChecks.standard_value(8) - 1 + 3, "AC에 민첩 가감과 방어 가산")
+	_check(warrior.get_armor_class() == 3 + 3, "AC = 민첩 d8의 단계 3 + 방어 가산 3, 민첩 가감은 더하지 않음")
 	_check(warrior.get_movement() == 2, "최대 이동 가감 −1: 전사 3 → 2")
 	warrior.armor["stats"]["max_movement"] = -9
 	warrior.armor["stats"]["agility_modifier"] = -20
 	_check(warrior.get_movement() == 1, "최대 이동은 최소 1칸")
-	_check(warrior.get_armor_class() == 1 + 3, "민첩 가감을 더한 표준값은 최소 1, 그 뒤 방어 가산")
+	warrior.armor["stats"]["defense_bonus"] = -9
+	_check(warrior.get_armor_class() == 1, "AC는 최소 1")
+	warrior.armor["stats"]["defense_bonus"] = 3
 	warrior.initiative_roll = 3
 	_check(warrior.get_initiative() == 1, "이니셔티브는 민첩 굴림값이라 가감 뒤 최소 1")
 	warrior.armor["stats"]["agility_modifier"] = 4
@@ -596,72 +597,12 @@ func _test_ability_modifier_attack() -> void:
 		"실제 공격: 명중 굴림값 13+3, 피해 굴림값 9+3")
 
 
-## 파티 주사위 레벨(#477): 레벨과 장비의 능력치 가감을 합한다. 장비 없는 아군의 최대 HP는 (건강 면 수 ÷ 2) × (레벨 + 1) + 5다.
-func _test_party_level_units() -> void:
-	var warrior: CombatUnit = _unit(CombatUnit.Kind.WARRIOR, true, Vector2i.ZERO)
-	var archer: CombatUnit = _unit(CombatUnit.Kind.ARCHER, true, Vector2i(1, 0))
+## 몬스터의 AC와 최대 HP는 정의의 고정 수치다. 주사위를 키워도 그대로다.
+func _test_monster_fixed_stats() -> void:
 	var robot: CombatUnit = _unit(CombatUnit.Kind.SCRAP_ROBOT_1000, false, Vector2i(2, 0))
-	var robot_armor: int = robot.get_armor_class()
-	var robot_hit_points: int = robot.get_max_hit_points()
-	_check(warrior.get_max_hit_points() == 11 and archer.get_max_hit_points() == 9, "레벨 0 최대 HP는 전사 11, 궁수 9")
-	for unit: CombatUnit in [warrior, archer, robot]:
-		unit.dice_level = 2
-	_check(warrior.get_max_hit_points() == 23 and archer.get_max_hit_points() == 17, "레벨 2 최대 HP는 전사 23, 궁수 17")
-	warrior.dice_level = 1
-	archer.dice_level = 1
-	_check(warrior.get_max_hit_points() == 17 and archer.get_max_hit_points() == 13, "레벨 1 최대 HP는 전사 17, 궁수 13")
-	for ability: int in range(6):
-		_check(warrior.get_ability_modifier(ability) == 1, "레벨 1은 6개 능력치 모두 굴림값에 +1")
-	_check(warrior.get_armor_class() == 7, "장비 없는 전사 AC = 민첩 표준값 6 + 레벨 1")
-	_check(CombatActionRules.save_dc(warrior, "spin") == 16, "장비 없는 전사 회전회오리 DC = 힘 표준값 15 + 레벨 1")
-	warrior.initiative_roll = 5
-	_check(warrior.get_initiative() == 6, "장비 없는 전사 이니셔티브 = 눈 5 + 레벨 1")
-	warrior.weapon = {"kind": "weapon", "stats": {"strength_modifier": 2}}
-	_check(warrior.get_ability_modifier(CombatUnit.Ability.STRENGTH) == 3, "장비 가감과 레벨을 별개로 더함")
-	_check(CombatUnit.ability_text(warrior, CombatUnit.Ability.STRENGTH) == "힘 d20+2 +1"
-		and CombatUnit.ability_text(warrior, CombatUnit.Ability.AGILITY) == "민첩 d8 +1"
-		and CombatUnit.ability_text(archer, CombatUnit.Ability.FINESSE) == "솜씨 d20 +1",
-		"패널 표기는 기본 주사위 옆에 레벨: " + CombatUnit.ability_text(warrior, CombatUnit.Ability.STRENGTH))
-	warrior.armor = {"kind": "armor", "stats": {"agility_modifier": -2, "defense_bonus": 3}}
-	_check(warrior.get_armor_class() == 8, "전사 AC = 민첩 표준값 6 + 레벨 1 − 민첩 가감 2 + 방어 가산 3")
-	_check(CombatActionRules.save_dc(warrior, "shove") == 18, "밀치기 DC = 힘 표준값 15 + 레벨 1 + 힘 가감 2")
-	_check(robot.dice_level == 2 and robot.get_armor_class() == robot_armor and robot.get_max_hit_points() == robot_hit_points,
-		"몬스터 AC와 최대 HP는 정의 값 그대로")
-	CombatUnitDefinitions.SCRAP_ROBOT_1000.erase("armor_class")
-	_check(robot.get_armor_class() == 6, "정의에 AC가 없는 몬스터의 AC = 민첩 d4 표준값 2 + 레벨 2 + 방어 가산 2")
+	CombatUnitDefinitions.SCRAP_ROBOT_1000["abilities"] = [20, 20, 20, 20, 20, 20]
+	_check(robot.get_armor_class() == 5 and robot.get_max_hit_points() == 40, "몬스터 AC와 최대 HP는 정의 값 그대로")
 	MonsterBaseline.apply()
-	# 최대 HP가 늘면 잃은 HP는 그대로라 현재 HP도 같은 만큼 는다. 쓰러진 유닛은 0 그대로다.
-	var hurt: CombatUnit = _unit(CombatUnit.Kind.WARRIOR, true, Vector2i(3, 0))
-	hurt.hit_points = 5
-	var downed: CombatUnit = _unit(CombatUnit.Kind.ARCHER, true, Vector2i(4, 0))
-	downed.hit_points = 0
-	hurt.dice_level = 1
-	downed.dice_level = 1
-	_check(hurt.hit_points == 11 and downed.hit_points == 0, "레벨업: 잃은 HP 6 유지(5 → 11), 쓰러진 유닛은 0")
-
-
-func _test_party_level_attack() -> void:
-	var warrior: CombatUnit = _unit(CombatUnit.Kind.WARRIOR, true, Vector2i(4, 4))
-	var robot: CombatUnit = _unit(CombatUnit.Kind.SCRAP_ROBOT_1000, false, Vector2i(5, 4))
-	var units: Array[CombatUnit] = [warrior, robot]
-	var turns: CombatTurns = CombatTurns.new()
-	var actions: CombatActions = CombatActions.new()
-	actions.initialize(units, turns)
-	ScriptedDice.arrange_turns(turns, units, [warrior, robot])
-	warrior.dice_level = 2
-	warrior.weapon = {"kind": "weapon", "stats": {"strength_modifier": 1, "attack_bonus": 2, "damage_bonus": 1}}
-	robot.is_stunned = true
-	actions.dice = ScriptedDice.new([3, 9, 5], ScriptedDice.attack_sides(warrior, 2) + ScriptedDice.damage_sides(warrior))
-	var before: int = robot.hit_points
-	_check(await actions.attack(warrior, robot) and actions.last_attack.selected_roll == 13 and actions.last_attack.total == 18
-		and actions.last_damage_rolls == [12] and robot.hit_points == before - 13,
-		"레벨 2와 힘 가감 +1을 각각 한 번 반영: 공격 굴림 13+3+명중 가산 2, 피해 9+3+피해 보정 1")
-	var normal: CombatChecks.RollMode = CombatChecks.RollMode.NORMAL
-	var failure: CombatChecks.RollResult = CombatChecks.hit_roll(20, 0, 5, normal, ScriptedDice.new([1], [20]), 2)
-	var success: CombatChecks.RollResult = CombatChecks.hit_roll(20, 0, 99, normal, ScriptedDice.new([18], [20]), 2, 3)
-	_check(not failure.success and failure.face == CombatChecks.Face.ABSOLUTE_FAILURE and failure.total == 8
-		and success.success and success.face == CombatChecks.Face.ABSOLUTE_SUCCESS and success.total == 26,
-		"절대실패는 레벨과 무관하게 실패, 절대성공은 성공, 숫자로는 가장 높은 숫자 24와 가장 낮은 숫자 6에 레벨")
 
 
 func _test_battle_rolls() -> void:
@@ -700,8 +641,8 @@ func _test_battle_rolls() -> void:
 	actions.dice = ScriptedDice.new([7, 2], ScriptedDice.attack_sides(barbarian) + ScriptedDice.damage_sides(barbarian))
 	before = warrior.hit_points
 	_check(await actions.attack(barbarian, warrior) and warrior.hit_points == before - 4 - barbarian.get_damage_bonus()
-		and actions.last_attack.total == 12 and actions.last_damage_rolls == [4] and actions.grid.armor_class(warrior) == 7,
-		"야만인 힘9+3이 궁수 옆 전사(팔랑크스 AC7)에 명중하면 반응 없이 피해 굴림")
+		and actions.last_attack.total == 12 and actions.last_damage_rolls == [4] and actions.grid.armor_class(warrior) == 4,
+		"야만인 힘9+3이 궁수 옆 전사(팔랑크스 AC4)에 명중하면 반응 없이 피해 굴림")
 	before = warrior.hit_points
 	_check(actions.apply_status(barbarian, warrior, "poison") and warrior.status_effects[0].dc == 4, "DC 4 독 부여")
 	# d12의 일반면은 5부터라 건강 가감 -1로 DC 4와 같은 합계를 만든다.
@@ -729,14 +670,13 @@ func _test_battle_rolls() -> void:
 	warrior.reaction_left = 1
 	_check(CombatActionRules.save_dc(boss, "spin") == 13, "고철로봇-3000 회전회오리 DC = 힘 d12 표준값 10 + 공격 가산 3")
 	# 소비 순서: 전사 민첩 내성·피해 → 궁수 민첩 내성·피해(#528). 시전자는 굴리지 않는다.
-	archer.dice_level = 1
-	archer.armor = {"kind": "armor", "stats": {"agility_modifier": 2}}
+	archer.armor = {"kind": "armor", "stats": {"agility_modifier": 3}}
 	actions.dice = ScriptedDice.new([8, 3, 7, 2], [8, 12, 12, 12])
 	var warrior_before: int = warrior.hit_points
 	var archer_before: int = archer.hit_points
 	_check(await actions.spin(boss) and warrior.hit_points == warrior_before - 8
 		and archer.hit_points == archer_before - 3 and actions.last_save.total == 13,
-		"회전회오리는 대상마다 민첩 내성: 전사 9는 실패해 피해 6+2, 궁수 눈 10 + 레벨 1 + 민첩 가감 2 = DC 13이면 피해 7의 절반 3")
+		"회전회오리는 대상마다 민첩 내성: 전사 9는 실패해 피해 6+2, 궁수 눈 10 + 민첩 가감 3 = DC 13이면 피해 7의 절반 3")
 	_check(actions.replay_answers == [true] and warrior.reaction_left == 1, "내성굴림 피해에는 반응을 묻지 않음")
 	actions.replay_answers.clear()
 	for expected: String in ["고철로봇-3000 회전회오리: 대상 2명 · 내성 13 이상",
@@ -1038,22 +978,20 @@ func _test_water_preview() -> void:
 ## 명중률 표의 `내 주사위`과 무조건 빗나가거나 맞는 면. 플레이어가 이 수로 셈한 맞는 면의 수가 표의 확률과 같아야 한다.
 func _test_preview_roll_range() -> void:
 	var warrior: CombatUnit = _unit(CombatUnit.Kind.WARRIOR, true, Vector2i.ZERO)
-	warrior.dice_level = 1
 	warrior.battle_cry_bonus = 2
-	warrior.weapon = {"kind": "weapon", "stats": {"strength_modifier": 2, "attack_bonus": 1}}
+	warrior.weapon = {"kind": "weapon", "stats": {"strength_modifier": 3, "attack_bonus": 1}}
 	var preview: CombatChecks.AttackPreview = CombatChecks.AttackPreview.new()
 	var fill: Callable = func(armor_class: int) -> String:
 		preview.armor_class = armor_class
 		CombatGrid.new().fill_chances(preview, warrior, CombatUnit.Ability.STRENGTH)
 		return "%d~%d %d/%d" % [preview.lowest_roll, preview.highest_roll, roundi(preview.base_chance * preview.sides), preview.sides]
-	# d20의 눈 6~24에 레벨 1 + 힘 가감 2 + 명중 가산 1 + 전투의 함성 2.
-	_check(fill.call(15) == "12~30 16/20" and is_equal_approx(preview.base_chance, 0.8), "굴림의 범위에 레벨·장비·명중 가산을 모두 더함: " + fill.call(15))
+	# d20의 눈 6~24에 힘 가감 3 + 명중 가산 1 + 전투의 함성 2.
+	_check(fill.call(15) == "12~30 16/20" and is_equal_approx(preview.base_chance, 0.8), "굴림의 범위에 장비의 가감과 명중 가산을 모두 더함: " + fill.call(15))
 	_check(fill.call(1) == "12~30 19/20", "절대실패면은 AC가 낮아도 맞는 면이 아님: " + fill.call(1))
 	_check(fill.call(31) == "12~30 0/20" and is_zero_approx(preview.chance), "AC를 넘길 수 없으면 맞는 면이 없음: " + fill.call(31))
 	warrior.absolute_faces = {CombatUnit.Ability.STRENGTH: 2}
 	_check(fill.call(31) == "12~30 2/20", "절대성공면은 AC를 못 넘어도 맞는 면: " + fill.call(31))
 	warrior.absolute_faces = {}
-	warrior.dice_level = 0
 	warrior.battle_cry_bonus = 0
 	warrior.weapon = {"kind": "weapon", "stats": {"strength_modifier": -9}}
 	_check(fill.call(10) == "1~15 6/20", "가감을 더한 눈은 최소 1: " + fill.call(10))
@@ -1223,16 +1161,16 @@ func _test_water_actions() -> void:
 func _test_monster_hit_table() -> void:
 	var warrior: CombatUnit = _unit(CombatUnit.Kind.WARRIOR, true, Vector2i.ZERO)
 	var archer: CombatUnit = _unit(CombatUnit.Kind.ARCHER, true, Vector2i.ZERO)
-	_check(warrior.get_armor_class() == 6 and archer.get_armor_class() == 10, "장비 없는 전사 AC 6, 궁수 AC 10")
+	_check(warrior.get_armor_class() == 3 and archer.get_armor_class() == 5, "장비 없는 전사 AC 3(민첩 d8), 궁수 AC 5(민첩 d12)")
 	for row: Array in [
-		[CombatUnit.Kind.WARRIOR, 4, 95.0, 90.0, 60.0],
-		[CombatUnit.Kind.ARCHER, 6, 95.0, 70.0, 30.0],
-		[CombatUnit.Kind.SCRAP_ROBOT_1000, 5, 95.0, 91.7, 75.0],
-		[CombatUnit.Kind.SCRAP_ROBOT_2000, 6, 95.0, 91.7, 75.0],
-		[CombatUnit.Kind.SCRAP_ROBOT_3000, 7, 90.0, 91.7, 75.0],
-		[CombatUnit.Kind.SPIDERLING, 5, 95.0, 25.0, 0.0],
-		[CombatUnit.Kind.MOTHER_SPIDER, 5, 95.0, 87.5, 37.5],
-		[CombatUnit.Kind.FOG_SPIDER, 4, 95.0, 66.7, 0.0],
+		[CombatUnit.Kind.WARRIOR, 4, 95.0, 90.0, 90.0],
+		[CombatUnit.Kind.ARCHER, 6, 95.0, 90.0, 80.0],
+		[CombatUnit.Kind.SCRAP_ROBOT_1000, 5, 95.0, 91.7, 91.7],
+		[CombatUnit.Kind.SCRAP_ROBOT_2000, 6, 95.0, 91.7, 91.7],
+		[CombatUnit.Kind.SCRAP_ROBOT_3000, 7, 90.0, 91.7, 91.7],
+		[CombatUnit.Kind.SPIDERLING, 5, 95.0, 75.0, 50.0],
+		[CombatUnit.Kind.MOTHER_SPIDER, 5, 95.0, 87.5, 87.5],
+		[CombatUnit.Kind.FOG_SPIDER, 4, 95.0, 83.3, 83.3],
 	]:
 		var monster: CombatUnit = _unit(row[0], false, Vector2i.ZERO)
 		_check(monster.get_armor_class() == row[1], "%s AC %d" % [monster.get_display_name(), row[1]])
@@ -1244,21 +1182,21 @@ func _test_monster_hit_table() -> void:
 	var robot: CombatUnit = _unit(CombatUnit.Kind.SCRAP_ROBOT_3000, false, Vector2i.ZERO)
 	var novice_archer: CombatUnit = _unit(CombatUnit.Kind.ARCHER, false, Vector2i.ZERO)
 	warrior.weapon = {"kind": "weapon", "stats": {"attack_bonus": 1}}
-	warrior.armor = {"kind": "armor", "stats": {"defense_bonus": 1}}
-	_check(warrior.get_armor_class() == 7 and is_equal_approx(_preview_percent(warrior, robot), 95.0)
-		and is_equal_approx(_preview_percent(novice_archer, warrior), 60.0),
-		"장비 공격 가산 +1은 공격 굴림(90% → 95%), 방어 가산 +1은 AC(6 → 7, 70% → 60%)에 더함")
+	warrior.armor = {"kind": "armor", "stats": {"defense_bonus": 3}}
+	_check(warrior.get_armor_class() == 6 and is_equal_approx(_preview_percent(warrior, robot), 95.0)
+		and is_equal_approx(_preview_percent(novice_archer, warrior), 70.0),
+		"장비 공격 가산 +1은 공격 굴림(90% → 95%), 방어 가산 +3은 AC(3 → 6, 90% → 70%)에 더함")
 	warrior.weapon = {}
 	warrior.armor = {}
 	CombatUnitDefinitions.NOVICE_BARBARIAN["armor_class"] = 9
 	var overridden: CombatUnit = _unit(CombatUnit.Kind.WARRIOR, false, Vector2i.ZERO)
 	_check(overridden.get_armor_class() == 9 and is_equal_approx(_preview_percent(warrior, overridden), 80.0),
-		"몬스터 정의에 직접 지정한 AC가 민첩 표준값 + 방어 가산을 덮어씀")
+		"몬스터 정의에 직접 지정한 AC가 민첩 단계 + 방어 가산을 덮어씀")
 	MonsterBaseline.apply()
 
 
 
-## 4-9·7장: 일반 피해 = max(1, 피해 굴림값 + 피해 보정). 굴림값은 주사위 레벨과 장비의 피해 능력치 가감을 반영한다.
+## 4-9·7장: 일반 피해 = max(1, 피해 굴림값 + 피해 보정). 굴림값은 장비의 피해 능력치 가감을 반영한다.
 ## 기본 공격은 공격 능력치 주사위를 쓴다. 별도 피해 주사위 데이터는 없다.
 func _test_damage_table() -> void:
 	var strength: CombatUnit.Ability = CombatUnit.Ability.STRENGTH
@@ -1301,13 +1239,12 @@ func _test_damage_table() -> void:
 	CombatActionRules.DAMAGE_ABILITIES["attack"] = CombatUnit.Ability.STRENGTH
 	var override_ability: CombatUnit.Ability = CombatActionRules.damage_ability(archer, "attack")
 	var plain_ability: CombatUnit.Ability = CombatActionRules.damage_ability(archer, "opportunity")
-	archer.dice_level = 2
 	archer.weapon = {"stats": {"finesse_modifier": -1, "strength_modifier": 3}}
 	var override_details: String = CombatActionRules.details(archer, "attack")
 	var plain_details: String = CombatActionRules.details(archer, "opportunity")
 	CombatActionRules.DAMAGE_ABILITIES.erase("attack")
 	_check(override_ability == CombatUnit.Ability.STRENGTH and plain_ability == CombatUnit.Ability.FINESSE
-		and "\n명중: 솜씨 d20-1 " in override_details and override_details.ends_with("\n피해: 힘 d6+3 +2") and plain_details.ends_with("\n피해: 솜씨 d20-1 +2"),
+		and "\n명중: 솜씨 d20-1" in override_details and override_details.ends_with("\n피해: 힘 d6+3") and plain_details.ends_with("\n피해: 솜씨 d20-1"),
 		"스킬이 피해 능력치를 따로 지정하면 호버의 명중 줄과 피해 줄이 각자 제 능력치를 보임 " + override_details)
 
 ## 원거리 공격자는 주변 적 불리가 없게 세 칸 떨어뜨린다.
@@ -1458,6 +1395,8 @@ func _test_scene_spin() -> void:
 	boss.cell = Vector2i(4, 4)
 	units[0].cell = Vector2i(4, 3)
 	units[1].cell = Vector2i(4, 5)
+	units[1].armor = {"kind": "armor", "stats": {"max_hit_points": 5}}
+	units[1].hit_points = units[1].get_max_hit_points()
 	units[3].cell = Vector2i(9, 9)
 	ScriptedDice.arrange_turns(turns, units, [boss])
 	units[0].is_stunned = true

@@ -10,6 +10,8 @@ func _init() -> void:
 
 
 func _run() -> void:
+	# 기름병 사거리는 힘 면 수의 절반이다. 엄폐를 사이에 둘 만큼 먼 사거리로 본다.
+	preload("res://tests/monster_baseline.gd").use_grown_dice()
 	_test_cover_20_cases()
 	_test_round_bodies()
 	_test_thin_walls()

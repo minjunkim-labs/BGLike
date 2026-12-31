@@ -526,18 +526,21 @@ func _test_preparation_state() -> void:
 	panel.hide()
 	panel.open_rewards(model, allies, [], false, false)
 	ck(panel.visible and panel.state.active, "hide로 닫은 뒤 open_rewards 재오픈 호환")
-	# 주사위 레벨이 오르면 능력치 줄이 가장 길고(`d20 +2`), 낱말은 영어가 길다. 칸을 넘으면 오른쪽 끝이 잘린다.
+	# 장비의 가감이 붙으면 능력치 줄이 가장 길고(`d20+2`), 낱말은 영어가 길다. 칸을 넘으면 오른쪽 끝이 잘린다.
 	var locale: String = TranslationServer.get_locale()
 	TranslationServer.set_locale("en")
 	for ally: CombatUnit in allies:
-		ally.dice_level = 2
+		var modifiers: Dictionary = {}
+		for key: String in CombatUnit.ABILITY_MODIFIER_KEYS:
+			modifiers[key] = 2
+		ally.armor = {"stats": modifiers}
 	panel.refresh()
 	await process_frame  # 지운 카드가 트리에서 빠진 뒤 새 카드를 잰다.
 	for index: int in range(allies.size()):
 		var dice_row: Control = panel.find_child("Abilities%d" % index, true, false)
 		var potion_row: Control = panel.find_child("Potions%d" % index, true, false)
 		ck(dice_row.get_child_count() == 6 and dice_row.get_children().all(func(slot: Control) -> bool: return slot.size.x <= CombatPreparation.ABILITY_WIDTH),
-			"주사위 레벨 2의 능력치 여섯 칸이 모두 제 폭에 들어감: %s" % [dice_row.get_children().map(func(slot: Control) -> float: return slot.size.x)])
+			"가감 +2가 붙은 능력치 여섯 칸이 모두 제 폭에 들어감: %s" % [dice_row.get_children().map(func(slot: Control) -> float: return slot.size.x)])
 		ck(potion_row.position.x + potion_row.get_combined_minimum_size().x <= dice_row.position.x,
 			"물약 줄이 능력치 줄을 덮지 않음: %s / %s" % [potion_row.get_combined_minimum_size(), dice_row.position])
 		ck(Rect2(Vector2.ZERO, (dice_row.get_parent() as Control).size).encloses(dice_row.get_rect()), "능력치 줄이 카드 안에서 끝남: %s" % dice_row.get_rect())
