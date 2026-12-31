@@ -40,6 +40,7 @@
 # res://scenes/combat/pit_rims.gd
 # res://scenes/combat/popup.gd
 # res://scenes/combat/preparation.gd
+# res://scenes/combat/preparation_detail.gd
 # res://scenes/combat/preparation_state.gd
 # res://scenes/combat/presentation.gd
 # res://scenes/combat/props.gd
@@ -49,6 +50,7 @@
 # res://scenes/combat/skill_card.gd
 # res://scenes/combat/skill_guide.gd
 # res://scenes/combat/skill_motion.gd
+# res://scenes/combat/skill_tree_view.gd
 # res://scenes/combat/skill_trees/archer_skill_tree.gd
 # res://scenes/combat/skill_trees/mage_skill_tree.gd
 # res://scenes/combat/skill_trees/skill_tree.gd
@@ -1460,12 +1462,14 @@ msgid "낮은 눈"
 msgstr "lower die"
 
 #: scenes/combat/dice_roll_view.gd
+#: scenes/combat/preparation_detail.gd
 #: scenes/hub/forge_screen.gd
 #: scenes/hub/shell_board.gd
 msgid "절대성공"
 msgstr "Absolute Success"
 
 #: scenes/combat/dice_roll_view.gd
+#: scenes/combat/preparation_detail.gd
 #: scenes/help_pages.gd
 msgid "절대실패"
 msgstr "Absolute Failure"
@@ -1687,17 +1691,20 @@ msgstr "Antlion Pit escape Strength save"
 
 #: scenes/combat/hover_tooltip.gd
 #: scenes/combat/item_comparison.gd
+#: scenes/combat/preparation_detail.gd
 #: scenes/combat/skill_card.gd
 msgid "접기"
 msgstr "Less"
 
 #: scenes/combat/hover_tooltip.gd
 #: scenes/combat/item_comparison.gd
+#: scenes/combat/preparation_detail.gd
 #: scenes/combat/skill_card.gd
 msgid "자세히"
 msgstr "More"
 
 #: scenes/combat/item_comparison.gd
+#: scenes/combat/preparation_detail.gd
 msgid "강화 +%d"
 msgstr "Refined +%d"
 
@@ -1716,6 +1723,7 @@ msgid "방어"
 msgstr "Defense"
 
 #: scenes/combat/loot.gd
+#: scenes/combat/preparation_detail.gd
 #: scenes/combat/skill_guide.gd
 msgid "최대 HP"
 msgstr "Max HP"
@@ -1763,16 +1771,16 @@ msgid "사용됨"
 msgstr "Used"
 
 #: scenes/combat/loot.gd
+msgid "근접 무기"
+msgstr "Melee Weapon"
+
+#: scenes/combat/loot.gd
+msgid "원거리 무기"
+msgstr "Ranged Weapon"
+
+#: scenes/combat/loot.gd
 msgid "착용 조건: %s"
 msgstr "Requires: %s"
-
-#: scenes/combat/loot.gd
-msgid "착용 조건: 근접 무기"
-msgstr "Requires: melee weapon"
-
-#: scenes/combat/loot.gd
-msgid "착용 조건: 원거리 무기"
-msgstr "Requires: ranged weapon"
 
 #: scenes/combat/loot.gd
 msgid "장착한 방어구 없음"
@@ -1835,22 +1843,37 @@ msgid "더 이상 이 메시지를 띄우지 않음"
 msgstr "Don't show this again"
 
 #: scenes/combat/preparation.gd
-msgid "받지 않은 아이템이 있습니다."
-msgstr "Some items are still unclaimed."
-
-#: scenes/combat/preparation.gd
 msgid "가방의 물약 %d개: 물약 칸에 넣어야 사용 가능"
 msgstr "Potions in the bag: %d. Move them to a potion slot to use them."
 
 #: scenes/combat/preparation.gd
-msgid "정비를 마치시겠습니까?"
-msgstr "Finish gearing up?"
+#: scenes/combat/turn_hud.gd
+msgid "주사위 강화"
+msgstr "Die Upgrade"
+
+#: scenes/combat/preparation.gd
+#: scenes/combat/turn_hud.gd
+msgid "스킬 포인트"
+msgstr "Skill Point"
+
+#: scenes/combat/preparation.gd
+msgid "다음 정비로"
+msgstr "Next Gear Up"
+
+#: scenes/combat/preparation.gd
+msgid "받지 않은 보상"
+msgstr "Unclaimed Rewards"
+
+#: scenes/combat/preparation.gd
+msgid "가방으로"
+msgstr "To Bag"
 
 #: scenes/combat/preparation.gd
 msgid "가방 아이템 버리기"
 msgstr "Discard Bag Item"
 
 #: scenes/combat/preparation.gd
+#: scenes/combat/preparation_detail.gd
 msgid "버리기"
 msgstr "Discard"
 
@@ -1910,6 +1933,20 @@ msgstr[0] "%d item left on the ground is gone"
 msgstr[1] "%d items left on the ground are gone"
 
 #: scenes/combat/preparation.gd
+#: scenes/hub/forge_screen.gd
+msgid "가방"
+msgstr "Bag"
+
+#: scenes/combat/preparation.gd
+#: scenes/help.gd
+msgid "스킬"
+msgstr "Skills"
+
+#: scenes/combat/preparation.gd
+msgid "배운 스킬"
+msgstr "Learned"
+
+#: scenes/combat/preparation.gd
 msgid "받지 않은 보상 %d개"
 msgid_plural "받지 않은 보상 %d개"
 msgstr[0] "%d Unclaimed Reward"
@@ -1921,53 +1958,32 @@ msgid "가방 %d/%d"
 msgstr "Bag %d/%d"
 
 #: scenes/combat/preparation.gd
+#: scenes/combat/preparation_detail.gd
 msgid "방어구 없음"
 msgstr "No armor"
 
 #: scenes/combat/preparation.gd
+#: scenes/combat/preparation_detail.gd
 msgid "무기 없음"
 msgstr "No weapon"
 
 #: scenes/combat/preparation.gd
+#: scenes/combat/item_data.json
+msgid "방어구"
+msgstr "Armor"
+
+#: scenes/combat/preparation.gd
+msgid "무기"
+msgstr "Weapon"
+
+#: scenes/combat/preparation.gd
+#: scenes/combat/preparation_detail.gd
 msgid "빈 물약 칸"
 msgstr "Empty Potion Slot"
 
 #: scenes/combat/preparation.gd
 msgid "%d막에 회복"
 msgstr "Back in act %d"
-
-#: scenes/combat/preparation.gd
-#: scenes/hub/hub_screen.gd
-msgid "선택"
-msgstr "Select"
-
-#: scenes/combat/preparation.gd
-msgid "되돌릴 수 없음"
-msgstr "This can't be undone"
-
-#: scenes/combat/preparation.gd
-msgid "가방으로 해제"
-msgstr "Unequip to Bag"
-
-#: scenes/combat/preparation.gd
-msgid "무기는 해제 불가"
-msgstr "Weapons can't be unequipped"
-
-#: scenes/combat/preparation.gd
-msgid "%s에게 건네기"
-msgstr "Give to %s"
-
-#: scenes/combat/preparation.gd
-msgid "받는 캐릭터의 물약 칸이 가득 참"
-msgstr "That character's potion slots are full"
-
-#: scenes/combat/preparation.gd
-msgid "물약 %d/%d"
-msgstr "Potions %d/%d"
-
-#: scenes/combat/preparation.gd
-msgid "물약 칸이 가득 참"
-msgstr "Potion slots are full"
 
 #: scenes/combat/preparation.gd
 msgid "%s: %s 받기"
@@ -1982,8 +1998,17 @@ msgid "%s: 교체"
 msgstr "%s: Swap"
 
 #: scenes/combat/preparation.gd
+msgid "물약 칸이 가득 참"
+msgstr "Potion slots are full"
+
+#: scenes/combat/preparation.gd
 msgid "놓을 수 없는 위치 · Esc: 취소"
 msgstr "Can't drop here · Esc: Cancel"
+
+#: scenes/combat/preparation.gd
+#: scenes/combat/preparation_detail.gd
+msgid "가방으로 해제"
+msgstr "Unequip to Bag"
 
 #: scenes/combat/preparation.gd
 msgid "가방에 보관"
@@ -1996,6 +2021,129 @@ msgstr "Give %s: %s"
 #: scenes/combat/preparation.gd
 msgid " · 기존 장비는 가방으로"
 msgstr " · old gear goes to the bag"
+
+#: scenes/combat/preparation_detail.gd
+msgid "착용"
+msgstr "Requires"
+
+#: scenes/combat/preparation_detail.gd
+msgid "물약 %d/%d"
+msgstr "Potions %d/%d"
+
+#: scenes/combat/preparation_detail.gd
+msgid "착용 조건"
+msgstr "Requires"
+
+#: scenes/combat/preparation_detail.gd
+msgid "받기"
+msgstr "Take"
+
+#: scenes/combat/preparation_detail.gd
+#: scenes/help_pages.gd
+msgid "장착"
+msgstr "Equip"
+
+#: scenes/combat/preparation_detail.gd
+msgid "교체"
+msgstr "Swap"
+
+#: scenes/combat/preparation_detail.gd
+msgid "되돌릴 수 없음"
+msgstr "This can't be undone"
+
+#: scenes/combat/preparation_detail.gd
+msgid "무기는 해제 불가"
+msgstr "Weapons can't be unequipped"
+
+#: scenes/combat/preparation_detail.gd
+msgid "%s에게 건네기"
+msgstr "Give to %s"
+
+#: scenes/combat/preparation_detail.gd
+msgid "받는 캐릭터의 물약 칸이 가득 참"
+msgstr "That character's potion slots are full"
+
+#: scenes/combat/preparation_detail.gd
+msgid "강화 완료"
+msgstr "Fully Upgraded"
+
+#: scenes/combat/preparation_detail.gd
+msgid "눈"
+msgstr "Roll"
+
+#: scenes/combat/preparation_detail.gd
+msgid "절대성공 추가"
+msgstr "Add Absolute"
+
+#: scenes/combat/preparation_detail.gd
+msgid "남은 주사위 강화 없음"
+msgstr "No die upgrades left"
+
+#: scenes/combat/preparation_detail.gd
+msgid "d6으로 강화"
+msgstr "Upgrade to d6"
+
+#: scenes/combat/preparation_detail.gd
+msgid "d8로 강화"
+msgstr "Upgrade to d8"
+
+#: scenes/combat/preparation_detail.gd
+msgid "d10으로 강화"
+msgstr "Upgrade to d10"
+
+#: scenes/combat/preparation_detail.gd
+msgid "d12로 강화"
+msgstr "Upgrade to d12"
+
+#: scenes/combat/preparation_detail.gd
+msgid "d20으로 강화"
+msgstr "Upgrade to d20"
+
+#: scenes/combat/preparation_detail.gd
+msgid "쓰는 곳"
+msgstr "Used For"
+
+#: scenes/combat/preparation_detail.gd
+#: scenes/combat/skill_guide.gd
+msgid "내성굴림"
+msgstr "Save"
+
+#: scenes/combat/preparation_detail.gd
+msgid "기본 공격"
+msgstr "Basic Attack"
+
+#: scenes/combat/preparation_detail.gd
+msgid "스킬 강화"
+msgstr "Skill Upgrade"
+
+#: scenes/combat/preparation_detail.gd
+msgid "준비 중"
+msgstr "Coming Soon"
+
+#: scenes/combat/preparation_detail.gd
+msgid "강화하기"
+msgstr "Upgrade"
+
+#: scenes/combat/preparation_detail.gd
+msgid "배우기"
+msgstr "Learn"
+
+#: scenes/combat/preparation_detail.gd
+msgid "%s 먼저"
+msgstr "Learn %s first"
+
+#: scenes/combat/preparation_detail.gd
+msgid "스킬은 %d개까지"
+msgstr "Limit: %d skills"
+
+#: scenes/combat/preparation_detail.gd
+msgid "스킬 포인트 없음"
+msgstr "No skill points"
+
+#: scenes/combat/preparation_detail.gd
+#: scenes/hub/hub_screen.gd
+msgid "선택"
+msgstr "Select"
 
 #: scenes/combat/props.gd
 msgid "끝까지 굴러가 멈춤"
@@ -2724,10 +2872,6 @@ msgstr "Each stack deals damage at the start of the burning unit's turn. Enterin
 #: scenes/combat/skill_guide.gd
 msgid "명중굴림이 이 값 이상이면 명중"
 msgstr "An attack roll of this or higher hits"
-
-#: scenes/combat/skill_guide.gd
-msgid "내성굴림"
-msgstr "Save"
 
 #: scenes/combat/skill_guide.gd
 msgid "대상이 피하려고 굴림"
@@ -4010,6 +4154,14 @@ msgid "안내는 [Esc] 메뉴의 설정에서 끄고 켤 수 있습니다."
 msgstr "Turn tips on or off in Settings, under the [Esc] menu."
 
 #: scenes/combat/tutorial_content.gd
+msgid "스테이지마다 능력치 주사위 하나를 강화할 수 있습니다."
+msgstr "Upgrade one ability die after each stage."
+
+#: scenes/combat/tutorial_content.gd
+msgid "스킬 포인트로 새 스킬을 배웁니다."
+msgstr "Spend skill points to learn new skills."
+
+#: scenes/combat/tutorial_content.gd
 msgid "아이템을 캐릭터에게 끌어다 놓으세요."
 msgstr "Drag an item onto a character."
 
@@ -4153,10 +4305,6 @@ msgid "칸"
 msgstr "Tiles"
 
 #: scenes/help.gd
-msgid "스킬"
-msgstr "Skills"
-
-#: scenes/help.gd
 msgid "튜토리얼이 처음부터 나옵니다"
 msgstr "Tutorial starts over"
 
@@ -4200,10 +4348,6 @@ msgstr "Again: do it"
 #: scenes/help_pages.gd
 msgid "맵 보기"
 msgstr "Map View"
-
-#: scenes/help_pages.gd
-msgid "장착"
-msgstr "Equip"
 
 #: scenes/help_pages.gd
 msgid "보관, 해제"
@@ -4570,10 +4714,6 @@ msgstr "Pick Gear"
 #: scenes/hub/forge_screen.gd
 msgid "장착 중"
 msgstr "Equipped"
-
-#: scenes/hub/forge_screen.gd
-msgid "가방"
-msgstr "In the Bag"
 
 #: scenes/hub/forge_screen.gd
 msgid "장비 없음"
@@ -5179,10 +5319,6 @@ msgstr ""
 #: scenes/combat/item_data.json
 msgid "철검"
 msgstr "Iron Sword"
-
-#: scenes/combat/item_data.json
-msgid "방어구"
-msgstr "Armor"
 
 #: scenes/combat/item_data.json
 msgid "보조 행동: HP 4~10 회복"

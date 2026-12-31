@@ -429,17 +429,31 @@ func can_growth_equip(growth: CombatGrowth, item_or_id: Variant) -> bool:
 	var entry: Dictionary = _entry_from(item_or_id)
 	if entry.is_empty():
 		return false
-	if not missing_requirement(growth, entry).is_empty():
-		return false
-	var unit_def: Dictionary = CombatUnitDefinitions.for_unit(growth.kind, growth.is_ally)
+	return missing_requirement(growth, entry).is_empty() and _fits_range(growth, entry)
+
+
+## 근접 무기는 근접으로 싸우는 직업만, 원거리 무기는 멀리서 싸우는 직업만 낀다.
+static func _fits_range(growth: CombatGrowth, entry: Dictionary) -> bool:
 	var range_type: String = str(entry.get("range_type", ""))
-	if not range_type.is_empty():
-		var is_ranged: bool = bool(unit_def.get("is_ranged", int(unit_def.get("attack_range", 1)) > 1))
-		if range_type == "melee" and is_ranged:
-			return false
-		if range_type == "ranged" and not is_ranged:
-			return false
-	return true
+	if range_type.is_empty():
+		return true
+	var unit_def: Dictionary = CombatUnitDefinitions.for_unit(growth.kind, growth.is_ally)
+	return bool(unit_def.get("is_ranged", int(unit_def.get("attack_range", 1)) > 1)) == (range_type == "ranged")
+
+
+## 무기의 종류. 방어구처럼 종류를 가리지 않으면 빈 글이다.
+func range_type_name(item_or_id: Variant) -> String:
+	match str(_entry_from(item_or_id).get("range_type", "")):
+		"melee":
+			return TranslationServer.tr("근접 무기")
+		"ranged":
+			return TranslationServer.tr("원거리 무기")
+	return ""
+
+
+## 무기 종류가 맞지 않으면 필요한 종류를 돌려준다. 주사위를 아무리 키워도 낄 수 없다.
+func range_blocker(unit: CombatUnit, item_or_id: Variant) -> String:
+	return "" if _fits_range(unit.growth, _entry_from(item_or_id)) else range_type_name(item_or_id)
 
 
 func can_equip(unit: CombatUnit, item_or_id: Variant) -> bool:
@@ -471,18 +485,15 @@ func equip_requirement_blocker(unit: CombatUnit, item_or_id: Variant) -> String:
 	var entry: Dictionary = _entry_from(item_or_id)
 	if entry.is_empty() or can_equip(unit, entry):
 		return ""
-	if not missing_requirement(unit.growth, entry).is_empty():
-		var needed: Dictionary[CombatUnit.Ability, int] = requirements_of(entry)
-		var parts: PackedStringArray = []
-		for ability: CombatUnit.Ability in needed:
-			parts.append("%s d%d" % [CombatUnit.ability_name(ability), needed[ability]])
-		return TranslationServer.tr("착용 조건: %s") % " · ".join(parts)
-	var range_type: String = str(entry.get("range_type", ""))
-	if range_type == "melee":
-		return TranslationServer.tr("착용 조건: 근접 무기")
-	if range_type == "ranged":
-		return TranslationServer.tr("착용 조건: 원거리 무기")
-	return ""
+	# 종류가 다르면 주사위를 키워도 소용없으므로 먼저 알린다.
+	var range_reason: String = range_blocker(unit, entry)
+	if not range_reason.is_empty():
+		return TranslationServer.tr("착용 조건: %s") % range_reason
+	var needed: Dictionary[CombatUnit.Ability, int] = requirements_of(entry)
+	var parts: PackedStringArray = []
+	for ability: CombatUnit.Ability in needed:
+		parts.append("%s d%d" % [CombatUnit.ability_name(ability), needed[ability]])
+	return TranslationServer.tr("착용 조건: %s") % " · ".join(parts)
 
 
 ## 카탈로그의 id와 수치, 얻은 막으로 런타임·저장 형식 `{id, stats, act}` 아이템을 만든다. 모르는 id는 빈 Dictionary다.

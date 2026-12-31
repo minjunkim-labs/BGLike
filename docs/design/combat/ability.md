@@ -49,9 +49,9 @@
 | 최대 HP와 건강 | 아군의 최대 HP = 건강 주사위 면 수 + 10 + 방어구 (4-9). 회복량의 건강 연동은 서포터 기획 때 정함([미정](#미정)) | 구현([#1222](https://github.com/minjunkim-labs/BGLike/issues/1222)) |
 | 이동력 | 능력치와 연동하지 않음. 직업·장비·스킬이 정함 (3-1) | 현행 유지 |
 | 주사위 면 | 한 면은 절대실패, 나머지는 주사위 단계와 같은 숫자부터 1씩 커짐 (3-5) | 구현([#1221](https://github.com/minjunkim-labs/BGLike/issues/1221)) |
-| 치명타 | 전역 규칙을 만들지 않음. 스킬마다 필요할 때 그 스킬 기획에서 정함([#322 기획자 답(2026-11-09)](https://github.com/minjunkim-labs/BGLike/issues/322#issuecomment-6741872928)). 절대성공면 성장은 일정표 범위 밖 | 전역 치명타 없음 |
+| 치명타 | 전역 규칙을 만들지 않음. 스킬마다 필요할 때 그 스킬 기획에서 정함([#322 기획자 답(2026-11-09)](https://github.com/minjunkim-labs/BGLike/issues/322#issuecomment-6741872928)). 절대성공면은 주사위 강화로 얻음([#1223](https://github.com/minjunkim-labs/BGLike/issues/1223)) | 전역 치명타 없음 |
 | 독 제거 등 | 독 제거 DC 4는 M7 확정([#205](https://github.com/minjunkim-labs/BGLike/issues/205)), 나머지는 임시 규칙 (8장). 흘려내기는 2026-10-30 전사 재디자인으로, 충격 화살은 2026-11-09 궁수 재디자인으로 폐지([#528](https://github.com/minjunkim-labs/BGLike/issues/528)) | 넘김 |
-| 능력치 성장 | [주사위 육성](../growth/dice-growth.md). 스테이지를 깰 때마다 주사위 하나를 키움 | [#1223](https://github.com/minjunkim-labs/BGLike/issues/1223). 막마다 받던 주사위 레벨은 [#1222](https://github.com/minjunkim-labs/BGLike/issues/1222)에서 없앰 |
+| 능력치 성장 | [주사위 육성](../growth/dice-growth.md). 스테이지를 깰 때마다 주사위 하나를 키움 | 구현([#1223](https://github.com/minjunkim-labs/BGLike/issues/1223)). 막마다 받던 주사위 레벨은 [#1222](https://github.com/minjunkim-labs/BGLike/issues/1222)에서 없앰 |
 | 절대성공면 획득 | 주사위 강화로만 얻음 (4-11) | [#1223](https://github.com/minjunkim-labs/BGLike/issues/1223) |
 | 지능·솜씨의 내성 용도, 스킬별 내성 | 스킬을 만들거나 고치면서 정함([미정](#미정)) | 기획 논의 |
 

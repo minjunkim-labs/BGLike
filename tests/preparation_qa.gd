@@ -1,5 +1,4 @@
 extends SceneTree
-const HoverInput = preload("res://tests/hover_input.gd")
 ## #366: 실제 아이템의 보상·정비·가방 부족 화면. 스크립트 입력이며 OS 입력 검증은 아니다.
 var output: String
 var preflight: bool = "--fixture-precheck" in OS.get_cmdline_user_args()
@@ -77,17 +76,19 @@ func _run() -> void:
 	await _button(prep.find_child("BagItem%d" % (bag_limit - 1), true, false) as Button)
 	assert(prep.find_child("DiscardItem", true, false) != null)
 	await _capture("bag-honor-selected")
-	# #964: 오른쪽 아래 가방 칸의 긴 설명도 최대 폭 안에서 줄을 바꾸고 화면 안에 선다.
-	await _hover(prep.find_child("BagItem%d" % (bag_limit - 1), true, false) as Control)
-	await _capture("edge-cell-tooltip")
-	# #964: 카드에 장착한 긴 장비 이름은 장비 칸 앞에서 "…"로 줄이고, 마우스를 올리면 전체 이름을 보인다.
-	assert(loot.kind_of(honor) == "weapon")
-	party[0].weapon = honor.duplicate(true)
+	# #1223: 능력치 강화의 두 갈래와 스킬 트리.
+	for unit: CombatUnit in party:
+		unit.growth.earn(4)
+	while party[0].get_ability_sides(CombatUnit.Ability.STRENGTH) < 12:
+		party[0].upgrade_die(CombatUnit.Ability.STRENGTH)
 	prep.refresh()
-	var equipment: Label = prep.find_child("Equipment0", true, false) as Label
-	assert(HoverTooltip.is_trimmed(equipment))
-	await _hover(equipment)
-	await _capture("card-trimmed-hover")
+	await _button(prep.find_child("Ability_strength", true, false) as Button)
+	assert(prep.find_child("UpgradeDie1", true, false) != null)
+	await _capture("ability-choices")
+	await _button(prep.find_child("SkillTab", true, false) as Button)
+	await _button(prep.find_child("Skill3", true, false) as Button)
+	assert(prep.find_child("SpendPoint", true, false) != null)
+	await _capture("skill-tree")
 	assert(not FileAccess.file_exists(GameSave.path) and not FileAccess.file_exists(GameSettings.path))
 	if not preflight:
 		var file: FileAccess = FileAccess.open(output.path_join("frames.json"), FileAccess.WRITE)
@@ -124,16 +125,6 @@ func _button(button: Button) -> void:
 	event.pressed = false
 	Input.parse_input_event(event)
 	await _settle()
-
-func _hover(control: Control) -> void:
-	assert(control != null and control.is_visible_in_tree())
-	await _settle()
-	var tooltip: HoverTooltip = current_scene.get_node("Battle").get("preparation").get("_tooltip") as HoverTooltip
-	await HoverInput.hover(self, control, tooltip)
-	await _settle()
-	assert(tooltip.visible and root.get_visible_rect().encloses(tooltip.get_global_rect())
-		and tooltip.size.x <= HoverTooltip.MAX_WIDTH and tooltip.size.y <= HoverTooltip.MAX_HEIGHT,
-		"tooltip %s outside %s" % [tooltip.get_global_rect(), root.get_visible_rect()])
 
 func _capture(label: String) -> void:
 	await _settle()

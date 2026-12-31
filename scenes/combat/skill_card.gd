@@ -59,6 +59,8 @@ var _expanded: bool
 var pinned: bool = false
 ## 참이면 고정한 창의 끝에 용어를 고르는 키를 적는다. 마우스로 연 창에는 적지 않는다.
 var keyboard: bool = false
+## 참이면 정비의 아래 칸처럼 낮은 자리에 맞춰 비용을 이름 옆에, 효과가 닿는 칸을 오른쪽 위에 두고 움직이는 그림과 여닫는 키를 뺀다. 트리에 넣기 전에 정한다.
+var compact: bool = false
 var _room: float
 ## 비용 줄의 자원 이름. 줄이 넘치면 모두 빼고 기호만 남긴다.
 var _resource_names: Array[Label] = []
@@ -86,12 +88,14 @@ func _ready() -> void:
 	# 근접 기본 공격은 기회 공격과 같은 주변 8칸에 닿는다.
 	var shape: CombatSkillGuide.Shape = CombatSkillGuide.shape("opportunity" if _skill == "attack" and _actor.get_attack_range() == 1 else _skill)
 	var picture: Control = null
-	if _skill in CombatSkillMotion.SKILLS:
+	if compact:
+		_build_compact_top(shape)
+	elif _skill in CombatSkillMotion.SKILLS:
 		picture = CombatSkillMotion.new(_skill)
 	elif shape != null:
 		picture = ShapeView.new(shape)
 	var intro: String = CombatSkillGuide.intro(_skill)
-	if not intro.is_empty():
+	if not intro.is_empty() and not compact:
 		if picture != null and _shown_facts().is_empty():
 			# 수치가 없으면 그림을 핵심 효과 옆에 둔다.
 			var beside: HBoxContainer = _row(6)
@@ -112,6 +116,23 @@ func _ready() -> void:
 	if _skill in CombatActionRules.CONCENTRATION_ACTIONS:
 		add_child(_paragraph("! " + CombatSkillGuide.CONCENTRATION_WARNING, WARNING_COLOR, _room))
 	_build_reach_note()
+
+
+## 그림 옆에 이름과 핵심 효과를 두 줄로 쌓고 오른쪽 끝에 닿는 칸을 둔다. 아래의 수치 줄은 폭을 모두 쓴다.
+func _build_compact_top(shape: CombatSkillGuide.Shape) -> void:
+	var header: HBoxContainer = get_child(0) as HBoxContainer
+	var words: VBoxContainer = header.get_child(-1) as VBoxContainer
+	var width: float = _room
+	for part: Node in header.get_children():
+		if part != words:
+			width -= (part as Control).get_combined_minimum_size().x + 5.0
+	if shape != null:
+		var picture: ShapeView = ShapeView.new(shape)
+		width -= picture.custom_minimum_size.x + 5.0
+		header.add_child(picture)
+	var intro: String = CombatSkillGuide.intro(_skill)
+	if not intro.is_empty():
+		words.add_child(_paragraph(intro, INTRO_COLOR, width))
 
 
 ## 지금 보이는 글. 글 안의 능력치 그림과 어절을 잇는 폭 0 글자는 뺀다. HoverTooltip.shown_text가 쓴다.
@@ -160,14 +181,24 @@ func _build_header() -> void:
 	top_gap.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	top_gap.custom_minimum_size.y = NAME_TOP_GAP
 	column.add_child(top_gap)
-	var title: String = CombatActionRules.PASSIVE_NAMES[_skill] if _is_passive() else CombatActionRules.NAMES[_skill]
+	var title: String = CombatActionRules.skill_name(_skill, _actor.growth)
 	var title_label: Label = _label(title, NAME_COLOR)
 	title_label.theme_type_variation = &"HeadingLabel"
 	title_label.remove_theme_font_size_override("font_size")
-	title_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	var top: HBoxContainer = _row(3)
 	column.add_child(top)
 	top.add_child(title_label)
+	if compact:
+		var beside: HBoxContainer = _row(3)
+		_build_cost(beside)
+		top.add_theme_constant_override("separation", 8)
+		top.add_child(beside)
+		if header.get_combined_minimum_size().x > _room:
+			for resource: Label in _resource_names:
+				resource.free()
+		_resource_names.clear()
+		return
+	title_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	var toggle: HBoxContainer = _row(3)
 	top.add_child(toggle)
 	if pinned:

@@ -120,6 +120,18 @@ func upgrade_die(ability: CombatUnit.Ability, index: int = 0) -> bool:
 	return true
 
 
+## 강화 하나를 쓴 뒤의 모습. 이 성장은 바꾸지 않는다.
+func previewed(ability: CombatUnit.Ability, index: int) -> CombatGrowth:
+	var copy: CombatGrowth = CombatGrowth.new()
+	copy.kind = kind
+	copy.is_ally = is_ally
+	copy.die_steps = die_steps.duplicate()
+	copy.absolute_faces = absolute_faces.duplicate()
+	copy.die_upgrades = 1
+	copy.upgrade_die(ability, index)
+	return copy
+
+
 func starting_skills() -> Array:
 	return _definition().get("starting_skills", [])
 

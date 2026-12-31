@@ -100,7 +100,7 @@ func _test_press_and_skip() -> void:
 	var next_at: Vector2 = guide.overlay.next_button.get_global_rect().get_center()
 	await _click(next_at)
 	await _click(next_at, true)
-	_check(guide.is_showing() and guide.overlay.progress.text == "2/2", "다음을 더블클릭해도 둘째 걸음이 남음")
+	_check(guide.is_showing() and guide.overlay.progress.text == "2/4", "다음을 더블클릭해도 둘째 걸음이 남음")
 	await _click(guide.overlay.panel.get_global_rect().position + Vector2(4, 4))
 	_check(guide.is_showing(), "안내 창 안을 누르면 닫히지 않음")
 	guide.overlay.guide_skip_button.pressed.emit()
@@ -135,11 +135,16 @@ func _test_target_used_up() -> void:
 	var game: Node = await _open(TutorialContent.PREPARATION)
 	var guide: ScreenGuide = _guide(game)
 	var prep: CombatPreparation = guide.get_parent() as CombatPreparation
+	for passed: int in range(2):
+		await create_timer(0.6).timeout
+		guide.overlay.next_button.pressed.emit()
+		await _settle()
+	_check(guide.step() == TutorialContent.GUIDES[TutorialContent.PREPARATION][2], "주사위 강화와 스킬 걸음 다음이 아이템 걸음")
 	(game.get_node("Battle").get("loot") as CombatLoot).bag.clear()
 	prep.refresh()
 	for frame: int in range(12):
 		await process_frame
-	_check(guide.is_showing() and guide.overlay.panel.visible and guide.step() == TutorialContent.GUIDES[TutorialContent.PREPARATION][1],
+	_check(guide.is_showing() and guide.overlay.panel.visible and guide.step() == TutorialContent.GUIDES[TutorialContent.PREPARATION][3],
 		"아이템이 없어지면 HP 걸음으로 감")
 	var health: Control = prep.find_child("Health0", true, false) as Control
 	health.visible = false
