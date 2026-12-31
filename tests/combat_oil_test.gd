@@ -694,6 +694,11 @@ func _test_bottle_save() -> void:
 		var broken: Dictionary = state.duplicate(true)
 		broken.grounds[change[0]][change[1]] = change[2]
 		_check(not CombatActions.is_valid_state(broken, 4, Vector2i(10, 10)), "규칙에 없는 장판 값은 거부: %s" % [change])
+	# 거미의 독안개처럼 4턴 남은 칸도 독의 기간이 숫자가 아니면 오류 없이 거부한다.
+	var mistyped: Dictionary = state.duplicate(true)
+	mistyped.grounds[1][3] = 4
+	mistyped.grounds[1][6] = "0"
+	_check(not CombatActions.is_valid_state(mistyped, 4, Vector2i(10, 10)), "독의 기간이 글자면 거부")
 	var short_entry: Dictionary = state.duplicate(true)
 	short_entry.grounds[0].pop_back()
 	_check(not CombatActions.is_valid_state(short_entry, 4, Vector2i(10, 10)), "독의 기간이 없는 옛 장판은 거부")
