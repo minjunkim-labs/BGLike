@@ -286,6 +286,8 @@ const DAMAGE_TYPES: Dictionary[String, DamageType] = {
 	"bow_bash": DamageType.PHYSICAL, "counter": DamageType.PHYSICAL,
 	"trick_arrow": DamageType.MAGIC, "firework_arrow": DamageType.MAGIC, "keystone": DamageType.MAGIC
 }
+## 장난스러운 화살의 속성과 피해를 정하는 주사위. 능력치 주사위가 아니라 강화해도 커지지 않는다 (궁수 문서).
+const TRICK_ARROW_SIDES: int = 6
 ## 피해 굴림값을 2로 나눠 올리는 동작. 굴림값 = max(1, 눈 + 장비의 피해 능력치 가감). 휩쓸기와 쐐기돌이 쓴다.
 const HALVED_DAMAGE_ACTIONS: Array[String] = ["sweep", "keystone"]
 
@@ -574,7 +576,7 @@ static func combat_uses_text(actor: CombatUnit, action: String) -> String:
 	return TranslationServer.tr("전투마다 %d회 · %d회 남음") % [USES_PER_COMBAT[action], uses_left(actor, action)]
 
 
-## 장난스러운 화살의 지능 d6 눈 → 속성 (궁수 문서). 1은 삐끗(빈 문자열), 2~3 물, 4~6 화염.
+## 장난스러운 화살의 d6 눈 → 속성 (궁수 문서). 1은 삐끗(빈 문자열), 2~3 물, 4~6 화염.
 static func trick_attribute(face: int) -> String:
 	if face <= 1:
 		return ""

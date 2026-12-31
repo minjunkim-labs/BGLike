@@ -1093,8 +1093,8 @@ msgid "%s 바위 썰매: %s 이동 · 마법 슬롯 %d칸 남음"
 msgstr "%s Rock Sled: %s moved · spell slots left: %d"
 
 #: scenes/combat/actions.gd
-msgid "%s 장난스러운 화살: 지능 d%d = %d · %s"
-msgstr "%s Trick Arrow: Intelligence d%d = %d · %s"
+msgid "%s 장난스러운 화살: d%d = %d · %s"
+msgstr "%s Trick Arrow: d%d = %d · %s"
 
 #: scenes/combat/actions.gd
 msgid "삐끗"
@@ -2799,12 +2799,8 @@ msgid "반드시 명중"
 msgstr "Always hits"
 
 #: scenes/combat/skill_guide.gd
-msgid "지능 d%d"
-msgstr "Intelligence d%d"
-
-#: scenes/combat/skill_guide.gd
-msgid "지능 d%d, 명중하면 나온 수만큼"
-msgstr "Intelligence d%d, a hit deals the number rolled"
+msgid "d%d, 명중하면 나온 수만큼"
+msgstr "d%d, a hit deals the number rolled"
 
 #: scenes/combat/skill_guide.gd
 msgid "성공하면 피해 절반"

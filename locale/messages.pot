@@ -976,7 +976,7 @@ msgid "%s 바위 썰매: %s 이동 · 마법 슬롯 %d칸 남음"
 msgstr ""
 
 #: scenes/combat/actions.gd
-msgid "%s 장난스러운 화살: 지능 d%d = %d · %s"
+msgid "%s 장난스러운 화살: d%d = %d · %s"
 msgstr ""
 
 #: scenes/combat/actions.gd
@@ -2649,11 +2649,7 @@ msgid "반드시 명중"
 msgstr ""
 
 #: scenes/combat/skill_guide.gd
-msgid "지능 d%d"
-msgstr ""
-
-#: scenes/combat/skill_guide.gd
-msgid "지능 d%d, 명중하면 나온 수만큼"
+msgid "d%d, 명중하면 나온 수만큼"
 msgstr ""
 
 #: scenes/combat/skill_guide.gd

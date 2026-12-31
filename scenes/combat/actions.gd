@@ -1591,7 +1591,7 @@ func rock_sled(actor: CombatUnit, cell: Vector2i, destination: Vector2i) -> bool
 	return true
 
 
-## 장난스러운 화살(궁수, 행동, 무제한): 칸을 겨눈다. 지능 d6 눈이 속성(1 삐끗, 2~3 물, 4~6 화염)과 피해를 정한다.
+## 장난스러운 화살(궁수, 행동, 무제한): 칸을 겨눈다. d6 눈이 속성(1 삐끗, 2~3 물, 4~6 화염)과 피해를 정한다.
 ## 칸에 유닛이 있으면(아군 포함) 솜씨 명중굴림을 하고, 속성은 명중과 무관하게 칸에 닿는다. 유닛 효과(피해·화상·화상 제거)는 명중해야 한다.
 func trick_arrow(actor: CombatUnit, cell: Vector2i) -> bool:
 	if not status_clock.can_act(actor) or not CombatActionRules.is_ready(actor, "trick_arrow") or not can_aim(actor, "trick_arrow", cell):
@@ -1602,11 +1602,11 @@ func trick_arrow(actor: CombatUnit, cell: Vector2i) -> bool:
 	CombatActionRules.pay(actor, "trick_arrow")
 	changed.emit()
 	var revision: int = resolution.revision
-	var sides: int = actor.get_ability_sides(CombatUnit.Ability.INTELLIGENCE)
-	# 속성을 정하는 주사위라 능력치 주사위의 면(4-11)이 아니라 1~n을 그대로 쓴다.
+	# 속성을 정하는 주사위라 능력치와 상관없고, 면(4-11)도 1~6을 그대로 쓴다.
+	var sides: int = CombatActionRules.TRICK_ARROW_SIDES
 	var face: int = dice.roll(sides)
 	var attribute: String = CombatActionRules.trick_attribute(face)
-	logged.emit(tr("%s 장난스러운 화살: 지능 d%d = %d · %s") % [actor.get_display_name(), sides, face,
+	logged.emit(tr("%s 장난스러운 화살: d%d = %d · %s") % [actor.get_display_name(), sides, face,
 		{"": tr("삐끗"), "water": tr("물"), "fire": tr("화염")}[attribute]])
 	var target: CombatUnit = grid.unit_at(cell)
 	if target != null and target.hit_points <= 0:
@@ -1636,8 +1636,7 @@ func trick_arrow(actor: CombatUnit, cell: Vector2i) -> bool:
 		last_damage_rolls = [face]
 		last_damage = face
 		resolution.damage(target, face, false, CombatResolution.cause_text(actor, "trick_arrow"))
-		logged.emit(CombatResolution.damage_text(target, face, "%s · %s d%d %d" % [CombatActionRules.NAMES["trick_arrow"],
-			CombatUnit.ability_name(CombatUnit.Ability.INTELLIGENCE), sides, face]))
+		logged.emit(CombatResolution.damage_text(target, face, "%s · d%d %d" % [CombatActionRules.NAMES["trick_arrow"], sides, face]))
 		feedback.emit(target, str(face))
 		struck.emit(actor, target, target.cell, true)
 		if revision == resolution.revision and target.hit_points > 0:

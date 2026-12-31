@@ -356,24 +356,24 @@ func _test_moving_shot() -> void:
 	await enemy.actions.attack(enemy.units[3], enemy.units[0])
 	_check(not enemy.units[3].moving_shot_ready, "풋내기 궁수에게는 무빙샷이 없음")
 
-## 지능 d6 눈 → 속성 구간 (궁수 문서 장난스러운 화살).
+## d6 눈 → 속성 구간 (궁수 문서 장난스러운 화살).
 func _test_trick_attribute() -> void:
 	var archer: CombatUnit = _fixture().units[0]
 	archer.weapon = {"stats": {"finesse_modifier": -1, "intelligence_modifier": 3, "attack_bonus": 4}}
 	var details: String = CombatActionRules.details(archer, "trick_arrow")
-	_check("피해: 지능 d6" in details and "명중: 솜씨 d20-1 +4" in details,
-		"장난스러운 화살은 지능 눈 그대로 피해를 주고 솜씨 명중에만 보정을 표시: " + details)
+	_check("피해: d6" in details and "명중: 솜씨 d20-1 +4" in details,
+		"장난스러운 화살은 d6 눈 그대로 피해를 주고 솜씨 명중에만 보정을 표시: " + details)
 	var got: Array[String] = []
 	for face: int in range(1, 7):
 		got.append(CombatActionRules.trick_attribute(face))
-	_check(got == ["", "water", "water", "fire", "fire", "fire"], "지능 눈 1 삐끗, 2~3 물, 4~6 화염: " + str(got))
+	_check(got == ["", "water", "water", "fire", "fire", "fire"], "d6 눈 1 삐끗, 2~3 물, 4~6 화염: " + str(got))
 
 
 func _burns(unit: CombatUnit) -> int:
 	return unit.get_status_count("burn")
 
 
-## 장난스러운 화살: 행동 1, 칸 조준, 지능 d6 눈이 속성과 피해, 속성은 명중과 무관하게 칸에, 유닛 효과는 명중해야.
+## 장난스러운 화살: 행동 1, 칸 조준, d6 눈이 속성과 피해, 속성은 명중과 무관하게 칸에, 유닛 효과는 명중해야.
 func _test_trick_arrow() -> void:
 	var f: Fixture = _fixture()
 	var archer: CombatUnit = f.units[0]

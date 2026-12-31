@@ -212,7 +212,7 @@ func _test_fire_ground_supply_and_persistence() -> void:
 	var enemy: CombatUnit = f.units[2]
 	enemy.cell = Vector2i(6, 4)
 	_check(f.actions.throw_oil(archer, Vector2i(5, 4)), "기름병 던지기로 십자 5칸 기름 장판 생성")
-	# 장난스러운 화살(지능 d6=5 화염)로 빈 기름 칸을 쏘아 점화한다.
+	# 장난스러운 화살(d6=5 화염)로 빈 기름 칸을 쏘아 점화한다.
 	f.actions.dice = _dice([5], [6])
 	_check(await f.actions.trick_arrow(archer, Vector2i(5, 4)) and _grounds_of(f, "oil") == 0
 		and _grounds_of(f, "burn") == 5, "화염 속성 장난스러운 화살이 기름을 점화해 불 장판 5칸을 만듦")
