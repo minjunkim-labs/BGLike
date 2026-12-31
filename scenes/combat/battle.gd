@@ -1191,21 +1191,24 @@ func _show_aim(hover: CombatSelection.CoverHover) -> void:
 		if hover.active:
 			# 밀려나는 중인 유닛은 도착할 칸에 선 것으로 겨눈다.
 			var aimed: Vector2 = map.map_to_surface(hover.target_cell) + (target.body_center() - Vector2(0, target.floor_offset_y) if target != null else Vector2(0, -8))
-			var turn: int = signi(roundi(aimed.x - actor.position.x))
-			if picked.active and picked.target_cell == hover.target_cell:
+			var surface: Vector2 = map.map_to_surface(actor.cell)
+			if picked.active:
 				# 눌러 고른 쪽으로 몸을 돌려 활과 줄기가 이어지게 한다. 마우스가 스치기만 할 때는 돌지 않고, 등진 쪽이면 몸에서 시작한다.
-				side = turn
+				side = signi(roundi(map.map_to_surface(picked.target_cell).x - surface.x))
+			var turn: int = signi(roundi(aimed.x - surface.x))
 			var left: bool = actor.facing_left if side == 0 else side < 0
 			var away: bool = turn != 0 and (turn < 0) != left
-			var surface: Vector2 = map.map_to_surface(actor.cell)
 			map.show_aim(surface + (actor.body_center() - Vector2(0, actor.floor_offset_y) if away else CombatPresentation.muzzle(actor, left)), aimed,
-				hover.target_cell, hover.result, CombatHitEffects.LOB_HEIGHT if hover.lob else 0.0, CombatPresentation.overhead_gaps(units))
+				hover.target_cell, hover.result, CombatHitEffects.LOB_HEIGHT if hover.lob else 0.0, CombatPresentation.overhead_gaps(units, map))
 		if target != null and not (hover.active and hover.result.blocked):
 			map.mark_target(target.cell, map.map_to_surface(target.cell) + Vector2(0, target.overhead_rect().position.y - target.floor_offset_y))
 	# 쏘기 시작한 뒤에는 공격 동작이 몸을 돌린다. 그 전에 되돌리면 한 번 번쩍 뒤돈다.
 	if not actions.busy:
 		for unit: CombatUnit in units:
 			unit.aim_side = side if unit == actor else 0
+	# 행동을 써서 쏠 수 없으면 까닭만 알리는 것이라 겨눈 것으로 치지 않는다.
+	if hover.active and selection.shot_action(actor, actions).is_empty():
+		target = null
 	if target == _aimed_unit:
 		return
 	_aimed_unit = target

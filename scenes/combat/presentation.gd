@@ -345,7 +345,7 @@ func _show_enemy_shot(actor: CombatUnit, destination: Vector2) -> void:
 	if _enemy_shot == null:
 		_enemy_shot = CombatAimView.new()
 		add_child(_enemy_shot)
-	_enemy_shot.gaps = overhead_gaps(_units())
+	_enemy_shot.gaps = overhead_gaps(_units(), _map)
 	_enemy_shot.aim(actor.position + Vector2(0, actor.floor_offset_y) + muzzle(actor, actor.facing_left), destination, CombatAimView.ENEMY_COLOR)
 
 
@@ -924,12 +924,14 @@ static func muzzle(actor: CombatUnit, to_left: bool) -> Vector2:
 	return CombatUnit.frame_offset(definition.get("lob_point", definition.get("arrow_point", DEFAULT_ARROW_POINT)), to_left)
 
 
-## 살아 있는 유닛의 HP 바와 상태 아이콘 자리. 겨눈 빛줄기가 비켜 간다.
-static func overhead_gaps(units: Array[CombatUnit]) -> Array[Rect2]:
+## 살아 있는 유닛의 HP 바와 상태 아이콘 자리(맵 좌표). 겨눈 빛줄기가 비켜 간다. 미끄러지는 유닛은 도착할 칸을 본다.
+static func overhead_gaps(units: Array[CombatUnit], map: CombatMap) -> Array[Rect2]:
 	var gaps: Array[Rect2] = []
 	for unit: CombatUnit in units:
 		if unit.hit_points > 0 and unit.visible:
-			gaps.append(Rect2(unit.position + unit.overhead_rect().position, unit.overhead_rect().size))
+			var rect: Rect2 = unit.overhead_rect()
+			rect.position += map.map_to_surface(unit.cell) - Vector2(0, unit.floor_offset_y)
+			gaps.append(rect)
 	return gaps
 
 

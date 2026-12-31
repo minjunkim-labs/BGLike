@@ -90,9 +90,9 @@ const ACTION_RANGE_COLOR: Color = Color(Color("f59e0b"), 0.12)
 const REACH_OUTLINE_COLOR: Color = Color(Color("f59e0b"), 0.85)
 ## 가리킨 이동 칸에서 닿는 칸의 옅은 면과, 거기서 맞힐 수 있는 적 칸의 면. 파란 이동 칸 위에 겹쳐도 보여야 한다.
 const STAND_REACH_COLOR: Color = Color(Color("f59e0b"), 0.24)
-## 효시의 겨눈 선이 바닥에서 뜬 높이(논리 px). 새끼 거미의 몸 가운데다.
-const AIM_LINE_HEIGHT: float = 7.0
 const STAND_TARGET_COLOR: Color = Color(Color("f59e0b"), 0.42)
+## 효시의 겨눈 선이 바닥에서 뜬 높이(논리 px). 새끼 거미(약 5)와 다른 적(약 9)의 몸 가운데 사이라 어느 몸에나 닿는다.
+const AIM_LINE_HEIGHT: float = 7.0
 ## 이동 경로는 바닥 칸에 칠한 띠다(#1009). 유닛과 같은 y 정렬이라 앞에 선 유닛·높은 칸이 가린다.
 ## 맵 좌표 1px(논리 px)에 한 점씩 찍는다. 바닥·유닛 그림은 0.5배라 1점이 그림 텍셀 2×2다.
 const PATH_COLOR: Color = Color("f2e9d8")
