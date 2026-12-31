@@ -367,7 +367,6 @@ func _test_bow_bash_absolute() -> void:
 	_check(boss.units[2].hit_points < 40 and not boss.units[2].fallen and boss.units[2].cell == Vector2i(4, 4), "보스는 피해만 받음")
 
 
-## 궁수(3,4)가 야만인(4,4)을 후려친다. absolute면 명중굴림이 절대성공이다.
 ## 신호를 받은 쪽이 전투를 갈아 끼우면 활 후려치기는 새 전투의 유닛을 밀거나 넘어뜨리지 않는다.
 func _test_bow_bash_stale_battle() -> void:
 	var hit: Fixture = _bash_fixture(true, true)
@@ -383,6 +382,7 @@ func _test_bow_bash_stale_battle() -> void:
 	_check(logged.units[2].cell == Vector2i(6, 4) and not logged.units[2].fallen, "밀침 로그에서 바뀐 전투는 넘어뜨리지 않음")
 
 
+## 궁수(3,4)가 야만인(4,4)을 후려친다. absolute면 명중굴림이 절대성공이다.
 func _bash_fixture(upgraded: bool = false, absolute: bool = false) -> Fixture:
 	var f: Fixture = _fixture()
 	f.units[2].cell = Vector2i(4, 4)

@@ -268,7 +268,7 @@ static func ability_uses(unit: CombatUnit, ability: CombatUnit.Ability) -> Packe
 		if CombatActionRules.belongs_to(unit, "brawn"):
 			skills.append(CombatActionRules.name_of("opportunity"))
 		if CombatActionRules.belongs_to(unit, "phalanx"):
-			skills.append(CombatActionRules.name_of("phalanx"))
+			skills.append(CombatActionRules.name_of("phalanx", unit))
 	if ability == CombatUnit.Ability.INTELLIGENCE and CombatLoot.is_obsidian_robe(unit.armor):
 		skills.append(CombatLoot.new().name_of(unit.armor))
 	if not skills.is_empty():
