@@ -364,10 +364,10 @@ func _test_collect() -> void:
 	await create_timer(ShellClubScreen.RESULT_HOLD * 2.0).timeout
 	screen.point_at("")
 	_check(_button("Collect") != null and not _button("Collect").disabled, "떠나면 받기 버튼이 돌아옴")
-	_check(_button("Collect").has_focus(), "돌아온 받기 버튼에 포커스가 있음")
+	_check(_button("Collect").has_focus(), "돌아온 받기 버튼에 포커스가 있음: %s" % [root.gui_get_focus_owner()])
 	screen.point_at(ShellClubScreen.PRIZE % 0)
 	screen.point_at("")
-	_check(_button("Collect").has_focus(), "포커스가 있던 버튼도 상품을 보고 오면 포커스를 되찾음")
+	_check(_button("Collect").has_focus(), "포커스가 있던 버튼도 상품을 보고 오면 포커스를 되찾음: %s" % [root.gui_get_focus_owner()])
 	screen.point_at(ShellClubScreen.PRIZE % 0)
 	screen.menu_button.grab_focus()
 	screen.point_at("")

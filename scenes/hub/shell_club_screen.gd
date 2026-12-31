@@ -83,9 +83,9 @@ func point_at(cell_name: String) -> void:
 	super(cell_name)
 	if not _can_collect or not cell_name.is_empty() or not is_inside_tree():
 		return
-	# 멈춤 메뉴처럼 다른 곳에 있는 포커스는 빼앗지 않는다.
+	# 멈춤 메뉴처럼 다른 곳에 있는 포커스는 빼앗지 않는다. 판과 나가기 버튼은 받기 전이라 눌러도 아무 일이 없다.
 	var focused: Control = get_viewport().gui_get_focus_owner()
-	if focused == null or focused == board:
+	if focused == null or focused == board or focused == leave_button:
 		_focus_collect()
 
 
