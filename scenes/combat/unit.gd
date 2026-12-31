@@ -178,6 +178,13 @@ class StatusEffect extends RefCounted:
 @export var is_ally: bool = true
 @export var start_cell: Vector2i = Vector2i.ZERO
 
+## 팝업이 가까이 뜰 머리의 크기(논리 px).
+const HEAD_SIZE: Vector2 = Vector2(12, 12)
+## 발밑에서 이보다 먼 자리에는 어떤 유닛의 그림도 닿지 않는다.
+const TOUCH_REACH: float = 96.0
+## 유닛 그림의 동작마다 잰 줄의 양 끝(_measure_rows).
+static var _art_rows: Dictionary[String, Array] = {}
+
 var cell: Vector2i = Vector2i.ZERO
 var is_moving: bool = false:
 	set(value):
@@ -669,6 +676,100 @@ func covers(point: Vector2, margin: float = 0.0) -> bool:
 	return false
 
 
+## 이 유닛의 그림이 rect(맵 좌표)에 걸치는지. 선 자세와, 움직이는 중이면 그 동작의 모든 장을 본다. 휘두르는 칼이 뒤이어 숫자를 지나지 않게 한다.
+## 줄마다 왼쪽 끝부터 오른쪽 끝까지를 몸으로 친다. 팔과 무기 사이의 틈에 숫자가 끼지 않는다.
+func occupies(rect: Rect2) -> bool:
+	return body_shapes().any(func(shape: ArtShape) -> bool: return shape.meets(rect))
+
+
+## occupies()가 보는 그림들. 여러 자리를 한꺼번에 잴 때 한 번만 만든다.
+func body_shapes() -> Array[ArtShape]:
+	var idle: StringName = "idle_left" if looks_left() else "idle_right"
+	var rest: Transform2D = Transform2D(0.0, _sprite.scale, 0.0, Vector2(0, floor_offset_y + body_offset_y))
+	var shapes: Array[ArtShape] = [_art_shape(idle, rest)]
+	if _sprite.animation != idle:
+		shapes.append(_art_shape(_sprite.animation, rest))
+	if _art_place() != rest:
+		shapes.append(_art_shape(_sprite.animation, _art_place()))
+	return shapes
+
+
+## 이번 프레임에 그림이 그려질 자리(유닛 좌표). _sprite의 자리는 _draw()에서야 바뀐다.
+func _art_place() -> Transform2D:
+	return Transform2D(0.0, _sprite.scale, 0.0, Vector2(0, floor_offset_y + body_offset_y) + recoil_offset + pose_offset)
+
+
+## 지금 그려진 그림 그대로 rect(맵 좌표)에 닿는지.
+func touches(rect: Rect2) -> bool:
+	return rect.intersects(Rect2(position, Vector2.ZERO).grow(TOUCH_REACH)) and _art_shape(_sprite.animation, _art_place(), _sprite.frame).meets(rect)
+
+
+## 상태 아이콘이 rect(맵 좌표)에 닿는지.
+func has_icons_over(rect: Rect2) -> bool:
+	return not get_status_icons().is_empty() and Rect2(overhead_rect().position + position, overhead_rect().size).intersects(rect)
+
+
+## 걷거나 휘두르는 그림인지.
+func is_acting() -> bool:
+	return not _sprite.animation.begins_with("idle")
+
+
+## 한 자세로 그려진 그림이 맵에서 차지하는 줄들.
+class ArtShape extends RefCounted:
+	var rows: Array[Vector2i]
+	var bounds: Rect2
+	var to_art: Transform2D
+
+	func meets(rect: Rect2) -> bool:
+		return way_out(rect, true) > 0.0
+
+	## rect가 그림에 닿지 않으면 0, 닿으면 위(up)나 아래로 적어도 이만큼 가야 벗어난다.
+	func way_out(rect: Rect2, up: bool) -> float:
+		if not bounds.intersects(rect):
+			return 0.0
+		var area: Rect2 = to_art * rect
+		var first: int = maxi(floori(area.position.y), 0)
+		var last: int = mini(ceili(area.end.y), rows.size()) - 1
+		for step: int in range(last - first + 1):
+			var y: int = first + step if up else last - step
+			if rows[y].x < area.end.x and rows[y].y > area.position.x:
+				return maxf(0.01, (area.end.y - y if up else y + 1 - area.position.y) * bounds.size.y / rows.size())
+		return 0.0
+
+
+## frame이 -1이면 그 동작의 모든 장을 겹쳐 본다.
+func _art_shape(animation: StringName, place: Transform2D, frame: int = -1) -> ArtShape:
+	var key: String = "%s/%s/%d" % [get_art_id(), animation, frame]
+	if not _art_rows.has(key):
+		_art_rows[key] = _measure_rows(_sprite.sprite_frames, animation, frame)
+	var shape: ArtShape = ArtShape.new()
+	shape.rows = _art_rows[key]
+	var to_map: Transform2D = Transform2D(0.0, position) * place * Transform2D(0.0, _sprite.offset)
+	shape.to_art = to_map.affine_inverse()
+	shape.bounds = to_map * Rect2(Vector2.ZERO, _sprite.sprite_frames.get_frame_texture(animation, 0).get_size())
+	return shape
+
+
+## 동작의 모든 장(only가 있으면 그 장만)을 겹쳤을 때 줄마다 칠해진 픽셀의 왼쪽 끝과 오른쪽 끝. 빈 줄은 어디에도 걸치지 않는 값이다.
+static func _measure_rows(frames: SpriteFrames, animation: StringName, only: int) -> Array[Vector2i]:
+	var rows: Array[Vector2i] = []
+	for y: int in range(frames.get_frame_texture(animation, 0).get_height()):
+		var row: Vector2i = Vector2i(1 << 20, -(1 << 20))
+		for frame: int in range(frames.get_frame_count(animation)) if only < 0 else [only]:
+			var image: Image = CombatMap.art_image(frames.get_frame_texture(animation, frame))
+			var line: Rect2i = image.get_region(Rect2i(0, y, image.get_width(), 1)).get_used_rect()
+			if line.has_area():
+				row = Vector2i(mini(row.x, line.position.x), maxi(row.y, line.end.x))
+		rows.append(row)
+	return rows
+
+
+## 머리(그림 꼭대기에서 HEAD_SIZE만큼)와 그 위 HP 바·상태 아이콘의 자리(맵 좌표). 팝업이 여기 가까이에 뜬다.
+func head_rect() -> Rect2:
+	var head: Rect2 = Rect2(Vector2(-HEAD_SIZE.x / 2.0, floor_offset_y + body_offset_y + _art_top_y), HEAD_SIZE).merge(overhead_rect())
+	return Rect2(head.position + position, head.size)
+
+
 ## 머리 위 HP 바의 화면 자리.
 func bar_screen_rect() -> Rect2:
 	return get_global_transform_with_canvas() * Rect2(-9, floor_offset_y + get_status_label_y() + 4, 18, 4)
@@ -722,19 +823,15 @@ func get_status_layout(entries: Array[Dictionary]) -> Array[Dictionary]:
 	return slots
 
 
-## 상태 아이콘 줄이 차지할 화면 영역을 padding만큼 넓힌다. 팝업 배치가 피한다.
-## with_new_status면 상태 하나가 새로 걸렸을 때의 영역이다(새 아이콘 또는 점 셋이 생길 자리). 아이콘이 없으면 빈 Rect2다.
-func get_status_area(padding: float, with_new_status: bool = false) -> Rect2:
-	var entries: Array[Dictionary] = get_status_icons()
-	if with_new_status:
-		entries.resize(mini(entries.size() + 1, STATUS_ICON_ORDER.size()))
-	var slots: Array[Dictionary] = get_status_layout(entries)
+## 상태 아이콘 줄이 차지하는 화면 영역. 아이콘이 없으면 빈 Rect2다.
+func get_status_area() -> Rect2:
+	var slots: Array[Dictionary] = get_status_layout(get_status_icons())
 	if slots.is_empty():
 		return Rect2()
 	var area: Rect2 = slots[0]["rect"]
 	for slot: Dictionary in slots:
 		area = area.merge(slot["rect"])
-	return (get_global_transform_with_canvas() * area).grow(padding)
+	return get_global_transform_with_canvas() * area
 
 
 ## local_point(유닛 좌표) 아래 상태 아이콘 칸. 없으면 빈 Dictionary다. 점 셋 칸은 숨은 상태 모두를 가진다.

@@ -1103,7 +1103,7 @@ func _hover_place() -> void:
 ## 유닛의 몸과 머리 위 HP 바, 상태 아이콘이 차지하는 화면 자리.
 func _body_screen_rect(unit: CombatUnit) -> Rect2:
 	var body: Rect2 = (unit.get_global_transform_with_canvas() * Rect2(-12, unit.floor_offset_y - 24, 24, 30)).merge(unit.bar_screen_rect())
-	var icons: Rect2 = unit.get_status_area(0.0)
+	var icons: Rect2 = unit.get_status_area()
 	return body.merge(icons) if icons.has_area() else body
 
 

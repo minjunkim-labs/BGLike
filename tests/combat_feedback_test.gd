@@ -6,6 +6,15 @@ const MonsterBaseline = preload("res://tests/monster_baseline.gd")
 const ScriptedDice = preload("res://tests/scripted_dice.gd")
 const CaptureObserver = preload("res://tests/capture_observer.gd")
 
+## 다른 노드들이 이번 프레임을 마친 뒤에 알린다.
+class LateFrame extends Node:
+	signal passed
+
+	func _process(_delta: float) -> void:
+		# 유닛을 옮기는 Tween과 팝업 맞추기가 끝난 뒤, 곧 그릴 모습을 본다.
+		create_tween().tween_callback(passed.emit.call_deferred)
+
+
 var checks: int = 0
 var failures: int = 0
 var battle: Node2D
@@ -134,6 +143,7 @@ func _run() -> void:
 		_check(observer.last_error == OK and observer.frame_count > 0, "원본 프레임 저장")
 		observer.stop()
 	var problems: Array[String] = ScriptedDice.finish()
+	_check(collisions.is_empty(), "끝까지 팝업 겹침 없음: %s" % str(collisions))
 	_check(problems.is_empty(), "준비한 주사위 모두 소비: %s" % str(problems))
 	finished = true
 	print("Combat feedback: %d checks, %d failures; samples=%d; collisions=%s" % [
@@ -356,7 +366,7 @@ func _test_crowded_feedback() -> void:
 				var scale: float = absf(canvas.get_scale().x)
 				placed.append({"unit": unit, "text": text, "rect": canvas * child.get_rect(),
 					"origin": canvas * (unit.position + Vector2(-16, unit.floor_offset_y + unit.get_status_label_y() - 5)),
-					"padding": 2.0 * scale, "near": CombatPresentation.FEEDBACK_NEAR * scale})
+					"padding": 2.0 * scale, "near": 40.0 * scale})
 	actions.feedback.connect(record)
 	_check(await actions.attack(attacker, archer), "밀집 배치에서 새끼 거미 공격 실행")
 	attacker.refill_turn_resources()
@@ -642,7 +652,7 @@ func _check_apart(presentation: CombatPresentation, cases: Array, message: Strin
 	await process_frame
 
 
-## 위쪽 HUD 바로 아래: 피해 팝업은 뒤이어 걸릴 상태의 자리를 비우고, 이로운 팝업만 그 빈 줄까지 내려온다.
+## 머리 위가 막혀도 몸을 덮지 않는다: 조금 막히면 덜 떠오르고, 다 막히면 머리 바로 옆에 뜬다. 막는 창을 머리 위에서 조금씩 내려 본다.
 func _test_popup_under_hud(unit: CombatUnit) -> void:
 	var presentation: CombatPresentation = battle.get("presentation") as CombatPresentation
 	unit.clear_unit_effects()
@@ -650,32 +660,269 @@ func _test_popup_under_hud(unit: CombatUnit) -> void:
 	_check(unit.get_status_icons().is_empty(), "HUD 아래 팝업 전제조건: 상태 없음")
 	var floor_offset: float = unit.floor_offset_y
 	var scale: float = presentation.get_global_transform_with_canvas().get_scale().y
-	# 기준 자리에서 떠오르지 못할 만큼만, 그리고 기준 자리까지 덮도록 가짜 HUD를 놓는다. 마지막 값은 높은 칸에 선 만큼의 높이다.
-	for case: Array in [["", 4.0, false, 0.0], ["", -4.0, false, 0.0], ["", -4.0, false, -8.0], ["phalanx", -4.0, true, 0.0]]:
-		var probe: CombatPopup = presentation.show_feedback(unit, "5", [], case[0])
-		var above: float = (CombatPresentation.FEEDBACK_STATUS_GAP + probe.size.y) * scale
-		unit.floor_offset_y = floor_offset + float(case[3])
-		var foot: Vector2 = unit.get_global_transform_with_canvas() * Vector2(0, unit.floor_offset_y)
-		var head: Vector2 = foot + Vector2(0, unit.get_status_label_y() * scale)
-		var slot: Rect2 = unit.get_status_area(0.0, true)
-		var panel: Rect2 = Rect2(0, 0, root.get_visible_rect().size.x, head.y - above - float(case[1]))
-		presentation.clear_feedback()
-		await process_frame
-		var popup: CombatPopup = presentation.show_feedback(unit, "5", [panel], case[0])
-		var rect: Rect2 = popup.get_global_transform_with_canvas() * Rect2(Vector2.ZERO, popup.size)
-		var centered: bool = absf(rect.get_center().x - head.x) <= scale
-		_check(not rect.intersects(panel) and rect.intersects(slot) == case[2],
-			"HUD 아래 %s 팝업은 HUD를 피하고 상태 자리는 %s: %s" % [case[0], "쓴다" if case[2] else "비운다", rect])
-		if case[2] or float(case[1]) > 0.0:
-			_check(centered and float(popup.get_meta("feedback_rise", CombatPresentation.FEEDBACK_RISE)) < CombatPresentation.FEEDBACK_RISE,
-				"HUD에 닿으면 옆으로 밀지 않고 덜 떠오른다")
-		else:
-			var bar_bottom: float = head.y + CombatPresentation.FEEDBACK_BODY_GAP * scale
-			var highest: float = rect.position.y - float(popup.get_meta("feedback_rise", CombatPresentation.FEEDBACK_RISE)) * scale
-			_check(centered and highest >= bar_bottom - 1.0 and rect.end.y <= foot.y + 1.0, "머리 위에 자리가 없으면 옆이 아니라 대상의 몸 위에 뜬다: %s" % rect)
+	for icon: String in ["", "phalanx"]:
+		# 마지막은 높은 칸에 선 만큼의 높이다.
+		for height: float in [0.0, -8.0]:
+			unit.floor_offset_y = floor_offset + height
+			var head: Vector2 = unit.get_global_transform_with_canvas() * Vector2(0, unit.floor_offset_y + unit.get_status_label_y())
+			for room: float in [40.0, 24.0, 18.0, 14.0, 10.0, 4.0, 0.0, -8.0]:
+				var panel: Rect2 = Rect2(0, 0, root.get_visible_rect().size.x, head.y - room * scale)
+				var popup: CombatPopup = presentation.show_feedback(unit, "5", [panel], icon)
+				var rect: Rect2 = popup.get_global_transform_with_canvas() * Rect2(Vector2(0, -popup.rise), popup.size + Vector2(0, popup.rise))
+				var message: String = "%s 높이 %.0f, 위가 %.0f 빔: %s" % [icon, height, room, rect]
+				_check(not rect.intersects(panel), "팝업은 HUD를 피한다: " + message)
+				_check(_covered_units(popup).is_empty(), "팝업은 유닛을 덮지 않는다: " + message)
+				var aside: float = absf(rect.get_center().x - head.x) / scale
+				if room >= 14.0:
+					_check(aside <= 1.0 and (room >= 18.0) == is_equal_approx(popup.rise, CombatPresentation.FEEDBACK_RISE),
+						"자리가 좁으면 옆으로 밀지 않고 덜 떠오른다: %.1f, %s" % [popup.rise, message])
+				_check(aside <= 30.0 and rect.end.y >= head.y - 30.0 * scale and rect.position.y <= head.y + 40.0 * scale, "팝업은 머리 가까이에 뜬다: " + message)
+				presentation.clear_feedback()
+				await process_frame
 	unit.floor_offset_y = floor_offset
+	await _test_popup_spares_units(presentation)
+	await _test_popup_makes_room(presentation, unit)
+	await _test_popup_spares_movers(presentation)
+
+
+## 유닛들이 여러 모양으로 붙어 서고, 여러 번 맞고, 화면 끝에 서도 팝업은 떠오르는 내내 살아 있는 유닛의 그림을 덮지 않고 맞은 유닛 가까이에 뜬다.
+func _test_popup_spares_units(presentation: CombatPresentation) -> void:
+	var units: Array[CombatUnit] = battle.get("units")
+	var callbacks: CombatPresentation.HostCallbacks = presentation.get("_callbacks")
+	var camera_shift: Callable = callbacks.camera_shift
+	callbacks.camera_shift = Callable()
+	var camera: CombatCamera = battle.get("camera") as CombatCamera
+	var saved: Array[Vector2i] = []
+	var hit_points: Array[int] = []
+	for unit: CombatUnit in units:
+		saved.append(unit.cell)
+		hit_points.append(unit.hit_points)
+		unit.hit_points = unit.get_max_hit_points()
+	var random: RandomNumberGenerator = RandomNumberGenerator.new()
+	random.seed = 1231
+	var covered: Array[String] = []
+	var distant: Array[String] = []
+	for trial: int in range(60):
+		var cells: Array[Vector2i] = []
+		for x: int in range(3, 7):
+			for y: int in range(4, 8):
+				cells.append(Vector2i(x, y))
+		for unit: CombatUnit in units:
+			_place(unit, cells.pop_at(random.randi_range(0, cells.size() - 1)))
+		var target: CombatUnit = units[trial % units.size()]
+		# 화면의 가운데와 네 끝. HUD가 머리 위에 걸리는 자리도 있다.
+		var spot: Vector2 = root.get_visible_rect().size * Vector2([0.5, 0.06, 0.94, 0.3, 0.7][trial % 5], [0.5, 0.4, 0.6, 0.2, 0.3][trial % 5])
+		camera.pan(_head_point(target) - spot)
+		await process_frame
+		var popups: Array[CombatPopup] = []
+		var obstacles: Array[Rect2] = presentation.call("_feedback_obstacles")
+		for text: String in ["12", "5"]:
+			popups.append(presentation.show_feedback(target, text, obstacles))
+		var head: Vector2 = _head_point(target)
+		if root.get_visible_rect().has_point(head) and not obstacles.any(func(rect: Rect2) -> bool: return rect.grow(20.0).has_point(head)):
+			var scale: float = presentation.get_global_transform_with_canvas().get_scale().y
+			var shown: Rect2 = popups[0].get_global_transform_with_canvas() * Rect2(Vector2.ZERO, popups[0].size)
+			# 열한 유닛이 열여섯 칸에 붙어 서고 위에 HUD까지 있는 자리가 가장 멀다(약 52).
+			if shown.get_center().distance_to(head) > 56.0 * scale:
+				distant.append("%d: %s, 머리 %s" % [trial, shown, head])
+		for popup: CombatPopup in popups:
+			for step: int in range(48):
+				if not _covered_units(popup).is_empty():
+					covered.append("%d %s %d" % [trial, popup.text, step])
+					break
+				popup.call("_process", 1.0 / 60.0)
+		presentation.clear_feedback()
+	_check(covered.is_empty(), "팝업은 떠오르는 내내 유닛을 덮지 않는다: %s" % str(covered))
+	_check(distant.is_empty(), "보이는 유닛의 팝업은 머리 가까이에 뜬다: %s" % str(distant))
+	for index: int in range(units.size()):
+		_place(units[index], saved[index])
+		units[index].hit_points = hit_points[index]
+	callbacks.camera_shift = camera_shift
+	camera.reset()
+	await process_frame
+
+
+## 상태가 없으면 HP 바 바로 위에 뜨고, 같은 공격으로 상태가 걸리면 새 아이콘에 자리를 내준다.
+func _test_popup_makes_room(presentation: CombatPresentation, unit: CombatUnit) -> void:
+	var popup: CombatPopup = presentation.show_feedback(unit, "5")
+	var bar: Rect2 = Rect2(unit.overhead_rect().position + unit.position, unit.overhead_rect().size)
+	_check(popup.get_rect().end.y <= bar.position.y and popup.get_rect().end.y >= bar.position.y - 4.0, "상태가 없으면 HP 바 바로 위에 뜬다: %s, %s" % [popup.get_rect(), bar])
+	unit.fallen = true
+	await process_frame
+	await process_frame
+	bar = Rect2(unit.overhead_rect().position + unit.position, unit.overhead_rect().size)
+	_check(not popup.get_rect().intersects(bar), "새로 걸린 상태 아이콘을 덮지 않게 비킨다: %s, %s" % [popup.get_rect(), bar])
+	unit.fallen = false
 	presentation.clear_feedback()
 	await process_frame
+	# 쌓인 팝업은 순서를 지킨 채 함께 올라간다.
+	var stack: Array[CombatPopup] = [presentation.show_feedback(unit, "5"), presentation.show_feedback(unit, "3")]
+	unit.fallen = true
+	await process_frame
+	await process_frame
+	bar = Rect2(unit.overhead_rect().position + unit.position, unit.overhead_rect().size)
+	_check(stack.all(func(shown: CombatPopup) -> bool: return not shown.get_rect().intersects(bar)) and stack[1].get_rect().end.y <= stack[0].position.y,
+		"상태가 걸려도 쌓인 순서와 간격을 지킨다: %s, %s, %s" % [stack[0].get_rect(), stack[1].get_rect(), bar])
+	presentation.clear_feedback()
+	await process_frame
+	# 상태가 이미 있는 유닛이 지나갈 때는 남의 팝업이 튀지 않는다.
+	var other: CombatUnit = (battle.get("units") as Array[CombatUnit])[1]
+	popup = presentation.show_feedback(other, "7")
+	var before: Vector2 = popup.position
+	var place: Vector2 = unit.position
+	unit.is_moving = true
+	for step: int in range(12):
+		unit.position = other.position + Vector2(-30.0 + step * 5.0, -30.0)
+		await process_frame
+	_check(not is_instance_valid(popup) or popup.position.distance_to(before) <= 14.0, "지나가는 유닛의 상태 아이콘 때문에 팝업이 멀리 튀지 않는다")
+	unit.is_moving = false
+	unit.position = place
+	unit.fallen = false
+	presentation.clear_feedback()
+	await process_frame
+
+
+## 팝업이 뜬 뒤에 유닛이 밀리거나, 뛰어 피하거나, 휘둘러도 그림을 덮지 않는다.
+func _test_popup_spares_movers(presentation: CombatPresentation) -> void:
+	var units: Array[CombatUnit] = battle.get("units")
+	var saved: Array[Vector2i] = []
+	for unit: CombatUnit in units:
+		saved.append(unit.cell)
+	var mover: CombatUnit = units[0]
+	_place(units[1], Vector2i(5, 6))
+	_place(units[2], Vector2i(4, 4))
+	for goal: Vector2i in [Vector2i(5, 5), Vector2i(6, 6), Vector2i(4, 5), Vector2i(5, 7)]:
+		_place(mover, Vector2i(3, 6))
+		await process_frame
+		var popups: Array[CombatPopup] = [presentation.show_feedback(mover, "12", presentation.call("_feedback_obstacles"))]
+		mover.cell = goal
+		presentation.call("_on_displaced", mover)
+		_check(presentation.is_gliding(mover), "밀림 전제조건: 미끄러지는 중")
+		var covered: Array[String] = await _watch_covered(presentation, 0.45)
+		_check(covered.is_empty(), "%s로 밀려도 팝업은 유닛을 덮지 않는다: %s" % [goal, covered])
+		_check(is_instance_valid(popups[0]) and popups[0].get_rect().get_center().distance_to(mover.head_rect().get_center()) < 45.0, "%s로 밀린 유닛의 팝업은 새 자리의 머리 가까이에 남는다" % goal)
+		presentation.clear_feedback()
+		await process_frame
+	# 회피 글자는 뛰는 유닛을 따라간다.
+	_place(mover, Vector2i(3, 6))
+	await process_frame
+	presentation.show_feedback(mover, tr("회피"), presentation.call("_feedback_obstacles"))
+	mover.cell = Vector2i(4, 7)
+	presentation.animate_jump(mover, mover.cell)
+	var hidden: Array[String] = await _watch_covered(presentation, 0.5)
+	_check(hidden.is_empty(), "뛰어 피하는 동안 회피 글자는 유닛을 덮지 않는다: %s" % str(hidden))
+	_check(not mover.is_moving and _near_head(mover), "회피 글자는 뛰는 유닛을 따라가 내려앉은 자리의 머리 가까이에 있다")
+	presentation.clear_feedback()
+	await process_frame
+	# 맞고도 계속 걷는 유닛의 숫자는 함께 가며 0.8초 동안 남는다.
+	for direction: Vector2i in [Vector2i(-1, -1), Vector2i(0, -1), Vector2i(1, 0)]:
+		_place(units[1], Vector2i(7, 8))
+		_place(mover, Vector2i(5, 6))
+		await process_frame
+		var number: CombatPopup = presentation.show_feedback(mover, "12", presentation.call("_feedback_obstacles"))
+		_walk(presentation, mover, [mover.cell + direction, mover.cell + direction * 2])
+		var trodden: Array[String] = await _watch_covered(presentation, 0.7)
+		_check(trodden.is_empty(), "%s로 걸어도 숫자는 유닛을 덮지 않는다: %s" % [direction, trodden])
+		_check(is_instance_valid(number) and _near_head(mover), "%s로 걸어도 숫자는 읽을 때까지 머리 가까이에 남는다" % direction)
+		presentation.clear_feedback()
+		await create_timer(0.3).timeout
+	# 막는 것이 없으면 걷는 내내 깜빡이지 않는다. 다른 유닛은 멀리 둔다.
+	_place(units[1], Vector2i(1, 8))
+	_place(units[2], Vector2i(8, 1))
+	_place(mover, Vector2i(5, 7))
+	(battle.get("camera") as CombatCamera).pan(_head_point(mover) - root.get_visible_rect().size * Vector2(0.5, 0.6))
+	await process_frame
+	var steady: CombatPopup = presentation.show_feedback(mover, "7", presentation.call("_feedback_obstacles"))
+	_walk(presentation, mover, [Vector2i(4, 6), Vector2i(3, 5)])
+	var late: LateFrame = LateFrame.new()
+	late.process_priority = 1000
+	root.add_child(late)
+	var gone: int = 0
+	while is_instance_valid(steady):
+		if not steady.visible:
+			gone += 1
+		await late.passed
+	late.queue_free()
+	_check(gone == 0 and mover.cell == Vector2i(3, 5), "빈 곳에서 걸으면 숫자가 한 프레임도 꺼지지 않는다: %d" % gone)
+	(battle.get("camera") as CombatCamera).reset()
+	_place(units[1], Vector2i(5, 6))
+	_place(units[2], Vector2i(4, 4))
+	_place(mover, Vector2i(4, 7))
+	await process_frame
+	# 맞은 유닛과 이웃이 바로 휘두른다. 숫자는 읽을 만큼 남는다.
+	for swinger: CombatUnit in units:
+		var popup: CombatPopup = presentation.show_feedback(mover, "12", presentation.call("_feedback_obstacles"))
+		await process_frame
+		swinger.play_attack()
+		var struck: Array[String] = await _watch_covered(presentation, 0.35)
+		_check(struck.is_empty(), "%s의 공격 그림도 팝업에 덮이지 않는다: %s" % [swinger.name, struck])
+		_check(is_instance_valid(popup), "%s가 휘둘러도 숫자를 읽을 수 있다" % swinger.name)
+		await create_timer(0.6).timeout
+		presentation.clear_feedback()
+		await process_frame
+	for index: int in range(units.size()):
+		_place(units[index], saved[index])
+	await process_frame
+
+
+func _walk(presentation: CombatPresentation, unit: CombatUnit, path: Array[Vector2i]) -> void:
+	for cell: Vector2i in path:
+		await presentation.animate_movement(unit, cell)
+		unit.cell = cell
+
+
+func _near_head(unit: CombatUnit) -> bool:
+	return _popups().size() == 1 and _popups()[0].visible and _popups()[0].get_rect().get_center().distance_to(unit.head_rect().get_center()) < 45.0
+
+
+func _place(unit: CombatUnit, cell: Vector2i) -> void:
+	unit.cell = cell
+	battle.get("map").call("place_unit", unit, cell)
+
+
+## seconds초 동안 그려지는 모습마다 팝업이 덮은 유닛을 모은다.
+func _watch_covered(presentation: CombatPresentation, seconds: float) -> Array[String]:
+	var covered: Array[String] = []
+	var late: LateFrame = LateFrame.new()
+	late.process_priority = 1000
+	root.add_child(late)
+	var deadline: int = Time.get_ticks_msec() + int(seconds * 1000.0)
+	while Time.get_ticks_msec() < deadline:
+		await late.passed
+		for popup: CombatPopup in presentation.feedback_popups():
+			for unit: CombatUnit in _covered_units(popup):
+				var line: String = "%s / %s" % [popup.text, unit.name]
+				if popup.visible and popup.modulate.a >= 0.1 and line not in covered:
+					covered.append(line)
+	late.queue_free()
+	return covered
+
+
+func _head_point(unit: CombatUnit) -> Vector2:
+	return unit.get_global_transform_with_canvas() * Vector2(0, unit.floor_offset_y + unit.get_status_label_y() + 12.0)
+
+
+## 팝업의 지금 그림(별빛까지)이 덮은 살아 있는 유닛들. 게임의 자리 찾기를 거치지 않고 그림의 픽셀을 센다.
+func _covered_units(popup: CombatPopup) -> Array[CombatUnit]:
+	var drawn: Array[Rect2] = [Rect2(popup.position + popup.art_rect().position, popup.art_rect().size)]
+	var burst: Sprite2D = popup.get_node_or_null("Art/Burst") as Sprite2D
+	if burst != null and burst.visible:
+		var place: Transform2D = Transform2D(0.0, popup.position) * (popup.get_node("Art") as Node2D).transform * burst.transform
+		drawn.append(place * burst.get_rect())
+	var units: Array[CombatUnit] = battle.get("units")
+	return units.filter(func(unit: CombatUnit) -> bool:
+		return unit.hit_points > 0 and unit.visible and drawn.any(func(rect: Rect2) -> bool: return _has_ink(unit, rect)))
+
+
+func _has_ink(unit: CombatUnit, rect: Rect2) -> bool:
+	var sprite: AnimatedSprite2D = unit.get_node("Sprite") as AnimatedSprite2D
+	var image: Image = sprite.sprite_frames.get_frame_texture(sprite.animation, sprite.frame).get_image()
+	# 곧 그릴 자리. 그림 노드의 자리는 그릴 때 바뀐다.
+	var place: Transform2D = Transform2D(0.0, sprite.scale, 0.0, Vector2(0, unit.floor_offset_y + unit.body_offset_y) + unit.recoil_offset + unit.pose_offset)
+	var area: Rect2 = (unit.transform * place).affine_inverse() * rect
+	area.position -= sprite.offset
+	var pixels: Rect2i = Rect2i(area.position.floor(), Vector2i.ZERO).expand(area.end.ceil()).intersection(Rect2i(Vector2i.ZERO, image.get_size()))
+	return pixels.has_area() and not image.get_region(pixels).is_invisible()
 
 
 ## 상태 이상 효과(#635): 신호마다 맞는 폴더의 효과가 한 번 재생되고, 4배속에서 줄며, 이어하기 재실행에서는 없다.
@@ -853,7 +1100,7 @@ func _test_reaction_icons() -> void:
 	presentation.show_reaction(ally, "shock")
 	var raised: Sprite2D = presentation.reaction_icons()[0]
 	var raised_corner: Vector2 = presentation.get_global_transform_with_canvas() * (raised.position + Vector2(0, 5))
-	var status_top: float = ally.get_status_area(0.0).position.y
+	var status_top: float = ally.get_status_area().position.y
 	ally.status_effects = effects_before
 	_check(presentation.reaction_icons().size() == 1 and raised.position.y + 5.0 < plain_corner
 		and raised_corner.y <= status_top,
@@ -1517,8 +1764,12 @@ func _drawn_rect(popup: CombatPopup) -> Rect2:
 
 
 func _monitor() -> void:
+	# 화면에 그려지는 모습을 본다. process_frame은 팝업과 유닛이 이번 프레임의 자리를 정하기 전이다.
+	var late: LateFrame = LateFrame.new()
+	late.process_priority = 1000
+	root.add_child(late)
 	while monitoring:
-		await process_frame
+		await late.passed
 		if not monitoring:
 			return
 		var popups: Array[CombatPopup] = _popups()
@@ -1526,7 +1777,7 @@ func _monitor() -> void:
 		for index: int in range(popups.size()):
 			var popup: CombatPopup = popups[index]
 			popup_styles[popup.text] = [popup.kind]
-			if popup.modulate.a < 0.1:
+			if not popup.visible or popup.modulate.a < 0.1:
 				continue
 			var rect: Rect2 = _drawn_rect(popup)
 			var outside: String = "화면 밖: %s" % popup.text
@@ -1536,10 +1787,14 @@ func _monitor() -> void:
 			for unit: CombatUnit in battle.get("units"):
 				if unit.get_status_icons().is_empty():
 					continue
-				var status_rect: Rect2 = unit.get_status_area(0.0)
+				var status_rect: Rect2 = unit.get_status_area()
 				var status_pair: String = "%s / %s 상태 아이콘" % [popup.text, unit.get_display_name()]
 				if rect.grow(2).intersects(status_rect) and status_pair not in collisions:
 					collisions.append(status_pair)
+			for unit: CombatUnit in _covered_units(popup):
+				var body: String = "%s / %s의 몸" % [popup.text, unit.get_display_name()]
+				if body not in collisions:
+					collisions.append(body)
 			for panel: String in ["Round", "Progress", "OrderScroll", "UnitDetails/UnitPanel", "UnitDetails/AttackPreview", "Skills", "CombatLog", "EndTurn"]:
 				var control: Control = hud.get_node(panel) as Control
 				if control is Label and (not control.is_visible_in_tree() or (control as Label).text.is_empty()):

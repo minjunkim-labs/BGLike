@@ -1273,7 +1273,7 @@ func _test_popups_clear_of_overlays() -> void:
 ## 머리 위 팝업 자리가 spot(화면 좌표)에 오게 유닛 그림을 옮기고, 띄운 팝업의 화면 자리를 돌려준다.
 func _popup_rect_near(unit: CombatUnit, spot: Vector2) -> Rect2:
 	var to_screen: Transform2D = unit.get_global_transform_with_canvas()
-	var above: Vector2 = Vector2(0, unit.floor_offset_y + unit.get_status_label_y() - CombatPresentation.FEEDBACK_STATUS_GAP - 7.0)
+	var above: Vector2 = Vector2(0, unit.floor_offset_y + unit.get_status_label_y() + 4.0 - CombatPresentation.FEEDBACK_GAP - 5.0)
 	unit.position += (spot - to_screen * above) / to_screen.get_scale()
 	var popup: CombatPopup = (battle.get("presentation") as CombatPresentation).show_feedback(unit, "5", hud.feedback_obstacles())
 	var rect: Rect2 = popup.get_global_transform_with_canvas() * Rect2(Vector2.ZERO, popup.size)
