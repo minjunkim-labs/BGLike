@@ -3225,7 +3225,7 @@ msgstr "Concentration, up to %d turns"
 
 #: scenes/combat/skill_trees/archer_skill_tree.gd
 msgid "한 번에 2발"
-msgstr "2 arrows at once"
+msgstr "2 at once"
 
 #: scenes/combat/skill_trees/archer_skill_tree.gd
 msgid "막마다 %d회"
@@ -3233,7 +3233,7 @@ msgstr "%d uses per act"
 
 #: scenes/combat/skill_trees/archer_skill_tree.gd
 msgid "2칸 밀침"
-msgstr "Pushes 2 tiles"
+msgstr "2-tile push"
 
 #: scenes/combat/skill_trees/archer_skill_tree.gd
 msgid "항상 화염 속성"
@@ -3246,11 +3246,11 @@ msgstr "%d uses per battle"
 
 #: scenes/combat/skill_trees/archer_skill_tree.gd
 msgid "두 피해를 더함"
-msgstr "Adds both damage rolls"
+msgstr "Adds both rolls"
 
 #: scenes/combat/skill_trees/archer_skill_tree.gd
 msgid "대상이 넘어짐"
-msgstr "The target topples"
+msgstr "Topples it"
 
 #: scenes/combat/skill_trees/archer_skill_tree.gd
 msgid "장난 아닌 화살"
