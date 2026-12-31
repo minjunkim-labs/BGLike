@@ -163,6 +163,10 @@ static var _terms: LocalizedValue = LocalizedValue.new(func() -> Dictionary[Stri
 })
 
 
+## 강화한 값을 수치 줄이 이미 보이는 스킬. 규칙에 같은 말을 되풀이하지 않는다.
+const UPGRADES_IN_FACTS: Array[String] = ["sweep", "phalanx", "battle_cry"]
+
+
 ## 핵심 효과 한 줄. 없는 동작은 빈 글이다. 강화로 맞는 칸이 바뀐 휩쓸기는 따로 말한다.
 static func intro(skill: String, actor: CombatUnit = null) -> String:
 	if skill == "sweep" and actor != null and actor.has_upgrade(skill):
@@ -187,7 +191,7 @@ static func rules(actor: CombatUnit, skill: String) -> PackedStringArray:
 	if actor == null:
 		return lines
 	var tree: CombatSkillTree = actor.growth.tree()
-	if tree != null and actor.has_upgrade(skill):
+	if tree != null and actor.has_upgrade(skill) and skill not in UPGRADES_IN_FACTS:
 		lines.append(TranslationServer.tr("강화: %s") % tree.upgrade_text(skill, actor))
 	var bonus: String = CombatActionRules.absolute_bonus_text(actor, skill)
 	if not bonus.is_empty() and actor.get_absolute_faces(ROLLED_ABILITIES.get(skill, CombatActionRules.hit_ability(actor, skill))) > 0:

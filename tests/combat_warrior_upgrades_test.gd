@@ -55,7 +55,7 @@ func _run() -> void:
 	_test_texts()
 	for f: Fixture in _fixtures:
 		f.actions.roll_animation = Callable()
-		for signal_name: StringName in [&"logged", &"feedback", &"swept", &"reaction_requested"]:
+		for signal_name: StringName in [&"logged", &"feedback", &"icon_feedback", &"swept", &"reaction_requested"]:
 			for connection: Dictionary in f.actions.get_signal_connection_list(signal_name):
 				f.actions.disconnect(signal_name, connection["callable"] as Callable)
 	_fixtures.clear()
@@ -88,6 +88,7 @@ func _fixture(upgrades: Array[String] = [], enemies: Array[Vector2i] = [Vector2i
 	f.actions.initialize(f.units, f.turns)
 	f.actions.logged.connect(func(message: String) -> void: f.logs.append(message))
 	f.actions.feedback.connect(func(unit: CombatUnit, text: String) -> void: f.feedback.append("%d %s" % [f.units.find(unit), text]))
+	f.actions.icon_feedback.connect(func(unit: CombatUnit, icon: String, text: String) -> void: f.feedback.append("%d %s %s" % [f.units.find(unit), icon, text]))
 	f.actions.swept.connect(func(_actor: CombatUnit, _facing: Vector2i, around: bool, wide: bool) -> void: f.sweeps.append([around, wide]))
 	f.actions.reaction_requested.connect(func(_kind: String, prompt: String) -> void:
 		f.prompts.append(prompt)
@@ -250,7 +251,7 @@ func _test_cross_slash_refunds() -> void:
 		await f.actions.cross_slash(f.units[0], f.units[2])
 		_check(f.units[2].hit_points == 0 and f.units[0].action_left == case[2] and f.units[0].bonus_action_left == case[3],
 			"둘째 타격으로 처치(강화 %s, 절대성공 %s): 행동 %d, 보조 행동 %d" % [case[0], case[1], f.units[0].action_left, f.units[0].bonus_action_left])
-		_check(f.rolls.size() == 1 and ("0 행동 +1" in f.feedback) == case[1] and ("0 보조 행동 +1" in f.feedback) == case[0],
+		_check(f.rolls.size() == 1 and ("0 action +1" in f.feedback) == case[1] and ("0 bonus_action +1" in f.feedback) == case[0],
 			"굴림 창은 하나이고 돌려받은 만큼 머리 위에 띄움: " + str(f.feedback))
 		var spared: Fixture = _fixture(upgrades, [Vector2i(5, 4), Vector2i(9, 9)], 1)
 		spared.actions.dice = _dice([20 if case[1] else 19, 1, 6], [20, 20, 20])
@@ -380,7 +381,7 @@ func _test_brawn() -> void:
 		await f.actions.move_to(enemy, Vector2i(6, 4))
 		_check(enemy.cell == Vector2i(6, 4) and enemy.movement_left == (2 if upgraded else 4),
 			"빗나간 기회 공격(강화 %s) 뒤 남은 이동력: %d" % [upgraded, enemy.movement_left])
-		_check(("2 이동력 절반" in f.feedback) == upgraded and ("빗나가도" in f.prompts[0]) == upgraded, "머리 위와 확인 창: %s %s" % [f.feedback, f.prompts])
+		_check(("2 slowed " in f.feedback) == upgraded and ("빗나가도" in f.prompts[0]) == upgraded, "머리 위와 확인 창: %s %s" % [f.feedback, f.prompts])
 	# 갈 길이 모자라면 닿는 데까지만 간다.
 	var far: Fixture = _fixture(["brawn"])
 	var runner: CombatUnit = far.units[2]
@@ -389,6 +390,18 @@ func _test_brawn() -> void:
 	runner.movement_left = 4
 	far.actions.dice = _dice([1], [12])
 	await far.actions.move_to(runner, Vector2i(9, 4))
+	# 점프 비용이 모자라면 뛰지 못한다.
+	for movement: int in [2, 4]:
+		var jumped: Fixture = _fixture(["brawn"])
+		var jumper: CombatUnit = jumped.units[2]
+		jumped.turns.current_unit = jumper
+		ScriptedDice.start_turn(jumper)
+		jumper.movement_left = movement
+		var cost: int = jumped.actions.jump_cells(jumper)[Vector2i(7, 4)]
+		jumped.actions.dice = _dice([1], [12])
+		await jumped.actions.jump_to(jumper, Vector2i(7, 4))
+		_check(cost == 2 and jumper.bonus_action_left == 0 and jumper.cell == (Vector2i(5, 4) if movement == 2 else Vector2i(7, 4))
+			and jumper.movement_left == (1 if movement == 2 else 0) and not jumped.actions.busy, "이동력 %d로 뛴 점프: %s, 남은 이동력 %d" % [movement, jumper.cell, jumper.movement_left])
 	_check(runner.cell == Vector2i(7, 4) and runner.movement_left == 0 and not far.actions.busy, "이동력 4가 2로 줄어 2칸만 감: %s" % runner.cell)
 
 
@@ -433,9 +446,17 @@ func _test_texts() -> void:
 	var upgraded: CombatUnit = _fixture(tree.skills, [Vector2i(5, 4)], 1).units[0]
 	for skill: String in tree.skills:
 		var line: String = "강화: " + tree.upgrade_text(skill, upgraded)
-		_check(line not in CombatSkillGuide.rules(plain, skill) and line in CombatSkillGuide.rules(upgraded, skill), "%s: 강화한 뒤에만 강화 줄" % skill)
+		_check(line not in CombatSkillGuide.rules(plain, skill)
+			and (line in CombatSkillGuide.rules(upgraded, skill)) == (skill not in CombatSkillGuide.UPGRADES_IN_FACTS), "%s: 강화한 뒤에만 강화 줄. 수치 줄이 말하면 되풀이하지 않음" % skill)
+		var titles: Array[String] = []
+		for unit: CombatUnit in [plain, upgraded]:
+			var card: CombatSkillCard = CombatSkillCard.new(skill, unit, true, 248.0)
+			root.add_child(card)
+			titles.append(card.shown_text().get_slice("\n", 0))
+			card.free()
+		_check(titles[1] == titles[0] + "+", "강화한 스킬의 이름 뒤에 +: " + str(titles))
 	for skill: String in tree.ready_bonuses:
-		var line: String = "절대성공: " + tree.bonus_text(skill)
+		var line: String = "절대성공: " + ("거리 2배, 17칸 공격" if skill == "sweep" else tree.bonus_text(skill))
 		_check(line not in CombatSkillGuide.rules(plain, skill) and line in CombatSkillGuide.rules(upgraded, skill), "%s: 절대성공면이 있을 때만 보너스 줄" % skill)
 	_check("정면 반달 5칸" in CombatActionRules.details(plain, "sweep") and "주변 8칸" in CombatActionRules.details(upgraded, "sweep"), "휩쓸기 사거리 글")
 	_check("AC +3" in CombatActionRules.details(plain, "phalanx") and "AC·내성굴림 +3" in CombatActionRules.details(upgraded, "phalanx"), "팔랑크스 수치 글")

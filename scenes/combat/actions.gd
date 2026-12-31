@@ -762,6 +762,12 @@ func jump_to(actor: CombatUnit, destination: Vector2i) -> bool:
 		logged.emit(tr("%s 점프: 이동 정지, 보조 행동 1 소모") % actor.get_display_name())
 		_finish()
 		return true
+	# 빗나간 괴력의 사내(강화)가 이동력을 반으로 줄여 점프 비용이 모자라면 뛰지 못한다. 남은 이동력은 그대로다.
+	if actor.movement_left < cells[destination]:
+		CombatActionRules.pay(actor, "jump")
+		logged.emit(tr("%s 점프: 이동력 부족, 보조 행동 1 소모") % actor.get_display_name())
+		_finish()
+		return true
 	actor.spend_movement(cells[destination])
 	CombatActionRules.pay(actor, "jump")
 	# 반격으로 마지막 적이 쓰러지면 비용만 소비하고 착지하지 않는다 (#407 답 7번).
@@ -2030,14 +2036,14 @@ func _refund_cross_slash(actor: CombatUnit, absolute: bool) -> void:
 	if absolute:
 		actor.action_left += 1
 		refunds.append(tr("행동 +1"))
+		icon_feedback.emit(actor, "action", "+1")
 	if actor.has_upgrade("cross_slash"):
 		actor.bonus_action_left += 1
 		refunds.append(tr("보조 행동 +1"))
+		icon_feedback.emit(actor, "bonus_action", "+1")
 	if refunds.is_empty():
 		return
 	logged.emit(tr("%s 십자 베기로 처치: %s") % [actor.get_display_name(), ", ".join(refunds)])
-	for refund: String in refunds:
-		feedback.emit(actor, refund)
 
 
 ## 명중굴림의 결과를 로그에 적는 말.
@@ -2370,7 +2376,7 @@ func _opportunity_attack(reactor: CombatUnit, actor: CombatUnit) -> void:
 		if reactor.has_upgrade("brawn") and last_attack != null and not last_attack.success and actor.movement_left > 0:
 			actor.movement_left = ceili(actor.movement_left / 2.0)
 			logged.emit(tr("%s 괴력의 사내: %s 이동력 절반, %d 남음") % [reactor.get_display_name(), actor.get_display_name(), actor.movement_left])
-			feedback.emit(actor, tr("이동력 절반"))
+			icon_feedback.emit(actor, "slowed", "")
 	else:
 		actor.movement_left = 0
 		logged.emit(tr("%s 괴력의 사내: %s 이동 정지") % [reactor.get_display_name(), actor.get_display_name()])

@@ -327,7 +327,7 @@ msgstr ""
 #: scenes/combat/action_rules.gd
 msgid ""
 "방향: 대각선 가능\n"
-"명중굴림: 1번, 모든 적에게 적용\n"
+"명중굴림: 모든 적에게 적용\n"
 "피해: 적마다 굴림\n"
 "맞는 대상: 적만, 높이 ±1\n"
 "적이 없어도: 사용 가능"
@@ -335,7 +335,7 @@ msgstr ""
 
 #: scenes/combat/action_rules.gd
 msgid ""
-"명중굴림: 1번, 명중하면 2회 모두 명중\n"
+"명중굴림: 2회 모두에 적용\n"
 "피해: 타격마다 굴림\n"
 "첫 타격에 쓰러지면: 둘째 타격 취소"
 msgstr ""
@@ -523,7 +523,7 @@ msgstr ""
 
 #: scenes/combat/action_rules.gd
 msgid ""
-"AC: 전사의 건강 주사위가 클수록 증가\n"
+"AC: 건강 주사위가 클수록 증가\n"
 "중첩: 없음\n"
 "전사가 기절하면: 해제"
 msgstr ""
@@ -587,6 +587,10 @@ msgstr ""
 
 #: scenes/combat/action_rules.gd
 msgid "피해 주사위 2번 합산"
+msgstr ""
+
+#: scenes/combat/action_rules.gd
+msgid "거리 2배, 17칸 공격"
 msgstr ""
 
 #: scenes/combat/action_rules.gd
@@ -713,6 +717,10 @@ msgstr ""
 
 #: scenes/combat/actions.gd
 msgid "%s 점프: 이동 정지, 보조 행동 1 소모"
+msgstr ""
+
+#: scenes/combat/actions.gd
+msgid "%s 점프: 이동력 부족, 보조 행동 1 소모"
 msgstr ""
 
 #: scenes/combat/actions.gd
@@ -1223,10 +1231,6 @@ msgstr ""
 
 #: scenes/combat/actions.gd
 msgid "%s 괴력의 사내: %s 이동력 절반, %d 남음"
-msgstr ""
-
-#: scenes/combat/actions.gd
-msgid "이동력 절반"
 msgstr ""
 
 #: scenes/combat/actions.gd

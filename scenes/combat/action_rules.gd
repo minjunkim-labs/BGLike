@@ -57,8 +57,8 @@ static var _effects: LocalizedValue = LocalizedValue.new(func() -> Dictionary[St
 	"spawn": TranslationServer.tr("인접한 빈 칸에 새끼 거미 1마리를 만듭니다."),
 	"spin": TranslationServer.tr("자신을 둘러싼 3×3칸에서 높이 ±1인 모든 아군이 각자 민첩 내성굴림을 합니다.\n성공하면 피해가 절반이 됩니다.\n밀어내지 않습니다.\n횟수와 쉬는 턴의 제한이 없습니다."),
 	"second_wind": TranslationServer.tr("HP를 1d10+1 회복합니다.\n최대 HP를 넘지 않습니다."),
-	"sweep": TranslationServer.tr("방향: 대각선 가능\n명중굴림: 1번, 모든 적에게 적용\n피해: 적마다 굴림\n맞는 대상: 적만, 높이 ±1\n적이 없어도: 사용 가능"),
-	"cross_slash": TranslationServer.tr("명중굴림: 1번, 명중하면 2회 모두 명중\n피해: 타격마다 굴림\n첫 타격에 쓰러지면: 둘째 타격 취소"),
+	"sweep": TranslationServer.tr("방향: 대각선 가능\n명중굴림: 모든 적에게 적용\n피해: 적마다 굴림\n맞는 대상: 적만, 높이 ±1\n적이 없어도: 사용 가능"),
+	"cross_slash": TranslationServer.tr("명중굴림: 2회 모두에 적용\n피해: 타격마다 굴림\n첫 타격에 쓰러지면: 둘째 타격 취소"),
 	"steel_charge": TranslationServer.tr("빗나가면: 밀치기와 전진 없음\n대상이 쓰러져도: 그 칸으로 전진\n막힌 칸, 보스: 피해만\n전진 중: 기회 공격 받지 않음"),
 	"holy_veil": TranslationServer.tr("피해: HP보다 방어막이 먼저 흡수\n다시 쓰면: 더 큰 값 유지"),
 	"battle_cry": TranslationServer.tr("대상: 지금 서 있는 아군만\n전사가 쓰러져도: 유지"),
@@ -100,7 +100,7 @@ static var PASSIVE_EFFECTS: Dictionary[String, String]:
 		return _passive_effects.value()
 static var _passive_effects: LocalizedValue = LocalizedValue.new(func() -> Dictionary[String, String]:
 	return {
-	"phalanx": TranslationServer.tr("AC: 전사의 건강 주사위가 클수록 증가\n중첩: 없음\n전사가 기절하면: 해제"),
+	"phalanx": TranslationServer.tr("AC: 건강 주사위가 클수록 증가\n중첩: 없음\n전사가 기절하면: 해제"),
 	"brawn": TranslationServer.tr("기회 공격: 건강으로 굴림\n명중하면: 대상의 이동력 0"),
 	"moving_shot": TranslationServer.tr("조건: 턴마다 첫 행동 원거리 공격 뒤\n이동력: 소모하지 않음\n기회 공격: 받지 않음\n바로 쓰지 않으면: 소멸"),
 	"mole_feet": TranslationServer.tr("개미지옥: 이동력 절반과 탈출 판정 없음\n개미지옥 위: 명중굴림은 불리\n기름: 미끄러지지 않음")
@@ -310,6 +310,8 @@ static func absolute_bonus_text(actor: CombatUnit, action: String) -> String:
 		return ""
 	if action in BASIC_ATTACKS:
 		return TranslationServer.tr("피해 주사위 2번 합산")
+	if action == "sweep" and actor.has_upgrade(action):
+		return TranslationServer.tr("거리 2배, 17칸 공격")
 	return tree.bonus_text(action) if action in tree.ready_bonuses else ""
 
 

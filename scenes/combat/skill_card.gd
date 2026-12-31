@@ -161,6 +161,9 @@ func _build_header() -> void:
 	top_gap.custom_minimum_size.y = NAME_TOP_GAP
 	column.add_child(top_gap)
 	var title: String = CombatActionRules.PASSIVE_NAMES[_skill] if _is_passive() else CombatActionRules.NAMES[_skill]
+	# 강화한 스킬은 정비 화면처럼 `휩쓸기+`로 적는다.
+	if _actor != null and _actor.has_upgrade(_skill):
+		title += "+"
 	var title_label: Label = _label(title, NAME_COLOR)
 	title_label.theme_type_variation = &"HeadingLabel"
 	title_label.remove_theme_font_size_override("font_size")

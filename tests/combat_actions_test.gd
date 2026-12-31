@@ -5497,7 +5497,7 @@ func _test_scene_input() -> void:
 	_check(units[0].get_ability_sides(CombatUnit.Ability.STRENGTH) == 20
 		and units[2].get_ability_sides(CombatUnit.Ability.STRENGTH) == 10,
 		"실제 장면도 전사 힘d20과 풋내기 힘d10을 사용")
-	actions.dice = _dice_for([1], ScriptedDice.attack_sides(units[0]))
+	actions.dice = _dice_for([1], ScriptedDice.attack_sides(units[0], 1, "opportunity"))
 	actions.reaction_requested.connect(func(kind: String, _prompt: String) -> void:
 		_check(kind == "opportunity" and hud.reaction_dialog.visible and hud.end_button.disabled
 			and hud.reaction_dialog.get_ok_button().text == "공격",
