@@ -83,6 +83,12 @@ func _actions(mage: CombatUnit, foe: CombatUnit) -> CombatActions:
 	return actions
 
 
+## 전사는 원거리 무기인 지팡이를 주사위와 상관없이 낄 수 없으므로 그것부터 알린다.
+func _reason(loot: CombatLoot, unit: CombatUnit, item: Dictionary) -> String:
+	var wrong_type: bool = unit.kind == CombatUnit.Kind.WARRIOR and loot.kind_of(item) == "weapon"
+	return "착용 조건: " + ("원거리 무기" if wrong_type else "지능 d8 · 건강 d6")
+
+
 func _test_43_48_requirements_and_drops() -> void:
 	var loot: CombatLoot = CombatLoot.new()
 	var mage: CombatUnit = _unit(CombatUnit.Kind.MAGE)
@@ -93,7 +99,7 @@ func _test_43_48_requirements_and_drops() -> void:
 		_check(loot.is_valid_item(item) and loot.is_unique(item) and loot.can_equip(mage, item), "마법사만 장착: " + id)
 		for other: CombatUnit in [warrior, archer]:
 			_check(not loot.receive(other, item)
-				and loot.equip_requirement_blocker(other, item) == "착용 조건: 지능 d8 · 건강 d6", "다른 직업은 이유와 함께 거부: " + id)
+				and loot.equip_requirement_blocker(other, item) == _reason(loot, other, item), "다른 직업은 이유와 함께 거부: " + id)
 	_check(loot.range_type_of("groundwater_guide") == "ranged"
 		and loot.definition("groundwater_guide")["stats"].keys() == ["attack_bonus"], "지하수의 인도자는 원거리이고 피해 보정이 없다")
 	_check("전투 시작 시 마법 슬롯 1칸 추가 회복" in loot.describe(_staff(loot))
@@ -121,7 +127,7 @@ func _test_43_48_preparation_buttons() -> void:
 		await process_frame
 		var warrior_button: Button = prep.detail.find_child("Ally0", true, false) as Button
 		var mage_button: Button = prep.detail.find_child("Ally1", true, false) as Button
-		_check(warrior_button.disabled and warrior_button.tooltip_text == "착용 조건: 지능 d8 · 건강 d6",
+		_check(warrior_button.disabled and warrior_button.tooltip_text == _reason(loot, party[0], rewards[index]),
 			"전사의 장착 버튼은 꺼지고 이유를 보인다")
 		_check(not mage_button.disabled and prep.state.can_drop("reward", index, rewards[index], "ally", 1)
 			and not prep.state.can_drop("reward", index, rewards[index], "ally", 0), "마법사만 버튼과 드래그로 장착한다")

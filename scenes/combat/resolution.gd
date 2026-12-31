@@ -337,7 +337,7 @@ func deal_damage(actor: CombatUnit, target: CombatUnit, action: String, halved: 
 			formula = "%s · %s" % [CombatActionRules.NAMES[action], _with_bonus("%s %s ÷ 2 → %d" % [
 				die_text, " + ".join(last_damage_rolls.map(str)), ceili(rolled / 2.0)], damage_bonus)]
 		elif action == "counter":
-			formula = tr("반격, 반드시 명중") + " · " + formula
+			formula = (tr("반격, 피해 절반") if halved else tr("반격, 반드시 명중")) + " · " + formula
 		elif rolling == DamageRoll.HIGHER:
 			formula = tr("애기살") + " · " + formula
 		elif halved:
@@ -410,7 +410,7 @@ func save_together(targets: Array[CombatUnit], action: String, dc: int) -> Dicti
 
 
 func _saving_throw(unit: CombatUnit, ability: CombatUnit.Ability, dc: int, action: String = "") -> CombatChecks.RollResult:
-	return CombatChecks.saving_throw(unit.get_ability_sides(ability), unit.get_defense_bonus(), dc,
+	return CombatChecks.saving_throw(unit.get_ability_sides(ability), unit.get_defense_bonus() + grid.phalanx_save_bonus(unit), dc,
 		CombatActionRules.save_mode(unit, ability, action), dice, unit.get_ability_modifier(ability), unit.get_absolute_faces(ability))
 
 

@@ -41,6 +41,7 @@
 # res://scenes/combat/pit_rims.gd
 # res://scenes/combat/popup.gd
 # res://scenes/combat/preparation.gd
+# res://scenes/combat/preparation_detail.gd
 # res://scenes/combat/preparation_state.gd
 # res://scenes/combat/presentation.gd
 # res://scenes/combat/props.gd
@@ -50,6 +51,7 @@
 # res://scenes/combat/skill_card.gd
 # res://scenes/combat/skill_guide.gd
 # res://scenes/combat/skill_motion.gd
+# res://scenes/combat/skill_tree_view.gd
 # res://scenes/combat/skill_trees/archer_skill_tree.gd
 # res://scenes/combat/skill_trees/mage_skill_tree.gd
 # res://scenes/combat/skill_trees/skill_tree.gd
@@ -172,6 +174,7 @@ msgid "성스러운 장막"
 msgstr "성스러운 장막"
 
 #: scenes/combat/action_rules.gd
+#: scenes/combat/status_clock.gd
 msgid "전투의 함성"
 msgstr "전투의 함성"
 
@@ -339,21 +342,25 @@ msgstr ""
 #: scenes/combat/action_rules.gd
 msgid ""
 "방향: 대각선 가능\n"
-"순서: 시계방향\n"
+"명중굴림: 모든 적에게 적용\n"
+"피해: 적마다 굴림\n"
 "맞는 대상: 적만, 높이 ±1\n"
 "적이 없어도: 사용 가능"
 msgstr ""
 "방향: 대각선 가능\n"
-"순서: 시계방향\n"
+"명중굴림: 모든 적에게 적용\n"
+"피해: 적마다 굴림\n"
 "맞는 대상: 적만, 높이 ±1\n"
 "적이 없어도: 사용 가능"
 
 #: scenes/combat/action_rules.gd
 msgid ""
-"명중과 피해: 타격마다 따로 굴림\n"
+"명중굴림: 2회 모두에 적용\n"
+"피해: 타격마다 굴림\n"
 "첫 타격에 쓰러지면: 둘째 타격 취소"
 msgstr ""
-"명중과 피해: 타격마다 따로 굴림\n"
+"명중굴림: 2회 모두에 적용\n"
+"피해: 타격마다 굴림\n"
 "첫 타격에 쓰러지면: 둘째 타격 취소"
 
 #: scenes/combat/action_rules.gd
@@ -595,12 +602,10 @@ msgstr ""
 #: scenes/combat/action_rules.gd
 msgid ""
 "행동: 이동과 근접 기본 공격만\n"
-"동시에: 1마리\n"
 "차례: 마법사 바로 뒤, Tab으로 조종\n"
 "소멸: 쓰러지거나 전투가 끝나면"
 msgstr ""
 "행동: 이동과 근접 기본 공격만\n"
-"동시에: 1마리\n"
 "차례: 마법사 바로 뒤, Tab으로 조종\n"
 "소멸: 쓰러지거나 전투가 끝나면"
 
@@ -618,15 +623,21 @@ msgstr "무빙샷"
 
 #: scenes/combat/action_rules.gd
 msgid ""
+"AC: 건강 주사위가 클수록 증가\n"
 "중첩: 없음\n"
 "전사가 기절하면: 해제"
 msgstr ""
+"AC: 건강 주사위가 클수록 증가\n"
 "중첩: 없음\n"
 "전사가 기절하면: 해제"
 
 #: scenes/combat/action_rules.gd
-msgid "명중하면: 대상의 이동력 0"
-msgstr "명중하면: 대상의 이동력 0"
+msgid ""
+"기회 공격: 건강으로 굴림\n"
+"명중하면: 대상의 이동력 0"
+msgstr ""
+"기회 공격: 건강으로 굴림\n"
+"명중하면: 대상의 이동력 0"
 
 #: scenes/combat/action_rules.gd
 msgid ""
@@ -684,6 +695,10 @@ msgstr "명중"
 #: scenes/combat/action_rules.gd
 msgid "피해 주사위 2번 합산"
 msgstr "피해 주사위 2번 합산"
+
+#: scenes/combat/action_rules.gd
+msgid "거리 2배, 17칸 공격"
+msgstr "거리 2배, 17칸 공격"
 
 #: scenes/combat/action_rules.gd
 msgid "행동 1"
@@ -766,6 +781,10 @@ msgid "%s · 유리: %s · 불리: %s"
 msgstr "%s · 유리: %s · 불리: %s"
 
 #: scenes/combat/action_rules.gd
+msgid "%s의 절반"
+msgstr "%s의 절반"
+
+#: scenes/combat/action_rules.gd
 msgid "솜씨 d%d 두 번의 합%s"
 msgstr "솜씨 d%d 두 번의 합%s"
 
@@ -791,6 +810,10 @@ msgstr ""
 msgid "괴력의 사내: 명중 시 이동력 0"
 msgstr "괴력의 사내: 명중 시 이동력 0"
 
+#: scenes/combat/action_rules.gd
+msgid "괴력의 사내: 빗나가도 이동력 절반"
+msgstr "괴력의 사내: 빗나가도 이동력 절반"
+
 #: scenes/combat/actions.gd
 msgid "%s 기름병 사용"
 msgstr "%s 기름병 사용"
@@ -812,6 +835,10 @@ msgstr "%s 점프: 회피로 취소, 보조 행동 1 소모"
 #: scenes/combat/actions.gd
 msgid "%s 점프: 이동 정지, 보조 행동 1 소모"
 msgstr "%s 점프: 이동 정지, 보조 행동 1 소모"
+
+#: scenes/combat/actions.gd
+msgid "%s 점프: 이동력 부족, 보조 행동 1 소모"
+msgstr "%s 점프: 이동력 부족, 보조 행동 1 소모"
 
 #: scenes/combat/actions.gd
 msgid "%s 점프: 이동 %d, 보조 행동 1 · 남은 이동 %d"
@@ -1198,12 +1225,44 @@ msgid_plural "%s 휩쓸기: 대상 %d명"
 msgstr[0] "%s 휩쓸기: 대상 %d명"
 
 #: scenes/combat/actions.gd
+msgid "%s → %s: %s · %s (필요 AC %d)"
+msgstr "%s → %s: %s · %s (필요 AC %d)"
+
+#: scenes/combat/actions.gd
+#: scenes/combat/log_style.gd
+#: scenes/combat/presentation.gd
+#: scenes/help_pages.gd
+#: scenes/hub/shell_club_screen.gd
+msgid "빗나감"
+msgstr "빗나감"
+
+#: scenes/combat/actions.gd
 msgid "%s 십자 베기: %s"
 msgstr "%s 십자 베기: %s"
 
 #: scenes/combat/actions.gd
 msgid "십자 베기: 대상이 쓰러져 둘째 타격 취소"
 msgstr "십자 베기: 대상이 쓰러져 둘째 타격 취소"
+
+#: scenes/combat/actions.gd
+msgid "행동 +1"
+msgstr "행동 +1"
+
+#: scenes/combat/actions.gd
+msgid "보조 행동 +1"
+msgstr "보조 행동 +1"
+
+#: scenes/combat/actions.gd
+msgid "%s 십자 베기로 처치: %s"
+msgstr "%s 십자 베기로 처치: %s"
+
+#: scenes/combat/actions.gd
+msgid "명중(절대성공)"
+msgstr "명중(절대성공)"
+
+#: scenes/combat/actions.gd
+msgid "빗나감(절대실패)"
+msgstr "빗나감(절대실패)"
 
 #: scenes/combat/actions.gd
 msgid "%s 강철 돌진: 쓰러진 대상의 칸으로 전진"
@@ -1286,12 +1345,20 @@ msgid "명중 %s"
 msgstr "명중 %s"
 
 #: scenes/combat/actions.gd
+msgid "명중 시 이동 정지, 빗나가도 이동력 절반"
+msgstr "명중 시 이동 정지, 빗나가도 이동력 절반"
+
+#: scenes/combat/actions.gd
 msgid "명중 시 이동 정지"
 msgstr "명중 시 이동 정지"
 
 #: scenes/combat/actions.gd
 msgid "%s 기회 공격: 반응 사용"
 msgstr "%s 기회 공격: 반응 사용"
+
+#: scenes/combat/actions.gd
+msgid "%s 괴력의 사내: %s 이동력 절반, %d 남음"
+msgstr "%s 괴력의 사내: %s 이동력 절반, %d 남음"
 
 #: scenes/combat/actions.gd
 msgid "%s 괴력의 사내: %s 이동 정지"
@@ -1343,22 +1410,6 @@ msgstr "%s 반사신경: 주변 칸으로 회피"
 #: scenes/combat/actions.gd
 msgid "%s 절대성공: 이번 턴에 밀치기 1번"
 msgstr "%s 절대성공: 이번 턴에 밀치기 1번"
-
-#: scenes/combat/actions.gd
-#: scenes/combat/log_style.gd
-#: scenes/combat/presentation.gd
-#: scenes/help_pages.gd
-#: scenes/hub/shell_club_screen.gd
-msgid "빗나감"
-msgstr "빗나감"
-
-#: scenes/combat/actions.gd
-msgid "명중(절대성공)"
-msgstr "명중(절대성공)"
-
-#: scenes/combat/actions.gd
-msgid "빗나감(절대실패)"
-msgstr "빗나감(절대실패)"
 
 #: scenes/combat/actions.gd
 msgid "%s 공격: %s · %s (필요 AC %d)"
@@ -1464,6 +1515,10 @@ msgid "적에게 가려짐"
 msgstr "적에게 가려짐"
 
 #: scenes/combat/dice_roll.gd
+msgid "%d/%d 명중"
+msgstr "%d/%d 명중"
+
+#: scenes/combat/dice_roll.gd
 msgid "AC"
 msgstr "AC"
 
@@ -1481,13 +1536,16 @@ msgid "낮은 눈"
 msgstr "낮은 눈"
 
 #: scenes/combat/dice_roll_view.gd
+#: scenes/combat/preparation_detail.gd
 #: scenes/combat/resolution.gd
+#: scenes/combat/status_clock.gd
 #: scenes/hub/forge_screen.gd
 #: scenes/hub/shell_board.gd
 msgid "절대성공"
 msgstr "절대성공"
 
 #: scenes/combat/dice_roll_view.gd
+#: scenes/combat/preparation_detail.gd
 #: scenes/help_pages.gd
 msgid "절대실패"
 msgstr "절대실패"
@@ -1709,17 +1767,20 @@ msgstr "개미지옥 탈출 힘 내성굴림"
 
 #: scenes/combat/hover_tooltip.gd
 #: scenes/combat/item_comparison.gd
+#: scenes/combat/preparation_detail.gd
 #: scenes/combat/skill_card.gd
 msgid "접기"
 msgstr "접기"
 
 #: scenes/combat/hover_tooltip.gd
 #: scenes/combat/item_comparison.gd
+#: scenes/combat/preparation_detail.gd
 #: scenes/combat/skill_card.gd
 msgid "자세히"
 msgstr "자세히"
 
 #: scenes/combat/item_comparison.gd
+#: scenes/combat/preparation_detail.gd
 msgid "강화 +%d"
 msgstr "강화 +%d"
 
@@ -1738,6 +1799,7 @@ msgid "방어"
 msgstr "방어"
 
 #: scenes/combat/loot.gd
+#: scenes/combat/preparation_detail.gd
 #: scenes/combat/skill_guide.gd
 msgid "최대 HP"
 msgstr "최대 HP"
@@ -1785,16 +1847,16 @@ msgid "사용됨"
 msgstr "사용됨"
 
 #: scenes/combat/loot.gd
+msgid "근접 무기"
+msgstr "근접 무기"
+
+#: scenes/combat/loot.gd
+msgid "원거리 무기"
+msgstr "원거리 무기"
+
+#: scenes/combat/loot.gd
 msgid "착용 조건: %s"
 msgstr "착용 조건: %s"
-
-#: scenes/combat/loot.gd
-msgid "착용 조건: 근접 무기"
-msgstr "착용 조건: 근접 무기"
-
-#: scenes/combat/loot.gd
-msgid "착용 조건: 원거리 무기"
-msgstr "착용 조건: 원거리 무기"
 
 #: scenes/combat/loot.gd
 msgid "장착한 방어구 없음"
@@ -1857,22 +1919,41 @@ msgid "더 이상 이 메시지를 띄우지 않음"
 msgstr "더 이상 이 메시지를 띄우지 않음"
 
 #: scenes/combat/preparation.gd
-msgid "받지 않은 아이템이 있습니다."
-msgstr "받지 않은 아이템이 있습니다."
-
-#: scenes/combat/preparation.gd
 msgid "가방의 물약 %d개: 물약 칸에 넣어야 사용 가능"
 msgstr "가방의 물약 %d개: 물약 칸에 넣어야 사용 가능"
 
 #: scenes/combat/preparation.gd
-msgid "정비를 마치시겠습니까?"
-msgstr "정비를 마치시겠습니까?"
+#: scenes/combat/turn_hud.gd
+msgid "주사위 강화"
+msgstr "주사위 강화"
+
+#: scenes/combat/preparation.gd
+#: scenes/combat/turn_hud.gd
+msgid "스킬 포인트"
+msgstr "스킬 포인트"
+
+#: scenes/combat/preparation.gd
+msgid "다음 정비로"
+msgstr "다음 정비로"
+
+#: scenes/combat/preparation.gd
+msgid "받지 않은 보상"
+msgstr "받지 않은 보상"
+
+#: scenes/combat/preparation.gd
+msgid "가방으로"
+msgstr "가방으로"
+
+#: scenes/combat/preparation.gd
+msgid "가방 %d칸 부족"
+msgstr "가방 %d칸 부족"
 
 #: scenes/combat/preparation.gd
 msgid "가방 아이템 버리기"
 msgstr "가방 아이템 버리기"
 
 #: scenes/combat/preparation.gd
+#: scenes/combat/preparation_detail.gd
 msgid "버리기"
 msgstr "버리기"
 
@@ -1928,6 +2009,20 @@ msgid_plural "줍지 않은 아이템 %d개가 사라졌습니다"
 msgstr[0] "줍지 않은 아이템 %d개가 사라졌습니다"
 
 #: scenes/combat/preparation.gd
+#: scenes/hub/forge_screen.gd
+msgid "가방"
+msgstr "가방"
+
+#: scenes/combat/preparation.gd
+#: scenes/help.gd
+msgid "스킬"
+msgstr "스킬"
+
+#: scenes/combat/preparation.gd
+msgid "배운 스킬"
+msgstr "배운 스킬"
+
+#: scenes/combat/preparation.gd
 msgid "받지 않은 보상 %d개"
 msgid_plural "받지 않은 보상 %d개"
 msgstr[0] "받지 않은 보상 %d개"
@@ -1938,53 +2033,32 @@ msgid "가방 %d/%d"
 msgstr "가방 %d/%d"
 
 #: scenes/combat/preparation.gd
+#: scenes/combat/preparation_detail.gd
 msgid "방어구 없음"
 msgstr "방어구 없음"
 
 #: scenes/combat/preparation.gd
+#: scenes/combat/preparation_detail.gd
 msgid "무기 없음"
 msgstr "무기 없음"
 
 #: scenes/combat/preparation.gd
+#: scenes/combat/item_data.json
+msgid "방어구"
+msgstr "방어구"
+
+#: scenes/combat/preparation.gd
+msgid "무기"
+msgstr "무기"
+
+#: scenes/combat/preparation.gd
+#: scenes/combat/preparation_detail.gd
 msgid "빈 물약 칸"
 msgstr "빈 물약 칸"
 
 #: scenes/combat/preparation.gd
 msgid "%d막에 회복"
 msgstr "%d막에 회복"
-
-#: scenes/combat/preparation.gd
-#: scenes/hub/hub_screen.gd
-msgid "선택"
-msgstr "선택"
-
-#: scenes/combat/preparation.gd
-msgid "되돌릴 수 없음"
-msgstr "되돌릴 수 없음"
-
-#: scenes/combat/preparation.gd
-msgid "가방으로 해제"
-msgstr "가방으로 해제"
-
-#: scenes/combat/preparation.gd
-msgid "무기는 해제 불가"
-msgstr "무기는 해제 불가"
-
-#: scenes/combat/preparation.gd
-msgid "%s에게 건네기"
-msgstr "%s에게 건네기"
-
-#: scenes/combat/preparation.gd
-msgid "받는 캐릭터의 물약 칸이 가득 참"
-msgstr "받는 캐릭터의 물약 칸이 가득 참"
-
-#: scenes/combat/preparation.gd
-msgid "물약 %d/%d"
-msgstr "물약 %d/%d"
-
-#: scenes/combat/preparation.gd
-msgid "물약 칸이 가득 참"
-msgstr "물약 칸이 가득 참"
 
 #: scenes/combat/preparation.gd
 msgid "%s: %s 받기"
@@ -1999,8 +2073,17 @@ msgid "%s: 교체"
 msgstr "%s: 교체"
 
 #: scenes/combat/preparation.gd
+msgid "물약 칸이 가득 참"
+msgstr "물약 칸이 가득 참"
+
+#: scenes/combat/preparation.gd
 msgid "놓을 수 없는 위치 · Esc: 취소"
 msgstr "놓을 수 없는 위치 · Esc: 취소"
+
+#: scenes/combat/preparation.gd
+#: scenes/combat/preparation_detail.gd
+msgid "가방으로 해제"
+msgstr "가방으로 해제"
 
 #: scenes/combat/preparation.gd
 msgid "가방에 보관"
@@ -2013,6 +2096,129 @@ msgstr "%s에게 %s 건네기"
 #: scenes/combat/preparation.gd
 msgid " · 기존 장비는 가방으로"
 msgstr " · 기존 장비는 가방으로"
+
+#: scenes/combat/preparation_detail.gd
+msgid "착용"
+msgstr "착용"
+
+#: scenes/combat/preparation_detail.gd
+msgid "물약 %d/%d"
+msgstr "물약 %d/%d"
+
+#: scenes/combat/preparation_detail.gd
+msgid "착용 조건"
+msgstr "착용 조건"
+
+#: scenes/combat/preparation_detail.gd
+msgid "받기"
+msgstr "받기"
+
+#: scenes/combat/preparation_detail.gd
+#: scenes/help_pages.gd
+msgid "장착"
+msgstr "장착"
+
+#: scenes/combat/preparation_detail.gd
+msgid "교체"
+msgstr "교체"
+
+#: scenes/combat/preparation_detail.gd
+msgid "되돌릴 수 없음"
+msgstr "되돌릴 수 없음"
+
+#: scenes/combat/preparation_detail.gd
+msgid "무기는 해제 불가"
+msgstr "무기는 해제 불가"
+
+#: scenes/combat/preparation_detail.gd
+msgid "%s에게 건네기"
+msgstr "%s에게 건네기"
+
+#: scenes/combat/preparation_detail.gd
+msgid "받는 캐릭터의 물약 칸이 가득 참"
+msgstr "받는 캐릭터의 물약 칸이 가득 참"
+
+#: scenes/combat/preparation_detail.gd
+msgid "강화 완료"
+msgstr "강화 완료"
+
+#: scenes/combat/preparation_detail.gd
+msgid "눈"
+msgstr "눈"
+
+#: scenes/combat/preparation_detail.gd
+msgid "절대성공 추가"
+msgstr "절대성공 추가"
+
+#: scenes/combat/preparation_detail.gd
+msgid "남은 주사위 강화 없음"
+msgstr "남은 주사위 강화 없음"
+
+#: scenes/combat/preparation_detail.gd
+msgid "d6으로 강화"
+msgstr "d6으로 강화"
+
+#: scenes/combat/preparation_detail.gd
+msgid "d8로 강화"
+msgstr "d8로 강화"
+
+#: scenes/combat/preparation_detail.gd
+msgid "d10으로 강화"
+msgstr "d10으로 강화"
+
+#: scenes/combat/preparation_detail.gd
+msgid "d12로 강화"
+msgstr "d12로 강화"
+
+#: scenes/combat/preparation_detail.gd
+msgid "d20으로 강화"
+msgstr "d20으로 강화"
+
+#: scenes/combat/preparation_detail.gd
+msgid "쓰는 곳"
+msgstr "쓰는 곳"
+
+#: scenes/combat/preparation_detail.gd
+#: scenes/combat/skill_guide.gd
+msgid "내성굴림"
+msgstr "내성굴림"
+
+#: scenes/combat/preparation_detail.gd
+msgid "기본 공격"
+msgstr "기본 공격"
+
+#: scenes/combat/preparation_detail.gd
+msgid "스킬 강화"
+msgstr "스킬 강화"
+
+#: scenes/combat/preparation_detail.gd
+msgid "준비 중"
+msgstr "준비 중"
+
+#: scenes/combat/preparation_detail.gd
+msgid "강화하기"
+msgstr "강화하기"
+
+#: scenes/combat/preparation_detail.gd
+msgid "배우기"
+msgstr "배우기"
+
+#: scenes/combat/preparation_detail.gd
+msgid "%s 먼저"
+msgstr "%s 먼저"
+
+#: scenes/combat/preparation_detail.gd
+msgid "스킬은 %d개까지"
+msgstr "스킬은 %d개까지"
+
+#: scenes/combat/preparation_detail.gd
+msgid "스킬 포인트 없음"
+msgstr "스킬 포인트 없음"
+
+#: scenes/combat/preparation_detail.gd
+#: scenes/hub/hub_screen.gd
+msgid "선택"
+msgstr "선택"
 
 #: scenes/combat/props.gd
 msgid "끝까지 굴러가 멈춤"
@@ -2147,6 +2353,10 @@ msgstr "%s에게 피해 %d (%s) · 남은 HP %d"
 #: scenes/combat/resolution.gd
 msgid "%s %s: %s · %s (%d 이상 필요)"
 msgstr "%s %s: %s · %s (%d 이상 필요)"
+
+#: scenes/combat/resolution.gd
+msgid "반격, 피해 절반"
+msgstr "반격, 피해 절반"
 
 #: scenes/combat/resolution.gd
 msgid "반격, 반드시 명중"
@@ -2763,12 +2973,20 @@ msgid "명중굴림이 이 값 이상이면 명중"
 msgstr "명중굴림이 이 값 이상이면 명중"
 
 #: scenes/combat/skill_guide.gd
-msgid "내성굴림"
-msgstr "내성굴림"
-
-#: scenes/combat/skill_guide.gd
 msgid "대상이 피하려고 굴림"
 msgstr "대상이 피하려고 굴림"
+
+#: scenes/combat/skill_guide.gd
+msgid "주변의 적을 모두 공격합니다."
+msgstr "주변의 적을 모두 공격합니다."
+
+#: scenes/combat/skill_guide.gd
+msgid "강화: %s"
+msgstr "강화: %s"
+
+#: scenes/combat/skill_guide.gd
+msgid "절대성공: %s"
+msgstr "절대성공: %s"
 
 #: scenes/combat/skill_guide.gd
 msgid "자신"
@@ -2829,16 +3047,16 @@ msgid "(올림)"
 msgstr "(올림)"
 
 #: scenes/combat/skill_guide.gd
+msgid "%s, 1번 굴림"
+msgstr "%s, 1번 굴림"
+
+#: scenes/combat/skill_guide.gd
 msgid "%s × 2회"
 msgstr "%s × 2회"
 
 #: scenes/combat/skill_guide.gd
 msgid "발마다 %s"
 msgstr "발마다 %s"
-
-#: scenes/combat/skill_guide.gd
-msgid "대상마다 %s"
-msgstr "대상마다 %s"
 
 #: scenes/combat/skill_guide.gd
 msgid "판정"
@@ -2889,6 +3107,10 @@ msgstr "방어막"
 #: scenes/combat/skill_guide.gd
 msgid "명중 보너스"
 msgstr "명중 보너스"
+
+#: scenes/combat/skill_guide.gd
+msgid "피해 보너스"
+msgstr "피해 보너스"
 
 #: scenes/combat/skill_guide.gd
 msgid "오르기"
@@ -2983,6 +3205,11 @@ msgid "%d~%d칸"
 msgstr "%d~%d칸"
 
 #: scenes/combat/skill_guide.gd
+#: scenes/help_pages.gd
+msgid "주변 8칸"
+msgstr "주변 8칸"
+
+#: scenes/combat/skill_guide.gd
 msgid "정면 반달 5칸"
 msgstr "정면 반달 5칸"
 
@@ -3067,6 +3294,10 @@ msgstr "주변 1칸"
 #: scenes/combat/skill_guide.gd
 msgid "%s 곡사"
 msgstr "%s 곡사"
+
+#: scenes/combat/skill_guide.gd
+msgid "AC·내성굴림 +%d"
+msgstr "AC·내성굴림 +%d"
 
 #: scenes/combat/skill_guide.gd
 msgid "인접 1칸"
@@ -3273,8 +3504,16 @@ msgid "흑요석 로브: 방어막 d%d [%d] → +%d"
 msgstr "흑요석 로브: 방어막 d%d [%d] → +%d"
 
 #: scenes/combat/status_clock.gd
-msgid "%s 전투의 함성: %s [%d] · 아군 명중 +%d, %d턴"
-msgstr "%s 전투의 함성: %s [%d] · 아군 명중 +%d, %d턴"
+msgid "아군 명중 +%d"
+msgstr "아군 명중 +%d"
+
+#: scenes/combat/status_clock.gd
+msgid "피해 +%d"
+msgstr "피해 +%d"
+
+#: scenes/combat/status_clock.gd
+msgid "%s 전투의 함성: %s [%s] · %s, %d턴"
+msgstr "%s 전투의 함성: %s [%s] · %s, %d턴"
 
 #: scenes/combat/status_clock.gd
 msgid "%s: 산만함 %d턴"
@@ -3513,20 +3752,20 @@ msgid "이동력을 쓰지 않는 이동에는 유지"
 msgstr "이동력을 쓰지 않는 이동에는 유지"
 
 #: scenes/combat/status_clock.gd
-msgid "전투의 함성 명중 +%d (%d턴)"
-msgstr "전투의 함성 명중 +%d (%d턴)"
+msgid "모든 명중굴림 +%d"
+msgstr "모든 명중굴림 +%d"
 
 #: scenes/combat/status_clock.gd
 msgid "명중 +%d"
 msgstr "명중 +%d"
 
 #: scenes/combat/status_clock.gd
-msgid ""
-"전투의 함성\n"
-"모든 명중굴림 +%d"
-msgstr ""
-"전투의 함성\n"
-"모든 명중굴림 +%d"
+msgid "모든 공격 피해 +%d"
+msgstr "모든 공격 피해 +%d"
+
+#: scenes/combat/status_clock.gd
+msgid "전투의 함성 %s (%d턴)"
+msgstr "전투의 함성 %s (%d턴)"
 
 #: scenes/combat/status_clock.gd
 msgid "팔랑크스 AC +%d"
@@ -3539,6 +3778,10 @@ msgid ""
 msgstr ""
 "팔랑크스\n"
 "전사와 아군이 인접한 동안 AC +%d"
+
+#: scenes/combat/status_clock.gd
+msgid "내성굴림 +%d"
+msgstr "내성굴림 +%d"
 
 #: scenes/combat/status_clock.gd
 msgid ""
@@ -4034,8 +4277,16 @@ msgid "안내는 [Esc] 메뉴의 설정에서 끄고 켤 수 있습니다."
 msgstr "안내는 [Esc] 메뉴의 설정에서 끄고 켤 수 있습니다."
 
 #: scenes/combat/tutorial_content.gd
+msgid "스테이지마다 능력치 주사위 하나를 강화할 수 있습니다."
+msgstr "스테이지마다 능력치 주사위 하나를 강화할 수 있습니다."
+
+#: scenes/combat/tutorial_content.gd
 msgid "아이템을 캐릭터에게 끌어다 놓으세요."
 msgstr "아이템을 캐릭터에게 끌어다 놓으세요."
+
+#: scenes/combat/tutorial_content.gd
+msgid "스킬 포인트로 새 스킬을 배웁니다."
+msgstr "스킬 포인트로 새 스킬을 배웁니다."
 
 #: scenes/combat/tutorial_content.gd
 msgid "막이 바뀌면 HP가 가득 찹니다."
@@ -4177,10 +4428,6 @@ msgid "칸"
 msgstr "칸"
 
 #: scenes/help.gd
-msgid "스킬"
-msgstr "스킬"
-
-#: scenes/help.gd
 msgid "튜토리얼이 처음부터 나옵니다"
 msgstr "튜토리얼이 처음부터 나옵니다"
 
@@ -4224,10 +4471,6 @@ msgstr "한 번 더: 실행"
 #: scenes/help_pages.gd
 msgid "맵 보기"
 msgstr "맵 보기"
-
-#: scenes/help_pages.gd
-msgid "장착"
-msgstr "장착"
 
 #: scenes/help_pages.gd
 msgid "보관, 해제"
@@ -4459,10 +4702,6 @@ msgid "수가 같으면 한 번만 굴림"
 msgstr "수가 같으면 한 번만 굴림"
 
 #: scenes/help_pages.gd
-msgid "주변 8칸"
-msgstr "주변 8칸"
-
-#: scenes/help_pages.gd
 msgid "근접 공격이 닿는 칸"
 msgstr "근접 공격이 닿는 칸"
 
@@ -4592,10 +4831,6 @@ msgstr "장비 선택"
 #: scenes/hub/forge_screen.gd
 msgid "장착 중"
 msgstr "장착 중"
-
-#: scenes/hub/forge_screen.gd
-msgid "가방"
-msgstr "가방"
 
 #: scenes/hub/forge_screen.gd
 msgid "장비 없음"
@@ -5201,10 +5436,6 @@ msgstr ""
 #: scenes/combat/item_data.json
 msgid "철검"
 msgstr "철검"
-
-#: scenes/combat/item_data.json
-msgid "방어구"
-msgstr "방어구"
 
 #: scenes/combat/item_data.json
 msgid "보조 행동: HP 4~10 회복"

@@ -44,7 +44,7 @@ signal summoned(unit: CombatUnit)
 ## 공격이 대상에 닿았거나(hit) 빗나갔다. 표시용이다. 나무 상자는 target이 null이고 cell이 상자 칸이다.
 signal struck(attacker: CombatUnit, target: CombatUnit, cell: Vector2i, hit: bool)
 ## 휩쓸기를 시작한 순간(#634). 표시용이며 첫 대상 공격보다 먼저 한 번 나온다.
-signal swept(actor: CombatUnit, facing: Vector2i)
+signal swept(actor: CombatUnit, facing: Vector2i, around: bool, wide: bool)
 ## 상태가 걸렸다(#635, 표시용). kind는 stun·burn·poison·fallen. 거부된 부여에서는 나오지 않는다.
 signal status_applied(target: CombatUnit, kind: String)
 ## 턴 시작 화상·독 틱이 피해를 냈다(#635, 표시용). amount는 로그와 같은 굴린 값이다.
@@ -794,6 +794,12 @@ func jump_to(actor: CombatUnit, destination: Vector2i) -> bool:
 		logged.emit(tr("%s 점프: 이동 정지, 보조 행동 1 소모") % actor.get_display_name())
 		_finish()
 		return true
+	# 빗나간 괴력의 사내(강화)가 이동력을 반으로 줄여 점프 비용이 모자라면 뛰지 못한다. 남은 이동력은 그대로다.
+	if actor.movement_left < cells[destination]:
+		CombatActionRules.pay(actor, "jump")
+		logged.emit(tr("%s 점프: 이동력 부족, 보조 행동 1 소모") % actor.get_display_name())
+		_finish()
+		return true
 	actor.spend_movement(cells[destination])
 	CombatActionRules.pay(actor, "jump")
 	# 반격으로 마지막 적이 쓰러지면 비용만 소비하고 착지하지 않는다 (#407 답 7번).
@@ -1073,10 +1079,15 @@ func aim_area(actor: CombatUnit, action: String, cell: Vector2i) -> Array[Vector
 	return grid.area_cells(cell, CombatActionRules.AIM_RADII[action], false, action in CombatActionRules.FIRE_ACTIONS)
 
 
-## 휩쓸기의 대상: facing을 정면으로 둔 반달 5칸의 살아 있는 적을 시계방향 순서로 준다. 아군은 맞지 않는다.
-func sweep_targets(actor: CombatUnit, facing: Vector2i) -> Array[CombatUnit]:
+## 휩쓸기가 닿는 칸: facing을 정면으로 둔 반달 5칸, 강화하면 주변 8칸 모두. wide(절대성공)면 거리 2의 앞쪽 반달까지다.
+func sweep_cells(actor: CombatUnit, facing: Vector2i, wide: bool = false) -> Array[Vector2i]:
+	return grid.sweep_cells(actor.cell, facing, actor.has_upgrade("sweep"), wide)
+
+
+## 휩쓸기의 대상: 닿는 칸의 살아 있는 적을 시계방향 순서로 준다. 아군은 맞지 않는다.
+func sweep_targets(actor: CombatUnit, facing: Vector2i, wide: bool = false) -> Array[CombatUnit]:
 	var targets: Array[CombatUnit] = []
-	for cell: Vector2i in grid.sweep_cells(actor.cell, facing):
+	for cell: Vector2i in sweep_cells(actor, facing, wide):
 		var unit: CombatUnit = grid.unit_at(cell)
 		if unit != null and unit.is_ally != actor.is_ally:
 			targets.append(unit)
@@ -1091,10 +1102,10 @@ func can_sweep(actor: CombatUnit, facing: Vector2i) -> bool:
 
 ## 휩쓸기 대상의 명중 미리보기. 반달에는 모서리에 막힌 대각선 칸도 들어가 기본 공격 사거리 밖일 수 있으므로 사거리는 보지 않는다.
 func sweep_preview(actor: CombatUnit, target: CombatUnit) -> CombatChecks.AttackPreview:
-	var preview: CombatChecks.AttackPreview = grid.attack_preview(actor, target)
+	var preview: CombatChecks.AttackPreview = grid.attack_preview(actor, target, "sweep")
 	if preview.blocked_reason.is_empty():
 		preview.in_range = true
-		grid.fill_chances(preview, actor, actor.get_attack_ability())
+		grid.fill_chances(preview, actor, CombatActionRules.hit_ability(actor, "sweep"))
 	return preview
 
 
@@ -1671,11 +1682,13 @@ func trick_arrow(actor: CombatUnit, cell: Vector2i) -> bool:
 	if not attribute.is_empty():
 		touch_attribute(cell, attribute, actor)
 	if hit and is_instance_valid(target) and target.hit_points > 0:
+		var bonus: int = CombatActionRules.damage_bonus(actor, "trick_arrow")
 		last_damage_rolls = [face]
-		last_damage = face
-		resolution.damage(target, face, false, CombatResolution.cause_text(actor, "trick_arrow"))
-		logged.emit(CombatResolution.damage_text(target, face, "%s · d%d %d" % [CombatActionRules.NAMES["trick_arrow"], sides, face]))
-		feedback.emit(target, str(face))
+		last_damage = face + bonus
+		resolution.damage(target, last_damage, false, CombatResolution.cause_text(actor, "trick_arrow"))
+		logged.emit(CombatResolution.damage_text(target, last_damage, "%s · d%d %d%s" % [CombatActionRules.NAMES["trick_arrow"], sides, face,
+			"" if bonus == 0 else " + %d" % bonus]))
+		feedback.emit(target, str(last_damage))
 		struck.emit(actor, target, target.cell, true)
 		if revision == resolution.revision and target.hit_points > 0:
 			if attribute == "fire":
@@ -1744,14 +1757,14 @@ func firework_arrow(actor: CombatUnit, cell: Vector2i) -> bool:
 
 
 ## 폭죽 화살 대상 하나의 피해 = max(1, 솜씨 주사위 두 눈의 합 + 장비의 솜씨 가감).
-## 피해 보정은 더하지 않는다. 내성에 성공하면 절반(내림, 최소 1)이다.
+## 장비의 피해 보정은 더하지 않는다. 내성에 성공하면 절반(내림, 최소 1)이다.
 func _firework_hit(actor: CombatUnit, target: CombatUnit, saved: bool) -> void:
 	last_damage_rolls.clear()
 	var ability: CombatUnit.Ability = CombatActionRules.damage_ability(actor, "firework_arrow")
 	var sides: int = actor.get_ability_sides(ability)
 	for _roll: int in 2:
 		last_damage_rolls.append(CombatChecks.damage_roll(sides, dice, 0, actor.get_absolute_faces(ability)))
-	var modifier: int = actor.get_ability_modifier(ability)
+	var modifier: int = actor.get_ability_modifier(ability) + CombatActionRules.damage_bonus(actor, "firework_arrow")
 	var total: int = maxi(1, int(last_damage_rolls[0]) + int(last_damage_rolls[1]) + modifier)
 	last_damage = CombatChecks.halve_damage(total) if saved else total
 	resolution.damage(target, last_damage, false, CombatResolution.cause_text(actor, "firework_arrow"))
@@ -2048,25 +2061,90 @@ func crust_wave(actor: CombatUnit, facing: Vector2i) -> bool:
 	return true
 
 
-## 휩쓸기: 행동을 써서 facing을 정면으로 둔 반달 5칸의 적을 시전 때 확정하고, 시계방향으로 한 명씩 명중굴림한다.
+## 휩쓸기: 행동을 써서 facing을 정면으로 둔 반달 5칸(강화하면 주변 8칸)의 적을 벤다. 명중굴림은 한 번이고 모두의 AC와 견준다.
+## 피해는 맞은 적마다 따로 굴려 한꺼번에 준다. 절대성공이면 거리가 두 배로 늘고, 늘어난 칸의 적은 AC와 관계없이 맞는다.
+## 처음 닿는 칸에 적이 없으면 굴리지 않고 허공을 벤다.
 func sweep(actor: CombatUnit, facing: Vector2i) -> bool:
 	if not status_clock.can_act(actor) or not can_sweep(actor, facing):
 		return false
 	var targets: Array[CombatUnit] = sweep_targets(actor, facing)
+	var revision: int = resolution.revision
 	busy = true
 	CombatActionRules.pay(actor, "sweep")
 	logged.emit(tr_n("%s 휩쓸기: 대상 %d명", "%s 휩쓸기: 대상 %d명", targets.size()) % [actor.get_display_name(), targets.size()])
-	swept.emit(actor, facing)
 	changed.emit()
-	for target: CombatUnit in targets:
-		if actor.hit_points <= 0 or is_over():
-			break
-		await _perform_attack(actor, target, "sweep")
+	if targets.is_empty():
+		swept.emit(actor, facing, actor.has_upgrade("sweep"), false)
+	else:
+		await _sweep_all(actor, facing, targets)
+		if revision != resolution.revision:
+			return true
 	_finish()
 	return true
 
 
-## 십자 베기: 행동과 보조 행동을 모두 써서 같은 대상을 기본 공격 2회. 첫 타격으로 쓰러지면 둘째는 취소한다.
+func _sweep_all(actor: CombatUnit, facing: Vector2i, targets: Array[CombatUnit]) -> void:
+	var revision: int = resolution.revision
+	performing_action = "sweep"
+	if attack_animation.is_valid():
+		# 몸은 고른 방향에 가장 가까운 적 쪽으로 돌린다.
+		var ahead: Array[CombatUnit] = targets.duplicate()
+		ahead.sort_custom(func(a: CombatUnit, b: CombatUnit) -> bool:
+			return a.cell.distance_squared_to(facing) < b.cell.distance_squared_to(facing))
+		await attack_animation.call(actor, ahead[0])
+	targets = targets.filter(func(target: CombatUnit) -> bool: return target.hit_points > 0)
+	if revision != resolution.revision or actor.hit_points <= 0 or targets.is_empty() or is_over():
+		return
+	last_damage = 0
+	last_damage_rolls.clear()
+	last_save = null
+	var ability: CombatUnit.Ability = CombatActionRules.hit_ability(actor, "sweep")
+	var previews: Dictionary[CombatUnit, CombatChecks.AttackPreview] = {}
+	var armor_classes: Array[int] = []
+	var modes: Array[CombatChecks.RollMode] = []
+	for target: CombatUnit in targets:
+		previews[target] = sweep_preview(actor, target)
+		armor_classes.append(previews[target].armor_class)
+		modes.append(previews[target].mode)
+	var rolls: Array[CombatChecks.RollResult] = CombatChecks.shared_hit_rolls(actor.get_ability_sides(ability), actor.get_hit_bonus(),
+		armor_classes, modes, dice, actor.get_ability_modifier(ability), actor.get_absolute_faces(ability))
+	var absolute: int = rolls.find_custom(func(roll: CombatChecks.RollResult) -> bool: return roll.face == CombatChecks.Face.ABSOLUTE_SUCCESS)
+	swept.emit(actor, facing, actor.has_upgrade("sweep"), absolute >= 0)
+	await resolution.show_roll(CombatDiceRoll.shared_hit(actor, actor.get_ability_sides(ability), rolls, armor_classes, ability))
+	if revision != resolution.revision or actor.hit_points <= 0 or is_over():
+		return
+	if absolute >= 0:
+		for target: CombatUnit in sweep_targets(actor, facing, true):
+			if target not in targets:
+				targets.append(target)
+				rolls.append(rolls[absolute])
+				previews[target] = sweep_preview(actor, target)
+		critical_hit.emit(targets[absolute])
+	for index: int in range(targets.size()):
+		var target: CombatUnit = targets[index]
+		last_attack = rolls[index]
+		logged.emit(tr("%s → %s: %s · %s (필요 AC %d)") % [CombatActionRules.NAMES["sweep"], target.get_display_name(), _hit_outcome(last_attack),
+			CombatResolution.check_text(actor, ability, last_attack, previews[target].factors), previews[target].armor_class])
+		if revision != resolution.revision or is_over():
+			return
+	for index: int in range(targets.size()):
+		var target: CombatUnit = targets[index]
+		if revision != resolution.revision or is_over():
+			return
+		if target.hit_points <= 0:
+			continue
+		last_attack = rolls[index]
+		if not last_attack.success:
+			struck.emit(actor, target, target.cell, false)
+			feedback.emit(target, tr("빗나감"))
+			continue
+		resolution.deal_damage(actor, target, "sweep", false)
+		if revision == resolution.revision:
+			status_clock.record_honor_recovery_hit(actor, "sweep")
+
+
+## 십자 베기: 행동과 보조 행동을 모두 써서 한 번 명중굴림하고, 맞으면 피해를 두 번 준다. 첫 타격으로 쓰러지면 둘째는 취소한다.
+## 이 스킬로 쓰러뜨리면 강화는 보조 행동을, 절대성공은 행동을 돌려준다.
 func cross_slash(actor: CombatUnit, target: CombatUnit) -> bool:
 	if not status_clock.can_act(actor) or not can_target(actor, target, "cross_slash"):
 		return false
@@ -2074,20 +2152,57 @@ func cross_slash(actor: CombatUnit, target: CombatUnit) -> bool:
 	CombatActionRules.pay(actor, "cross_slash")
 	logged.emit(tr("%s 십자 베기: %s") % [actor.get_display_name(), target.get_display_name()])
 	changed.emit()
-	for strike: int in range(2):
-		if actor.hit_points <= 0 or is_over():
-			break
+	var revision: int = resolution.revision
+	if await _perform_attack(actor, target, "cross_slash") and revision == resolution.revision:
+		var absolute: bool = last_attack.face == CombatChecks.Face.ABSOLUTE_SUCCESS
 		if target.hit_points <= 0:
 			logged.emit(tr("십자 베기: 대상이 쓰러져 둘째 타격 취소"))
-			break
-		await _perform_attack(actor, target, "cross_slash")
+		elif actor.hit_points > 0 and not is_over():
+			# 둘째 타격은 굴리지 않고 바로 이어 벤다.
+			if attack_animation.is_valid():
+				await (counter_animation if counter_animation.is_valid() else attack_animation).call(actor, target)
+			if _can_continue_attack(actor, target, revision):
+				resolution.deal_damage(actor, target, "cross_slash", false)
+				if resolution.is_same_combat(actor, revision):
+					status_clock.record_honor_recovery_hit(actor, "cross_slash")
+		if revision == resolution.revision and target.hit_points <= 0:
+			_refund_cross_slash(actor, absolute)
+	if revision != resolution.revision:
+		return true
 	_finish()
 	return true
 
 
+func _refund_cross_slash(actor: CombatUnit, absolute: bool) -> void:
+	if actor.hit_points <= 0 or is_over():
+		return
+	var refunds: PackedStringArray = []
+	if absolute:
+		actor.action_left += 1
+		refunds.append(tr("행동 +1"))
+		icon_feedback.emit(actor, "action", "+1")
+	if actor.has_upgrade("cross_slash"):
+		actor.bonus_action_left += 1
+		refunds.append(tr("보조 행동 +1"))
+		icon_feedback.emit(actor, "bonus_action", "+1")
+	if refunds.is_empty():
+		return
+	logged.emit(tr("%s 십자 베기로 처치: %s") % [actor.get_display_name(), ", ".join(refunds)])
+
+
+## 명중굴림의 결과를 로그에 적는 말.
+func _hit_outcome(roll: CombatChecks.RollResult) -> String:
+	match roll.face:
+		CombatChecks.Face.ABSOLUTE_SUCCESS:
+			return tr("명중(절대성공)")
+		CombatChecks.Face.ABSOLUTE_FAILURE:
+			return tr("빗나감(절대실패)")
+	return tr("명중") if roll.success else tr("빗나감")
+
+
 ## 강철 돌진: 보조 행동과 이동력 1을 써서 주변의 적을 공격한다. 명중하면 피해 뒤 1칸 밀고 빈 칸으로 1칸 전진한다.
 ## 피해로 쓰러지면 밀침 없이 대상이 있던 칸으로 전진한다. 밀려날 칸이 벽 모서리에 막혔거나 맵 밖·장벽·나무 상자·바위·유닛·더 높은 칸이거나 보스면
-## 피해만 준다. 전진은 기회 공격을 받지 않는다.
+## 피해만 준다. 전진은 기회 공격을 받지 않는다. 강화하면 맞은 대상이 1턴 기절한다(보스 제외).
 func steel_charge(actor: CombatUnit, target: CombatUnit) -> bool:
 	if not status_clock.can_act(actor) or not can_target(actor, target, "steel_charge"):
 		return false
@@ -2111,6 +2226,9 @@ func steel_charge(actor: CombatUnit, target: CombatUnit) -> bool:
 		else:
 			logged.emit((tr("%s 강철 돌진: 보스는 밀리지 않아 피해만") if target.is_push_immune()
 				else tr("%s 강철 돌진: 밀려날 칸이 막혀 피해만")) % actor.get_display_name())
+		if (actor.has_upgrade("steel_charge") and target.hit_points > 0 and not is_over()
+				and status_clock.apply_status(actor, target, "stun", CombatStatusClock.POISON_DC, true)):
+			logged.emit(tr("%s: 기절") % target.get_display_name())
 	_finish()
 	return true
 
@@ -2380,33 +2498,44 @@ func _dodged(actor: CombatUnit, origin: Vector2i) -> bool:
 
 
 ## 주변을 벗어나려는 actor에게 reactor가 하는 기회 공격. 아군은 확인 창으로 묻는다.
-## 괴력의 사내: 전사의 기회 공격이 명중하면 actor의 이동력을 즉시 0으로 만든다. 묶음 확정의 자원 회복으로 돌아온다.
+## 괴력의 사내: 전사는 기회 공격을 건강으로 굴리고, 명중하면 actor의 이동력을 즉시 0으로 만든다. 강화하면 빗나가도 절반(올림)으로 줄인다.
+## 묶음 확정의 자원 회복으로 돌아온다.
 func _opportunity_attack(reactor: CombatUnit, actor: CombatUnit) -> void:
 	var brawn: bool = CombatActionRules.belongs_to(reactor, "brawn")
-	var preview: CombatChecks.AttackPreview = grid.attack_preview(reactor, actor)
+	var preview: CombatChecks.AttackPreview = grid.attack_preview(reactor, actor, "opportunity")
 	var prompt: String = tr("명중 %s") % ("%d%%" % CombatAimTag.percent(preview.chance))
 	if not (preview.factors.advantages.is_empty() and preview.factors.disadvantages.is_empty()):
 		prompt += " · " + CombatActionRules.roll_mode_text(preview.mode, preview.factors)
 	if brawn:
-		prompt += "\n" + tr("명중 시 이동 정지")
+		prompt += "\n" + (tr("명중 시 이동 정지, 빗나가도 이동력 절반") if reactor.has_upgrade("brawn") else tr("명중 시 이동 정지"))
 	if not await _ask_reaction(reactor, "opportunity", _versus(reactor, actor) + prompt + "\n" + _reaction_cost_note(), [], actor):
 		return
 	CombatActionRules.pay(reactor, "opportunity")
 	if not reactor.is_ally:
 		logged.emit(tr("%s 기회 공격: 반응 사용") % reactor.get_display_name())
-	if await _perform_attack(reactor, actor, "opportunity") and brawn and actor.hit_points > 0:
+	var revision: int = resolution.revision
+	var hit: bool = await _perform_attack(reactor, actor, "opportunity")
+	if not brawn or not _can_continue_attack(reactor, actor, revision):
+		return
+	if not hit:
+		if reactor.has_upgrade("brawn") and last_attack != null and not last_attack.success and actor.movement_left > 0:
+			actor.movement_left = ceili(actor.movement_left / 2.0)
+			logged.emit(tr("%s 괴력의 사내: %s 이동력 절반, %d 남음") % [reactor.get_display_name(), actor.get_display_name(), actor.movement_left])
+			icon_feedback.emit(actor, "slowed", "")
+	else:
 		actor.movement_left = 0
 		logged.emit(tr("%s 괴력의 사내: %s 이동 정지") % [reactor.get_display_name(), actor.get_display_name()])
 		icon_feedback.emit(actor, "halt", "")
 
 
 ## 반격: reactor를 겨눈 주변의 attacker의 명중굴림이 빗나가면 반응을 써서 명중굴림 없이 피해를 준다 (전사 문서).
-func _counter(reactor: CombatUnit, attacker: CombatUnit) -> void:
+## 강화하면 맞았을 때(was_hit)도 반격하고, 이때는 피해가 절반(내림, 최소 1)이다.
+func _counter(reactor: CombatUnit, attacker: CombatUnit, was_hit: bool = false) -> void:
 	if not (CombatActionRules.is_ready(reactor, "counter") and reactor.is_ally != attacker.is_ally
 		and status_clock.can_react(reactor)
 		and attacker.hit_points > 0 and grid.are_surrounding(reactor.cell, attacker.cell)):
 		return
-	var prompt: String = tr("반드시 명중 · 피해 %s") % CombatActionRules.counter_damage_text(reactor)
+	var prompt: String = tr("반드시 명중 · 피해 %s") % CombatActionRules.counter_damage_text(reactor, was_hit)
 	if not await _ask_reaction(reactor, "counter", _versus(reactor, attacker) + prompt + "\n" + _reaction_cost_note(), [], attacker):
 		return
 	CombatActionRules.pay(reactor, "counter")
@@ -2414,7 +2543,7 @@ func _counter(reactor: CombatUnit, attacker: CombatUnit) -> void:
 		await (counter_animation if counter_animation.is_valid() else attack_animation).call(reactor, attacker)
 	if reactor.hit_points <= 0 or attacker.hit_points <= 0 or is_over():
 		return
-	resolution.deal_damage(reactor, attacker, "counter", false)
+	resolution.deal_damage(reactor, attacker, "counter", was_hit)
 
 
 ## 반응 창의 첫 줄. 근접 아군이 둘 이상(소환수가 있을 때)이면 창이 차례로 뜨므로 누가 누구를 치는지 적는다(#1025).
@@ -2525,6 +2654,10 @@ func _perform_attack(actor: CombatUnit, target: CombatUnit, action: String) -> b
 		logged.emit(tr("%s 절대성공: 이번 턴에 밀치기 1번") % actor.get_display_name())
 		changed.emit()
 	status_clock.record_honor_recovery_hit(actor, action)
+	if target.has_upgrade("counter") and _can_continue_attack(actor, target, revision):
+		var hit: CombatChecks.RollResult = last_attack
+		await _counter(target, actor, true)
+		last_attack = hit
 	return true
 
 
@@ -2546,13 +2679,8 @@ func _roll_hit(actor: CombatUnit, target: CombatUnit, action: String) -> bool:
 	# 연출 중 일시정지 메뉴에서 전투를 포기할 수 있다. 끝난 전투에 결과를 적용하지 않는다.
 	if not _can_continue_attack(actor, target, revision):
 		return false
-	var outcome: String = tr("명중") if last_attack.success else tr("빗나감")
-	if last_attack.face == CombatChecks.Face.ABSOLUTE_SUCCESS:
-		outcome = tr("명중(절대성공)")
-	elif last_attack.face == CombatChecks.Face.ABSOLUTE_FAILURE:
-		outcome = tr("빗나감(절대실패)")
 	if action != "arrow_barrage":
-		logged.emit(tr("%s 공격: %s · %s (필요 AC %d)") % [actor.get_display_name(), outcome,
+		logged.emit(tr("%s 공격: %s · %s (필요 AC %d)") % [actor.get_display_name(), _hit_outcome(last_attack),
 			CombatResolution.check_text(actor, attack_ability, last_attack, preview.factors), armor_class])
 	if not _can_continue_attack(actor, target, revision):
 		return false

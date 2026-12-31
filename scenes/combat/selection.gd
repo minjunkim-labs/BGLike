@@ -634,7 +634,10 @@ func _fill_highlights(snapshot: Preview, actor: CombatUnit, actions: CombatActio
 			snapshot.movement_cells.assign(actions.moving_shot_cells(actor))
 		elif facing != Vector2i(-1, -1):
 			if _selected_action == "sweep":
-				snapshot.action_range_cells = actions.grid.sweep_cells(actor.cell, facing)
+				snapshot.action_range_cells = actions.sweep_cells(actor, facing)
+				# 절대성공이면 더 닿는 칸은 윤곽으로만 보인다.
+				if actor.get_absolute_faces(CombatActionRules.hit_ability(actor, "sweep")) > 0:
+					snapshot.attack_reach_cells = actions.sweep_cells(actor, facing, true)
 			elif _selected_action == "crust_wave":
 				snapshot.action_range_cells = actions.grid.crust_wave_cells(actor.cell, CombatGrid.straight_direction(actor.cell, facing))
 			else:
@@ -1074,7 +1077,7 @@ func _arrow_note(snapshot: Preview, actor: CombatUnit, actions: CombatActions, u
 	var hits_ally: bool = false
 	for unit: CombatUnit in units:
 		if unit.hit_points > 0 and unit.cell in area:
-			chances.append(CombatActionRules.save_chance_text(actor, unit, action))
+			chances.append(CombatActionRules.save_chance_text(actor, unit, action, actions.grid.phalanx_save_bonus(unit)))
 			hits_ally = hits_ally or unit.is_ally
 	if chances.is_empty():
 		note.warn(tr("대상 없음"))

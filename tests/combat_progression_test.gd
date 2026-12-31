@@ -1097,6 +1097,7 @@ func _test_act_change(battle: Node2D) -> void:
 	battle.hub_screen.leave_button.pressed.emit()
 	_check(preparation.continue_button.text == "다음 막 시작", "거점 뒤 정비의 다음 막 안내")
 	preparation.continue_button.pressed.emit()
+	preparation.discard_dialog.confirmed.emit()
 	await process_frame
 	_check(hud.progress_label.text == "2막 · 1스테이지", "1-3 승리 뒤2-1 진행")
 	_check(battle.loot.bag == expected_bag, "다음 막 시작은 미수령 보상을 더한 공용 가방 보존")

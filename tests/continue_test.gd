@@ -250,7 +250,7 @@ func _test_victory_gains() -> void:
 			if not unit.is_ally:
 				actions.incapacitate(unit)
 		actions.changed.emit()
-		var expected: Array[String] = ["+%d" % CombatActProgress.STAGE_GOLD[stage / 3]]
+		var expected: Array[String] = ["+%d" % CombatActProgress.STAGE_GOLD[stage / 3], "주사위 강화", "+1", "스킬 포인트", "+1"]
 		var hud: CombatTurnHud = battle.get_node("UI/TurnHud") as CombatTurnHud
 		_check(not progress.rewards.is_empty() and _gain_texts(hud) == expected, "%d번째 스테이지의 승리 창: %s" % [stage + 1, _gain_texts(hud)])
 		var item_count: int = mini(progress.rewards.size(), CombatTurnHud.RESULT_ITEMS)

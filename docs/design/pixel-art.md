@@ -366,11 +366,13 @@ Godot 리소스 경로는 앞에 `res://`를 붙인다.
 
 [#517](https://github.com/minjunkim-labs/BGLike/issues/517): 전투 HUD 패시브 칸은 이름 첫 글자 대신 32×32 RGBA 원본을 0.5배로 쓴 16 논리px 아이콘을 보인다. 칸이 22×34(#910부터 28×28)라 스킬 아이콘(24)은 들어가지 않는다. 칸 크기와 위치는 그대로 두고 좌우 여백만 4에서 3으로 줄여 내용 폭을 16으로 만든다. 같은 0.5배 규칙이라 배율 2·4에서 텍셀이 1·2 화면 px이고 배율 3은 #264 셰이더가 처리한다([표시 크기](#표시-크기-362)의 정비 물약 칸과 같다). 런타임 파일은 `scenes/combat/art/icons/passives/<패시브 id>.png`이고 `CombatActionRules.passive_icon_of(id)`로 찾는다. 파일이 없으면 null이라 칸은 이름 첫 글자로 돌아간다. 꺼짐·조건 미충족도 어둡게 하지 않는다.
 
+2026-12-31 [#1223](https://github.com/minjunkim-labs/BGLike/issues/1223): 팔랑크스, 괴력의 사내, 무빙샷은 다른 스킬처럼 48×48 원본(`scenes/combat/art/icons/skills/`)을 24 논리px로 보인다. 정비의 스킬 트리가 같은 그림을 쓴다. 28×28 칸에 24가 들어가 여백은 2다. `passive_icon_of()`는 `skills/`를 먼저 찾고, 그림이 없는 두더지 발만 `passives/`의 32×32 원본을 16 논리px로 보인다. 아래 표의 그림 설명은 `passives/` 원본의 것이다.
+
 2026-12-30부터 [시트에서 오린 아이콘](#시트에서-오린-아이콘-2026-12-30)이다. 16×16 점을 2×2로 찍는다. 그 전 그림을 찍던 `draw_passive_icons.py`와 `passive_icon_generation.json`은 쓰지 않고 기록으로 남아 있다.
 
 | 패시브 | 효과 | 그림 |
 |---|---|---|
-| 팔랑크스 | 인접 아군이 있으면 전사와 그 아군의 AC +1 | 앞뒤로 겹쳐 선 남색 방패 둘 |
+| 팔랑크스 | 인접 아군이 있으면 전사와 그 아군의 AC가 오름 | 앞뒤로 겹쳐 선 남색 방패 둘 |
 | 괴력의 사내 | 기회 공격이 명중하면 대상의 이동력을 0으로 | 치켜든 강철 주먹, 금색 띠 |
 | 무빙샷 (유유자적 착용) | 행동 원거리 공격 뒤 1칸 도약 | 오른쪽으로 나는 화살과 그 아래 오른쪽으로 뛰는 금색 화살표 |
 | 두더지 발 (마법사, [#1022](https://github.com/minjunkim-labs/BGLike/issues/1022)) | 지금은 쓰지 않음. 패시브를 없앰 ([#1226](https://github.com/minjunkim-labs/BGLike/issues/1226)) | 굵은 크림색 발톱 넷과 분홍 발바닥의 갈색 앞발 |
@@ -379,7 +381,7 @@ Godot 리소스 경로는 앞에 `res://`를 붙인다.
 
 ## 능력치 아이콘 (#795)
 
-[#795](https://github.com/minjunkim-labs/BGLike/issues/795), 2026-11-25 ([`#824`](https://github.com/minjunkim-labs/BGLike/issues/824) 확장): [능력치와 주사위 판정 기획서 3-4절](combat/ability.md#3-4-대표-색과-아이콘)의 능력치 6종 아이콘을 `scenes/combat/art/icons/abilities/<ability_id>.png`에 둔다. 48×48 RGBA 원본을 0.25배(12 논리px. 유닛 정보만 0.5배)로 표시하며 sharp bilinear 셰이더(`pixel_art.tres`)를 적용한다. [유닛 정보](combat/combat-ui.md#유닛-정보-창-2026-12-29)의 능력치 줄(2026-12-30부터 0.5배인 24 논리px. 옆에 고대비 능력치 색의 이름과 `d20`), 주사위 굴림 연출(`CombatDiceRollView`, 기준값 왼쪽), 스킬 호버 설명과 전투 로그의 능력치 판정 표기(12 논리px 인라인 아이콘 + 어두운 패널 대비비 7+ 고대비 색), 정비 화면 캐릭터 카드에 적용한다. 같은 규격(48×48 RGBA, 12 논리px)의 전투 수치 8종 아이콘(`hp`, `ac`, `attack`, `range`, `movement`와 [#1115](https://github.com/minjunkim-labs/BGLike/issues/1115)의 `damage`, `time`, `area`)은 `scenes/combat/art/sources/icons/draw_stat_icons.py`로 `scenes/combat/art/icons/stats/`에 생성한다.
+[#795](https://github.com/minjunkim-labs/BGLike/issues/795), 2026-11-25 ([`#824`](https://github.com/minjunkim-labs/BGLike/issues/824) 확장): [능력치와 주사위 판정 기획서 3-4절](combat/ability.md#3-4-대표-색과-아이콘)의 능력치 6종 아이콘을 `scenes/combat/art/icons/abilities/<ability_id>.png`에 둔다. 48×48 RGBA 원본을 0.25배(12 논리px. 유닛 정보만 0.5배)로 표시하며 sharp bilinear 셰이더(`pixel_art.tres`)를 적용한다. [유닛 정보](combat/combat-ui.md#유닛-정보-창-2026-12-29)의 능력치 줄(2026-12-30부터 0.5배인 24 논리px. 옆에 고대비 능력치 색의 이름과 `d20`), 주사위 굴림 연출(`CombatDiceRollView`, 기준값 왼쪽), 스킬 호버 설명과 전투 로그의 능력치 판정 표기(12 논리px 인라인 아이콘 + 어두운 패널 대비비 7+ 고대비 색), 정비 화면의 능력치 버튼([#1223](https://github.com/minjunkim-labs/BGLike/issues/1223)부터 24 논리px)에 적용한다. 같은 규격(48×48 RGBA, 12 논리px)의 전투 수치 8종 아이콘(`hp`, `ac`, `attack`, `range`, `movement`와 [#1115](https://github.com/minjunkim-labs/BGLike/issues/1115)의 `damage`, `time`, `area`)은 `scenes/combat/art/sources/icons/draw_stat_icons.py`로 `scenes/combat/art/icons/stats/`에 생성한다.
 
 `scenes/combat/art/sources/icons/draw_ability_icons.py`가 [아이콘 공통 규칙](#아이콘-공통-규칙-1010)대로 48px 캔버스에 찍어 같은 바이트를 만든다(#1010, Pillow 필요). 아이콘마다 대표 색의 램프를 주로 쓰고 대표 색 그 값을 남긴다. 규격은 `ability_icon_generation.json`에 기록한다.
 
@@ -506,9 +508,11 @@ python3 scenes/combat/art/sources/icons/draw_reaction_icons.py scenes/combat/art
 | `phalanx` | 나란히 선 강철 방패 둘 | 팔랑크스가 켜짐 |
 | `aegisal` | 오른쪽 위로 향한 짧은 화살 | 애기살 급조 뒤 남은 발 수 |
 | `halt` | 빗금 그은 장화 | 괴력의 사내의 이동 정지, 개미지옥 탈출 실패 |
+| `slowed` | 아래 화살표가 붙은 장화 | 빗나간 괴력의 사내(강화)로 이동력이 절반이 됨 |
+| `action`, `bonus_action` | 초록 동그라미, 호박 삼각형. 스킬 칸 위 이름표의 기호와 같음 | 십자 베기로 돌려받은 행동과 보조 행동 |
 | `poison_cleared`, `burn_cleared` | 빗금 그은 독·화상 상태 아이콘 | 독 제거 성공, 물의 화상 해제 |
 
-- 규격은 상태 아이콘과 같다: 16×16을 0.5배(8 논리px)로, `#090B0E` 1px 외곽선, 왼쪽 위 빛. 색은 [유닛 팔레트](#유닛-팔레트) 안에서만 쓰고, `heal`과 `poison_cleared`만 HP 아이콘의 UI 초록을 쓴다. 주운 아이템은 48×48 그림을 0.25배(12 논리px)로 보인다.
+- 규격은 상태 아이콘과 같다: 16×16을 0.5배(8 논리px)로, `#090B0E` 1px 외곽선, 왼쪽 위 빛. 색은 [유닛 팔레트](#유닛-팔레트) 안에서만 쓰고, `heal`·`action`·`poison_cleared`만 HP 아이콘의 UI 초록을 쓴다. 주운 아이템은 48×48 그림을 0.25배(12 논리px)로 보인다.
 - 자리: 숫자 왼쪽에 1 논리px 띄우고 세로 가운데에 둔다. 글자가 없으면 아이콘만 뜬다.
 - 상태 빛 `status_glow`(32×32, 0.5배): 새로 걸린 상태의 머리 위 아이콘 뒤에 까는 둥근 빛이다. `#FFE59A` 한 색을 알파 34·72·120 세 단계로 끊어 칠하고 가산 합성한다. 움직임은 [유닛 위 상태 아이콘](combat/combat-ui.md#유닛-위-상태-아이콘-963)에 적었다.
 - 돌갑옷은 바위 파편 효과(`stone_break`, [착지 먼지와 파편](#착지-먼지와-파편-1047))를 거꾸로 재생해 돌 조각이 몸으로 모이게 한다. 돌멩이 요정 소환은 착지 먼지(`land`)를 쓴다. 새 그림은 없다.
@@ -593,7 +597,8 @@ python3 scenes/combat/art/sources/effects/draw_hit_effects.py scenes/combat/art/
 | 방어막 `shield` | 성스러운 장막 | 64×64, 8, 빛 층 | 시전자. 땅에서 올라와 닫히는 금색 테와 테 쪽이 밝은 빛 막, 끝에는 여덟 조각으로 흩어진다. 유닛 프레임과 겹쳐 그림(`CombatUnit.SPRITE_PIVOT`) |
 | 회복 `heal` | 숨 고르기·물약(`healed`) | 64×64, 8, 빛 층 | 회복한 유닛, 위와 같음. 물약 아이콘의 상아색 십자가가 청록 빛과 함께 오른다 |
 | 버프 `buff` | 전투의 함성 | 64×64, 8, 빛 층 | `battle_cry_source`가 시전자인 살아 있는 유닛마다. 상태 아이콘과 같은 금색 겹화살표와 발밑에서 퍼지는 붉은 고리 |
-| 궤적 `sweep_front`·`sweep_back` | 휩쓸기에서 칼을 처음 내려칠 때(`CombatActions.swept` 뒤, [전사 공격 동작](#전사-공격-동작)) | 128×64, 6, 빛 층 | 시전자의 발끝(그림 px (32, 56)) 기준. 정면 칸이 화면 아래면 앞, 위면 뒤 그림이고 왼쪽이면 좌우를 뒤집는다. 회전하지 않는다(최근접 샘플링에서 깨진다) |
+| 궤적 `sweep_front`·`sweep_back` | 휩쓸기에서 칼을 처음 내려칠 때(`CombatActions.swept` 뒤, [전사 공격 동작](#전사-공격-동작)) | 128×64, 6, 빛 층 | 시전자의 발끝(그림 px (32, 56)) 기준. 정면 칸이 화면 아래면 앞, 위면 뒤 그림이고 왼쪽이면 좌우를 뒤집는다. 회전하지 않는다(최근접 샘플링에서 깨진다). 휩쓸기를 강화했으면 반대쪽 그림을 함께 띄워 한 바퀴를 만든다 |
+| 큰 궤적 `sweep_wide_front`·`sweep_wide_back` | 휩쓸기가 절대성공했을 때([#1224](https://github.com/minjunkim-labs/BGLike/issues/1224)) | 288×144, 6, 빛 층 | 보통 궤적과 같은 모양을 거리 2까지 닿게 다시 그린 것이다. 그림을 늘리지 않아 도트 크기가 같다. 놓는 법은 보통 궤적과 같다 |
 
 팔레트는 [유닛 32색 팔레트](#유닛-팔레트)다. 유닛 팔레트에 밝은 초록이 없고 올리브색은 독 거품과 헷갈려서, 회복은 초록 대신 스킬 빛 청록(`#9EF0E6`·`#6FB0A8`)을 쓴다. 회복 숫자의 초록(`CombatUnit.HEAL_COLOR`)은 UI 색이라 그대로다. 규격은 `skill_effect_generation.json`에 기록한다.
 

@@ -129,6 +129,8 @@ class Die extends RefCounted:
 	var result: String = ""
 	## 판정에 쓰인 주사위. 유리·불리에서 버린 쪽은 흔들리거나 빛나지 않는다.
 	var applied: bool = true
+	## 이 주사위의 절대면. 절대면이면 둘레에 불티나 파편이 인다.
+	var face: CombatChecks.Face = CombatChecks.Face.NORMAL
 
 
 ## 덮으면 안 되는 자리(화면 논리 좌표의 Array[Rect2]). 전투가 HUD 패널을 준다.
@@ -142,7 +144,6 @@ var _frame: int = 0
 var _settled_elapsed: float = 0.0
 var _lift: int = 0
 var _tumbling: bool = false
-var _selected: int = 0
 ## 패널 왼쪽 위(화면 논리 좌표)와 화면 밖 자리에 있는지. 굴리는 유닛을 따라 매 프레임 다시 정한다.
 var _origin: Vector2 = Vector2.ZERO
 var _offscreen: bool = false
@@ -459,7 +460,6 @@ func _begin(roll: CombatDiceRoll) -> void:
 	if not roll.is_group():
 		for index: int in range(roll.result.rolls.size()):
 			_dice.append(Die.new())
-		_selected = roll.result.selected
 	_elapsed = 0.0
 	_frame = 0
 	_settled_elapsed = 0.0
@@ -547,16 +547,19 @@ func _settle() -> void:
 	for index: int in range(_dice.size()):
 		var die: Die = _dice[index]
 		die.shown = result.roll_text(index)
-		die.applied = index == _selected
+		die.applied = _roll.uses_die(index)
 		if die.applied:
-			die.result = ("absolute_" if absolute else "") + ("success" if result.success else "failure")
+			var used: CombatChecks.RollResult = _roll.die_result(index)
+			die.face = used.face
+			die.result = ("absolute_" if used.face != CombatChecks.Face.NORMAL else "") + ("success" if used.success else "failure")
 		else:
 			# 버린 주사위는 결과의 색을 받지 않는다. 절대실패면에는 숫자가 없으므로 ×가 있는 그림을 쓴다.
 			die.result = "absolute_failure" if die.shown == CombatChecks.FAILURE_MARK else ""
 			die.alpha = DISCARDED_ALPHA
-	_total.text = total_text(result, true)
+	# 대상마다 다른 주사위를 쓰면 합계가 하나가 아니다.
+	_total.text = total_text(result, not _roll.is_split())
 	_total.add_theme_color_override("font_color", color)
-	_summary_text = grade_word(grade(result))
+	_summary_text = _roll.partial_text() if not absolute and not _roll.partial_text().is_empty() else grade_word(grade(result))
 	_summary.add_theme_color_override("font_color", ABSOLUTE_COLOR if absolute and result.success else color)
 	var success_player: AudioStreamPlayer = _absolute_player if absolute else _success_player
 	(success_player if result.success else _absolute_failure_player if absolute else _failure_player).play()
@@ -770,12 +773,11 @@ func _draw_art() -> void:
 		_art.draw_texture(DiceArt.resting(_roll.sides, die.result), at, tint)
 		DiceArt.draw_number(_art, _roll.sides, die.shown, at, tint)
 		if die.applied:
-			_draw_effect(at + Vector2.ONE * DIE_SIZE * 0.5)
+			_draw_effect(at + Vector2.ONE * DIE_SIZE * 0.5, die.face)
 
 
 ## 절대면의 불티(금색)·파편(보라)을 주사위 둘레에 찍고 효과가 끝나갈수록 흐리게 한다.
-func _draw_effect(center: Vector2) -> void:
-	var face: CombatChecks.Face = _roll.result.face
+func _draw_effect(center: Vector2, face: CombatChecks.Face) -> void:
 	var color: Color = ABSOLUTE_COLOR if face == CombatChecks.Face.ABSOLUTE_SUCCESS else SHARD_COLOR
 	color.a = 1.0 - _settled_elapsed / ABSOLUTE_EFFECT_TIME
 	for point: Vector2 in effect_pixels(face, _settled_elapsed):

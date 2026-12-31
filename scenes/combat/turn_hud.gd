@@ -1379,11 +1379,11 @@ func _build_passives() -> void:
 		else:
 			button.material = preload("res://scenes/combat/art/pixel_art.tres")
 			button.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
-			button.add_theme_constant_override("icon_max_width", CombatActionRules.PASSIVE_ICON_SIZE)
+			# 원본의 두 화소가 화면의 한 논리 px라 그림이 뭉개지지 않는다.
+			button.add_theme_constant_override("icon_max_width", int(button.icon.get_width() / 2.0))
 			button.add_theme_color_override("icon_disabled_color", Color.WHITE)
 		button.focus_mode = Control.FOCUS_NONE
 		button.accessibility_name = CombatActionRules.PASSIVE_NAMES[passive]
-		button.tooltip_text = CombatActionRules.PASSIVE_NAMES[passive] + "\n" + CombatSkillGuide.summary(null, passive)
 		button.set_meta(HoverTooltip.SKILL_META, passive)
 		if passive == "moving_shot":
 			button.pressed.connect(func() -> void: action_selected.emit("moving_shot"))
@@ -1410,6 +1410,7 @@ func _refresh_passives(shown: CombatUnit) -> void:
 		if not button.visible:
 			continue
 		any_visible = true
+		button.tooltip_text = CombatActionRules.PASSIVE_NAMES[passive] + "\n" + CombatSkillGuide.summary(shown, passive)
 		var on: bool = (passive == "phalanx" and grid != null and grid.phalanx_bonus(shown) > 0
 			or passive == "moving_shot" and shown.moving_shot_ready)
 		button.disabled = passive == "moving_shot" and not on
@@ -1816,12 +1817,12 @@ func _show_fallen(fallen: Dictionary[CombatUnit, String]) -> void:
 	_fallen_box.visible = not fallen.is_empty()
 
 
-## 결과 창에 이번 전투로 얻은 골드와 아이템을 그림과 숫자로 보인다. show_result()보다 먼저 부른다.
-func show_gains(gold: int, items: Array[Texture2D]) -> void:
-	var gains: Array = [gold, items]
+## 결과 창에 이번 전투로 얻은 골드와 아이템, 캐릭터마다 받은 주사위 강화와 스킬 포인트를 그림과 숫자로 보인다. show_result()보다 먼저 부른다.
+func show_gains(gold: int, items: Array[Texture2D], grown: Array[CombatUnit] = []) -> void:
+	var gains: Array = [gold, items, grown]
 	if gains == _gains_shown:
 		return
-	_gains_shown = [gold, items.duplicate()]
+	_gains_shown = [gold, items.duplicate(), grown.duplicate()]
 	for child: Node in _gains_box.get_children():
 		_gains_box.remove_child(child)
 		child.free()
@@ -1836,9 +1837,23 @@ func show_gains(gold: int, items: Array[Texture2D]) -> void:
 		got.append(UiType.value("+%d" % (items.size() - RESULT_ITEMS)))
 	if not got.is_empty():
 		_gains_box.add_child(UiType.row(got, 6))
+	if not grown.is_empty():
+		_gains_box.add_child(_growth_gains(grown))
 	for line: Node in _gains_box.get_children():
 		(line as Control).size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	_gains_box.visible = _gains_box.get_child_count() > 0
+
+
+## 받은 캐릭터의 얼굴 옆에 정비에서 쓸 강화와 포인트를 적는다. 한 스테이지에 하나씩이다(#1223).
+func _growth_gains(grown: Array[CombatUnit]) -> HBoxContainer:
+	var faces: Array[Control] = []
+	for unit: CombatUnit in grown:
+		faces.append(ItemComparison.face(unit))
+	var line: HBoxContainer = UiType.row([UiType.row(faces, 2)], 8)
+	line.name = "GrowthGains"
+	line.add_child(UiType.row([UiType.Glyph.new("up", UiType.GOOD_COLOR), UiType.body(tr("주사위 강화")), UiType.value("+1")], 4))
+	line.add_child(UiType.row([UiType.Glyph.new("star", UiType.LIT_COLOR), UiType.body(tr("스킬 포인트")), UiType.value("+1")], 4))
+	return line
 
 
 ## 얻은 것이나 쓰러진 유닛 줄만큼 창이 아래로 길어지면 그 절반을 문장과 함께 위로 올려 가운데에 둔다.
@@ -2204,7 +2219,8 @@ func show_unit(shown: CombatUnit) -> void:
 	for index: int in range(_ability_slots.size()):
 		_ability_slots[index].show_die(unit)
 	_rebuild_enemy_skills(unit)
-	_rebuild_status_row(CombatStatusClock.status_entries(unit, phalanx, _ground_effects(unit)))
+	_rebuild_status_row(CombatStatusClock.status_entries(unit, phalanx, _ground_effects(unit),
+		grid.phalanx_save_bonus(unit) if grid != null else 0))
 	_fit_details()
 
 
@@ -2222,7 +2238,7 @@ func _show_stats(unit: CombatUnit, phalanx: int) -> void:
 		phalanx > 0 or unit.stone_armored)
 	stat_cells["movement"].show_value("%d/%d" % [unit.movement_left, unit.get_movement()], "%s\n%s" % [tr("이동력"), tr("남은 칸 / 한 턴에 이동할 수 있는 칸")])
 	stat_cells["attack"].show_value("%+d" % unit.get_hit_bonus(), "%s\n%s" % [tr("명중"), tr("명중굴림에 더하는 값")],
-		unit.battle_cry_bonus > 0)
+		unit.battle_cry_bonus > 0 or unit.get_veil_hit_bonus() > 0)
 	var reach: int = unit.get_attack_range()
 	stat_cells["range"].show_value(tr_n("%d칸", "%d칸", reach) % reach, "%s\n%s" % [tr("사거리"), tr("기본 공격이 닿는 거리")])
 

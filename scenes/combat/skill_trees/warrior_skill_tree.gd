@@ -5,8 +5,8 @@ extends CombatSkillTree
 
 func _init() -> void:
 	skills = ["sweep", "holy_veil", "cross_slash", "phalanx", "steel_charge", "counter", "brawn", "battle_cry"]
-	ready_upgrades = []
-	ready_bonuses = []
+	ready_upgrades = skills.duplicate()
+	ready_bonuses = ["sweep", "cross_slash", "battle_cry"]
 
 
 func upgrade_text(skill: String, unit: CombatUnit) -> String:

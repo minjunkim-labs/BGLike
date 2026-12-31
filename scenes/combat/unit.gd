@@ -385,6 +385,15 @@ func upgrade_die(ability: Ability, choice: int = 0) -> bool:
 	return true
 
 
+## 강화하면 될 최대 HP(x)와 AC(y). 정비에서 고르기 전에 보인다.
+func preview_die(ability: Ability, choice: int) -> Vector2i:
+	var kept: CombatGrowth = growth
+	growth = kept.previewed(ability, choice)
+	var result: Vector2i = Vector2i(get_max_hit_points(), get_armor_class())
+	growth = kept
+	return result
+
+
 ## 강화한 스킬인지. 강화의 효과는 그 스킬을 처리하는 곳이 이것을 보고 정한다.
 func has_upgrade(skill: String) -> bool:
 	return growth.is_upgraded(skill)
@@ -610,9 +619,21 @@ func get_attack_bonus() -> int:
 	return _equipment_stat("attack_bonus")
 
 
-## 명중굴림의 가산. 명중 가산에 전투의 함성을 더한다. DC에는 전투의 함성을 더하지 않는다.
+## 명중굴림의 가산. 명중 가산에 전투의 함성과 강화한 성스러운 장막을 더한다. DC에는 둘 다 더하지 않는다.
 func get_hit_bonus() -> int:
-	return get_attack_bonus() + battle_cry_bonus
+	return get_attack_bonus() + battle_cry_bonus + get_veil_hit_bonus()
+
+
+## 강화한 성스러운 장막: 방어막이 있는 동안의 명중 보너스.
+func get_veil_hit_bonus() -> int:
+	return CombatActionRules.HOLY_VEIL_HIT_BONUS if shield_points > 0 and has_upgrade("holy_veil") else 0
+
+
+## 강화한 전투의 함성: 외친 전사의 의지 단계만큼 피해가 커진다.
+func get_battle_cry_damage() -> int:
+	if battle_cry_turns <= 0 or battle_cry_source == null or not battle_cry_source.has_upgrade("battle_cry"):
+		return 0
+	return CombatChecks.step(battle_cry_source.get_ability_sides(Ability.WILL))
 
 
 func get_damage_bonus() -> int:
@@ -1049,13 +1070,13 @@ static func is_valid_state(data: Variant, count: int, map_size: Vector2i, growth
 	var area: Rect2i = Rect2i(Vector2i.ZERO, map_size)
 	if not area.has_point(data.cell) or not area.has_point(data.start_cell):
 		return false
-	# 방어막은 3턴, 전투의 함성은 2턴이다. 기간이 남은 효과만 값과 시전자를 가진다.
+	# 방어막은 3턴, 전투의 함성은 2턴(절대성공이면 3턴)이다. 기간이 남은 효과만 값과 시전자를 가진다.
 	# 기간 없는 방어막은 흑요석 로브를 입은 유닛만 지능 주사위 눈까지 가진다.
 	var robe_shield: bool = (data.shield_turns == 0 and CombatLoot.is_obsidian_robe(data.armor)
 		and data.shield_points <= CombatChecks.highest_value(growth_state.sides(Ability.INTELLIGENCE)))
 	if (data.shield_turns > CombatActionRules.SHIELD_TURNS
 			or not robe_shield and (data.shield_turns == 0) != (data.shield_points == 0)
-			or data.battle_cry_turns > CombatActionRules.BATTLE_CRY_TURNS or (data.battle_cry_turns == 0) != (data.battle_cry_source == -1)
+			or data.battle_cry_turns > CombatActionRules.BATTLE_CRY_ABSOLUTE_TURNS or (data.battle_cry_turns == 0) != (data.battle_cry_source == -1)
 			or (data.battle_cry_turns == 0) != (data.battle_cry_bonus == 0)):
 		return false
 	# 산만함(효시)은 2턴이고, 기간이 남은 효과만 시전자를 가진다. 키가 없는 옛 저장은 산만함 없음이다.
