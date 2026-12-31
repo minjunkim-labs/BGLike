@@ -417,7 +417,7 @@ const BURN_LIMIT: int = 3
 ## 기름이 탈 때 그 위에 있던 유닛이 받는 화상. 불이 꺼질 때까지 상한도 이만큼 높다.
 const OIL_BURN_STACKS: int = 2
 const OIL_BURN_LIMIT: int = 6
-## 피해 능력치를 명중 능력치와 다르게 지정한 동작 (능력치 기획서 4-9). 지금은 없다.
+## 피해 능력치를 명중 능력치와 다르게 지정한 동작 (능력치 기획서 4-9).
 ## 동작 이름으로 찾으므로 기회 공격("opportunity")은 "attack"과 따로 지정한다.
 static var DAMAGE_ABILITIES: Dictionary[String, CombatUnit.Ability] = {
 	"crust_wave": CombatUnit.Ability.INTELLIGENCE, "stone_fairy": CombatUnit.Ability.INTELLIGENCE
