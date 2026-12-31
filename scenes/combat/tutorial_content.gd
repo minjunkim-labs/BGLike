@@ -148,7 +148,7 @@ class GuideStep extends RefCounted:
 	## 짚을 버튼이나 칸의 이름. 끝에 `*`를 붙이면 그 이름으로 시작하는 것을 모두 감싼다. 여럿이면 함께 감싸고, 화면에 하나도 없으면 짚을 수 있는 다음 걸음으로 간다.
 	var targets: PackedStringArray
 	var text: String
-	## 첫 이름의 칸만 짚고 그 오른쪽에 자리가 있으면 창을 그 옆에 둔다. 아래에 두면 다음 줄의 제목을 가리는 곳에 쓴다.
+	## 첫 이름의 칸만 짚고 그 오른쪽에 자리가 있으면 창을 그 옆에 둔다. 아래에 두면 다음 줄의 제목이나 짚은 칸을 가리는 곳에 쓴다.
 	var beside: bool
 
 	func _init(step_targets: Array[String], step_text: String, step_beside: bool = false) -> void:
@@ -171,7 +171,7 @@ static var _guides: LocalizedValue = LocalizedValue.new(func() -> Dictionary[Str
 		GuideStep.new(["Haggle*", "Appraise*"], TranslationServer.tr("사고팔기 전에 흥정이나 감정을 할 수 있습니다.")),
 	],
 	SHELL_CLUB: [
-		GuideStep.new(["Board"], TranslationServer.tr("주사위에서 나올 숫자에 조개를 베팅하세요.\n맞히면 배수만큼 받습니다.")),
+		GuideStep.new(["Board"], TranslationServer.tr("주사위에서 나올 숫자에 조개를 베팅하세요.\n맞히면 배수만큼 받습니다."), true),
 		GuideStep.new(["Prize*"], TranslationServer.tr("조개를 모아 상품과 바꾸세요.")),
 	],
 	FORGE: [

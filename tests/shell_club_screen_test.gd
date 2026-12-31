@@ -102,9 +102,7 @@ func _click(spot: Vector2i, button: MouseButton = MOUSE_BUTTON_LEFT) -> void:
 
 ## 자리의 한가운데. 조개 그림은 칸의 글을 피해 내려가 있어 그 위치를 쓰지 않는다.
 func _point(spot: Vector2i) -> Vector2:
-	if spot == ShellClubRules.JACKPOT:
-		return screen.board._jackpot_rect().get_center()
-	return screen.board.cell_size / 2.0 + Vector2(spot) * (screen.board.cell_size + Vector2.ONE * ShellBoard.GAP) / 2.0
+	return ShellBoard.CELL_SIZE / 2.0 + Vector2(spot) * ShellBoard.PITCH / 2.0
 
 
 func _press(action: StringName) -> void:
@@ -124,10 +122,16 @@ func _push(key: Key) -> void:
 
 
 func _test_spots() -> void:
-	for y: int in range(ShellClubRules.SPOT_LAST + 1):
-		for x: int in range(ShellClubRules.SPOT_LAST + 1):
-			_check(screen.board.spot_at(_point(Vector2i(x, y))) == Vector2i(x, y), "가리킨 자리 (%d, %d)" % [x, y])
-	_check(screen.board.spot_at(_point(ShellClubRules.JACKPOT)) == ShellClubRules.JACKPOT, "절대성공 칸")
+	for y: int in range(ShellClubRules.JACKPOT.y + 1):
+		for x: int in range(ShellClubRules.JACKPOT.x + 1):
+			if ShellClubRules.is_spot(Vector2i(x, y)):
+				_check(screen.board.spot_at(_point(Vector2i(x, y))) == Vector2i(x, y), "가리킨 자리 (%d, %d)" % [x, y])
+	# 절대성공 칸과 맞닿은 선과 모서리는 가리키면 그 점이 든 칸이 된다.
+	var jackpot: Rect2 = screen.board._cell_rect(ShellClubRules.JACKPOT)
+	for inside: Vector2 in [Vector2(1, 1), Vector2(1, 20), Vector2(20, 1)]:
+		_check(screen.board.spot_at(jackpot.position + inside) == ShellClubRules.JACKPOT, "절대성공 칸의 가장자리 %s도 절대성공 칸" % inside)
+	_check(screen.board.spot_at(jackpot.position + Vector2(-ShellBoard.GAP - 1, 20)) == ShellClubRules.cell_of(23)
+		and screen.board.spot_at(jackpot.position + Vector2(20, -ShellBoard.GAP - 1)) == ShellClubRules.cell_of(20), "그 옆과 위는 23과 20의 칸")
 	_check(screen.board.spot_at(Vector2(1, 1)) == Vector2i.ZERO, "판의 바깥 모서리는 칸")
 	_check(screen.board.spot_at(Vector2(-1, 5)) == ShellBoard.NOWHERE, "판 밖")
 
@@ -160,14 +164,14 @@ func _test_input() -> void:
 	var told: Array[bool] = [false, false]
 	var archer_hit_points: int = party[1].hit_points
 	party[1].hit_points = 0
-	for index: int in range(ShellClubRules.PAYOUTS.size()):
-		var spot: Vector2i = Vector2i(index % ShellClubRules.COLUMNS, index / ShellClubRules.COLUMNS) * 2
+	for face: int in range(1, ShellClubRules.PAYOUTS.size() + 1):
+		var spot: Vector2i = ShellClubRules.cell_of(face)
 		for child: Node in screen.detail.get_children():
 			child.free()
 		screen.call("_fill_spot", spot)
 		var warned: bool = screen.detail.find_child("Blocker", true, false) != null
 		told[int(warned)] = true
-		_check(warned == (club.hit_chance(spot) <= 0.0), "숫자 %d: 나올 수 없을 때만 까닭을 보임" % (index + ShellClubRules.LOWEST_FACE))
+		_check(warned == (club.hit_chance(spot) <= 0.0), "숫자 %d: 나올 수 없을 때만 까닭을 보임" % face)
 	party[1].hit_points = archer_hit_points
 	_check(told == ([true, true] as Array[bool]), "나올 수 있는 숫자와 없는 숫자를 모두 봄")
 	screen.refresh()
@@ -180,18 +184,18 @@ func _test_input() -> void:
 	_check(club.stakes == {Vector2i(1, 1): 1} and screen.board.is_pointing(), "방향키는 반 칸씩 옮기고 확인으로 올림")
 	_press(&"ui_text_backspace")
 	_check(club.stakes.is_empty(), "백스페이스로 되돌림")
-	for step: int in range(ShellClubRules.SPOT_LAST):
-		_press(&"ui_right")
-	_check(screen.board.pointed() == ShellClubRules.JACKPOT, "오른쪽 끝에서 절대성공 칸으로")
-	_push(KEY_RIGHT)
-	_check(root.gui_get_focus_owner() != null and root.gui_get_focus_owner() != screen.board, "절대성공 칸에서 오른쪽이면 상품이나 주사위로")
-	screen.board.grab_focus()
-	_press(&"ui_left")
-	_check(screen.board.pointed() == Vector2i(ShellClubRules.SPOT_LAST, 0), "왼쪽으로 판에 돌아옴")
-	for step: int in range(ShellClubRules.SPOT_LAST):
+	screen.board._cursor = ShellClubRules.cell_of(4)
+	for step: int in range(ShellClubRules.JACKPOT.y - 1):
 		_press(&"ui_down")
+	_check(screen.board.pointed() == ShellClubRules.JACKPOT, "20에서 아래로 가면 걸 수 없는 선을 건너뛰어 절대성공 칸으로")
+	_press(&"ui_left")
+	_check(screen.board.pointed() == ShellClubRules.cell_of(23), "왼쪽으로도 선을 건너뛰어 23으로")
+	_press(&"ui_right")
 	_push(KEY_DOWN)
 	_check(root.gui_get_focus_owner() == screen.leave_button, "맨 아래에서 아래로 가면 판을 떠남")
+	screen.board.grab_focus()
+	_push(KEY_RIGHT)
+	_check(root.gui_get_focus_owner() != null and root.gui_get_focus_owner() != screen.board, "오른쪽 끝에서 오른쪽으로 가면 판을 떠남")
 	screen.board.grab_focus()
 	await process_frame
 
@@ -218,9 +222,9 @@ func _test_actions() -> void:
 func _test_first_click() -> void:
 	club.shells = 9
 	screen.refresh()
-	_click(Vector2i(0, 0))
+	_click(ShellClubRules.cell_of(2))
 	for count: int in range(4):
-		_click(Vector2i(0, 0))
+		_click(ShellClubRules.cell_of(2))
 	screen.choose(ShellClubScreen.PRIZE % ShellClubRules.Prize.WEAPON)
 	_button("TakeBackAll").pressed.emit()
 	screen.board.grab_focus()
@@ -242,7 +246,7 @@ func _test_first_click() -> void:
 func _test_roll() -> void:
 	var saved: Array[Dictionary] = []
 	var keep: Callable = func() -> void: saved.append(club.save_state())
-	_click(Vector2i(0, 0))
+	_click(ShellClubRules.cell_of(2))
 	screen.board.stop_pointing()
 	club.committed.connect(keep)
 	screen.roll()
@@ -265,8 +269,8 @@ func _test_roll() -> void:
 	screen.refresh()
 	_check(_button("Step").visible, "조개가 많으면 한 번에 올리는 수를 고름")
 	_button("Step").pressed.emit()
-	_click(Vector2i(0, 0))
-	_check(club.stakes[Vector2i(0, 0)] == 5 and screen.board.result == null, "다섯 개씩 올리면 지난 결과가 지워짐")
+	_click(ShellClubRules.cell_of(2))
+	_check(club.stakes[ShellClubRules.cell_of(2)] == 5 and screen.board.result == null, "다섯 개씩 올리면 지난 결과가 지워짐")
 	_button("Step").pressed.emit()
 	_click(ShellClubRules.JACKPOT)
 	_check(club.stakes[ShellClubRules.JACKPOT] == 7 and club.shells == 0, "남은 조개를 모두 올림")
@@ -306,7 +310,7 @@ func _test_lost_bet() -> void:
 	screen._step = 0
 	screen._result = null
 	screen.refresh()
-	_click(Vector2i(4, 0))
+	_click(ShellClubRules.cell_of(4))
 	screen.board.stop_pointing()
 	_seed_faces([5, 14])
 	club.rounds_left = 2
@@ -342,7 +346,7 @@ func _test_collect() -> void:
 	club.shells = 5
 	screen._result = null
 	screen.refresh()
-	_click(Vector2i(4, 0))
+	_click(ShellClubRules.cell_of(4))
 	screen.board.stop_pointing()
 	_seed_faces([4, 14])
 	_listen()
@@ -360,7 +364,7 @@ func _test_collect() -> void:
 		"맞힌 주사위만 그림도 소리도 성공")
 	_check(not _prize_is_gold(ShellClubRules.Prize.WEAPON), "받기 전에는 받을 조개로 살 상품을 켜지 않음")
 	_check(_detail_texts().has("적중") and _button("Collect") != null, "결과에 적중과 받기 버튼이 뜸: %s" % [_detail_texts()])
-	_click(Vector2i(0, 0))
+	_click(ShellClubRules.cell_of(2))
 	screen.choose(ShellClubScreen.BUY)
 	screen.board._point_at(Vector2i(2, 2))
 	_check(club.stakes.is_empty() and screen.selected.is_empty() and _button("Collect") != null and screen.leave_button.disabled
@@ -409,19 +413,20 @@ func _detail_texts() -> Array:
 	return screen.detail.find_children("*", "Label", true, false).map(func(label: Label) -> String: return label.text)
 
 
-## 절대성공 면이 있는 아군이 없으면 얻을 방법이 없는 절대성공 칸을 보이지 않고, 눈의 칸이 그 자리까지 넓어진다.
+## 절대성공 면이 있는 아군이 없으면 얻을 방법이 없는 절대성공 칸을 보이지 않고 그 자리를 비운다.
 func _test_without_jackpot() -> void:
 	var kept: Dictionary = party[1].absolute_faces.duplicate()
 	party[1].absolute_faces.clear()
 	await _show()
 	var board: ShellBoard = screen.board
 	_check(not board.has_jackpot and not board._prize_art.visible and not board._prize_label.visible, "절대성공 칸을 감춤")
-	_check(board._cell_rect(3).end.x > ShellBoard.SIZE.x - 4.0 and board._cell_rect(15).end.y <= ShellBoard.SIZE.y, "눈의 칸이 판을 채움: %s" % board._cell_rect(3))
-	for x: int in range(int(ShellBoard.SIZE.x) + 1):
-		_check(board.spot_at(Vector2(x, 80)) != ShellClubRules.JACKPOT, "가리킬 절대성공 칸이 없음: %d" % x)
-	board._cursor = Vector2i(ShellClubRules.SPOT_LAST, 0)
-	_press(&"ui_right")
-	_check(board._cursor == Vector2i(ShellClubRules.SPOT_LAST, 0), "오른쪽 끝에서 없는 칸으로 가지 않음")
+	var hole: Rect2 = board._cell_rect(ShellClubRules.JACKPOT)
+	for point: Vector2 in [hole.position + Vector2.ONE, hole.get_center(), hole.end - Vector2.ONE]:
+		_check(board.spot_at(point) == ShellBoard.NOWHERE, "빈자리 %s는 가리킬 것이 없음" % point)
+	for move: Array in [[23, &"ui_right"], [20, &"ui_down"]]:
+		board._cursor = ShellClubRules.cell_of(move[0])
+		_press(move[1])
+		_check(board._cursor == ShellClubRules.cell_of(move[0]), "%d에서 없는 칸으로 가지 않음" % move[0])
 	party[1].absolute_faces.assign(kept)
 	await _show()
 	_check(screen.board.has_jackpot, "절대성공 면이 생기면 칸이 돌아옴")
@@ -431,10 +436,12 @@ func _test_without_jackpot() -> void:
 func _test_one_standing() -> void:
 	party[1].hit_points = 0
 	await _show()
-	_check(screen.board._numbers[0].get_theme_color("font_color") == UiType.VALUE_COLOR
-		and screen.board._numbers[15].get_theme_color("font_color") == UiType.DIM_COLOR, "d6으로 나올 수 없는 17은 흐림")
+	for face: int in range(1, ShellClubRules.PAYOUTS.size() + 1):
+		_check(screen.board._numbers[face - 1].get_theme_color("font_color") == (UiType.VALUE_COLOR if face >= 2 and face <= 6 else UiType.DIM_COLOR),
+			"d6으로는 2~6만 밝음: %d" % face)
+	_check(screen.board._cursor == ShellClubRules.cell_of(2), "키보드는 나올 수 있는 가장 낮은 눈에서 시작")
 	_check(club.jackpot_blocker() == "절대성공 면이 있는 주사위 없음", "전사 혼자는 절대성공이 없음")
-	_click(Vector2i(0, 0))
+	_click(ShellClubRules.cell_of(2))
 	screen.roll()
 	await _finish_roll()
 	_check(screen._result.throws.size() == 1 and screen._dice[1].value == 0, "쓰러진 아군의 주사위는 그대로")
@@ -452,7 +459,8 @@ func _test_fit(locale: String) -> void:
 	for ally: int in range(party.size()):
 		cases.append(screen.choose.bind(ShellClubScreen.DIE % ally))
 	cases.append(screen.choose.bind(ShellClubScreen.BUY))
-	for id: String in loot.item_ids().filter(loot.is_unique):
+	# 상품은 파티가 쓸 수 있는 유니크만 내놓는다. 세 파티를 거치며 모든 유니크를 본다.
+	for id: String in loot.unique_candidates(party):
 		cases.append(func() -> void:
 			club.prizes[ShellClubRules.Prize.UNIQUE] = [HubItems.best(loot, id)]
 			screen.choose(ShellClubScreen.PRIZE % ShellClubRules.Prize.UNIQUE))
@@ -463,12 +471,11 @@ func _test_fit(locale: String) -> void:
 		_check(screen.detail.size.y <= (screen.detail.get_parent() as Control).size.y, "%s: 설명 칸 높이 %s (%d번째, %s)" % [
 			locale, screen.detail.size.y, index, screen.selected])
 		_check(is_equal_approx(screen.leave_button.get_global_rect().end.y, bottom), "%s: 정비로 이동 버튼의 자리가 그대로 (%d번째)" % [locale, index])
-		_check(screen.body.get_global_rect().end.x <= root.get_visible_rect().size.x, "%s: 오른쪽 여백 안" % locale)
+		_check(screen.body.get_global_rect().end.x <= root.get_visible_rect().size.x, "%s: 오른쪽 여백 안 (%d번째, %s)" % [locale, index, screen.selected])
 
 
 ## 절대성공 칸의 설명은 가리키는 동안만 떠서 스크롤할 수 없다. 어느 유니크든, 오른쪽에 걸기 안내가 뜨든 올릴 수 없는 이유가 뜨든 끝까지 보인다.
 func _test_jackpot_fit(locale: String) -> void:
-	var room: float = (screen.detail.get_parent() as Control).size.y
 	var shells: int = club.shells
 	club.shells = 12
 	var seen: Array[String] = []
@@ -488,7 +495,7 @@ func _test_jackpot_fit(locale: String) -> void:
 			for id: String in loot.item_ids().filter(loot.is_unique):
 				# 올린 조개가 없으면 `베팅 최소 4개`가, 있으면 `취소`가 뜬다.
 				for staked: int in [0, ShellClubRules.JACKPOT_STAKE]:
-					await _check_jackpot_fit(id, staked, room, "%s, %s와 %s, 이유 '%s', 올린 조개 %d개, %s" % [
+					await _check_jackpot_fit(id, staked, "%s, %s와 %s, 이유 '%s', 올린 조개 %d개, %s" % [
 						locale, party[0].get_short_name(), party[1].get_short_name(), reason, staked, id])
 		loot.bag.clear()
 		for unit: CombatUnit in downed:
@@ -532,7 +539,7 @@ func _test_jackpot_result_fit(locale: String) -> void:
 	screen.refresh()
 
 
-func _check_jackpot_fit(id: String, staked: int, room: float, when: String) -> void:
+func _check_jackpot_fit(id: String, staked: int, when: String) -> void:
 	club.jackpot = HubItems.best(loot, id)
 	club.jackpot_taken = false
 	club.stakes.clear()
@@ -543,6 +550,7 @@ func _check_jackpot_fit(id: String, staked: int, room: float, when: String) -> v
 	screen.board._point_at(ShellClubRules.JACKPOT)
 	await process_frame
 	await process_frame
+	var room: float = (screen.detail.get_parent() as Control).size.y
 	_check(screen.detail.size.y <= room, "%s: 절대성공 칸의 설명이 스크롤 없이 보임: %s/%s" % [when, screen.detail.size.y, room])
 	_check(Rect2(Vector2.ZERO, screen.size).encloses(screen.leave_button.get_global_rect()), "%s: 나가기가 화면 안" % when)
 	club.stakes.clear()

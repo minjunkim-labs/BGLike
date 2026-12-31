@@ -12,15 +12,14 @@ const JACKPOT_STAKE: int = 4
 ## 조개의 상한. 저장도 이 값까지만 받아들이므로 딸 때 넘기지 않는다.
 const SHELL_LIMIT: int = CombatLoot.CURRENCY_LIMIT
 
-## 칸은 4×4이고 눈 2~17을 행 순서로 놓는다.
+## 칸은 4칸 6줄이다. 눈 1~23을 행 순서로 놓고 남는 마지막 칸이 절대성공 칸이다.
 const COLUMNS: int = 4
-const LOWEST_FACE: int = 2
-## 칸에 올린 조개 1개가 그 눈에서 바뀌는 수. 눈 2부터 17까지다.
-const PAYOUTS: Array[int] = [1, 1, 2, 2, 3, 4, 5, 6, 7, 9, 11, 13, 16, 18, 20, 22]
+const ROWS: int = 6
+## 칸에 올린 조개 1개가 그 눈에서 바뀌는 수. 눈 1부터 23까지다.
+const PAYOUTS: Array[int] = [1, 1, 2, 2, 3, 3, 4, 5, 5, 6, 6, 7, 8, 8, 9, 11, 12, 14, 16, 17, 19, 20, 22]
 ## 조개를 올리는 자리는 반 칸 좌표다. 두 좌표가 모두 짝수면 칸 하나, 하나만 홀수면 두 칸 사이의 선, 모두 홀수면 네 칸의 모서리다.
-const SPOT_LAST: int = 2 * (COLUMNS - 1)
-## 격자 밖의 절대성공 칸.
-const JACKPOT: Vector2i = Vector2i(-1, -1)
+## 마지막 자리가 절대성공 칸이다.
+const JACKPOT: Vector2i = Vector2i(2 * (COLUMNS - 1), 2 * (ROWS - 1))
 
 ## 상품의 값(조개). 순서는 화면 순서이고 저장의 순서다.
 enum Prize { POTION, TWO_POTIONS, WEAPON, ARMOR, WEAPON_AND_ARMOR, UNIQUE }
@@ -105,9 +104,15 @@ func begin() -> void:
 	jackpot = draw_unique(candidates)
 
 
-## 판의 자리인지. 절대성공 칸도 자리다.
+## 판의 자리인지. 절대성공 칸도 자리지만, 그 칸과 맞닿은 선과 모서리는 자리가 아니다.
 static func is_spot(spot: Vector2i) -> bool:
-	return spot == JACKPOT or Rect2i(0, 0, SPOT_LAST + 1, SPOT_LAST + 1).has_point(spot)
+	var touches_jackpot: bool = JACKPOT.x - spot.x <= 1 and JACKPOT.y - spot.y <= 1
+	return Rect2i(Vector2i.ZERO, JACKPOT + Vector2i.ONE).has_point(spot) and (spot == JACKPOT or not touches_jackpot)
+
+
+## 눈 하나의 칸.
+static func cell_of(face: int) -> Vector2i:
+	return Vector2i((face - 1) % COLUMNS, (face - 1) / COLUMNS) * 2
 
 
 ## 자리가 닿은 눈. 칸은 하나, 선은 둘, 모서리는 넷이다. 절대성공 칸은 비어 있다.
@@ -117,7 +122,7 @@ static func faces_at(spot: Vector2i) -> Array[int]:
 		return faces
 	for y: int in range(spot.y / 2, (spot.y + 1) / 2 + 1):
 		for x: int in range(spot.x / 2, (spot.x + 1) / 2 + 1):
-			faces.append(LOWEST_FACE + y * COLUMNS + x)
+			faces.append(1 + y * COLUMNS + x)
 	return faces
 
 
@@ -126,7 +131,7 @@ static func payout(spot: Vector2i, value: int) -> int:
 	var faces: Array[int] = faces_at(spot)
 	if value not in faces:
 		return 0
-	return floori(PAYOUTS[value - LOWEST_FACE] / float(faces.size()) + 0.5)
+	return floori(PAYOUTS[value - 1] / float(faces.size()) + 0.5)
 
 
 ## 살아 있는 아군. 저마다 솜씨 주사위를 하나씩 굴린다.
@@ -134,7 +139,7 @@ func players() -> Array[CombatUnit]:
 	return party.filter(func(unit: CombatUnit) -> bool: return unit.hit_points > 0)
 
 
-## 이 유닛의 솜씨 주사위에서 자리를 맞히는 면의 수. 판에 없는 눈은 맞히지 못한다.
+## 이 유닛의 솜씨 주사위에서 자리를 맞히는 면의 수.
 static func _count_faces(unit: CombatUnit, spot: Vector2i) -> int:
 	var sides: int = unit.get_ability_sides(CombatUnit.Ability.FINESSE)
 	var absolutes: int = unit.get_absolute_faces(CombatUnit.Ability.FINESSE)
@@ -156,7 +161,7 @@ func staked() -> int:
 	return stakes.values().reduce(func(sum: int, count: int) -> int: return sum + count, 0)
 
 
-## 절대성공 칸을 보일지. 절대성공 면은 주사위 강화로만 생기므로(#1223), 그 면이 있는 아군이 없으면 판에서 뺀다.
+## 절대성공 칸을 보일지. 절대성공 면은 주사위 강화로만 생기므로(#1223), 그 면이 있는 아군이 없으면 칸을 비워 둔다.
 func offers_jackpot() -> bool:
 	return stakes.has(JACKPOT) or party.any(func(unit: CombatUnit) -> bool: return unit.get_absolute_faces(CombatUnit.Ability.FINESSE) > 0)
 
