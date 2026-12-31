@@ -155,7 +155,7 @@ const OPTIONAL_FIELDS: Dictionary[String, Variant] = {"aegisal_left": 0, "moving
 	"firework_arrow_left": 1, "arrow_barrage_left": 1, "whistle_left": 1, "distracted_turns": 0,
 	"stealthed": false, "stealth_left": 1, "reflex_left": 2,
 	"honor_recovery_hits": 0, "vine_pull_uses": 1, "spell_slots": 3, "concentration_turns": 0,
-	"stone_armored": false, "stone_armor_left": 2, "stone_fairy_left": 1}
+	"stone_armored": false, "stone_armor_left": 2, "stone_fairy_left": 1, "crust_wave_left": 1}
 ## 저장 파일의 정수 상한. 고친 저장이 끝나지 않는 턴이나 큰 목록을 만들지 않게 한다.
 const SAVED_INT_LIMIT: int = 99
 const SAVED_HIT_POINT_LIMIT: int = 999
@@ -300,6 +300,8 @@ var stone_armored: bool = false
 var stone_armor_left: int = 2
 ## 마법사 돌멩이 요정(소환)의 전투마다 남은 횟수.
 var stone_fairy_left: int = 1
+## 마법사 지각 해일의 전투마다 남은 횟수.
+var crust_wave_left: int = 1
 ## 방어막. 피해를 HP보다 먼저 받는다. 성스러운 장막은 자기 턴 시작마다 shield_turns가 줄고,
 ## 흑요석 로브는 기간이 없어 shield_turns가 0이며 전투가 끝나면 사라진다.
 var shield_points: int = 0:
@@ -1028,6 +1030,7 @@ static func is_valid_state(data: Variant, count: int, map_size: Vector2i, growth
 			or data.get("stone_armor_left", 0) > CombatActionRules.combat_uses(growth_state, "stone_armor")
 			or data.get("reflex_left", 0) > CombatActionRules.combat_uses(growth_state, "reflex")
 			or data.get("stone_fairy_left", 0) > CombatActionRules.combat_uses(growth_state, "stone_fairy")
+			or data.get("crust_wave_left", 0) > CombatActionRules.combat_uses(growth_state, "crust_wave")
 			or data.get("stone_armored", false) and data.hit_points <= 0):
 		return false
 	var area: Rect2i = Rect2i(Vector2i.ZERO, map_size)

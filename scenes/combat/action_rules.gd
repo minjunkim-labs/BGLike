@@ -5,7 +5,7 @@ extends RefCounted
 ## 비용 자원(행동, 보조 행동, 반응) 순서의 묶음. HUD의 배치 순서이기도 하다.
 ## 복합 비용 스킬은 첫 자원의 묶음에 둔다(십자 베기는 임시로 행동, 9-3).
 const GROUPS: Array[Array] = [
-	["attack", "arrow_barrage", "sweep", "cross_slash", "battle_cry", "spawn", "pull", "spin", "trick_arrow", "firework_arrow", "whistle", "keystone", "rock_wall", "antlion", "rock_sled"],
+	["attack", "arrow_barrage", "sweep", "cross_slash", "battle_cry", "spawn", "pull", "spin", "trick_arrow", "firework_arrow", "whistle", "keystone", "rock_wall", "antlion", "crust_wave", "rock_sled"],
 	["holy_veil", "steel_charge", "vine_pull", "second_wind", "aegisal", "bow_bash", "disengage", "shove", "jump", "potion", "oil_bottle", "oil_throw", "stealth", "stone_armor", "stone_fairy"],
 	["opportunity", "counter", "reflex"]
 ]
@@ -42,6 +42,7 @@ static var _names: LocalizedValue = LocalizedValue.new(func() -> Dictionary[Stri
 	"arrow_barrage": TranslationServer.tr("애기살 퍼붓기"), "keystone": TranslationServer.tr("쐐기돌"),
 	"rock_wall": TranslationServer.tr("바위벽"),
 	"antlion": TranslationServer.tr("개미지옥"),
+	"crust_wave": TranslationServer.tr("지각 해일"),
 	"rock_sled": TranslationServer.tr("바위 썰매"),
 	"stone_armor": TranslationServer.tr("돌갑옷"),
 	"stone_fairy": TranslationServer.tr("돌멩이 요정")
@@ -81,6 +82,7 @@ static var _effects: LocalizedValue = LocalizedValue.new(func() -> Dictionary[St
 	"keystone": TranslationServer.tr("조준: 적, 오브젝트만\n주변에 적이 있으면: 명중굴림 불리 (기절한 적 제외)"),
 	"rock_wall": TranslationServer.tr("위치: 유닛, 오브젝트, 장판이 없는 땅\n개수: 최대 %d개, 넘으면 오래된 벽부터 소멸\n해제: 거리 제한 없음\n적: 길과 조준이 모두 막히면 벽 공격"),
 	"antlion": TranslationServer.tr("아군도 걸립니다.\n함정 위: 명중굴림 불리\n함정에서 출발: 이동력 절반(올림), 탈출 판정\n탈출 실패: 그 턴의 이동력 0\n지나갈 때: 판정 없음"),
+	"crust_wave": TranslationServer.tr("방향: 대각선 불가\n막혀서 2칸을 못 밀리면: 내성굴림, 실패하면 기절 1턴\n멈추는 곳: 벽, 오브젝트, 높이 차 2 이상\n보스: 피해만"),
 	"rock_sled": TranslationServer.tr("대상의 이동력: 소모하지 않음\n기회 공격: 받지 않음\n개미지옥, 기름: 판정 없이 탈출\n돌갑옷: 유지"),
 	"stone_armor": TranslationServer.tr("이동력으로 이동: 해제\n강제 이동: 유지"),
 	"stone_fairy": TranslationServer.tr("행동: 이동과 근접 기본 공격만\n차례: 마법사 바로 뒤, Tab으로 조종\n소멸: 쓰러지거나 전투가 끝나면")
@@ -183,8 +185,13 @@ const UNIT_TARGET_ACTIONS: Array[String] = ["attack", "arrow_barrage", "cross_sl
 const SELF_TARGET: Array[String] = ["holy_veil", "battle_cry", "second_wind", "aegisal", "disengage", "potion", "stealth", "vine_pull"]
 ## 칸을 조준하는 동작. 한 번 눌러 칸(과 범위)을 보고, 같은 칸을 다시 누르면 실행한다.
 const AIM_ACTIONS: Array[String] = ["oil_throw", "oil_bottle", "trick_arrow", "firework_arrow", "fog", "keystone", "rock_wall", "antlion", "stone_armor", "rock_sled", "stone_fairy"]
-## 칸을 눌러 방향을 고르는 동작. 휩쓸기는 주변 칸으로 정면 반달을, 효시는 아무 칸으로 세 줄 폭의 띠를 정한다.
-const FACING_ACTIONS: Array[String] = ["sweep", "whistle"]
+## 칸을 눌러 방향을 고르는 동작. 휩쓸기는 주변 칸으로 정면 반달을, 효시는 아무 칸으로 세 줄 폭의 띠를, 지각 해일은 아무 칸으로 상하좌우 한 줄을 정한다.
+const FACING_ACTIONS: Array[String] = ["sweep", "whistle", "crust_wave"]
+## 아무 칸이나 가리켜 방향만 정하는 동작. 누르기 전에도 마우스가 가리키는 쪽을 미리 보인다.
+const FREE_FACING_ACTIONS: Array[String] = ["whistle", "crust_wave"]
+## 지각 해일이 지나는 칸 수와 유닛을 미는 칸 수 (마법사 문서).
+const CRUST_WAVE_LENGTH: int = 3
+const CRUST_WAVE_PUSH: int = 2
 ## 목적지나 착지 칸을 고르는 이동 계열 동작. 걷기는 우클릭, 점프와 무빙샷은 좌클릭이다.
 const MOVE_ACTIONS: Array[String] = ["move", "jump", "moving_shot"]
 ## 동작별 사거리 계산 방식. AIM_ACTIONS는 RangeKind.AIM으로 자동 분류한다.
@@ -281,7 +288,7 @@ const DAMAGE_TYPES: Dictionary[String, DamageType] = {
 	"attack": DamageType.PHYSICAL, "opportunity": DamageType.PHYSICAL, "arrow_barrage": DamageType.PHYSICAL,
 	"sweep": DamageType.PHYSICAL, "cross_slash": DamageType.PHYSICAL, "steel_charge": DamageType.PHYSICAL,
 	"bow_bash": DamageType.PHYSICAL, "counter": DamageType.PHYSICAL,
-	"trick_arrow": DamageType.MAGIC, "firework_arrow": DamageType.MAGIC, "keystone": DamageType.MAGIC
+	"trick_arrow": DamageType.MAGIC, "firework_arrow": DamageType.MAGIC, "keystone": DamageType.MAGIC, "crust_wave": DamageType.MAGIC
 }
 ## 장난스러운 화살의 속성과 피해를 정하는 주사위. 능력치 주사위가 아니라 강화해도 커지지 않는다 (궁수 문서).
 const TRICK_ARROW_SIDES: int = 6
@@ -333,7 +340,8 @@ const USE_COUNTERS: Dictionary[String, StringName] = {
 	"cross_slash": &"cross_slash_left", "steel_charge": &"steel_charge_left", "battle_cry": &"battle_cry_left",
 	"oil_throw": &"oil_throw_left", "firework_arrow": &"firework_arrow_left", "whistle": &"whistle_left", "stealth": &"stealth_left", "reflex": &"reflex_left",
 	"vine_pull": &"vine_pull_uses", "arrow_barrage": &"arrow_barrage_left", "antlion": &"spell_slots",
-	"rock_sled": &"spell_slots", "stone_armor": &"stone_armor_left", "stone_fairy": &"stone_fairy_left"
+	"rock_sled": &"spell_slots", "stone_armor": &"stone_armor_left", "stone_fairy": &"stone_fairy_left",
+	"crust_wave": &"crust_wave_left"
 }
 ## 마법 슬롯(마법사 문서). 슬롯을 쓰는 스킬은 스킬별 횟수 없이 마법사의 슬롯 하나를 나눠 쓴다(USE_COUNTERS가 spell_slots를 가리킨다).
 ## 가득 찬 채로 시작하고, 최대 칸 수는 늘지 않는다. 막이 바뀌어도 채우지 않는다(#1226).
@@ -358,11 +366,11 @@ const USES_PER_ACT: Dictionary[String, int] = {
 }
 ## 새 전투(스테이지)가 시작될 때 회복하는 횟수 (5-3).
 const USES_PER_COMBAT: Dictionary[String, int] = {
-	"cross_slash": 1, "steel_charge": 1, "battle_cry": 1, "oil_throw": 1, "whistle": 1, "stealth": 1, "reflex": 2, "vine_pull": 1, "stone_armor": 2, "stone_fairy": 1
+	"cross_slash": 1, "steel_charge": 1, "battle_cry": 1, "oil_throw": 1, "whistle": 1, "stealth": 1, "reflex": 2, "vine_pull": 1, "stone_armor": 2, "stone_fairy": 1, "crust_wave": 1
 }
 ## 강화하면 늘어나는 전투마다의 횟수. 실제 횟수는 combat_uses()로 읽는다.
 const UPGRADED_USES_PER_COMBAT: Dictionary[String, int] = {
-	"stone_fairy": 2
+	"stone_fairy": 2, "crust_wave": 2
 }
 ## 돌갑옷의 AC 보너스(마법사 문서). 중첩하지 않는다.
 const STONE_ARMOR_BONUS: int = 2
@@ -377,7 +385,7 @@ const AEGISAL_SHOTS: int = 2
 ## 동작 이름으로 찾으므로 기회 공격("opportunity")은 "attack"과 따로 지정한다.
 static var DAMAGE_ABILITIES: Dictionary[String, CombatUnit.Ability] = {
 	"counter": CombatUnit.Ability.AGILITY, "bow_bash": CombatUnit.Ability.STRENGTH,
-	"firework_arrow": CombatUnit.Ability.FINESSE
+	"firework_arrow": CombatUnit.Ability.FINESSE, "crust_wave": CombatUnit.Ability.INTELLIGENCE
 }
 ## 명중 능력치를 공격 능력치와 다르게 지정한 동작. 활 후려치기는 힘 d6이다 (궁수 문서).
 const HIT_ABILITIES: Dictionary[String, CombatUnit.Ability] = {"bow_bash": CombatUnit.Ability.STRENGTH}
@@ -387,13 +395,13 @@ const MELEE_ACTIONS: Array[String] = ["bow_bash"]
 const CAST_ABILITIES: Dictionary[String, CombatUnit.Ability] = {
 	"spin": CombatUnit.Ability.STRENGTH, "shove": CombatUnit.Ability.STRENGTH, "pull": CombatUnit.Ability.STRENGTH,
 	"fog": CombatUnit.Ability.HEALTH, "firework_arrow": CombatUnit.Ability.INTELLIGENCE, "whistle": CombatUnit.Ability.FINESSE,
-	"vine_pull": CombatUnit.Ability.INTELLIGENCE
+	"vine_pull": CombatUnit.Ability.INTELLIGENCE, "crust_wave": CombatUnit.Ability.FINESSE
 }
 ## 회전회오리는 대상이 민첩으로 막는다(#500 결정). DC는 시전 능력치(힘)라 그대로다.
 const SAVE_ABILITIES: Dictionary[String, CombatUnit.Ability] = {
 	"spin": CombatUnit.Ability.AGILITY, "shove": CombatUnit.Ability.STRENGTH, "pull": CombatUnit.Ability.STRENGTH,
 	"fog": CombatUnit.Ability.HEALTH, "firework_arrow": CombatUnit.Ability.AGILITY, "whistle": CombatUnit.Ability.WILL,
-	"vine_pull": CombatUnit.Ability.STRENGTH
+	"vine_pull": CombatUnit.Ability.STRENGTH, "crust_wave": CombatUnit.Ability.AGILITY
 }
 ## 스킬의 DC 보정. 지정이 없으면 0이다. 몬스터 스킬의 2는 낮춘 몬스터의 명중 가산을 메워 DC를 그대로 둔다 (능력치 기획서 7장, #1222).
 static var DC_BONUSES: Dictionary[String, int] = {"spin": 2, "pull": 2, "fog": 2}

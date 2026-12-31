@@ -142,6 +142,8 @@ var bash_animation: Callable
 var counter_animation: Callable
 ## 빈 칸을 겨눈 화살 연출(actor, cell). 유닛을 겨누면 attack_animation을 쓴다. 없으면 연출 없이 넘어간다.
 var cell_attack_animation: Callable
+## 지각 해일의 땅이 굽이쳐 나가는 연출(actor, cells). 물결이 줄 끝에 닿으면 돌아온다.
+var wave_animation: Callable
 ## 환경 오브젝트 공격 연출(actor, prop, roll). 없으면 연출 없이 넘어간다.
 var prop_animation: Callable
 ## 확정된 굴림(CombatDiceRoll)을 보인다. 없으면 연출 없이 넘어간다. 보일지는 훅이 정한다.
@@ -410,6 +412,8 @@ func execute_command(actor: CombatUnit, command: Command) -> bool:
 					return await sweep(actor, command.cell)
 				"whistle":
 					return await whistle(actor, command.cell)
+				"crust_wave":
+					return await crust_wave(actor, command.cell)
 			return false
 		Command.Kind.PROP:
 			return await attack_prop(actor, command.prop)
@@ -600,6 +604,8 @@ func attack_reach_cells(actor: CombatUnit, action: String = "attack") -> Array[V
 			CombatActionRules.TargetMode.NONE]:
 		return result
 	# 휩쓸기는 거리 범위가 없지만 주변 칸에서 정면을 고르므로 사거리 1로 본다. 효시는 제한이 없어 그리지 않는다.
+	if action == "crust_wave":
+		return _wave_reach_cells(actor)
 	var attack_range: int = 1 if action == "sweep" else CombatActionRules.range_bounds(actor, action).y
 	if attack_range < 1:
 		return result
@@ -644,6 +650,8 @@ func reach_from(actor: CombatUnit, action: String, stand: Vector2i, spent: int =
 		CombatActionRules.TargetMode.FACING:
 			if action == "sweep":
 				cells = _adjacent_cells(stand)
+			elif action == "crust_wave":
+				cells = _wave_cells_around(stand)
 	return cells.filter(func(cell: Vector2i) -> bool: return not cover_for_cell(actor, cell, action, stand).blocked)
 
 
@@ -694,12 +702,32 @@ func _range_cells_for(actor: CombatUnit, action: String, origin: Vector2i) -> Ar
 	return cells
 
 
-## 방향 동작에서 방향으로 고를 수 있는 칸. 휩쓸기는 주변 8칸이고, 효시는 아무 칸이나 되므로 칸을 따로 표시하지 않는다.
+## 방향 동작에서 방향으로 고를 수 있는 칸. 휩쓸기는 주변 8칸, 지각 해일은 상하좌우로 닿는 칸이고, 효시는 아무 칸이나 되므로 칸을 따로 표시하지 않는다.
 func facing_cells(actor: CombatUnit, action: String) -> Array[Vector2i]:
 	var cells: Array[Vector2i] = []
 	if action == "sweep":
 		cells.assign(CombatGrid.surrounding_cells(actor.cell).filter(func(cell: Vector2i) -> bool: return can_sweep(actor, cell)))
+	elif action == "crust_wave" and CombatActionRules.is_ready(actor, action):
+		cells = _wave_cells_around(actor.cell)
 	return cells
+
+
+## 지각 해일이 origin에서 네 방향으로 닿는 칸.
+func _wave_cells_around(origin: Vector2i) -> Array[Vector2i]:
+	var cells: Array[Vector2i] = []
+	for direction: Vector2i in CombatGrid.DIRECTIONS:
+		cells.append_array(grid.crust_wave_cells(origin, direction))
+	return cells
+
+
+## 이동한 뒤 지각 해일이 닿는 칸.
+func _wave_reach_cells(actor: CombatUnit) -> Array[Vector2i]:
+	var seen: Dictionary[Vector2i, bool] = {actor.cell: true}
+	for stand: Vector2i in reachable_cells(actor).keys() + [actor.cell]:
+		seen[stand] = true
+		for cell: Vector2i in _wave_cells_around(stand):
+			seen[cell] = true
+	return seen.keys()
 
 
 func can_move(actor: CombatUnit, destination: Vector2i) -> bool:
@@ -1086,7 +1114,7 @@ func can_use(actor: CombatUnit, action: String) -> bool:
 	match action:
 		"sweep":
 			return not facing_cells(actor, action).is_empty()
-		"whistle":
+		"whistle", "crust_wave":
 			return CombatActionRules.is_ready(actor, action)
 		"spin":
 			return CombatActionRules.is_ready(actor, action) and not grid.opponents_in_area(actor, 1).is_empty()
@@ -1900,6 +1928,112 @@ func whistle(actor: CombatUnit, facing: Vector2i) -> bool:
 			logged.emit(tr("%s: 저항") % target.get_display_name())
 			continue
 		status_clock.apply_distraction(actor, target)
+	if revision != resolution.revision:
+		return true
+	_finish()
+	return true
+
+
+## 지각 해일에 맞은 유닛 하나가 밀리는 길. 밀리지 않으면 path가 비어 있다.
+class WavePush extends RefCounted:
+	var unit: CombatUnit
+	var path: Array[Vector2i] = []
+	## 막혀서 2칸을 다 가지 못했는지. 낭떠러지로 떨어지거나 밀리지 않는 보스는 아니다.
+	var collided: bool = false
+
+
+## 방향은 마법사 칸을 뺀 맵 안의 아무 칸으로 정하고 가장 가까운 상하좌우로 맞춘다. 맞을 유닛이 없어도 쓸 수 있다(휩쓸기·효시와 같음).
+func can_crust_wave(actor: CombatUnit, facing: Vector2i) -> bool:
+	return (status_clock.can_act(actor) and CombatActionRules.is_ready(actor, "crust_wave")
+		and actor.cell != facing and grid.is_inside(facing))
+
+
+## 지각 해일이 맞는 유닛. 마법사에게 가까운 순서이고 편을 가리지 않는다.
+func crust_wave_targets(actor: CombatUnit, facing: Vector2i) -> Array[CombatUnit]:
+	var targets: Array[CombatUnit] = []
+	for cell: Vector2i in grid.crust_wave_cells(actor.cell, CombatGrid.straight_direction(actor.cell, facing)):
+		var unit: CombatUnit = grid.unit_at(cell)
+		if unit != null:
+			targets.append(unit)
+	return targets
+
+
+## 아무도 피해로 쓰러지지 않을 때 유닛마다 밀리는 길. 먼 쪽부터 밀린다.
+func crust_wave_pushes(actor: CombatUnit, facing: Vector2i) -> Array[WavePush]:
+	var pushes: Array[WavePush] = []
+	var moved: Dictionary[CombatUnit, Vector2i] = {}
+	var targets: Array[CombatUnit] = crust_wave_targets(actor, facing)
+	targets.reverse()
+	for unit: CombatUnit in targets:
+		var push: WavePush = _wave_push(unit, CombatGrid.straight_direction(actor.cell, facing), moved)
+		if not push.path.is_empty():
+			moved[unit] = push.path[-1]
+		pushes.append(push)
+	return pushes
+
+
+func _wave_push(unit: CombatUnit, direction: Vector2i, moved: Dictionary[CombatUnit, Vector2i] = {}) -> WavePush:
+	var push: WavePush = WavePush.new()
+	push.unit = unit
+	push.path = grid.push_path(unit, direction, CombatActionRules.CRUST_WAVE_PUSH, moved)
+	push.collided = (not unit.is_push_immune() and push.path.size() < CombatActionRules.CRUST_WAVE_PUSH
+		and (push.path.is_empty() or not grid.pits.has(push.path[-1])))
+	return push
+
+
+## 지각 해일(마법사, 행동, 전투마다 1): 상하좌우 한 줄 3칸의 모두가 피해를 받고, 먼 쪽부터 최대 2칸 밀린다.
+## 막혀서 2칸을 다 가지 못한 유닛은 민첩 내성굴림에 실패하면 1턴 기절한다. DC는 솜씨, 피해는 대상마다 따로 굴린 지능이다.
+## 보스는 피해만 받고, 뒤의 유닛에게는 벽이 된다.
+func crust_wave(actor: CombatUnit, facing: Vector2i) -> bool:
+	if not can_crust_wave(actor, facing):
+		return false
+	var direction: Vector2i = CombatGrid.straight_direction(actor.cell, facing)
+	var cells: Array[Vector2i] = grid.crust_wave_cells(actor.cell, direction)
+	var targets: Array[CombatUnit] = crust_wave_targets(actor, facing)
+	var dc: int = CombatActionRules.save_dc(actor, "crust_wave")
+	busy = true
+	CombatActionRules.pay(actor, "crust_wave")
+	var revision: int = resolution.revision
+	gestured.emit(actor, actor.cell + direction, "crust_wave")
+	acted.emit(actor, "crust_wave")
+	logged.emit(tr_n("%s 지각 해일: %s 방향 · 대상 %d명 · 내성 %d 이상", "%s 지각 해일: %s 방향 · 대상 %d명 · 내성 %d 이상", targets.size()) % [
+		actor.get_display_name(), CombatGrid.direction_name(direction), targets.size(), dc])
+	changed.emit()
+	last_attack = null
+	if wave_animation.is_valid():
+		await wave_animation.call(actor, cells)
+	for target: CombatUnit in targets:
+		if revision != resolution.revision or is_over():
+			break
+		resolution.deal_damage(actor, target, "crust_wave", false)
+	if revision != resolution.revision:
+		return true
+	var collided: Array[CombatUnit] = []
+	for index: int in range(targets.size() - 1, -1, -1):
+		var target: CombatUnit = targets[index]
+		if is_over():
+			break
+		if target.hit_points <= 0:
+			continue
+		var push: WavePush = _wave_push(target, direction)
+		for cell: Vector2i in push.path:
+			resolution.land(target, cell)
+			if revision != resolution.revision:
+				return true
+			if target.hit_points <= 0 or is_over():
+				break
+		if push.collided and target.hit_points > 0:
+			collided.push_front(target)
+	changed.emit()
+	if not collided.is_empty() and not is_over():
+		var saves: Dictionary[CombatUnit, CombatChecks.RollResult] = await resolution.save_together(collided, "crust_wave", dc)
+		for target: CombatUnit in saves:
+			if revision != resolution.revision or is_over():
+				break
+			if target.hit_points <= 0:
+				continue
+			var stunned: bool = not saves[target].success and status_clock.apply_status(actor, target, "stun")
+			logged.emit((tr("%s: 기절") if stunned else tr("%s: 저항")) % target.get_display_name())
 	if revision != resolution.revision:
 		return true
 	_finish()

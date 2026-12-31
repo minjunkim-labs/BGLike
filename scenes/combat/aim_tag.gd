@@ -116,6 +116,21 @@ func show_chance(target: CombatUnit, preview: CombatChecks.AttackPreview) -> voi
 	_show_rows([UiType.row(items, 3)])
 
 
+## 지각 해일에 밀리는 유닛의 결과. note는 낙사 같은 한마디이고, 부딪히면 기절 그림 옆에 확률을 적는다.
+func show_push(unit: CombatUnit, note: String, stun: float) -> void:
+	_ends = _unit_ends.bind(unit.get_instance_id())
+	_prefer_above = true
+	_compact = true
+	_preview = null
+	var items: Array[Control] = []
+	if not note.is_empty():
+		items.append(UiType.body(note))
+	if stun > 0.0:
+		items.append(UiType.icon(load(CombatUnit.STATUS_ICON_DIR + "stun.png") as Texture2D, ICON_SIZE))
+		items.append(_colored_value("%d%%" % percent(stun), CHANCE_COLOR))
+	_show_rows([UiType.row(items, 3)])
+
+
 ## 유닛 위에 한마디만 붙이는 작은 표. 쉰 까닭처럼 피해 숫자가 아닌 말에 쓴다.
 func show_note(unit: CombatUnit, text: String) -> void:
 	_ends = _unit_ends.bind(unit.get_instance_id())

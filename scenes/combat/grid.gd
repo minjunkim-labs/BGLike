@@ -378,6 +378,51 @@ func band_cells(origin: Vector2i, aim: Vector2i) -> Array[Vector2i]:
 	return cells
 
 
+## origin에서 aim 쪽에 가장 가까운 상하좌우 방향. 두 축이 같으면 가로다. 같은 칸이면 (0, 0)이다.
+static func straight_direction(origin: Vector2i, aim: Vector2i) -> Vector2i:
+	var gap: Vector2i = aim - origin
+	return Vector2i(signi(gap.x), 0) if absi(gap.x) >= absi(gap.y) else Vector2i(0, signi(gap.y))
+
+
+## 지각 해일이 지나는 칸 (마법사 문서): origin 바로 앞부터 한 줄. 벽·오브젝트나 origin과 높이 차가 2 이상인 칸 앞에서 멈춘다.
+## 낭떠러지는 넘어가되 칸으로 세지 않는다.
+func crust_wave_cells(origin: Vector2i, direction: Vector2i) -> Array[Vector2i]:
+	var cells: Array[Vector2i] = []
+	if direction not in DIRECTIONS:
+		return cells
+	for step: int in range(1, CombatActionRules.CRUST_WAVE_LENGTH + 1):
+		var cell: Vector2i = origin + direction * step
+		if is_blocked(cell):
+			break
+		if pits.has(cell):
+			continue
+		if absi(height_at(origin) - height_at(cell)) > 1:
+			break
+		cells.append(cell)
+	return cells
+
+
+## target이 direction으로 최대 limit칸 밀리며 지나는 칸. 벽·오브젝트·유닛·오르막 앞에서 멈추고 낭떠러지에서 끝난다.
+## moved는 미리보기에서 먼저 옮긴 유닛의 칸이다. 낭떠러지로 떨어진 유닛은 자리를 비운다.
+func push_path(target: CombatUnit, direction: Vector2i, limit: int, moved: Dictionary[CombatUnit, Vector2i] = {}) -> Array[Vector2i]:
+	var path: Array[Vector2i] = []
+	if target.is_push_immune():
+		return path
+	var cell: Vector2i = moved.get(target, target.cell)
+	for _step: int in range(limit):
+		var next: Vector2i = cell + direction
+		if is_blocked(next) or (not pits.has(next) and height_at(next) > height_at(cell)):
+			break
+		if units.any(func(unit: CombatUnit) -> bool:
+				return unit != target and unit.hit_points > 0 and moved.get(unit, unit.cell) == next and not pits.has(next)):
+			break
+		path.append(next)
+		if pits.has(next):
+			break
+		cell = next
+	return path
+
+
 func opponents_in_area(actor: CombatUnit, radius: int) -> Array[CombatUnit]:
 	var targets: Array[CombatUnit] = []
 	if actor == null:

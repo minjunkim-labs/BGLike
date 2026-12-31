@@ -1,0 +1,185 @@
+{
+  "issue": "https://github.com/minjunkim-labs/BGLike/issues/1226",
+  "generator": {
+    "tool": "draw_crust_wave_effect.py",
+    "mode": "pixels placed by code; no generative model, no input image, no external effect pack",
+    "date": "2026-12-31",
+    "command": "python3 scenes/combat/art/sources/effects/draw_crust_wave_effect.py scenes/combat/art/effects"
+  },
+  "spec": {
+    "display_scale": 0.5,
+    "fps": "24 * PRESENTATION_SPEED (CombatPresentation.fps, #1045 effect rule)",
+    "loop": false,
+    "margin": 2,
+    "alpha": "0 or 255 only",
+    "filter": "nearest; no resampling after drawing",
+    "palette_source": "shared 32-colour unit palette (palettes/unit_palette.hex)",
+    "anchors": "cell surface centre (68, 76); the crest crosses one cell in four frames"
+  },
+  "effects": {
+    "crust_wave": {
+      "canvas": [
+        136,
+        112
+      ],
+      "palette": [
+        [
+          9,
+          11,
+          14
+        ],
+        [
+          74,
+          46,
+          38
+        ],
+        [
+          104,
+          94,
+          98
+        ],
+        [
+          138,
+          92,
+          56
+        ],
+        [
+          150,
+          140,
+          121
+        ],
+        [
+          176,
+          120,
+          72
+        ],
+        [
+          226,
+          208,
+          160
+        ],
+        [
+          229,
+          169,
+          82
+        ]
+      ],
+      "frames": [
+        {
+          "file": "crust_wave/000.png",
+          "brief": "Broken plates of ground heave up in a ridge and roll across one cell toward the lower right while clods jump off the crest (step 1 of 8)."
+        },
+        {
+          "file": "crust_wave/001.png",
+          "brief": "Broken plates of ground heave up in a ridge and roll across one cell toward the lower right while clods jump off the crest (step 2 of 8)."
+        },
+        {
+          "file": "crust_wave/002.png",
+          "brief": "Broken plates of ground heave up in a ridge and roll across one cell toward the lower right while clods jump off the crest (step 3 of 8)."
+        },
+        {
+          "file": "crust_wave/003.png",
+          "brief": "Broken plates of ground heave up in a ridge and roll across one cell toward the lower right while clods jump off the crest (step 4 of 8)."
+        },
+        {
+          "file": "crust_wave/004.png",
+          "brief": "Broken plates of ground heave up in a ridge and roll across one cell toward the lower right while clods jump off the crest (step 5 of 8)."
+        },
+        {
+          "file": "crust_wave/005.png",
+          "brief": "Broken plates of ground heave up in a ridge and roll across one cell toward the lower right while clods jump off the crest (step 6 of 8)."
+        },
+        {
+          "file": "crust_wave/006.png",
+          "brief": "Broken plates of ground heave up in a ridge and roll across one cell toward the lower right while clods jump off the crest (step 7 of 8)."
+        },
+        {
+          "file": "crust_wave/007.png",
+          "brief": "Broken plates of ground heave up in a ridge and roll across one cell toward the lower right while clods jump off the crest (step 8 of 8)."
+        }
+      ]
+    },
+    "crust_wave_back": {
+      "canvas": [
+        136,
+        112
+      ],
+      "palette": [
+        [
+          9,
+          11,
+          14
+        ],
+        [
+          74,
+          46,
+          38
+        ],
+        [
+          104,
+          94,
+          98
+        ],
+        [
+          138,
+          92,
+          56
+        ],
+        [
+          150,
+          140,
+          121
+        ],
+        [
+          176,
+          120,
+          72
+        ],
+        [
+          226,
+          208,
+          160
+        ],
+        [
+          229,
+          169,
+          82
+        ]
+      ],
+      "frames": [
+        {
+          "file": "crust_wave_back/000.png",
+          "brief": "The same ridge rolls away from the viewer toward the upper left (step 1 of 8)."
+        },
+        {
+          "file": "crust_wave_back/001.png",
+          "brief": "The same ridge rolls away from the viewer toward the upper left (step 2 of 8)."
+        },
+        {
+          "file": "crust_wave_back/002.png",
+          "brief": "The same ridge rolls away from the viewer toward the upper left (step 3 of 8)."
+        },
+        {
+          "file": "crust_wave_back/003.png",
+          "brief": "The same ridge rolls away from the viewer toward the upper left (step 4 of 8)."
+        },
+        {
+          "file": "crust_wave_back/004.png",
+          "brief": "The same ridge rolls away from the viewer toward the upper left (step 5 of 8)."
+        },
+        {
+          "file": "crust_wave_back/005.png",
+          "brief": "The same ridge rolls away from the viewer toward the upper left (step 6 of 8)."
+        },
+        {
+          "file": "crust_wave_back/006.png",
+          "brief": "The same ridge rolls away from the viewer toward the upper left (step 7 of 8)."
+        },
+        {
+          "file": "crust_wave_back/007.png",
+          "brief": "The same ridge rolls away from the viewer toward the upper left (step 8 of 8)."
+        }
+      ]
+    }
+  }
+}

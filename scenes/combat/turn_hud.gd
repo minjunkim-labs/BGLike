@@ -2276,6 +2276,19 @@ func show_chances(chances: Dictionary[CombatUnit, CombatChecks.AttackPreview]) -
 		_chance_tags.append(tag)
 
 
+## 지각 해일에 밀리는 유닛마다 위에 결과를 붙인다: 낙사 같은 한마디와, 부딪히면 기절 그림과 확률. show_chances의 표와 함께 지운다.
+func show_push_results(notes: Dictionary[CombatUnit, String], stuns: Dictionary[CombatUnit, float]) -> void:
+	var units: Array[CombatUnit] = notes.keys()
+	units.append_array(stuns.keys().filter(func(unit: CombatUnit) -> bool: return not notes.has(unit)))
+	for unit: CombatUnit in units:
+		var tag: CombatAimTag = CombatAimTag.new()
+		tag.obstacles = panel_rects
+		add_child(tag)
+		move_child(tag, aim_tag.get_index())
+		tag.show_push(unit, notes.get(unit, ""), stuns.get(unit, 0.0))
+		_chance_tags.append(tag)
+
+
 func _clear_chances() -> void:
 	aim_tag.clear()
 	for tag: CombatAimTag in _chance_tags:

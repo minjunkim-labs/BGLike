@@ -103,6 +103,12 @@ func _run() -> void:
 	await _test_stone_armor_movement()
 	_test_stone_armor_save()
 	_test_antlion_art_center()
+	await _test_crust_wave_rules()
+	await _test_crust_wave_push()
+	await _test_crust_wave_blockers()
+	await _test_crust_wave_falls()
+	await _test_crust_wave_selection()
+	_test_crust_wave_save()
 	_test_rock_sled_aim()
 	await _test_rock_sled_cast()
 	await _test_rock_sled_grounds()
@@ -622,7 +628,7 @@ func _test_skills_on_water() -> void:
 	var f: Fixture = _fixture()
 	var mage: CombatUnit = f.units[0]
 	f.actions.grid.water_cells.append(mage.cell)
-	for action: String in ["keystone", "rock_wall", "antlion", "stone_armor", "rock_sled", "stone_fairy"]:
+	for action: String in ["keystone", "rock_wall", "antlion", "crust_wave", "stone_armor", "rock_sled", "stone_fairy"]:
 		_check(f.actions.can_use(mage, action) and f.actions.unavailable_reason(mage, action).is_empty(),
 			"물 위에서도 %s를 씀: %s" % [action, f.actions.unavailable_reason(mage, action)])
 	_check(f.actions.rock_wall(mage, Vector2i(4, 4)) and f.actions.rock_wall(mage, Vector2i(4, 4)), "물 위에서 세우고 해제")
@@ -1096,6 +1102,210 @@ func _test_antlion_art_center() -> void:
 	_check(wrong.is_empty(), "칸에서 되짚은 개미지옥 가운데가 다름: %s" % [wrong])
 	_check(CombatGroundArt.antlion_region(Vector2i(4, 4), Vector2i(5, 5)) == Rect2(0, 0, 64, 32)
 		and CombatGroundArt.antlion_region(Vector2i(6, 5), Vector2i(5, 5)) == Rect2(5 * 64, 0, 64, 32), "칸마다 구덩이의 제 조각을 씀")
+
+
+## 마법사(3,4) 오른쪽에 적 셋을 한 줄로 세우고 (8,4)를 벽으로 막은 fixture. 적은 (4,4), (5,4), (6,4)이고 (7,4)가 비어 있다.
+func _wave_fixture() -> Fixture:
+	var f: Fixture = _fixture()
+	var third: CombatUnit = CombatUnit.new()
+	third.kind = CombatUnit.Kind.WARRIOR
+	third.is_ally = false
+	_created.append(third)
+	f.units.append(third)
+	for index: int in range(3):
+		var enemy: CombatUnit = f.units[2 + index]
+		enemy.kind = CombatUnit.Kind.WARRIOR
+		enemy.cell = Vector2i(4 + index, 4)
+		enemy.hit_points = enemy.get_max_hit_points()
+	ScriptedDice.arrange_turns(f.turns, f.units, [f.units[0]])
+	f.actions.initialize(f.units, f.turns)
+	f.actions.grid.blocked_cells.append(Vector2i(8, 4))
+	return f
+
+
+func _cells_of(units: Array[CombatUnit]) -> Array[Vector2i]:
+	var cells: Array[Vector2i] = []
+	cells.assign(units.map(func(unit: CombatUnit) -> Vector2i: return unit.cell))
+	return cells
+
+
+## 지각 해일: 행동, 전투마다 1회(강화 2회), 상하좌우 한 줄 3칸, DC는 솜씨, 피해는 지능.
+func _test_crust_wave_rules() -> void:
+	var f: Fixture = _fixture()
+	var mage: CombatUnit = f.units[0]
+	_check(CombatActionRules.belongs_to(mage, "crust_wave") and not CombatActionRules.belongs_to(f.units[1], "crust_wave"), "마법사 스킬")
+	_check(CombatActionRules.resource_of("crust_wave") == CombatUnit.TurnResource.ACTION
+		and CombatActionRules.uses_left(mage, "crust_wave") == 1, "행동, 전투마다 1회")
+	_check(CombatActionRules.save_dc(mage, "crust_wave") == CombatChecks.save_dc(mage.get_ability_sides(CombatUnit.Ability.FINESSE), 0, 0, 0)
+		and CombatActionRules.damage_ability(mage, "crust_wave") == CombatUnit.Ability.INTELLIGENCE
+		and CombatActionRules.SAVE_ABILITIES["crust_wave"] == CombatUnit.Ability.AGILITY, "DC는 솜씨, 피해는 지능, 내성은 민첩")
+	_check(not f.actions.can_crust_wave(mage, mage.cell) and not f.actions.can_crust_wave(mage, Vector2i(-1, 4))
+		and f.actions.can_crust_wave(mage, Vector2i(0, 9)), "자기 칸과 맵 밖을 뺀 아무 칸이 방향")
+	for case: Array in [[Vector2i(9, 6), Vector2i(1, 0)], [Vector2i(0, 5), Vector2i(-1, 0)], [Vector2i(4, 9), Vector2i(0, 1)],
+			[Vector2i(4, 5), Vector2i(1, 0)], [Vector2i(2, 0), Vector2i(0, -1)]]:
+		_check(CombatGrid.straight_direction(mage.cell, case[0]) == case[1], "%s 쪽은 %s 방향" % case)
+	# 맞을 유닛이 없어도 쓴다.
+	_check(await f.actions.execute_command(mage, _wave_command(Vector2i(3, 0))), "대상 없이 사용")
+	_check(mage.action_left == 0 and mage.bonus_action_left == 1 and mage.spell_slots == 3 and mage.crust_wave_left == 0,
+		"행동 1과 횟수 1을 쓰고 마법 슬롯은 그대로")
+	mage.action_left = 1
+	_check(not f.actions.can_use(mage, "crust_wave") and f.actions.unavailable_reason(mage, "crust_wave") == "이번 전투의 횟수를 모두 씀",
+		"전투마다 1회")
+	mage.begin_stage(false)
+	_check(mage.crust_wave_left == 1, "다음 전투에 회복")
+	mage.growth.upgraded.append("crust_wave")
+	mage.begin_stage(false)
+	_check(mage.crust_wave_left == 2, "강화하면 전투마다 2회")
+
+
+func _wave_command(facing: Vector2i) -> CombatActions.Command:
+	var command: CombatActions.Command = CombatActions.Command.new()
+	command.kind = CombatActions.Command.Kind.FACING
+	command.action = "crust_wave"
+	command.cell = facing
+	return command
+
+
+## 기획서의 두 그림(#1226): 모두 버티면 셋 다 1칸 밀려 부딪히고, 맨 뒤가 쓰러지면 둘이 2칸씩 밀려 부딪히지 않는다.
+func _test_crust_wave_push() -> void:
+	var f: Fixture = _wave_fixture()
+	var mage: CombatUnit = f.units[0]
+	var enemies: Array[CombatUnit] = f.units.slice(2)
+	var full: int = enemies[0].hit_points
+	var pushes: Array[CombatActions.WavePush] = f.actions.crust_wave_pushes(mage, Vector2i(9, 4))
+	_check(pushes.map(func(push: CombatActions.WavePush) -> Vector2i: return push.path[-1]) == [Vector2i(7, 4), Vector2i(6, 4), Vector2i(5, 4)]
+		and pushes.all(func(push: CombatActions.WavePush) -> bool: return push.collided), "미리보기: 먼 쪽부터 1칸씩, 셋 다 부딪힘")
+	# 피해는 대상마다 따로(가까운 쪽부터), 내성은 부딪힌 유닛이 함께. 민첩 주사위로 1은 절대실패, 끝 면은 가장 높은 눈이다.
+	var agility: int = enemies[0].get_ability_sides(CombatUnit.Ability.AGILITY)
+	f.actions.dice = _dice([2, 3, 4, 1, agility, 1], [20, 20, 20, agility, agility, agility])
+	_check(await f.actions.crust_wave(mage, Vector2i(9, 4)), "지각 해일 실행")
+	_check(enemies.map(func(unit: CombatUnit) -> int: return full - unit.hit_points) == [6, 7, 8], "지능 피해를 대상마다 따로 굴림: %s" % [
+		enemies.map(func(unit: CombatUnit) -> int: return full - unit.hit_points)])
+	_check(_cells_of(enemies) == [Vector2i(5, 4), Vector2i(6, 4), Vector2i(7, 4)], "세 적이 1칸씩 밀림: %s" % [_cells_of(enemies)])
+	var saved: bool = CombatChecks.highest_value(agility) >= CombatActionRules.save_dc(mage, "crust_wave")
+	_check(enemies[0].is_stunned and enemies[1].is_stunned != saved and enemies[2].is_stunned, "내성굴림에 실패한 유닛만 기절")
+	_check(not f.actions.busy and f.units[1].cell == Vector2i(3, 7), "줄 밖의 유닛은 그대로")
+	var g: Fixture = _wave_fixture()
+	g.units[4].hit_points = 1
+	g.actions.dice = _dice([2, 2, 2], [20, 20, 20])
+	_check(await g.actions.crust_wave(g.units[0], Vector2i(4, 4)), "맨 뒤가 쓰러지는 지각 해일")
+	_check(g.units[4].hit_points == 0 and g.units[2].cell == Vector2i(6, 4) and g.units[3].cell == Vector2i(7, 4)
+		and not g.units[2].is_stunned and not g.units[3].is_stunned, "빈자리로 2칸씩 밀리고 부딪히지 않음")
+	# 무기의 피해 보정은 다른 스킬처럼 더한다(능력치 기획서 4-9).
+	var armed: Fixture = _fixture()
+	armed.units[0].weapon = {"stats": {"damage_bonus": 2}}
+	armed.actions.dice = _dice([2, 1], [20])
+	await armed.actions.crust_wave(armed.units[0], Vector2i(4, 4))
+	_check(armed.actions.last_damage == 8 and armed.units[2].cell == Vector2i(6, 4), "피해 6 + 보정 2, 뒤의 적 앞에서 멈추면 부딪힘")
+	_check(armed.actions.last_save != null, "1칸만 밀려 내성굴림")
+
+
+## 벽·바위벽·상자에서 줄이 멈추고, 보스는 피해만 받고 벽이 된다. 아군도 맞고 밀린다. 오르막은 막는다.
+func _test_crust_wave_blockers() -> void:
+	var f: Fixture = _wave_fixture()
+	f.actions.grid.blocked_cells.clear()
+	f.units[3].cell = Vector2i(5, 7)
+	f.actions.props.create(Vector2i(5, 4), "crate")
+	f.actions.dice = _dice([2, 1], [20])
+	await f.actions.crust_wave(f.units[0], Vector2i(4, 4))
+	_check(f.units[2].cell == Vector2i(4, 4) and f.units[2].is_stunned and f.units[4].hit_points == f.units[4].get_max_hit_points()
+		and f.actions.grid.prop_at(Vector2i(5, 4)).hit_points > 0, "상자 앞에서 멈추고 너머에는 닿지 않음, 밀릴 칸이 없으면 부딪힘")
+	var b: Fixture = _wave_fixture()
+	var boss: CombatUnit = b.units[3]
+	boss.kind = CombatUnit.Kind.SCRAP_ROBOT_3000
+	boss.hit_points = boss.get_max_hit_points()
+	_check(boss.is_boss(), "가운데는 보스")
+	var pushes: Array[CombatActions.WavePush] = b.actions.crust_wave_pushes(b.units[0], Vector2i(4, 4))
+	_check(not pushes[1].collided and pushes[1].path.is_empty() and pushes[2].collided and pushes[2].path.is_empty(), "보스는 밀리지 않고 뒤의 유닛에게 벽")
+	b.actions.dice = _dice([2, 2, 2, 1, 1], [20, 20, 20])
+	await b.actions.crust_wave(b.units[0], Vector2i(4, 4))
+	_check(boss.cell == Vector2i(5, 4) and not boss.is_stunned and boss.hit_points == boss.get_max_hit_points() - 6
+		and b.units[2].cell == Vector2i(4, 4) and b.units[2].is_stunned and b.units[4].cell == Vector2i(7, 4), "보스는 피해만, 앞의 적은 보스에 부딪힘")
+	var a: Fixture = _fixture()
+	a.units[1].cell = Vector2i(3, 5)
+	a.actions.grid.heights[Vector2i(3, 7)] = 1
+	a.actions.dice = _dice([2, 1], [20])
+	await a.actions.crust_wave(a.units[0], Vector2i(3, 8))
+	_check(a.units[1].hit_points == a.units[1].get_max_hit_points() - 6 and a.units[1].cell == Vector2i(3, 6) and a.units[1].is_stunned,
+		"아군도 맞고 밀리며, 오르막은 막음")
+	var h: Fixture = _fixture()
+	h.actions.grid.heights[Vector2i(4, 4)] = 1
+	h.actions.grid.heights[Vector2i(5, 4)] = 2
+	_check(h.actions.grid.crust_wave_cells(Vector2i(3, 4), Vector2i(1, 0)) == [Vector2i(4, 4)], "마법사와 높이 차가 2인 칸 앞에서 멈춤")
+	_check(h.actions.grid.crust_wave_cells(Vector2i(1, 4), Vector2i(-1, 0)) == [Vector2i(0, 4)], "맵 끝에서 멈춤")
+
+
+## 낭떠러지로 밀리면 떨어지고, 비운 자리로 뒤의 유닛이 이어서 밀린다. 높은 곳에서 밀리면 낙하 피해를 받는다.
+func _test_crust_wave_falls() -> void:
+	var f: Fixture = _wave_fixture()
+	f.actions.grid.pits.append(Vector2i(7, 4))
+	var pushes: Array[CombatActions.WavePush] = f.actions.crust_wave_pushes(f.units[0], Vector2i(4, 4))
+	_check(pushes.map(func(push: CombatActions.WavePush) -> int: return push.path.size()) == [1, 2, 2]
+		and pushes.all(func(push: CombatActions.WavePush) -> bool: return not push.collided), "미리보기: 떨어진 자리는 비므로 뒤도 끝까지 밀림")
+	f.actions.dice = _dice([2, 2, 2], [20, 20, 20])
+	await f.actions.crust_wave(f.units[0], Vector2i(4, 4))
+	_check(f.units[4].hit_points == 0 and f.units[3].hit_points == 0 and f.units[2].cell == Vector2i(6, 4) and not f.units[2].is_stunned,
+		"두 적이 차례로 떨어지고 맨 앞은 2칸 밀림")
+	var h: Fixture = _fixture()
+	h.units[3].cell = Vector2i(0, 0)
+	for cell: Vector2i in [Vector2i(3, 4), Vector2i(4, 4), Vector2i(5, 4)]:
+		h.actions.grid.heights[cell] = 3
+	var full: int = h.units[2].hit_points
+	var fall: int = h.actions.resolution.fall_damage_from(h.units[2], Vector2i(5, 4), Vector2i(6, 4))
+	h.actions.dice = _dice([2], [20])
+	await h.actions.crust_wave(h.units[0], Vector2i(4, 4))
+	_check(fall > 0 and h.units[2].cell == Vector2i(7, 4) and h.units[2].hit_points == maxi(0, full - 6 - fall), "높은 곳에서 밀리면 낙하 피해")
+
+
+## 조준: 마우스가 가리키는 쪽을 미리 보이고, 한 번 누르면 방향을 고정하고 같은 쪽을 다시 누르면 쓴다.
+func _test_crust_wave_selection() -> void:
+	var f: Fixture = _wave_fixture()
+	var mage: CombatUnit = f.units[0]
+	var selection: CombatSelection = CombatSelection.new()
+	selection.choose_action(mage, f.actions, "crust_wave")
+	var idle: CombatSelection.Preview = selection.build_preview(mage, f.actions, f.units)
+	_check("밀어낼 방향" in idle.target_note and idle.wave_pushes.is_empty() and Vector2i(6, 4) in idle.action_range_cells
+		and Vector2i(3, 1) in idle.action_range_cells and Vector2i(7, 4) not in idle.action_range_cells, "고르기 전에는 네 방향의 칸을 보임: " + idle.target_note)
+	_check(selection.set_hover_cell(Vector2i(8, 5), f.actions), "가리키는 칸이 바뀌면 다시 그림")
+	var hovered: CombatSelection.Preview = selection.build_preview(mage, f.actions, f.units)
+	_check(hovered.wave_pushes.size() == 3 and hovered.action_range_cells == [Vector2i(4, 4), Vector2i(5, 4), Vector2i(6, 4)], "가리킨 쪽의 줄과 밀리는 길")
+	_check(hovered.stun_chances.size() == 3 and hovered.unit_notes.is_empty()
+		and is_equal_approx(hovered.stun_chances[f.units[2]], 1.0 - CombatActionRules.save_chance(mage, f.units[2], "crust_wave")), "부딪히는 유닛마다 기절 확률")
+	_check(selection.choose_facing(mage, f.actions, Vector2i(8, 5)).is_empty(), "첫 클릭은 방향만 고정")
+	selection.set_hover_cell(Vector2i(3, 9), f.actions)
+	var locked: CombatSelection.Preview = selection.build_preview(mage, f.actions, f.units)
+	_check(locked.wave_pushes.size() == 3 and "밀어내기" in locked.target_note, "고정하면 마우스를 옮겨도 그대로: " + locked.target_note)
+	_check(selection.choose_facing(mage, f.actions, Vector2i(3, 9)).is_empty(), "다른 쪽을 누르면 방향을 바꿈")
+	var ally: CombatSelection.Preview = selection.build_preview(mage, f.actions, f.units)
+	_check("아군도 맞음: 아군 전사" in ally.target_note and ally.wave_pushes.size() == 1 and ally.stun_chances.is_empty(), "아군이 맞으면 경고: " + ally.target_note)
+	_check(selection.choose_facing(mage, f.actions, Vector2i(3, 2)).is_empty()
+		and "대상 없음" in selection.build_preview(mage, f.actions, f.units).target_note, "맞을 유닛이 없으면 알림")
+	selection.choose_facing(mage, f.actions, Vector2i(9, 4))
+	var command: CombatSelection.Command = selection.choose_facing(mage, f.actions, Vector2i(5, 4))
+	_check(command.kind == CombatSelection.Command.Kind.FACING and command.action == "crust_wave" and command.cell == Vector2i(4, 4), "같은 쪽을 다시 누르면 실행 명령")
+	f.actions.grid.pits.append(Vector2i(7, 4))
+	selection.choose_action(mage, f.actions, "crust_wave")
+	selection.choose_facing(mage, f.actions, Vector2i(9, 4))
+	var fall: CombatSelection.Preview = selection.build_preview(mage, f.actions, f.units)
+	_check(fall.unit_notes[f.units[4]] == "낙사" and fall.stun_chances.is_empty(), "낭떠러지로 밀리면 낙사, 기절은 없음")
+	var warrior: CombatUnit = f.units[1]
+	_check("지각 해일" in "\n".join(CombatSkillGuide.ability_uses(warrior, CombatUnit.Ability.AGILITY)), "아군의 민첩 내성에도 적음")
+
+
+## 남은 횟수를 저장하고, 강화하지 않은 마법사의 2회는 거부한다.
+func _test_crust_wave_save() -> void:
+	var f: Fixture = _fixture()
+	f.units[0].crust_wave_left = 0
+	var data: Dictionary = f.units[0].save_state(f.units)
+	_check(data.crust_wave_left == 0 and CombatUnit.is_valid_state(data, 4, Vector2i(10, 10)), "남은 횟수를 저장")
+	var restored: CombatUnit = _fixture().units[0]
+	restored.load_state(data, f.units)
+	_check(restored.crust_wave_left == 0, "이어하기에서 되돌림")
+	data.crust_wave_left = 2
+	_check(not CombatUnit.is_valid_state(data, 4, Vector2i(10, 10)), "강화 없이 2회는 거부")
+	f.units[0].growth.upgraded.append("crust_wave")
+	f.units[0].crust_wave_left = 2
+	_check(CombatUnit.is_valid_state(f.units[0].save_state(f.units), 4, Vector2i(10, 10)), "강화했으면 2회 허용")
 
 
 ## 바위 썰매 조준: 행동·마법 슬롯 1, 고를 수 있는 칸은 살아 있는 아군(본인 포함)뿐, 목적지는 걸어서 4칸 안의 빈 칸.

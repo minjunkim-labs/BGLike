@@ -84,6 +84,7 @@ static var _intros: LocalizedValue = LocalizedValue.new(func() -> Dictionary[Str
 	"keystone": TranslationServer.tr("엄폐를 넘는 돌로 공격합니다."),
 	"rock_wall": TranslationServer.tr("길과 시야를 막는 벽을 세웁니다. 이미 내 바위벽이 있는 칸에 쓰면 바위벽을 해제합니다."),
 	"antlion": TranslationServer.tr("빠져나오기 힘든 모래 함정을 만듭니다."),
+	"crust_wave": TranslationServer.tr("한 줄 3칸을 공격하고 2칸 밀칩니다."),
 	"rock_sled": TranslationServer.tr("아군 1명을 빈 칸으로 옮깁니다."),
 	"stone_armor": TranslationServer.tr("아군 1명의 AC를 올립니다."),
 	"stone_fairy": TranslationServer.tr("함께 싸우는 돌멩이 요정을 소환합니다."),
@@ -128,7 +129,8 @@ static var WARNINGS: Dictionary[String, String]:
 static var _warnings: LocalizedValue = LocalizedValue.new(func() -> Dictionary[String, String]:
 	return {
 	"antlion": TranslationServer.tr("아군도 걸립니다."),
-	"firework_arrow": TranslationServer.tr("아군과 자신도 맞습니다.")
+	"firework_arrow": TranslationServer.tr("아군과 자신도 맞습니다."),
+	"crust_wave": TranslationServer.tr("아군도 맞고 밀립니다.")
 })
 ## 집중으로 유지하는 스킬을 고르기 전에 대가를 알린다. 짧은 설명에 보이고, 펼친 설명은 `집중`의 용어 풀이가 말한다.
 static var CONCENTRATION_WARNING: String:
@@ -263,9 +265,9 @@ static func _uses_ability(action: String, ability: CombatUnit.Ability) -> bool:
 static func _saves_with(unit: CombatUnit, ability: CombatUnit.Ability) -> PackedStringArray:
 	var found: PackedStringArray = []
 	for action: String in CombatActionRules.SAVE_ABILITIES:
-		# 폭죽 화살은 아군도 맞는다. 독안개는 아래의 독에 함께 적는다.
-		var threatens: bool = action == "firework_arrow" or (action in CombatActionRules.MONSTER_ONLY) == unit.is_ally
-		var moves: bool = action in ["shove", "pull", "vine_pull"]
+		# 폭죽 화살과 지각 해일은 아군도 맞는다. 독안개는 아래의 독에 함께 적는다.
+		var threatens: bool = action in ["firework_arrow", "crust_wave"] or (action in CombatActionRules.MONSTER_ONLY) == unit.is_ally
+		var moves: bool = action in ["shove", "pull", "vine_pull", "crust_wave"]
 		if (CombatActionRules.SAVE_ABILITIES[action] == ability and threatens and action != "fog"
 				and not (moves and unit.is_push_immune())):
 			found.append(CombatActionRules.NAMES[action])
@@ -333,6 +335,8 @@ static func shape(skill: String) -> Shape:
 		"whistle":
 			# 띠는 맵 끝까지 이어지지만 앞 세 칸만 그린다(CombatGrid.band_cells).
 			return Shape.new(_block(1, 3, -1, 1), true)
+		"crust_wave":
+			return Shape.new(_block(1, CombatActionRules.CRUST_WAVE_LENGTH, 0, 0), true)
 		"oil_throw", "oil_bottle":
 			return Shape.new(CombatGrounds.cross_cells(Vector2i.ZERO))
 		"antlion", "firework_arrow":
@@ -427,6 +431,8 @@ static func facts(actor: CombatUnit, skill: String, units: Array[CombatUnit] = [
 		"antlion":
 			found.append_array([_summary("fallen", TranslationServer.tr("명중굴림 불리 · 이동력 절반")),
 				Fact.new("save", TranslationServer.tr("탈출"), TranslationServer.tr("힘 %d 이상") % CombatGrounds.ESCAPE_DC), _concentration()])
+		"crust_wave":
+			found.append_array([_damage(damage), _save(actor, skill, TranslationServer.tr("실패하면 기절"))])
 		"rock_sled":
 			found.append(Fact.new("movement", TranslationServer.tr("이동"),
 				TranslationServer.tr("걸어서 %d칸 안") % CombatActionRules.ROCK_SLED_DISTANCE,
@@ -454,6 +460,9 @@ static func range_fact(actor: CombatUnit, skill: String) -> Fact:
 			return _range(TranslationServer.tr("정면 반달 5칸"))
 		"whistle":
 			return _range(TranslationServer.tr("한 방향 세 줄"), TranslationServer.tr("한 방향 세 줄, 맵 끝까지"))
+		"crust_wave":
+			return _range(TranslationServer.tr("한 줄 %d칸") % CombatActionRules.CRUST_WAVE_LENGTH,
+				TranslationServer.tr("상하좌우 한 줄 %d칸, 높이 ±1") % CombatActionRules.CRUST_WAVE_LENGTH)
 		"jump":
 			return _range(TranslationServer.tr("%d~%d칸") % [1, 2], TranslationServer.tr("%d~%d칸의 빈 바닥") % [1, 2])
 		"battle_cry":
