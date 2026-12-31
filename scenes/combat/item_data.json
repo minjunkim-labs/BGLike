@@ -27,7 +27,7 @@
       "name": "회복 물약",
       "kind": "potion",
       "icon": "potion",
-      "effect_description": "보조 행동: HP 회복 (건강 d6이면 8)\n회복량: 건강 주사위의 면 수 + 2",
+      "effect_description": "보조 행동: HP 회복\n회복량: 건강 주사위의 면 수 + 2 (d6이면 8)",
       "weight": 4,
       "stats": {}
     },

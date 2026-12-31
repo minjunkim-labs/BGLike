@@ -203,8 +203,23 @@ msgstr "Healing Potion"
 
 #: scenes/combat/action_rules.gd
 #: scenes/combat/item_data.json
+msgid "마나 물약"
+msgstr "Mana Potion"
+
+#: scenes/combat/action_rules.gd
+#: scenes/combat/item_data.json
 msgid "기름병"
 msgstr "Oil Flask"
+
+#: scenes/combat/action_rules.gd
+#: scenes/combat/item_data.json
+msgid "독안개 병"
+msgstr "Poison Fog Flask"
+
+#: scenes/combat/action_rules.gd
+#: scenes/combat/item_data.json
+msgid "물병"
+msgstr "Water Flask"
 
 #: scenes/combat/action_rules.gd
 #: scenes/help_pages.gd
@@ -486,6 +501,38 @@ msgstr ""
 "Enter or leave: One save per turn\n"
 "On fire: %d Burn to anyone on it, up to %d stacks\n"
 "Uses: 1 oil flask"
+
+#: scenes/combat/action_rules.gd
+msgid ""
+"사용 가능: 마법사만\n"
+"회복량: 최대 %d칸까지"
+msgstr ""
+"Who: Mages only\n"
+"Limit: Up to %d slots"
+
+#: scenes/combat/action_rules.gd
+msgid ""
+"아군도 걸립니다.\n"
+"조준 불가: 가려진 칸\n"
+"내성굴림: 깔릴 때, 들어갈 때, 안에서 턴을 시작할 때\n"
+"독: %d턴 지속, 턴 시작 시 건강 %d 이상이면 1중첩 해제\n"
+"소모: 독안개 병 1개"
+msgstr ""
+"Allies are caught too.\n"
+"Can't aim at: Tiles behind cover\n"
+"Save: When it lands, on entering, or on starting a turn in it\n"
+"Poison: Lasts %d turns, a Health roll of %d+ at turn start clears 1\n"
+"Uses: 1 poison fog flask"
+
+#: scenes/combat/action_rules.gd
+msgid ""
+"조준 불가: 가려진 칸\n"
+"물 칸: 명중굴림 불리, 화상 면역\n"
+"소모: 물병 1개"
+msgstr ""
+"Can't aim at: Tiles behind cover\n"
+"Water tiles: Attack disadvantage, immune to Burn\n"
+"Uses: 1 water flask"
 
 #: scenes/combat/action_rules.gd
 msgid ""
@@ -888,6 +935,10 @@ msgstr ""
 "Can't aim at: Tiles behind cover"
 
 #: scenes/combat/actions.gd
+msgid "%s %s 사용"
+msgstr "%s uses %s"
+
+#: scenes/combat/actions.gd
 msgid "%s 기름병 사용"
 msgstr "%s uses an Oil Flask"
 
@@ -994,12 +1045,15 @@ msgstr ""
 "Falling in means Downed"
 
 #: scenes/combat/actions.gd
-msgid ""
-"물 칸\n"
-"명중굴림 불리 · 화상 해제"
-msgstr ""
-"Water Tile\n"
-"Disadvantage on attack rolls · ends Burn"
+#: scenes/combat/grounds.gd
+#: scenes/combat/status_clock.gd
+msgid "물 칸"
+msgstr "Water Tile"
+
+#: scenes/combat/actions.gd
+#: scenes/combat/grounds.gd
+msgid "명중굴림 불리 · 화상 해제"
+msgstr "Attack disadvantage · removes Burn"
 
 #: scenes/combat/actions.gd
 msgid ""
@@ -1117,6 +1171,14 @@ msgstr "No target or tile"
 #: scenes/combat/actions.gd
 msgid "HP가 이미 최대"
 msgstr "HP already full"
+
+#: scenes/combat/actions.gd
+msgid "마법사만 사용 가능"
+msgstr "Mages only"
+
+#: scenes/combat/actions.gd
+msgid "마법 슬롯이 이미 최대"
+msgstr "Spell slots already full"
 
 #: scenes/combat/actions.gd
 msgid "보스는 끌려오지 않음"
@@ -1272,6 +1334,10 @@ msgstr "%s Fighting Retreat: safe from opportunity attacks this turn"
 #: scenes/combat/actions.gd
 msgid "물약"
 msgstr "Potion"
+
+#: scenes/combat/actions.gd
+msgid "%s 마나 물약: 마법 슬롯 %d/%d"
+msgstr "%s Mana Potion: spell slots %d/%d"
 
 #: scenes/combat/actions.gd
 msgid "%s 효시: %s 방향 · 대상 %d명 · 내성 %d 이상"
@@ -1757,6 +1823,10 @@ msgstr "Antlion Pit: disadvantage"
 #: scenes/combat/grounds.gd
 msgid "%s 기름 장판: %d칸"
 msgstr "%s Oil · tiles: %d"
+
+#: scenes/combat/grounds.gd
+msgid "%s 물 칸: %d칸"
+msgstr "%s Water · tiles: %d"
 
 #: scenes/combat/grounds.gd
 msgid "%s 불 장판: %d칸"
@@ -2551,6 +2621,14 @@ msgid "바닥 아이템 · %s"
 msgstr "On the ground · %s"
 
 #: scenes/combat/selection.gd
+msgid "독안개를 깔 칸"
+msgstr "Tile to cover in fog"
+
+#: scenes/combat/selection.gd
+msgid "물 칸으로 바꿀 칸"
+msgstr "Tile to flood"
+
+#: scenes/combat/selection.gd
 msgid "기름을 깔 칸"
 msgstr "Tile to cover in oil"
 
@@ -2559,12 +2637,16 @@ msgid "3×3칸, %d턴"
 msgstr "3×3 tiles, %d turns"
 
 #: scenes/combat/selection.gd
-msgid "십자 5칸, %d턴"
-msgstr "Cross of 5 tiles, %d turns"
-
-#: scenes/combat/selection.gd
 msgid "던지기"
 msgstr "Throw"
+
+#: scenes/combat/selection.gd
+msgid "대상: %s"
+msgstr "Target: %s"
+
+#: scenes/combat/selection.gd
+msgid "아군도 걸림"
+msgstr "Allies are caught too"
 
 #: scenes/combat/selection.gd
 msgid "대상 %d명"
@@ -2737,16 +2819,8 @@ msgid "중심 칸"
 msgstr "Center tile"
 
 #: scenes/combat/selection.gd
-msgid "대상: %s"
-msgstr "Target: %s"
-
-#: scenes/combat/selection.gd
 msgid "아군도 맞음"
 msgstr "Allies are hit too"
-
-#: scenes/combat/selection.gd
-msgid "아군도 걸림"
-msgstr "Allies are caught too"
 
 #: scenes/combat/selection.gd
 msgid "설치"
@@ -2924,6 +2998,18 @@ msgstr "Hit and push a surrounding enemy."
 #: scenes/combat/skill_guide.gd
 msgid "밟으면 넘어지는 기름 장판을 깝니다."
 msgstr "Spill oil that topples units on it."
+
+#: scenes/combat/skill_guide.gd
+msgid "마법 슬롯 1칸을 회복합니다."
+msgstr "Restore 1 spell slot."
+
+#: scenes/combat/skill_guide.gd
+msgid "독을 부여하는 안개를 깝니다."
+msgstr "Lay a fog that poisons units in it."
+
+#: scenes/combat/skill_guide.gd
+msgid "바닥을 물 칸으로 바꾸고 기름, 불, 화상을 지웁니다."
+msgstr "Turn the ground to water, clearing oil, fire, and Burn."
 
 #: scenes/combat/skill_guide.gd
 msgid "적이 나를 대상으로 지정할 수 없습니다."
@@ -3300,6 +3386,10 @@ msgid "피해 보너스"
 msgstr "Damage bonus"
 
 #: scenes/combat/skill_guide.gd
+msgid "%d (건강 주사위의 면 수 + %d)"
+msgstr "%d (sides of Health die + %d)"
+
+#: scenes/combat/skill_guide.gd
 msgid "오르기"
 msgstr "Climb"
 
@@ -3330,6 +3420,14 @@ msgstr "Finesse %d+"
 #: scenes/combat/skill_guide.gd
 msgid "솜씨 %d 이상, 실패하면 넘어짐"
 msgstr "Finesse %d+, topples on a failure"
+
+#: scenes/combat/skill_guide.gd
+msgid "건강 %d 이상"
+msgstr "Health %d+"
+
+#: scenes/combat/skill_guide.gd
+msgid "명중굴림 불리"
+msgstr "Attack disadvantage"
 
 #: scenes/combat/skill_guide.gd
 msgid "내구도"
@@ -3476,10 +3574,6 @@ msgstr "%s, arcing, 3×3 area"
 #: scenes/combat/skill_guide.gd
 msgid "%s, 범위 3×3"
 msgstr "%s, 3×3 area"
-
-#: scenes/combat/skill_guide.gd
-msgid "%s, 십자 5칸"
-msgstr "%s, cross of 5 tiles"
 
 #: scenes/combat/skill_guide.gd
 msgid "주변 1칸"
@@ -3836,10 +3930,6 @@ msgid ""
 msgstr ""
 "Distracted\n"
 "Attack rolls and saves have disadvantage"
-
-#: scenes/combat/status_clock.gd
-msgid "물 칸"
-msgstr "Water Tile"
 
 #: scenes/combat/status_clock.gd
 msgid ""
@@ -5622,16 +5712,44 @@ msgid "철검"
 msgstr "Iron Sword"
 
 #: scenes/combat/item_data.json
-msgid "보조 행동: HP 4~10 회복"
-msgstr "Bonus action: heal 4–10 HP"
+msgid ""
+"보조 행동: HP 회복\n"
+"회복량: 건강 주사위의 면 수 + 2 (d6이면 8)"
+msgstr ""
+"Bonus action: heal HP\n"
+"Heals: sides of the Health die + 2 (8 with a d6)"
 
 #: scenes/combat/item_data.json
 msgid ""
-"보조 행동: 십자 5칸에 기름, 3턴 지속\n"
+"보조 행동: 마법 슬롯 1칸 회복\n"
+"마법사만 사용 가능"
+msgstr ""
+"Bonus action: restore 1 spell slot\n"
+"Mages only"
+
+#: scenes/combat/item_data.json
+msgid ""
+"보조 행동: 3×3칸에 기름, 3턴 지속\n"
 "솜씨 내성 실패 시 넘어짐"
 msgstr ""
-"Bonus action: oil a 5-tile cross for 3 turns\n"
+"Bonus action: oil 3×3 tiles for 3 turns\n"
 "Failing a Finesse save means falling"
+
+#: scenes/combat/item_data.json
+msgid ""
+"보조 행동: 3×3칸에 독안개, 3턴 지속\n"
+"건강 내성 실패 시 독 1중첩, 3턴 지속"
+msgstr ""
+"Bonus action: poison fog on 3×3 tiles for 3 turns\n"
+"Failing a Health save adds 1 Poison for 3 turns"
+
+#: scenes/combat/item_data.json
+msgid ""
+"보조 행동: 3×3칸을 물 칸으로 변경, 3턴 지속\n"
+"기름, 불, 화상 제거"
+msgstr ""
+"Bonus action: turn 3×3 tiles to water for 3 turns\n"
+"Clears oil, fire, and Burn"
 
 #: scenes/combat/item_data.json
 msgid "놀부네 곳간"

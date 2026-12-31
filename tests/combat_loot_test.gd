@@ -612,7 +612,7 @@ func _test_armor_hit_points(loot: CombatLoot) -> void:
 	var healing: String = catalog.describe(catalog.make_item("healing_potion"))
 	_check(CombatSkillGuide.facts(drinker, "potion").any(func(fact: CombatSkillGuide.Fact) -> bool: return fact.icon == "hp" and fact.value == str(drinker.get_ability_sides(CombatUnit.Ability.HEALTH) + 2)),
 		"회복 물약은 마시는 캐릭터의 회복량을 보인다")
-	_check("HP 회복 (건강 d6이면 8)" in healing and "건강 주사위의 면 수 + 2" in healing, "회복 물약 효과: " + healing)
+	_check("건강 주사위의 면 수 + 2 (d6이면 8)" in healing, "회복 물약 효과: " + healing)
 	# 조건과 예외는 한 줄 핵심에서 빠지고 F로 펼친다.
 	for id: String in ["bracken_armor", "ninth_life", "oji_bow"]:
 		var rare: Dictionary = catalog.make_item(id, {"barrage_cap": 3} if id == "oji_bow" else {})
