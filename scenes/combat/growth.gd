@@ -86,7 +86,7 @@ func sides(ability: CombatUnit.Ability) -> int:
 
 
 func absolutes(ability: CombatUnit.Ability) -> int:
-	return absolute_faces.get(ability, 0)
+	return absolute_faces.get(ability, _definition().get("absolute_faces", {}).get(ability, 0))
 
 
 ## 강화하면 될 수 있는 주사위. d12만 둘이고, 끝까지 키웠으면 비어 있다. 남은 강화가 있는지는 보지 않는다.

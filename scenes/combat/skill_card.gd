@@ -226,13 +226,15 @@ func _build_cost(row: HBoxContainer) -> void:
 	if not uses.is_empty():
 		var empty: bool = CombatActionRules.uses_left(_actor, _skill) == 0
 		var tone: Color = CombatActionRules.BAD_COLOR if empty else INTRO_COLOR
-		if _skill in CombatActionRules.SPELL_SLOT_ACTIONS and not empty:
+		if CombatActionRules.spends_slot(_actor, _skill) and not empty:
 			tone = CombatTurnHud.SPELL_SLOT_COLOR
 		row.add_child(_label(" " + uses, tone))
 
 
 ## 남은 횟수와 전체 횟수. 물약 개수는 칸의 숫자 배지가 보인다.
 func _uses_text() -> String:
+	if _skill in CombatActionRules.SPELL_SLOT_ACTIONS and not CombatActionRules.spends_slot(_actor, _skill):
+		return tr("이번에는 슬롯 소모 없음")
 	if _skill in CombatActionRules.SPELL_SLOT_ACTIONS:
 		return "%s %s" % [CombatTurnHud.SPELL_SLOT_SYMBOL,
 			tr("슬롯 1 (%d/%d)") % [_actor.spell_slots, CombatActionRules.SPELL_SLOTS]]

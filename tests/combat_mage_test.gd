@@ -116,6 +116,10 @@ func _run() -> void:
 	_test_stone_fairy_summon()
 	_test_stone_fairy_aim()
 	_test_stone_fairy_stats()
+	await _test_stone_fairy_damage()
+	await _test_stone_fairy_bonus_shove()
+	_test_stone_fairy_upgrade()
+	await _test_rock_sled_upgrade()
 	_test_stone_fairy_preview_note()
 	await _test_stone_fairy_turns()
 	_test_stone_fairy_outcome()
@@ -1476,7 +1480,7 @@ func _test_stone_fairy_summon() -> void:
 		and CombatActionRules.uses_left(mage, "stone_fairy") == 1, "보조 행동, 전투마다 1회")
 	var fairy: CombatUnit = _summon(f)
 	_check(fairy.kind == CombatUnit.Kind.STONE_FAIRY and fairy.is_ally and fairy.is_summon() and fairy.cell == Vector2i(4, 6)
-		and fairy.hit_points == 10, "빈 땅 칸에 HP 10의 아군 소환수")
+		and fairy.hit_points == 10, "빈 땅 칸에 솜씨 d10의 면 수만큼 HP를 가진 아군 소환수")
 	_check(mage.bonus_action_left == 0 and mage.action_left == 1 and mage.spell_slots == 3 and mage.stone_fairy_left == 0,
 		"보조 행동 1과 횟수 1을 쓰고 행동·마법 슬롯은 그대로")
 	mage.bonus_action_left = 1
@@ -1516,14 +1520,14 @@ func _test_stone_fairy_aim() -> void:
 	_check(not f.actions.summon_stone_fairy(mage, Vector2i(3, 6)) and mage.stone_fairy_left == 1, "고를 수 없는 칸이면 쓰지 않음")
 
 
-## 수치: HP 10, AC 5, 이동력 3, 근접 힘 d4, 기회 공격 가능. 장비와 무관하고 동작은 이동·기본 공격·기회 공격뿐이다.
+## 수치: HP는 마법사 솜씨 주사위의 면 수, AC 3, 이동력 3, 근접 힘 d12(절대성공 1면), 기회 공격 가능. 동작은 이동·기본 공격·기회 공격뿐이다.
 func _test_stone_fairy_stats() -> void:
 	var f: Fixture = _fixture()
 	var fairy: CombatUnit = _summon(f)
-	_check(fairy.get_max_hit_points() == 10 and fairy.get_armor_class() == 5 and fairy.get_movement() == 3
-		and fairy.get_attack_range() == 1 and fairy.get_ability_sides(CombatUnit.Ability.STRENGTH) == 4
+	_check(fairy.get_max_hit_points() == 10 and fairy.get_armor_class() == 3 and fairy.get_movement() == 3
+		and fairy.get_attack_range() == 1 and fairy.get_ability_sides(CombatUnit.Ability.STRENGTH) == 12 and fairy.get_absolute_faces(CombatUnit.Ability.STRENGTH) == 1
 		and fairy.get_attack_ability() == CombatUnit.Ability.STRENGTH and fairy.get_attack_bonus() == 0
-		and fairy.get_damage_bonus() == 0 and fairy.hit_points == 10, "HP 10·AC 5·이동력 3·근접 힘 d4")
+		and fairy.get_damage_bonus() == 0 and fairy.hit_points == 10, "HP 솜씨 d10 면 수·AC 3·이동력 3·근접 힘 d12 절대성공 1면")
 	_check(fairy.get_display_name() == "돌멩이 요정" and fairy.get_art_id() == "stone_fairy", "이름과 그림")
 	for action: String in ["attack", "opportunity"]:
 		_check(CombatActionRules.belongs_to(fairy, action), "요정의 동작: %s" % action)
@@ -1534,6 +1538,94 @@ func _test_stone_fairy_stats() -> void:
 	_check(f.actions.can_target(fairy, f.units[2], "attack"), "주변의 적을 근접 공격")
 	f.units[2].cell = Vector2i(5, 7)
 	_check(f.actions.can_target(fairy, f.units[2], "attack"), "대각선 적도 근접 공격(주변 8칸)")
+
+
+## 피해는 마법사 지능 굴림의 절반(올림)이다. 지능 장비는 따르고 무기의 피해 보정은 더하지 않는다. 오브젝트도 같다.
+func _test_stone_fairy_damage() -> void:
+	var f: Fixture = _fixture()
+	var mage: CombatUnit = f.units[0]
+	mage.weapon = {"stats": {"intelligence_modifier": 1, "damage_bonus": 5}}
+	var fairy: CombatUnit = _summon(f)
+	var target: CombatUnit = f.units[2]
+	target.cell = Vector2i(5, 6)
+	f.turns.select_unit(fairy)
+	# 명중은 힘 d12, 피해는 마법사의 지능 d20: 면 3의 눈 7에 장비 +1, 절반은 4다.
+	f.actions.dice = _dice([11, 3], [12, 20])
+	_check(await f.actions.attack(fairy, target) and target.hit_points == target.get_max_hit_points() - 4, "지능 굴림 8의 절반: %d" % f.actions.last_damage)
+	_check(f.logs.any(func(line: String) -> bool: return "지능 d20+1 → 8 ÷ 2 → 4" in line), "로그에 마법사의 주사위: " + "\n".join(f.logs))
+	_check(not fairy.bonus_shove, "보통 명중에는 밀치기를 얻지 않음")
+	var details: String = CombatActionRules.details(fairy, "attack")
+	_check("힘 d12" in details and "지능 d20+1 절반" in details, "요정의 공격 설명: " + details)
+	_check("공격: 명중" in CombatSkillGuide.ability_uses(fairy, CombatUnit.Ability.STRENGTH), "힘은 명중에만 씀")
+	fairy.action_left = 1
+	var crate: CombatGrid.Prop = f.actions.props.create(Vector2i(3, 6), "crate")
+	var durability: int = crate.hit_points
+	f.actions.dice = _dice([3], [20])
+	_check(await f.actions.attack_prop(fairy, crate) and crate.hit_points == maxi(0, durability - 4), "상자에도 같은 피해")
+
+
+## 공격이 절대성공이면 그 턴에만 밀치기를 한 번 쓴다.
+func _test_stone_fairy_bonus_shove() -> void:
+	var f: Fixture = _fixture()
+	var fairy: CombatUnit = _summon(f)
+	var target: CombatUnit = f.units[2]
+	target.cell = Vector2i(5, 6)
+	f.turns.select_unit(fairy)
+	_check(f.actions.grid.attack_preview(fairy, target).absolute_bonus == "그 턴에 밀치기 1번"
+		and f.actions.grid.attack_preview(fairy, target).absolute_faces == 1, "조준 계산에 보너스를 적음")
+	_check(not f.actions.can_target(fairy, target, "shove"), "절대성공 전에는 밀치기가 없음")
+	f.actions.dice = _dice([12, 2], [12, 20])
+	await f.actions.attack(fairy, target)
+	_check(fairy.bonus_shove and CombatActionRules.belongs_to(fairy, "shove") and f.actions.can_target(fairy, target, "shove"), "절대성공이면 밀치기를 얻음")
+	_check(f.logs.any(func(line: String) -> bool: return "절대성공: 이번 턴에 밀치기 1번" in line), "로그로 알림")
+	var data: Dictionary = fairy.save_state(f.units)
+	_check(data.bonus_shove and CombatUnit.is_valid_state(data, 5, Vector2i(10, 10)), "얻은 밀치기를 저장")
+	var forged: Dictionary = f.units[1].save_state(f.units)
+	forged.bonus_shove = true
+	_check(not CombatUnit.is_valid_state(forged, 5, Vector2i(10, 10)), "요정이 아닌 유닛의 보너스는 거부")
+	f.actions.dice = _dice([1], [target.get_ability_sides(CombatUnit.Ability.STRENGTH)])
+	_check(f.actions.shove(fairy, target) and target.cell == Vector2i(6, 6) and not fairy.bonus_shove, "한 번 밀치면 사라짐")
+	_check(not CombatActionRules.belongs_to(fairy, "shove"), "두 번은 못 씀")
+	fairy.bonus_shove = true
+	ScriptedDice.start_turn(fairy)
+	_check(not fairy.bonus_shove, "다음 턴으로 넘어가지 않음")
+
+
+## 강화하면 전투마다 두 번 부른다. 동시에 한 마리라 첫 요정이 쓰러진 뒤에 다시 부른다.
+func _test_stone_fairy_upgrade() -> void:
+	var f: Fixture = _fixture()
+	var mage: CombatUnit = f.units[0]
+	mage.growth.upgraded.append("stone_fairy")
+	mage.begin_stage(false)
+	_check(mage.stone_fairy_left == 2, "강화하면 전투마다 2회")
+	var first: CombatUnit = _summon(f)
+	mage.bonus_action_left = 1
+	_check(mage.stone_fairy_left == 1 and not f.actions.can_use(mage, "stone_fairy"), "살아 있으면 횟수가 남아도 못 부름")
+	f.actions.incapacitate(first)
+	_check(f.actions.can_use(mage, "stone_fairy"), "쓰러지면 다시 부를 수 있음")
+	var second: CombatUnit = _summon(f)
+	_check(second.hit_points == 10 and mage.stone_fairy_left == 0, "두 번째 요정")
+
+
+## 강화한 바위 썰매는 전투마다 첫 번째가 마법 슬롯을 쓰지 않는다.
+func _test_rock_sled_upgrade() -> void:
+	var f: Fixture = _fixture()
+	var mage: CombatUnit = f.units[0]
+	mage.growth.upgraded.append("rock_sled")
+	mage.spell_slots = 0
+	_check(f.actions.can_use(mage, "rock_sled") and not f.actions.can_use(mage, "antlion"), "슬롯이 없어도 첫 썰매는 씀")
+	_check(CombatActionRules.act_uses_text(mage, "rock_sled") == "이번에는 마법 슬롯 소모 없음", "설명에 알림")
+	f.actions.dice = _dice([], [])
+	_check(await f.actions.rock_sled(mage, Vector2i(3, 7), Vector2i(3, 9)) and mage.spell_slots == 0 and mage.free_sled_left == 0, "슬롯을 쓰지 않음")
+	mage.action_left = 1
+	_check(not f.actions.can_use(mage, "rock_sled"), "두 번째는 슬롯이 있어야 함")
+	mage.spell_slots = 2
+	_check(await f.actions.rock_sled(mage, Vector2i(3, 9), Vector2i(3, 7)) and mage.spell_slots == 1, "두 번째는 1칸 소모")
+	mage.begin_stage(false)
+	_check(mage.free_sled_left == 1 and mage.spell_slots == 2, "다음 전투에 다시 공짜")
+	var data: Dictionary = mage.save_state(f.units)
+	data.free_sled_left = 2
+	_check(not CombatUnit.is_valid_state(data, 4, Vector2i(10, 10)), "2회는 거부")
 
 
 func _test_stone_fairy_preview_note() -> void:
@@ -1547,7 +1639,7 @@ func _test_stone_fairy_preview_note() -> void:
 	var command: CombatSelection.Command = selection.choose_aim(mage, f.actions, Vector2i(4, 6))
 	_check(command.kind == CombatSelection.Command.Kind.AIM and command.action == "stone_fairy", "같은 칸 재클릭은 AIM 명령")
 	var details: String = CombatActionRules.details(mage, "stone_fairy")
-	_check("사거리: 1~3칸의 빈 칸" in details and "HP 10" in details, "호버 설명: " + details)
+	_check("사거리: 1~3칸의 빈 칸" in details and "HP 10 · AC 3" in details and "힘 d12" in details and "지능 d20 절반(올림)" in details, "호버 설명: " + details)
 
 
 ## 턴 순서: 마법사 바로 뒤에 들어가 같은 묶음이 되고, 부른 라운드에도 조종한다. 마법사가 집중 중이어도 움직인다.
@@ -1631,6 +1723,7 @@ func _test_stone_fairy_save() -> void:
 			_created.append(unit)
 			return unit)
 	var restored: CombatUnit = r.units.back()
+	_check(restored.summoner == r.units[0] and restored.get_max_hit_points() == 10, "이어하기에서도 마법사와 이어짐")
 	_check(spawned.size() == 1 and restored.is_summon() and restored.hit_points == 7 and restored.cell == Vector2i(4, 6)
 		and r.units[0].stone_fairy_left == 0 and r.turns.ordered_units.find(restored) == r.turns.ordered_units.find(r.units[0]) + 1,
 		"이어하기 복원 뒤 요정·HP·순서·남은 횟수가 같음")
@@ -1643,6 +1736,9 @@ func _test_stone_fairy_save() -> void:
 		"마법사가 없는 파티의 요정은 거부")
 	var refunded: Dictionary = state.duplicate(true)
 	refunded.units[0].stone_fairy_left = 1
+	var hardy: Dictionary = state.duplicate(true)
+	hardy.units[4].hit_points = 11
+	_check(not CombatSnapshot.is_valid_combat(hardy, 9, lookup, loot), "요정의 HP가 솜씨 면 수보다 크면 거부")
 	_check(not CombatSnapshot.is_valid_combat(refunded, 9, lookup, loot), "요정이 있는데 마법사의 남은 횟수가 1이면 거부")
 	var two: Dictionary = state.duplicate(true)
 	var copy: Dictionary = two.units[4].duplicate(true)
@@ -1671,8 +1767,7 @@ func _opportunity_fixture(mage_initiative: int, warrior_initiative: int) -> Fixt
 	var f: Fixture = _fixture()
 	f.units[0].initiative_roll = mage_initiative
 	f.units[1].initiative_roll = warrior_initiative
-	# 요정의 힘 d4는 3이 가장 높다. 전투의 함성 +1을 받아야 야만인 AC 4에 닿는다.
-	_summon(f).battle_cry_bonus = 1
+	_summon(f)
 	f.units[2].cell = Vector2i(4, 7)
 	f.turns.current_unit = f.units[2]
 	return f
@@ -1692,21 +1787,21 @@ func _test_opportunity_order() -> void:
 	var fairy: CombatUnit = f.units[4]
 	var enemy: CombatUnit = f.units[2]
 	f.actions.replay_answers = [true, true]
-	# 요정(마법사 이니셔티브 6) 먼저: 힘 d4 명중 3+1·피해 2, 다음 전사: 힘 d20 빗나감(절대실패).
-	f.actions.dice = _dice([4, 3, 1], [4, 4, 20])
+	# 요정(마법사 이니셔티브 6) 먼저: 힘 d12 명중·지능 d20 피해, 다음 전사: 힘 d20 빗나감(절대실패).
+	f.actions.dice = _dice([11, 1, 1], [12, 20, 20])
 	_check(await f.actions.move_to(enemy, Vector2i(5, 8)) and enemy.cell == Vector2i(5, 8), "기회 공격을 버티고 이동을 마침")
 	_check(_opportunity_logs(f) == ["돌멩이 요정 기회 공격: 사용", "아군 전사 기회 공격: 사용"],
 		"마법사가 빠르면 요정이 먼저: " + str(_opportunity_logs(f)))
 	_check(fairy.reaction_left == 0 and f.units[1].reaction_left == 0, "둘 다 각자의 반응을 씀")
 	var g: Fixture = _opportunity_fixture(2, 7)
 	g.actions.replay_answers = [false, true]
-	# 전사(7)가 먼저 묻고 넘김, 요정은 명중 3+1·피해 3.
-	g.actions.dice = _dice([4, 4], [4, 4])
+	# 전사(7)가 먼저 묻고 넘김, 요정은 명중하고 피해 3(지능 6의 절반).
+	g.actions.dice = _dice([11, 1], [12, 20])
 	_check(await g.actions.move_to(g.units[2], Vector2i(5, 8)), "이동")
 	_check(_opportunity_logs(g) == ["아군 전사 기회 공격: 넘기기", "돌멩이 요정 기회 공격: 사용"],
 		"전사가 빠르면 전사부터 묻고, 넘겨도 다음 유닛에게 묻는다: " + str(_opportunity_logs(g)))
 	_check(g.units[1].reaction_left == 1 and g.units[4].reaction_left == 0, "넘긴 유닛의 반응은 남음")
-	_check(g.units[2].hit_points == g.units[2].get_max_hit_points() - 3, "요정의 피해는 힘 d4 눈")
+	_check(g.units[2].hit_points == g.units[2].get_max_hit_points() - 3, "요정의 기회 공격도 마법사 지능의 절반")
 	var tie: Fixture = _opportunity_fixture(5, 5)
 	var trio: Array[CombatUnit] = [tie.units[1], tie.units[4], tie.units[0]]
 	_check(tie.actions.initiative_order(trio) == [tie.units[0], tie.units[4], tie.units[1]],
@@ -1737,10 +1832,8 @@ func _test_opportunity_toward_summon() -> void:
 	_check(_opportunity_logs(f) == ["아군 전사 기회 공격: 사용"] and fairy.reaction_left == 1,
 		"다가오는 적에게 요정은 반응하지 않음: " + str(_opportunity_logs(f)))
 	enemy.movement_left = 4
-	# 요정의 힘 d4 3 + 전투의 함성 1은 야만인 AC 4와 같아 명중한다.
-	fairy.battle_cry_bonus = 1
 	f.actions.replay_answers = [true]
-	f.actions.dice = _dice([4, 1], [4, 4])
+	f.actions.dice = _dice([11, 1], [12, 20])
 	_check(await f.actions.move_to(enemy, Vector2i(4, 4)), "적이 요정 곁을 떠남")
 	_check(_opportunity_logs(f).size() == 2 and _opportunity_logs(f)[1] == "돌멩이 요정 기회 공격: 사용"
 		and fairy.reaction_left == 0, "떠날 때 요정이 기회 공격")

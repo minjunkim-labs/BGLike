@@ -6,8 +6,8 @@ extends CombatSkillTree
 
 func _init() -> void:
 	skills = ["stone_armor", "rock_wall", "antlion", "crust_wave", "sandstorm", "two_wells", "stone_fairy", "rock_sled"]
-	ready_upgrades = ["rock_wall", "crust_wave"]
-	ready_bonuses = []
+	ready_upgrades = ["rock_wall", "crust_wave", "stone_fairy", "rock_sled"]
+	ready_bonuses = ["stone_fairy"]
 
 
 func upgrade_text(skill: String, _unit: CombatUnit) -> String:
@@ -26,7 +26,7 @@ func upgrade_text(skill: String, _unit: CombatUnit) -> String:
 
 
 func bonus_text(skill: String) -> String:
-	return TranslationServer.tr("그 턴에 밀치기 1번 더") if skill == "stone_fairy" else ""
+	return TranslationServer.tr("그 턴에 밀치기 1번") if skill == "stone_fairy" else ""
 
 
 func coming_skill(skill: String) -> PackedStringArray:

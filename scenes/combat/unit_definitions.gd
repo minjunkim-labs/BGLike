@@ -92,12 +92,14 @@ static var ALLY_MAGE: Dictionary = {
 	"class_actions": ["keystone", "rock_wall", "antlion", "crust_wave", "stone_armor", "rock_sled", "stone_fairy"]
 }
 ## 마법사가 부르는 소환수 돌멩이 요정(마법사 문서 「돌멩이 요정 (소환)」). 아군 편이지만 파티가 아니라서
-## 몬스터처럼 고정 수치를 쓰고 능력치 주사위·장비와 무관하다. 동작은 이동과 근접 기본 공격(과 공용 기회 공격)뿐이다.
-## 힘 d4 말고 다른 능력치는 기획이 정하지 않아 가장 작은 d4로 둔다(개발 결정, #955).
+## 몬스터처럼 고정 수치를 쓰고 장비와 무관하다. 동작은 이동과 근접 기본 공격(과 공용 기회 공격)이고, 공격이 절대성공이면 그 턴에 밀치기를 한 번 얻는다.
+## 명중은 힘 d12(절대성공 1면) 고정이고, 최대 HP와 피해는 부른 마법사의 솜씨와 지능이 정한다(CombatUnit.summoner). max_hit_points는 마법사와
+## 이어지기 전의 값이다. 힘 말고 다른 능력치는 기획이 정하지 않아 가장 작은 d4로 둔다(개발 결정, #955).
 static var STONE_FAIRY: Dictionary = {
-	"abilities": [4, 4, 4, 4, 4, 4], "defense_bonus": 0,
+	"abilities": [12, 4, 4, 4, 4, 4], "defense_bonus": 0,
+	"absolute_faces": {CombatUnit.Ability.STRENGTH: 1},
 	"art_id": "stone_fairy",
-	"max_hit_points": 10, "armor_class": 5,
+	"max_hit_points": 6, "armor_class": 3,
 	"attack_bonus": 0, "damage_bonus": 0, "attack_range": 1, "movement": 3,
 	"attack_ability": CombatUnit.Ability.STRENGTH, "is_ranged": false, "direct_fire": false,
 	"extra_reward": false,

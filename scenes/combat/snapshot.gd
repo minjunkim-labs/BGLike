@@ -121,10 +121,15 @@ static func _validate_combat_with_meta(state: Dictionary, meta: StageMeta, loot:
 		# 생성한 새끼는 굴리지 않고 엄마 앞에 삽입되므로 원본 값 0을 보존한다.
 		if saved.initiative_roll < (1 if index < identities.size() else 0) or saved.initiative_roll > highest_roll:
 			return false
-	# 돌멩이 요정은 전투마다 한 번이라 부른 마법사의 남은 횟수가 0이다.
-	if fairies > 1 or fairies == 1 and saved_units.slice(0, identities.size()).any(func(saved: Dictionary) -> bool:
-			return saved.kind == CombatUnit.Kind.MAGE and saved.ally and saved.get("stone_fairy_left", 1) > 0):
+	# 돌멩이 요정을 부른 마법사는 횟수를 한 번 이상 썼다. 요정의 HP는 그 마법사의 솜씨 주사위 면 수를 넘지 않는다.
+	if fairies > 1:
 		return false
+	if fairies == 1:
+		var caster: int = identities.find([CombatUnit.Kind.MAGE, true])
+		var called: int = saved_units.find_custom(func(saved: Dictionary) -> bool: return [saved.kind, saved.ally] == fairy)
+		if (saved_units[caster].get("stone_fairy_left", 1) >= CombatActionRules.combat_uses(growths[caster], "stone_fairy")
+				or saved_units[called].hit_points > growths[caster].sides(CombatUnit.Ability.FINESSE)):
+			return false
 	if not _valid_uniques(state, loot):
 		return false
 	if not (state.last_ally >= 0 and state.last_ally < count and saved_units[state.last_ally].ally
@@ -244,6 +249,7 @@ static func apply_combat(state: Dictionary, progress: CombatActProgress, loot: C
 		units.append(spawn_enemy.call(saved) as CombatUnit)
 	for index: int in range(units.size()):
 		units[index].load_state(state.units[index], units)
+	actions.link_summons()
 	actions.load_state(state)
 	turns.load_state(state.turns, units)
 	var replay: Dictionary = state.get("replay", {})

@@ -85,7 +85,7 @@ static var _effects: LocalizedValue = LocalizedValue.new(func() -> Dictionary[St
 	"crust_wave": TranslationServer.tr("방향: 대각선 불가\n막혀서 2칸을 못 밀리면: 내성굴림, 실패하면 기절 1턴\n멈추는 곳: 벽, 오브젝트, 높이 차 2 이상\n보스: 피해만"),
 	"rock_sled": TranslationServer.tr("대상의 이동력: 소모하지 않음\n기회 공격: 받지 않음\n개미지옥, 기름: 판정 없이 탈출\n돌갑옷: 유지"),
 	"stone_armor": TranslationServer.tr("이동력으로 이동: 해제\n강제 이동: 유지"),
-	"stone_fairy": TranslationServer.tr("행동: 이동과 근접 기본 공격만\n차례: 마법사 바로 뒤, Tab으로 조종\n소멸: 쓰러지거나 전투가 끝나면")
+	"stone_fairy": TranslationServer.tr("행동: 이동과 근접 기본 공격만\n동시에: 1마리\n차례: 마법사 바로 뒤, Tab으로 조종\n소멸: 쓰러지거나 전투가 끝나면")
 })
 ## 패시브 칸의 스킬(#457). 자원과 횟수가 없어 NAMES·GROUPS에 넣지 않는다. 아이콘(passive_icon_of)이 없으면 이름 첫 글자를 보인다.
 const PASSIVES: Array[String] = ["phalanx", "brawn", "moving_shot"]
@@ -296,6 +296,16 @@ const TRICK_ARROW_SIDES: int = 6
 const HALVED_DAMAGE_ACTIONS: Array[String] = ["sweep", "keystone"]
 
 
+## 피해 굴림값을 2로 나눠 올리는지. 돌멩이 요정은 모든 공격이 마법사 지능 굴림의 절반이다 (마법사 문서).
+static func is_halved(actor: CombatUnit, action: String) -> bool:
+	return action in HALVED_DAMAGE_ACTIONS or actor.is_summon()
+
+
+## 피해 주사위의 주인. 돌멩이 요정은 부른 마법사의 주사위로 피해를 굴린다.
+static func damage_roller(actor: CombatUnit) -> CombatUnit:
+	return actor.summoner if actor.is_summon() and is_instance_valid(actor.summoner) else actor
+
+
 ## 기본 공격으로 치는 동작. 기회 공격은 반응으로 하는 기본 공격이다. 애기살로 쏜 기본 공격도 attack이다.
 const BASIC_ATTACKS: Array[String] = ["attack", "keystone", "opportunity"]
 
@@ -309,6 +319,8 @@ static func sums_two_damage_rolls(actor: CombatUnit, action: String, hit: Combat
 
 ## 이 동작의 명중굴림이 절대성공이면 얻는 보너스 한 줄. 없으면 빈 글이다.
 static func absolute_bonus_text(actor: CombatUnit, action: String) -> String:
+	if actor.is_summon():
+		return CombatGrowth.tree_of(CombatUnit.Kind.MAGE).bonus_text("stone_fairy") if action == "attack" else ""
 	var tree: CombatSkillTree = actor.growth.tree()
 	if tree == null:
 		return ""
@@ -328,7 +340,7 @@ static func halved_damage(actor: CombatUnit, action: String, roll: int) -> int:
 
 ## 환경 오브젝트를 기본 공격으로 한 번 때린 피해: ÷2 동작(쐐기돌)은 halved_damage, 그 밖은 굴림값 + 피해 보정(최소 1).
 static func prop_damage(actor: CombatUnit, action: String, roll: int) -> int:
-	return halved_damage(actor, action, roll) if action in HALVED_DAMAGE_ACTIONS else maxi(1, roll + actor.get_damage_bonus())
+	return halved_damage(actor, action, roll) if is_halved(actor, action) else maxi(1, roll + actor.get_damage_bonus())
 
 
 ## 아군 직업의 고유 동작과 패시브는 CombatUnitDefinitions의 class_actions가 정하고, 몬스터는 actions가 정한다.
@@ -442,6 +454,8 @@ static func hit_ability(actor: CombatUnit, action: String) -> CombatUnit.Ability
 
 ## 동작의 피해 굴림 능력치. 지정이 없으면 명중 능력치, 내성굴림 동작은 시전 능력치다.
 static func damage_ability(actor: CombatUnit, action: String) -> CombatUnit.Ability:
+	if actor.is_summon():
+		return CombatUnit.Ability.INTELLIGENCE
 	return DAMAGE_ABILITIES.get(action, CAST_ABILITIES.get(action, hit_ability(actor, action)))
 
 
@@ -465,9 +479,9 @@ static func belongs_to(actor: CombatUnit, action: String) -> bool:
 	if action == "opportunity":
 		return actor.get_attack_range() == 1
 	var definition: Dictionary = CombatUnitDefinitions.for_unit(actor.kind, actor.is_ally)
-	# 아군 소환수는 몬스터처럼 정의의 동작(근접 기본 공격)만 쓴다. 점프·밀치기·물약 같은 공용 동작도 없다(마법사 문서).
+	# 아군 소환수는 몬스터처럼 정의의 동작(근접 기본 공격)만 쓴다. 점프·밀치기·물약 같은 공용 동작도 없다. 공격이 절대성공이면 그 턴에만 밀치기를 얻는다(마법사 문서).
 	if actor.is_summon():
-		return action in definition.get("actions", [])
+		return action in definition.get("actions", []) or action == "shove" and actor.bonus_shove
 	if not actor.is_ally:
 		return action in definition.get("actions", [])
 	# 기본 공격을 자기 동작으로 대신하는 직업(마법사 쐐기돌)은 공용 공격을 갖지 않는다.
@@ -487,7 +501,14 @@ static func belongs_to(actor: CombatUnit, action: String) -> bool:
 static func uses_left(actor: CombatUnit, action: String) -> int:
 	if action in POTION_ITEM:
 		return actor.potion_count(POTION_ITEM[action])
+	if action in SPELL_SLOT_ACTIONS and not spends_slot(actor, action):
+		return actor.spell_slots + 1
 	return int(actor.get(USE_COUNTERS[action])) if action in USE_COUNTERS else -1
+
+
+## 지금 쓰면 마법 슬롯을 쓰는지. 강화한 바위 썰매는 전투마다 첫 번째가 공짜다 (마법사 문서).
+static func spends_slot(actor: CombatUnit, action: String) -> bool:
+	return action in SPELL_SLOT_ACTIONS and not (action == "rock_sled" and actor.has_upgrade("rock_sled") and actor.free_sled_left > 0)
 
 
 ## 동작을 지금 쓰지 못하게 하는 비용 쪽 이유(#841). 대상·조준·기절·넘어짐·자기 턴은 보지 않는다.
@@ -559,6 +580,8 @@ static func _resource_left(actor: CombatUnit, resource: CombatUnit.TurnResource)
 static func spend_use(actor: CombatUnit, action: String) -> void:
 	if action in POTION_ITEM:
 		actor.take_potion(POTION_ITEM[action])
+	elif action in SPELL_SLOT_ACTIONS and not spends_slot(actor, action):
+		actor.free_sled_left -= 1
 	elif action in USE_COUNTERS:
 		actor.set(USE_COUNTERS[action], uses_left(actor, action) - 1)
 
@@ -582,6 +605,7 @@ static func restore_combat_uses(unit: CombatUnit) -> void:
 	for action: String in USES_PER_COMBAT:
 		unit.set(USE_COUNTERS[action], combat_uses(unit.growth, action))
 	unit.spell_slots = mini(SPELL_SLOTS, unit.spell_slots + spell_slot_recovery(unit))
+	unit.free_sled_left = 1
 
 
 ## 복합 비용의 호버 문구. 자원 하나만 쓰는 동작은 빈 문자열이다 (5-3).
@@ -599,6 +623,8 @@ static func cost_text(action: String) -> String:
 
 ## 막당 횟수의 호버 문구. 전투 중에는 남은 횟수를 함께 보인다.
 static func act_uses_text(actor: CombatUnit, action: String) -> String:
+	if action in SPELL_SLOT_ACTIONS and not spends_slot(actor, action):
+		return TranslationServer.tr("이번에는 마법 슬롯 소모 없음")
 	if action in SPELL_SLOT_ACTIONS:
 		return TranslationServer.tr("마법 슬롯 1 · %d/%d칸 남음") % [actor.spell_slots, SPELL_SLOTS]
 	if action not in ["firework_arrow", "arrow_barrage"]:
@@ -726,7 +752,7 @@ static func save_chance(actor: CombatUnit, target: CombatUnit, action: String) -
 ## 피해 수치. 명중 능력치는 명중 수치가 따로 보인다 (4-9).
 static func damage_value(actor: CombatUnit, action: String) -> String:
 	var bonus: int = damage_bonus(actor, action)
-	return CombatUnit.ability_text(actor, damage_ability(actor, action)) + ("" if bonus == 0 else "%+d" % bonus)
+	return CombatUnit.ability_text(damage_roller(actor), damage_ability(actor, action)) + ("" if bonus == 0 else "%+d" % bonus)
 
 
 static func counter_damage_text(actor: CombatUnit) -> String:

@@ -155,7 +155,8 @@ const OPTIONAL_FIELDS: Dictionary[String, Variant] = {"aegisal_left": 0, "moving
 	"firework_arrow_left": 1, "arrow_barrage_left": 1, "whistle_left": 1, "distracted_turns": 0,
 	"stealthed": false, "stealth_left": 1, "reflex_left": 2,
 	"honor_recovery_hits": 0, "vine_pull_uses": 1, "spell_slots": 3, "concentration_turns": 0,
-	"stone_armored": false, "stone_armor_left": 2, "stone_fairy_left": 1, "crust_wave_left": 1}
+	"stone_armored": false, "stone_armor_left": 2, "stone_fairy_left": 1, "crust_wave_left": 1,
+	"free_sled_left": 1, "bonus_shove": false}
 ## 저장 파일의 정수 상한. 고친 저장이 끝나지 않는 턴이나 큰 목록을 만들지 않게 한다.
 const SAVED_INT_LIMIT: int = 99
 const SAVED_HIT_POINT_LIMIT: int = 999
@@ -302,6 +303,12 @@ var stone_armor_left: int = 2
 var stone_fairy_left: int = 1
 ## 마법사 지각 해일의 전투마다 남은 횟수.
 var crust_wave_left: int = 1
+## 이번 전투에서 마법 슬롯 없이 쓸 수 있는 바위 썰매의 남은 횟수. 강화한 마법사만 본다.
+var free_sled_left: int = 1
+## 돌멩이 요정: 이번 턴에 공격이 절대성공이라 밀치기를 한 번 쓸 수 있다.
+var bonus_shove: bool = false
+## 돌멩이 요정을 부른 마법사. 최대 HP와 피해 주사위를 준다. 저장하지 않고 전투를 시작하거나 이어할 때 다시 잇는다.
+var summoner: CombatUnit
 ## 방어막. 피해를 HP보다 먼저 받는다. 성스러운 장막은 자기 턴 시작마다 shield_turns가 줄고,
 ## 흑요석 로브는 기간이 없어 shield_turns가 0이며 전투가 끝나면 사라진다.
 var shield_points: int = 0:
@@ -385,7 +392,7 @@ func has_upgrade(skill: String) -> bool:
 
 ## 그 능력치 주사위에서 절대성공이 되는 면의 수. 강화로만 생기며(#1223), 기본 주사위에는 없다 (4-11).
 func get_absolute_faces(ability: Ability) -> int:
-	return absolute_faces.get(ability, 0)
+	return growth.absolutes(ability)
 
 
 ## 장비가 없는 새 아군. 새 게임을 시작했을 때의 수치와 같아, 캐릭터 선택과 도움말이 스킬 수치를 보일 때 쓴다. 부른 쪽이 free한다.
@@ -573,7 +580,10 @@ func get_armor_class() -> int:
 
 
 ## 아군의 최대 HP = max(1, 건강 면 수 + 기본값 + 장비의 최대 HP) (능력치 기획서 4-6·4-9).
+## 돌멩이 요정은 부른 마법사의 솜씨 주사위 면 수다.
 func get_max_hit_points() -> int:
+	if is_summon() and is_instance_valid(summoner):
+		return summoner.get_ability_sides(Ability.FINESSE)
 	if has_fixed_stats():
 		return maxi(1, int(CombatUnitDefinitions.for_unit(kind, is_ally)["max_hit_points"]))
 	return maxi(1, get_ability_sides(Ability.HEALTH)
@@ -908,6 +918,7 @@ func refill_turn_resources() -> void:
 	action_left = action_capacity
 	bonus_action_left = bonus_action_capacity
 	reaction_left = reaction_capacity
+	bonus_shove = false
 
 
 func begin_stage(restore_act: bool) -> void:
@@ -1031,6 +1042,8 @@ static func is_valid_state(data: Variant, count: int, map_size: Vector2i, growth
 			or data.get("reflex_left", 0) > CombatActionRules.combat_uses(growth_state, "reflex")
 			or data.get("stone_fairy_left", 0) > CombatActionRules.combat_uses(growth_state, "stone_fairy")
 			or data.get("crust_wave_left", 0) > CombatActionRules.combat_uses(growth_state, "crust_wave")
+			or data.get("free_sled_left", 0) > 1
+			or data.get("bonus_shove", false) and not (data.kind == Kind.STONE_FAIRY and data.ally)
 			or data.get("stone_armored", false) and data.hit_points <= 0):
 		return false
 	var area: Rect2i = Rect2i(Vector2i.ZERO, map_size)

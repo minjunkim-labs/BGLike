@@ -211,6 +211,13 @@ func initialize(combat_units: Array[CombatUnit], combat_turns: CombatTurns) -> v
 	dice.randomize()
 
 
+## 저장에서 되살린 소환수를 부른 마법사와 잇는다. 부른 순간에는 summon_stone_fairy가 잇는다.
+func link_summons() -> void:
+	for unit: CombatUnit in units:
+		if unit.is_summon():
+			unit.summoner = _summoner_of(unit)
+
+
 ## 전투 시작 버튼을 누른 순간의 장비 효과. 첫 턴 묶음이 움직이기 전에 한 번만 부르고, 이어하기에서는 부르지 않는다.
 func apply_battle_start_effects() -> void:
 	var start_revision: int = resolution.revision
@@ -1561,6 +1568,7 @@ func summon_stone_fairy(actor: CombatUnit, cell: Vector2i) -> bool:
 	fairy.is_ally = actor.is_ally
 	fairy.start_cell = cell
 	fairy.cell = cell
+	fairy.summoner = actor
 	fairy.hit_points = fairy.get_max_hit_points()
 	fairy.refill_turn_resources()
 	if actor.get_parent() != null:
@@ -2274,6 +2282,7 @@ func shove(actor: CombatUnit, target: CombatUnit) -> bool:
 		return false
 	actor.moving_shot_ready = false
 	CombatActionRules.pay(actor, "shove")
+	actor.bonus_shove = false
 	gestured.emit(actor, target.cell, "shove")
 	last_attack = null
 	last_save = null
@@ -2510,6 +2519,11 @@ func _perform_attack(actor: CombatUnit, target: CombatUnit, action: String) -> b
 	resolution.deal_damage(actor, target, action, false, rolling)
 	if not resolution.is_same_combat(actor, revision):
 		return true
+	# 돌멩이 요정의 절대성공 보너스. 기회 공격은 자기 턴이 아니라 받지 않는다.
+	if action == "attack" and actor.is_summon() and last_attack.face == CombatChecks.Face.ABSOLUTE_SUCCESS:
+		actor.bonus_shove = true
+		logged.emit(tr("%s 절대성공: 이번 턴에 밀치기 1번") % actor.get_display_name())
+		changed.emit()
 	status_clock.record_honor_recovery_hit(actor, action)
 	return true
 

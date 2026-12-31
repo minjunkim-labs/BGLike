@@ -1506,6 +1506,9 @@ func refresh_actions(actions: CombatActions, selected: String, last_ally: Combat
 			_costs[action].reset_size()
 			_badges[action].modulate = Color.WHITE if ally_turn else Color("8a939b")
 			_costs[action].modulate = Color.WHITE if not button.disabled else Color("8a939b")
+			# 슬롯을 쓰지 않는 차례(강화한 바위 썰매의 첫 번째)에는 슬롯 기호를 뗀다. 슬롯 기호는 맨 뒤다.
+			if action in CombatActionRules.SPELL_SLOT_ACTIONS:
+				(_costs[action].get_child(-1) as Control).visible = CombatActionRules.spends_slot(shown, action)
 			_costs[action].visible = _costs[action].get_child_count() > 0
 		_containers[index].visible = visible_count > 0
 	# 좌우 방향키·D-pad는 스킬 독의 모든 보이는 버튼(10번째 이후 보조·반응 포함)을 옮긴다.

@@ -42,9 +42,10 @@ class Shape extends RefCounted:
 		good = is_good
 
 
-## 판정이 아니라 효과의 크기를 정하는 능력치. 장막과 함성은 굴리고, 바위벽의 내구도는 면 수를 그대로 쓴다.
+## 판정이 아니라 효과의 크기를 정하는 능력치. 장막과 함성은 굴리고, 바위벽의 내구도와 요정의 HP는 면 수를 그대로 쓴다.
 const SIZE_ABILITIES: Dictionary[String, CombatUnit.Ability] = {
-	"holy_veil": CombatUnit.Ability.HEALTH, "battle_cry": CombatUnit.Ability.WILL, "rock_wall": CombatUnit.Ability.FINESSE
+	"holy_veil": CombatUnit.Ability.HEALTH, "battle_cry": CombatUnit.Ability.WILL, "rock_wall": CombatUnit.Ability.FINESSE,
+	"stone_fairy": CombatUnit.Ability.FINESSE
 }
 ## 수치 앞의 12 논리px 그림.
 const FACT_ICONS: Dictionary[String, String] = {
@@ -236,7 +237,7 @@ static func ability_uses(unit: CombatUnit, ability: CombatUnit.Ability) -> Packe
 	if not basics.is_empty():
 		lines.append(TranslationServer.tr("수치: %s") % ", ".join(basics))
 	if ability == unit.get_attack_ability():
-		lines.append(TranslationServer.tr("공격: 명중과 피해"))
+		lines.append(TranslationServer.tr("공격: 명중") if unit.is_summon() else TranslationServer.tr("공격: 명중과 피해"))
 	var skills: PackedStringArray = []
 	for action: String in CombatActionRules.NAMES:
 		if CombatActionRules.belongs_to(unit, action) and _uses_ability(action, ability):
@@ -368,7 +369,8 @@ static func facts(actor: CombatUnit, skill: String, units: Array[CombatUnit] = [
 	var damage: String = CombatActionRules.damage_value(actor, skill)
 	match skill:
 		"attack", "opportunity":
-			found.append_array([_hit(actor, skill), _damage(damage)])
+			found.append_array([_hit(actor, skill), _damage(_halved_damage(actor, skill), _halved_damage(actor, skill, TranslationServer.tr("(올림)")))
+				if CombatActionRules.is_halved(actor, skill) else _damage(damage)])
 		"cross_slash":
 			found.append_array([_hit(actor, skill), _damage(TranslationServer.tr("%s × 2회") % damage)])
 		"steel_charge", "bow_bash":
@@ -441,8 +443,14 @@ static func facts(actor: CombatUnit, skill: String, units: Array[CombatUnit] = [
 			found.append_array([Fact.new("ac", TranslationServer.tr("효과"), "AC +%d" % CombatActionRules.STONE_ARMOR_BONUS),
 				Fact.new("time", TranslationServer.tr("지속"), TranslationServer.tr("대상이 이동할 때까지"))])
 		"stone_fairy":
-			found.append_array([Fact.new("hp", TranslationServer.tr("소환수"), "HP 10 · AC 5", TranslationServer.tr("HP 10 · AC 5 · 이동력 3")),
-				_damage(TranslationServer.tr("힘 d4"))])
+			var definition: Dictionary = CombatUnitDefinitions.STONE_FAIRY
+			var body: String = "HP %d · AC %d" % [actor.get_ability_sides(CombatUnit.Ability.FINESSE), definition["armor_class"]]
+			var damage_text: String = CombatUnit.ability_text(actor, CombatUnit.Ability.INTELLIGENCE)
+			found.append_array([Fact.new("hp", TranslationServer.tr("소환수"), body,
+					TranslationServer.tr("%s · 이동력 %d (HP는 솜씨 주사위의 면 수)") % [body, definition["movement"]]),
+				Fact.new("attack", TranslationServer.tr("명중"), "%s d%d" % [CombatUnit.ability_name(CombatUnit.Ability.STRENGTH),
+					definition["abilities"][CombatUnit.Ability.STRENGTH]]),
+				_damage(TranslationServer.tr("%s 절반%s") % [damage_text, ""], TranslationServer.tr("%s 절반%s") % [damage_text, TranslationServer.tr("(올림)")])])
 	# 퍼붓기는 남은 발수가 아니라 이번에 쏠 발수를 보인다.
 	var shots: int = mini(actor.aegisal_left, CombatActionRules.barrage_cap(actor)) if skill == "arrow_barrage" else actor.aegisal_left
 	if skill in ["attack", "arrow_barrage"] and shots > 0:
@@ -525,7 +533,7 @@ static func _damage(value: String, full: String = "") -> Fact:
 
 static func _halved_damage(actor: CombatUnit, skill: String, rounding: String = "") -> String:
 	var bonus: int = CombatActionRules.damage_bonus(actor, skill)
-	return TranslationServer.tr("%s 절반%s") % [CombatUnit.ability_text(actor, CombatActionRules.damage_ability(actor, skill)),
+	return TranslationServer.tr("%s 절반%s") % [CombatUnit.ability_text(CombatActionRules.damage_roller(actor), CombatActionRules.damage_ability(actor, skill)),
 		rounding + ("" if bonus == 0 else " %+d" % bonus)]
 
 
