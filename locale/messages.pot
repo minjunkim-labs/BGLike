@@ -8,6 +8,7 @@
 # res://scenes/combat/action_rules.gd
 # res://scenes/combat/actions.gd
 # res://scenes/combat/aim_tag.gd
+# res://scenes/combat/aim_view.gd
 # res://scenes/combat/backdrop.gd
 # res://scenes/combat/battle.gd
 # res://scenes/combat/battle.tscn
