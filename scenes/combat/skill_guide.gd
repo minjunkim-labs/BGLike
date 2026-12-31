@@ -546,7 +546,7 @@ static func _summary(icon: String, value: String) -> Fact:
 
 
 static func _turns(turns: int) -> Fact:
-	return Fact.new("time", TranslationServer.tr("지속"), TranslationServer.tr("%d턴") % turns)
+	return Fact.new("time", TranslationServer.tr("지속"), TranslationServer.tr_n("%d턴", "%d턴", turns) % turns)
 
 
 static func _concentration(skill: String) -> Fact:

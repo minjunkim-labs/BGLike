@@ -788,7 +788,7 @@ static func _trait_entries(unit: CombatUnit) -> Array[Dictionary]:
 
 ## 상태 칸에서 이름 옆에 흐리게 붙는 남은 턴.
 static func turns_text(turns: int) -> String:
-	return TranslationServer.tr("%d턴") % turns
+	return TranslationServer.tr_n("%d턴", "%d턴", turns) % turns
 
 
 ## 맵의 상태 아이콘에 올렸을 때의 설명. 아이콘 옆에는 수와 턴이 없으므로 제목에 붙이고(`화상 ×2 · 2턴`), 핵심만 적는다.

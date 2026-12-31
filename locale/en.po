@@ -1474,7 +1474,9 @@ msgstr "Concentration"
 #: scenes/combat/skill_guide.gd
 #: scenes/combat/status_clock.gd
 msgid "%d턴"
-msgstr "%d turns"
+msgid_plural "%d턴"
+msgstr[0] "%d turn"
+msgstr[1] "%d turns"
 
 #: scenes/combat/concentration_panel.gd
 msgid "끝내기"

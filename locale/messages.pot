@@ -1346,7 +1346,9 @@ msgstr ""
 #: scenes/combat/skill_guide.gd
 #: scenes/combat/status_clock.gd
 msgid "%d턴"
-msgstr ""
+msgid_plural "%d턴"
+msgstr[0] ""
+msgstr[1] ""
 
 #: scenes/combat/concentration_panel.gd
 msgid "끝내기"

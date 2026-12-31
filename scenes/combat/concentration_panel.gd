@@ -45,8 +45,13 @@ func show_for(actor: CombatUnit, actions: CombatActions, open: bool) -> void:
 		hovered.emit("")
 		return
 	var blocked: String = (tr("이동 불가") if CombatActionRules.can_act_while_concentrating(actor) else tr("이동, 행동 불가"))
-	_stack.add_child(UiType.row([UiType.icon(CombatUnit.status_icon("concentration"), 14.0), UiType.subject(tr("집중")),
-		_blocked_label(blocked)], 4))
+	# 영어는 제목과 못 하는 것이 한 줄에 안 들어가 다음 줄로 내린다. 카드 폭은 넓히지 않는다.
+	var head: HFlowContainer = HFlowContainer.new()
+	head.add_theme_constant_override("h_separation", 4)
+	head.add_theme_constant_override("v_separation", 0)
+	head.add_child(UiType.row([UiType.icon(CombatUnit.status_icon("concentration"), 14.0), UiType.subject(tr("집중"))], 4))
+	head.add_child(_blocked_label(blocked))
+	_stack.add_child(head)
 	for skill: String in held:
 		_stack.add_child(_skill_row(actor, actions, skill, open))
 
@@ -59,7 +64,8 @@ func _blocked_label(text: String) -> Label:
 
 func _skill_row(actor: CombatUnit, actions: CombatActions, skill: String, open: bool) -> VBoxContainer:
 	var title: Label = UiType.value(CombatActionRules.NAMES[skill])
-	var left: Label = UiType.body(tr("%d턴") % actor.concentration_left(skill))
+	var turns: int = actor.concentration_left(skill)
+	var left: Label = UiType.body(tr_n("%d턴", "%d턴", turns) % turns)
 	left.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	var end: Button = _button("end:" + skill, tr("끝내기"), tr("집중 끝내기\n장판이 바로 사라짐 · 행동 소모 없음"), ended.emit.bind(skill))
 	end.disabled = not open

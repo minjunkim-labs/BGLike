@@ -1468,7 +1468,8 @@ msgstr "집중"
 #: scenes/combat/skill_guide.gd
 #: scenes/combat/status_clock.gd
 msgid "%d턴"
-msgstr "%d턴"
+msgid_plural "%d턴"
+msgstr[0] "%d턴"
 
 #: scenes/combat/concentration_panel.gd
 msgid "끝내기"

@@ -973,6 +973,7 @@ func _configure_unit_card() -> void:
 	concentration_panel.attach_tooltip = _tooltip.attach
 	details.add_child(concentration_panel)
 	details.move_child(concentration_panel, ($UnitDetails/UnitPanel as Control).get_index() + 1)
+	details.resized.connect(_yield_log_to_details)
 	details.reset_size()
 
 
@@ -1137,6 +1138,14 @@ func _refresh_log_position() -> void:
 	log_panel.offset_bottom = bottom
 	log_panel.offset_top = bottom - height - LOG_PADDING.y * 2.0
 	log_panel.reset_size()
+	_yield_log_to_details()
+
+
+## 집중 칸과 조준 설명까지 쌓이면 유닛 카드 줄이 접힌 기록을 반쯤 덮는다. 잘린 글이 남지 않게 그동안 기록을 감춘다. 올리거나 펼치면 보인다.
+func _yield_log_to_details() -> void:
+	var log_panel: Control = $CombatLog as Control
+	var covered: bool = ($UnitDetails as Control).get_global_rect().intersects(log_panel.get_global_rect())
+	log_panel.modulate.a = 0.0 if covered and not _log_expanded and not _log_hovered else 1.0
 
 
 ## 접힌 기록은 글자만 보이도록 스크롤 막대를 숨긴다. 투명하게만 하면 글이 넘칠 때 막대가 글자 칸 폭을 차지하므로
