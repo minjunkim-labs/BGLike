@@ -109,7 +109,7 @@ func _average(odds: ForgeRules.Odds) -> float:
 
 ## 기획 표 5-2의 파손 확률과, 점수표로 손으로 센 평균 강화합.
 func _test_odds() -> void:
-	for row: Array in [[4, 0.25, 0.0], [6, 1.0 / 6.0, 0.67], [10, 0.1, 2.12], [12, 1.0 / 12.0, 2.65], [20, 0.05, 3.47]]:
+	for row: Array in [[4, 0.25, 0.0], [6, 1.0 / 6.0, 0.67], [8, 0.125, 1.375], [10, 0.1, 2.12], [12, 1.0 / 12.0, 2.65], [20, 0.05, 3.47]]:
 		var odds: ForgeRules.Odds = ForgeRules.odds(row[0], 2, 2)
 		_check(is_equal_approx(odds.break_chance, row[1]) and absf(_average(odds) - row[2]) < 0.006 and odds.sides == row[0],
 			"d%d: 파손 %.3f, 평균 %.3f가 기획 표와 같음" % [row[0], odds.break_chance, _average(odds)])

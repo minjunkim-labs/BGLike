@@ -95,8 +95,8 @@ static func table(loot: CombatLoot, item: Dictionary, units: Array[CombatUnit] =
 	return "[table=%d]%s[/table]" % [columns + units.size(), "".join(cells)]
 
 
-## 설명 칸에 놓는 이름과 수치표. 이름과 얼굴이 첫 줄이고, 얼굴 바로 아래에 그 캐릭터의 비교가 선다. titled가 거짓이면 첫 줄을 뺀다.
-## needs면 마지막 줄에 필요한 주사위를 적고 얼굴 아래마다 지금 주사위를 세운다.
+## 설명 칸에 놓는 이름과 수치표. 이름과 얼굴이 첫 줄이고, 얼굴 바로 아래에 그 캐릭터의 비교가 선다. titled가 거짓이면 이름을 빼고, 둘 이상과 견줄 때만 누구의 비교인지 알 수 있게 얼굴 줄을 남긴다.
+## needs면 마지막 줄에 필요한 주사위를 적고 얼굴 아래마다 지금 주사위를 세운다. 능력치 그림은 모두 같으면 줄 앞에, 캐릭터마다 다르면 주사위마다 둔다.
 static func stat_panel(loot: CombatLoot, item: Dictionary, units: Array[CombatUnit] = [], titled: bool = true, needs: bool = false) -> HBoxContainer:
 	var lines: Array[Row] = rows(loot, item, units)
 	var enhanced: bool = lines.any(func(row: Row) -> bool: return row.bonus > 0)
@@ -112,27 +112,36 @@ static func stat_panel(loot: CombatLoot, item: Dictionary, units: Array[CombatUn
 		if enhanced:
 			grid.add_child(_row_label(UiType.body(_enhanced_text(row)), UiType.LIT_COLOR))
 	var conditioned: bool = needs and not units.is_empty() and loot.wear_check(units[0], item).has_die()
+	var shared: bool = false
 	if conditioned:
-		grid.add_child(Control.new())
+		var ability: CombatUnit.Ability = loot.wear_check(units[0], item).ability
+		shared = units.all(func(unit: CombatUnit) -> bool: return loot.wear_check(unit, item).ability == ability)
+		grid.add_child(UiType.icon(CombatUnit.ability_icon(ability), 12) if shared else Control.new())
 		grid.add_child(_row_label(UiType.body(TranslationServer.tr("필요")), SAME_COLOR))
 		grid.add_child(_row_label(UiType.value("d%d" % loot.wear_check(units[0], item).needed_sides), UiType.VALUE_COLOR))
 	var facts: VBoxContainer = UiType.column([grid], 0)
-	if titled:
-		facts.add_child(name_label(loot, item))
+	var headed: bool = titled or units.size() > 1
+	if headed:
+		var head: Control = name_label(loot, item) if titled else Control.new()
+		head.custom_minimum_size.y = FACE_SIDE
+		facts.add_child(head)
 		facts.move_child(grid, 1)
 	var panel: HBoxContainer = UiType.row([facts], 6)
 	panel.name = "Stats"
 	for index: int in range(units.size()):
 		var column: VBoxContainer = UiType.column([], 0)
 		column.name = "Compare%d" % index
-		if titled:
+		if headed:
 			column.add_child(face(units[index]))
 		for row: Row in lines:
 			column.add_child(_row_label(UiType.value(row.changes[index]), row.tones[index]))
 		if conditioned:
 			var check: CombatLoot.WearCheck = loot.wear_check(units[index], item)
-			var current: HBoxContainer = UiType.row([UiType.icon(CombatUnit.ability_icon(check.ability), 12),
+			var current: HBoxContainer = UiType.row([
 				_row_label(UiType.value("d%d" % check.current_sides), UiType.BAD_COLOR if check.lacks_die() else UiType.TEXT_COLOR)], 2)
+			if not shared:
+				current.add_child(UiType.icon(CombatUnit.ability_icon(check.ability), 12))
+				current.move_child(current.get_child(-1), 0)
 			if check.lacks_die():
 				current.add_child(UiType.Glyph.new("alert", UiType.BAD_COLOR))
 			column.add_child(current)
@@ -141,22 +150,25 @@ static func stat_panel(loot: CombatLoot, item: Dictionary, units: Array[CombatUn
 
 
 ## 설명 칸에 놓는 아이템 하나. 왼쪽에 이름과 수치표, 오른쪽에 효과를 둔다.
-## detail은 효과의 조건과 예외를 어떻게 보일지다. 두 아이템을 나란히 두는 좁은 자리는 short로 착용 조건을 수치표에 넣는다.
-## 혼자 끼는 장비의 이름이 표보다 훨씬 길면 효과 글이 좁아지지 않게 효과를 이름 아래로 내린다.
+## detail은 효과의 조건과 예외를 어떻게 보일지다. 폭이 좁은 자리는 short로 착용 조건을 수치표에 넣는다.
+## 이름이 표보다 훨씬 길면 효과 글이 좁아지지 않게 효과를 이름 아래로 내린다. 혼자 끼는 장비는 얼굴을 이름 옆에 둔다.
 static func summary(loot: CombatLoot, item: Dictionary, party: Array[CombatUnit] = [], detail: Detail = Detail.FOLDED, short: bool = false) -> BoxContainer:
-	# 조건과 예외를 늘 펼치는 좁은 자리에서는 비교를 빼 효과 글에 폭을 준다. 비교는 받은 뒤에 가방에서 본다. 착용 조건도 부르는 쪽이 wear_conditions()로 따로 둔다.
+	# 조건과 예외를 늘 펼치는 좁은 자리에서는 비교를 빼 효과 글에 폭을 준다. 비교는 받은 뒤에 가방에서 본다. 착용 조건은 수치표 아래에 짧게 둔다.
 	var units: Array[CombatUnit] = []
 	if detail != Detail.ALWAYS:
 		units = wearers(loot, item, party)
 	var effect: Control = effect_block(loot, item, party if not short else ([] as Array[CombatUnit]), detail)
 	var title: Label = name_label(loot, item)
 	var shown: BoxContainer
-	if units.size() == 1 and title.get_minimum_size().x > LONG_NAME:
-		shown = UiType.column([UiType.row([title, face(units[0])], 6),
-			UiType.row([stat_panel(loot, item, units, false), effect], 10)], 0)
+	if not units.is_empty() and title.get_minimum_size().x > LONG_NAME:
+		shown = UiType.column([UiType.row([title, face(units[0])], 6) if units.size() == 1 else title,
+			UiType.row([stat_panel(loot, item, units, false, short), effect], 10)], 0)
 	else:
 		title.free()
-		shown = UiType.row([stat_panel(loot, item, units, true, short), effect], 10)
+		var stats: HBoxContainer = stat_panel(loot, item, units, true, short)
+		if detail == Detail.ALWAYS:
+			stats.get_child(0).add_child(wear_conditions(loot, item, party, true))
+		shown = UiType.row([stats, effect], 10)
 	shown.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	return shown
 
@@ -216,7 +228,7 @@ static func wear_conditions(loot: CombatLoot, item: Dictionary, party: Array[Com
 			lines.add_child(line)
 			var current: Label = UiType.body(TranslationServer.tr("(지금 d%d)") % check.current_sides)
 			current.add_theme_color_override("font_color", UiType.DIM_COLOR)
-			(lines if short else line).add_child(current)
+			line.add_child(current)
 	return lines
 
 

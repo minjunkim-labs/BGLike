@@ -71,7 +71,6 @@ func _ready() -> void:
 	layout.add_child(UiType.row([title_label, gold, menu_button], 12))
 	body = UiType.row([], 4)
 	body.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	layout.add_child(body)
 	detail_panel = make_panel()
 	detail = UiType.column([], 2)
 	detail.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -84,7 +83,6 @@ func _ready() -> void:
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	scroll.add_child(detail)
 	detail_panel.add_child(scroll)
-	layout.add_child(slot)
 	leave_button = make_button(tr("정비로 이동"), "Leave")
 	leave_button.theme_type_variation = &"AccentButton"
 	leave_button.custom_minimum_size = Vector2(132, 26)
@@ -92,7 +90,7 @@ func _ready() -> void:
 	leave_button.pressed.connect(func() -> void:
 		if not locked:
 			left.emit())
-	layout.add_child(leave_button)
+	_place(layout, [body, slot, leave_button])
 	tooltip.format = ItemCell.format_tooltip
 	tooltip.shown_elsewhere = ItemCell.is_item
 	tooltip.place = _tooltip_spot
@@ -191,6 +189,12 @@ func _tooltip_spot(target: Control, tooltip_size: Vector2) -> Vector2:
 	if beside + tooltip_size.x > bounds.end.x:
 		beside = rect.position.x - tooltip_size.x - 4
 	return Vector2(beside, minf(rect.position.y, detail_panel.global_position.y - tooltip_size.y - 4))
+
+
+## 제목 줄 아래에 본문, 설명 칸, `정비로 이동`을 차례로 놓는다. 본문을 더 길게 쓰는 시설은 자리를 바꾼다.
+func _place(layout: VBoxContainer, parts: Array[Control]) -> void:
+	for part: Control in parts:
+		layout.add_child(part)
 
 
 ## 시설의 이름.
@@ -301,7 +305,7 @@ func _follow_pointer() -> void:
 		return
 	fold = ItemComparison.Detail.FOLDED
 	var focused: Control = get_viewport().gui_get_focus_owner()
-	var acting: bool = focused != null and detail.is_ancestor_of(focused)
+	var acting: bool = focused != null and detail_panel.is_ancestor_of(focused)
 	_redraw_detail()
 	if acting:
 		# 설명 칸의 버튼이 사라지므로 포커스는 고른 칸에 둔다.
@@ -329,7 +333,7 @@ func _dim_note(text: String) -> Label:
 
 
 func _input(event: InputEvent) -> void:
-	if not is_visible_in_tree() or not HoverTooltip.is_detail_key(event) or detail.find_child(ItemComparison.FOLD, true, false) == null:
+	if not is_visible_in_tree() or not HoverTooltip.is_detail_key(event) or detail_panel.find_child(ItemComparison.FOLD, true, false) == null:
 		return
 	fold = ItemComparison.Detail.OPEN if fold == ItemComparison.Detail.FOLDED else ItemComparison.Detail.FOLDED
 	refresh_detail()

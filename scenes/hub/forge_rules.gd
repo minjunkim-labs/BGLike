@@ -7,8 +7,8 @@ const STONE_COST: int = 3
 const GOLD_COST: int = 20
 const UNIQUE_STONES: int = 8
 const ACT_STONES: Array[int] = [2, 3, 4]
-## 일반 눈의 총점. 총점 n을 받는 가장 높은 눈이다(1~3은 0점, 4~5는 1점, …). 마지막보다 높은 눈은 모두 6점이다.
-const TOTAL_TOP_FACES: Array[int] = [3, 5, 8, 10, 13, 15, 17]
+## 총점 n을 받는 가장 높은 눈(1~3은 0점, 4~5는 1점, …). 마지막보다 높은 눈, 곧 16 이상은 모두 6점이다.
+const TOTAL_TOP_FACES: Array[int] = [3, 5, 8, 10, 13, 15]
 
 
 ## 확정한 굴림 하나. 장비는 부서졌거나(broken) 새 강화를 받을지 고르기를 기다린다.
@@ -205,7 +205,7 @@ static func total_of(value: int) -> int:
 	for total: int in range(TOTAL_TOP_FACES.size()):
 		if value <= TOTAL_TOP_FACES[total]:
 			return total
-	return TOTAL_TOP_FACES.size() - 1
+	return TOTAL_TOP_FACES.size()
 
 
 func _new_enhancement(item: Dictionary, stats: Array[String], held: Array[String], roll: Roll) -> Dictionary:
