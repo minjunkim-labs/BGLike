@@ -330,19 +330,20 @@ func _test_spin_save_is_awaited_before_damage() -> void:
 	f.turns.current_unit = boss
 	f.units[1].cell = Vector2i(5, 3)
 	# 전사 민첩 d8의 9는 DC 13에 실패하고 궁수 민첩 d12의 13은 성공한다 (#528).
-	f.actions.dice = _dice_for([8, 3, 10, 3], [8, 12, 12, 12])
+	f.actions.dice = _dice_for([8, 10, 3, 3], [8, 12, 12, 12])
 	_check(await f.actions.spin(boss), "회전회오리 실행")
-	_check(f.rolls.size() == 2 and f.rolls.all(func(roll: CombatDiceRoll) -> bool:
+	var saves: Array[CombatDiceRoll] = f.rolls[0].members if f.rolls.size() == 1 else []
+	_check(saves.size() == 2 and saves.all(func(roll: CombatDiceRoll) -> bool:
 			return roll.category == CombatDiceRoll.Category.SAVE and roll.target_label == tr("DC") and roll.target_value == 13)
-		and f.rolls[0].roller == f.units[0] and f.rolls[0].sides == 8 and not f.rolls[0].result.success
-		and f.rolls[1].roller == f.units[1] and f.rolls[1].sides == 12 and f.rolls[1].result.success,
-		"회전회오리는 대상마다 민첩 내성굴림을 DC 기준으로 전달한다")
+		and saves[0].roller == f.units[0] and saves[0].sides == 8 and not saves[0].result.success
+		and saves[1].roller == f.units[1] and saves[1].sides == 12 and saves[1].result.success,
+		"회전회오리는 대상들의 민첩 내성굴림을 한 묶음으로 DC 기준과 함께 전달한다")
 	var first_damage: int = -1
 	for index: int in range(f.events.size()):
 		if f.events[index].begins_with("log: ") and "피해" in f.events[index]:
 			first_damage = index
 			break
-	_check(first_damage > f.events.find("roll end"), "회전회오리 피해는 첫 내성굴림 연출이 끝난 뒤 나온다")
+	_check(first_damage > f.events.find("roll end"), "회전회오리 피해는 묶음 내성굴림 연출이 끝난 뒤 나온다")
 
 
 ## 연출 중 일시정지 메뉴에서 전투를 포기하면 남은 굴림 결과를 적용하지 않는다.
@@ -362,7 +363,7 @@ func _test_give_up_during_roll() -> void:
 	_check(not f.actions.busy, "명중 연출 중 포기한 뒤 동작 잠금을 푼다")
 
 
-## 회전회오리 첫 내성굴림 연출 중 포기하면 그 대상의 피해도, 남은 대상의 굴림도 없고 동작 잠금이 풀린다.
+## 회전회오리 내성굴림 연출 중 포기하면 누구에게도 피해가 없고 동작 잠금이 풀린다.
 func _test_give_up_during_spin_roll() -> void:
 	var f: Fixture = _fixture()
 	var boss: CombatUnit = f.units[2]
@@ -375,12 +376,12 @@ func _test_give_up_during_spin_roll() -> void:
 		f.rolls.append(roll)
 		f.actions.give_up()
 		await process_frame
-	# 첫 대상(전사)은 민첩 d8로 내성굴림한다(#528).
-	f.actions.dice = _dice_for([1], [8])
+	# 두 대상의 내성은 연출 전에 함께 굴린다(#1224).
+	f.actions.dice = _dice_for([1, 1], [8, 12])
 	_check(await f.actions.spin(boss), "회전회오리 실행")
 	_check(f.rolls.size() == 1 and f.actions.last_damage == 0
 		and not f.events.any(func(event: String) -> bool: return "피해" in event),
-		"연출 중 포기하면 회전회오리 피해와 다음 대상의 굴림을 적용하지 않는다: %s" % str(f.events))
+		"연출 중 포기하면 회전회오리 피해를 적용하지 않는다: %s" % str(f.events))
 	_check(f.actions.is_over() and not f.actions.is_victory() and boss.hit_points == 50, "포기는 패배로 끝난다")
 	_check(not f.actions.busy, "회전회오리 연출 중 포기한 뒤 동작 잠금을 푼다")
 

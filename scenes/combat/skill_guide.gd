@@ -163,25 +163,40 @@ static var _terms: LocalizedValue = LocalizedValue.new(func() -> Dictionary[Stri
 })
 
 
-## 핵심 효과 한 줄. 없는 동작은 빈 글이다.
-static func intro(skill: String) -> String:
+## 강화한 값을 수치 줄이 이미 보이는 스킬. 규칙에 같은 말을 되풀이하지 않는다.
+const UPGRADES_IN_FACTS: Array[String] = ["sweep", "phalanx", "battle_cry"]
+
+
+## 핵심 효과 한 줄. 없는 동작은 빈 글이다. 강화로 맞는 칸이 바뀐 휩쓸기는 따로 말한다.
+static func intro(skill: String, actor: CombatUnit = null) -> String:
+	if skill == "sweep" and actor != null and actor.has_upgrade(skill):
+		return TranslationServer.tr("주변의 적을 모두 공격합니다.")
 	return INTROS.get(skill, "")
 
 
 ## 핵심 효과와 규칙을 이은 평문. 설명 창 없이 읽는 글이 쓴다.
 static func summary(actor: CombatUnit, skill: String) -> String:
 	var lines: PackedStringArray = rules(actor, skill)
-	if not intro(skill).is_empty():
-		lines.insert(0, intro(skill))
+	if not intro(skill, actor).is_empty():
+		lines.insert(0, intro(skill, actor))
 	return plain("\n".join(lines))
 
 
-## 펼친 설명의 규칙 문장. 한 줄이 규칙 하나다.
-static func rules(actor: CombatUnit, skill: String) -> PackedStringArray:
+## 펼친 설명의 규칙 문장. 한 줄이 규칙 하나다. 강화한 스킬은 강화 효과를, 절대성공이 나올 수 있으면 그 보너스를 덧붙인다.
+static func rules(actor: CombatUnit, skill: String, growth: bool = true) -> PackedStringArray:
 	var text: String = CombatActionRules.PASSIVE_EFFECTS.get(skill, "")
 	if skill not in CombatActionRules.PASSIVES:
 		text = CombatActionRules.effect(actor, skill)
-	return text.split("\n", false)
+	var lines: PackedStringArray = text.split("\n", false)
+	if actor == null or not growth:
+		return lines
+	var tree: CombatSkillTree = actor.growth.tree()
+	if tree != null and actor.has_upgrade(skill) and skill not in UPGRADES_IN_FACTS:
+		lines.append(TranslationServer.tr("강화: %s") % tree.upgrade_text(skill, actor))
+	var bonus: String = CombatActionRules.absolute_bonus_text(actor, skill)
+	if not bonus.is_empty() and actor.get_absolute_faces(ROLLED_ABILITIES.get(skill, CombatActionRules.hit_ability(actor, skill))) > 0:
+		lines.append(TranslationServer.tr("절대성공: %s") % bonus)
+	return lines
 
 
 ## 적이 쓰는 동작. 유닛 정보 칸이 이 순서로 보인다. 아군이면 비어 있다.
@@ -241,6 +256,12 @@ static func ability_uses(unit: CombatUnit, ability: CombatUnit.Ability) -> Packe
 	for action: String in CombatActionRules.NAMES:
 		if CombatActionRules.belongs_to(unit, action) and _uses_ability(action, ability):
 			skills.append(CombatActionRules.NAMES[action])
+	if ability == CombatUnit.Ability.HEALTH:
+		# 괴력의 사내는 기회 공격을 건강으로 굴리고, 팔랑크스의 AC는 건강 주사위를 따라간다.
+		if CombatActionRules.belongs_to(unit, "brawn"):
+			skills.append(CombatActionRules.NAMES["opportunity"])
+		if CombatActionRules.belongs_to(unit, "phalanx"):
+			skills.append(CombatActionRules.PASSIVE_NAMES["phalanx"])
 	if ability == CombatUnit.Ability.INTELLIGENCE and CombatLoot.is_obsidian_robe(unit.armor):
 		skills.append(CombatLoot.new().name_of(unit.armor))
 	if not skills.is_empty():
@@ -341,10 +362,12 @@ static func term_pattern(term: String) -> RegEx:
 	return RegEx.create_from_string("(?<![A-Za-z])%s(?![A-Za-z])" % term if term == "AC" else "(?i)" + term)
 
 
-## 효과가 한 칸보다 넓거나 주변 8칸에 닿는 스킬의 모양. 없으면 null이다.
-static func shape(skill: String) -> Shape:
+## 효과가 한 칸보다 넓거나 주변 8칸에 닿는 스킬의 모양. 없으면 null이다. 강화한 휩쓸기는 주변 8칸이다.
+static func shape(skill: String, actor: CombatUnit = null) -> Shape:
 	match skill:
 		"sweep":
+			if actor != null and actor.has_upgrade(skill):
+				return Shape.new(CombatGrid.surrounding_cells(Vector2i.ZERO), true)
 			# 정면 반달: 앞 세 칸과 양옆 두 칸(CombatGrid.sweep_cells).
 			var half: Array[Vector2i] = _block(1, 1, -1, 1)
 			half.append_array([Vector2i.UP, Vector2i.DOWN])
@@ -376,7 +399,7 @@ static func _block(from_x: int, to_x: int, from_y: int, to_y: int) -> Array[Vect
 static func facts(actor: CombatUnit, skill: String, units: Array[CombatUnit] = []) -> Array[Fact]:
 	var found: Array[Fact] = []
 	if skill in CombatActionRules.PASSIVES:
-		return _passive_facts(skill)
+		return _passive_facts(actor, skill)
 	var range_line: Fact = range_fact(actor, skill)
 	if range_line != null:
 		found.append(range_line)
@@ -385,22 +408,22 @@ static func facts(actor: CombatUnit, skill: String, units: Array[CombatUnit] = [
 		"attack", "opportunity":
 			found.append_array([_hit(actor, skill), _damage(damage)])
 		"cross_slash":
-			found.append_array([_hit(actor, skill), _damage(TranslationServer.tr("%s × 2회") % damage)])
+			found.append_array([_hit(actor, skill, TranslationServer.tr("%s, 1번 굴림")), _damage(TranslationServer.tr("%s × 2회") % damage)])
 		"steel_charge", "bow_bash":
 			found.append_array([_hit(actor, skill), _damage(damage)])
 		"arrow_barrage":
 			found.append_array([_hit(actor, skill, TranslationServer.tr("발마다 %s")), _damage(damage)])
 		"sweep":
-			found.append_array([_hit(actor, skill, TranslationServer.tr("대상마다 %s")), _damage(_halved_damage(actor, skill), _halved_damage(actor, skill, TranslationServer.tr("(올림)")))])
+			found.append_array([_hit(actor, skill, TranslationServer.tr("%s, 1번 굴림")), _damage(_halved_damage(actor, skill), _halved_damage(actor, skill, TranslationServer.tr("(올림)")))])
 		"keystone":
 			found.append_array([_hit(actor, skill), _damage(_halved_damage(actor, skill), _halved_damage(actor, skill, TranslationServer.tr("(올림)")))])
 		"counter":
 			found.append_array([Fact.new("attack", TranslationServer.tr("판정"), TranslationServer.tr("반드시 명중")),
 				_damage(CombatActionRules.counter_damage_text(actor))])
 		"trick_arrow":
-			found.append_array([_hit(actor, skill),
-				_damage("d%d" % CombatActionRules.TRICK_ARROW_SIDES,
-					TranslationServer.tr("d%d, 명중하면 나온 수만큼") % CombatActionRules.TRICK_ARROW_SIDES)])
+			var cry: int = actor.get_battle_cry_damage()
+			found.append_array([_hit(actor, skill), _damage("d%d" % CombatActionRules.TRICK_ARROW_SIDES + ("" if cry == 0 else " %+d" % cry),
+				TranslationServer.tr("d%d, 명중하면 나온 수만큼") % CombatActionRules.TRICK_ARROW_SIDES + ("" if cry == 0 else " %+d" % cry))])
 		"firework_arrow":
 			found.append_array([_save(actor, skill, TranslationServer.tr("성공하면 피해 절반")),
 				_damage(CombatActionRules.firework_damage_text(actor))])
@@ -429,6 +452,9 @@ static func facts(actor: CombatUnit, skill: String, units: Array[CombatUnit] = [
 		"battle_cry":
 			found.append_array([Fact.new("attack", TranslationServer.tr("명중 보너스"), CombatUnit.ability_text(actor, CombatUnit.Ability.WILL)),
 				_turns(CombatActionRules.BATTLE_CRY_TURNS)])
+			if actor.has_upgrade(skill):
+				found.insert(found.size() - 1, Fact.new("damage", TranslationServer.tr("피해 보너스"),
+					"+%d" % CombatChecks.step(actor.get_ability_sides(CombatUnit.Ability.WILL))))
 		"second_wind":
 			found.append(Fact.new("hp", TranslationServer.tr("회복"), "1d10+1"))
 		"potion":
@@ -469,7 +495,7 @@ static func range_fact(actor: CombatUnit, skill: String) -> Fact:
 	var cells: String = TranslationServer.tr("%d~%d칸") % [bounds.x, bounds.y]
 	match skill:
 		"sweep":
-			return _range(TranslationServer.tr("정면 반달 5칸"))
+			return _range(TranslationServer.tr("주변 8칸") if actor.has_upgrade(skill) else TranslationServer.tr("정면 반달 5칸"))
 		"whistle":
 			return _range(TranslationServer.tr("한 방향 세 줄"), TranslationServer.tr("한 방향 세 줄, 맵 끝까지"))
 		"jump":
@@ -511,10 +537,12 @@ static func range_fact(actor: CombatUnit, skill: String) -> Fact:
 	return null
 
 
-static func _passive_facts(skill: String) -> Array[Fact]:
+static func _passive_facts(actor: CombatUnit, skill: String) -> Array[Fact]:
 	match skill:
 		"phalanx":
-			return [Fact.new("ac", TranslationServer.tr("효과"), "AC +1"), _range("", TranslationServer.tr("인접 1칸"))]
+			var bonus: int = CombatActionRules.phalanx_value(actor)
+			return [Fact.new("ac", TranslationServer.tr("효과"), TranslationServer.tr("AC·내성굴림 +%d") % bonus if actor.has_upgrade(skill) else "AC +%d" % bonus),
+				_range("", TranslationServer.tr("인접 1칸"))]
 	return []
 
 

@@ -74,8 +74,8 @@ func _run() -> void:
 	var actions: CombatActions = battle.get("actions") as CombatActions
 	# 내성 실패·성공 피해가 같은 반복 광역에서 발생하는 통제된 재현이다.
 	# 회전회오리 두 번. 대상마다 민첩 내성(#528) → 피해: 첫 번째는 둘 다 실패, 두 번째는 궁수만 눈 15로 성공.
-	# 전사 민첩 d8은 DC 13에 닿지 못한다. 과부하 고철로봇의 턴 시작 화상(#464)이 전사의 다음 턴 시작에 d4 하나를 굴린다.
-	actions.dice = ScriptedDice.new([1, 1, 1, 1, 8, 1, 12, 1, 4], [8, 12, 12, 12, 8, 12, 12, 12, 4])
+	# 회전마다 두 명의 내성을 함께 굴린 뒤 피해를 굴린다(#1224). 전사 민첩 d8은 DC 13에 닿지 못한다. 과부하 고철로봇의 턴 시작 화상(#464)이 전사의 다음 턴 시작에 d4 하나를 굴린다.
+	actions.dice = ScriptedDice.new([1, 1, 1, 1, 8, 12, 1, 1, 4], [8, 12, 12, 12, 8, 12, 12, 12, 4])
 	for unit: CombatUnit in units:
 		if unit.is_ally:
 			unit.reaction_left = 0
@@ -247,7 +247,7 @@ func _test_phalanx_popup() -> void:
 	# 시작 전 화면 갱신 없이 바로 시작해 start_battle의 기록만으로 막는지 본다.
 	archer.cell = near
 	battle.call("start_battle")
-	_check(grid.phalanx_bonus(warrior) == 1 and _phalanx_popups().is_empty(), "처음부터 붙어 선 전사·아군은 시작할 때 팝업 없음")
+	_check(grid.phalanx_bonus(warrior) == 3 and _phalanx_popups().is_empty(), "처음부터 붙어 선 전사·아군은 시작할 때 팝업 없음")
 	archer.cell = far
 	battle.call("_update_turn_ui")
 	_check(grid.phalanx_bonus(warrior) == 0 and _phalanx_popups().is_empty(), "떨어지면 꺼지고 팝업 없음")
@@ -278,7 +278,7 @@ func _test_phalanx_popup() -> void:
 	battle.call("_update_turn_ui")
 	_check(bool(battle.call("restore_combat", state)), "붙은 상태로 전투 복원")
 	var restored: Array[CombatUnit] = battle.get("units")
-	_check(grid.phalanx_bonus(restored[0]) == 1 and _phalanx_popups().is_empty(), "복원 직후 이미 켜진 팔랑크스 팝업 없음")
+	_check(grid.phalanx_bonus(restored[0]) == 3 and _phalanx_popups().is_empty(), "복원 직후 이미 켜진 팔랑크스 팝업 없음")
 	restored[1].cell = far
 	battle.call("_update_turn_ui")
 	restored[1].cell = near
@@ -303,14 +303,14 @@ func _phalanx_texts() -> Array[String]:
 	return texts
 
 
-## 주어진 유닛마다 방패 아이콘과 `+1` 팝업이 정확히 하나씩 있고 다른 유닛에는 없다.
+## 주어진 유닛마다 방패 아이콘과 `+3` 팝업이 정확히 하나씩 있고 다른 유닛에는 없다.
 func _phalanx_popups_on(expected: Array[CombatUnit]) -> bool:
 	var popups: Array[CombatPopup] = _phalanx_popups()
 	if popups.size() != expected.size():
 		return false
 	for unit: CombatUnit in expected:
 		var mine: int = popups.filter(func(popup: CombatPopup) -> bool:
-			return int(popup.get_meta("feedback_unit")) == unit.get_instance_id() and popup.text == "+1").size()
+			return int(popup.get_meta("feedback_unit")) == unit.get_instance_id() and popup.text == "+3").size()
 		if mine != 1:
 			return false
 	return true
@@ -1605,13 +1605,13 @@ func _test_skill_effects() -> void:
 			leftmost = step
 		if screen_x > map.map_to_local(caster.cell + rightmost).x:
 			rightmost = step
-	actions.swept.emit(caster, caster.cell + leftmost)
+	actions.swept.emit(caster, caster.cell + leftmost, false, false)
 	await process_frame
 	var left_trail: Array[Node] = _sprites(effects)
 	_check(left_trail.size() == 1 and left_trail[0].material == shader and left_trail[0].flip_h,
 		"왼쪽 정면의 휩쓸기 궤적은 pixel_art 재질로 좌우를 뒤집는다")
 	await _wait_for(func() -> bool: return effects.get_child_count() == 0, 1.0)
-	actions.swept.emit(caster, caster.cell + rightmost)
+	actions.swept.emit(caster, caster.cell + rightmost, false, false)
 	await process_frame
 	var right_trail: Array[Node] = _sprites(effects)
 	_check(right_trail.size() == 1 and not right_trail[0].flip_h, "오른쪽 정면의 궤적은 뒤집지 않는다")
@@ -1623,12 +1623,12 @@ func _test_skill_effects() -> void:
 			below = step
 		if map.map_to_local(caster.cell + step).y < map.map_to_local(caster.cell + above).y:
 			above = step
-	actions.swept.emit(caster, caster.cell + below)
+	actions.swept.emit(caster, caster.cell + below, false, false)
 	await process_frame
 	var front: Array[Node] = _sprites(effects)
 	var front_path: String = front[0].sprite_frames.get_frame_texture(&"play", 0).resource_path if front.size() == 1 else ""
 	await _wait_for(func() -> bool: return effects.get_child_count() == 0, 1.0)
-	actions.swept.emit(caster, caster.cell + above)
+	actions.swept.emit(caster, caster.cell + above, false, false)
 	await process_frame
 	var back: Array[Node] = _sprites(effects)
 	var back_path: String = back[0].sprite_frames.get_frame_texture(&"play", 0).resource_path if back.size() == 1 else ""
@@ -1650,7 +1650,7 @@ func _test_skill_effects() -> void:
 	actions.self_used.emit(caster, "holy_veil")
 	actions.self_used.emit(caster, "battle_cry")
 	actions.healed.emit(caster, 2)
-	actions.swept.emit(caster, caster.cell + rightmost)
+	actions.swept.emit(caster, caster.cell + rightmost, false, false)
 	await process_frame
 	_check(effects.get_child_count() == 0, "이어하기 재실행 중에는 스킬 효과를 만들지 않는다")
 	battle.set("_replay_actions", 0)

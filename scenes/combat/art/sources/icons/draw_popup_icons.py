@@ -2,7 +2,7 @@
 """Draw the icons of the popups over units as 16x16 RGBA PNGs, and the glow behind a new status icon (docs/design/pixel-art.md, 팝업 아이콘 절).
 
 Usage: python3 scenes/combat/art/sources/icons/draw_popup_icons.py <output-directory>
-Writes <output-directory>/<icon id>.png for heal, phalanx, aegisal, halt, poison_cleared, burn_cleared and
+Writes <output-directory>/<icon id>.png for heal, phalanx, aegisal, halt, slowed, action, bonus_action, poison_cleared, burn_cleared and
 status_glow.png (32x32).
 
 Standard library only. The icons follow the status icons: the same shades, light and outline, painted with pixels_of() of
@@ -17,7 +17,7 @@ import sys
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from draw_stat_icons import OUTLINE, encode_png  # noqa: E402
-from draw_status_icons import ICONS as STATUS_ICONS, LEATHER, SIZE, STEEL, VENOM, pixels_of  # noqa: E402
+from draw_status_icons import GOLD, ICONS as STATUS_ICONS, LEATHER, SIZE, STEEL, VENOM, pixels_of  # noqa: E402
 
 CREAM = (242, 233, 216)
 
@@ -81,6 +81,47 @@ ICONS = {
         "..44.111111111",
         ".44...........",
         "44............",
+    ]),
+    "slowed": (LEATHER, [  # boot with a cream arrow pointing down
+        "333333....44..",
+        "322221....44..",
+        "322221....44..",
+        "322221....44..",
+        "322221..444444",
+        "322221...4444.",
+        "3222221...44..",
+        "322222221.....",
+        "3222222221....",
+        "32222222221...",
+        "11111111111...",
+    ]),
+    "action": (VENOM, [  # filled circle, the action mark of the skill bar
+        "....3333....",
+        "..33333322..",
+        ".3343333222.",
+        ".3433333222.",
+        "333333332222",
+        "333333332222",
+        "333333322221",
+        "333333222221",
+        ".3332222221.",
+        ".3222222211.",
+        "..22222111..",
+        "....1111....",
+    ]),
+    "bonus_action": (GOLD, [  # filled triangle, the bonus action mark of the skill bar
+        "......33......",
+        "......33......",
+        ".....3332.....",
+        ".....3432.....",
+        "....334322....",
+        "....334322....",
+        "...33433222...",
+        "...33433222...",
+        "..3333332222..",
+        "..3333332222..",
+        ".333333322222.",
+        ".111111111111.",
     ]),
 }
 CLEARED = ("poison", "burn")

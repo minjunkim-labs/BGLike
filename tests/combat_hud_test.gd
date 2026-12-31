@@ -225,10 +225,10 @@ func _test_passive_icons(passives: Dictionary) -> void:
 			and button.get_theme_color("icon_disabled_color") == Color.WHITE
 			and button.material == preload("res://scenes/combat/art/pixel_art.tres"),
 			"패시브 칸은 첫 글자 대신 두 배로 줄인 아이콘과 도트 셰이더: " + passive)
-		_check(button.accessibility_name == CombatActionRules.PASSIVE_NAMES[passive]
-			and button.tooltip_text == CombatActionRules.PASSIVE_NAMES[passive] + "\n" + CombatSkillGuide.summary(null, passive),
-			"패시브 칸 이름·설명 그대로: " + passive)
+		_check(button.accessibility_name == CombatActionRules.PASSIVE_NAMES[passive], "패시브 칸 이름 그대로: " + passive)
 		if button.visible:
+			_check(button.tooltip_text == CombatActionRules.PASSIVE_NAMES[passive] + "\n" + CombatSkillGuide.summary(units[0], passive),
+				"패시브 칸 설명은 보이는 유닛의 것: " + passive)
 			# 숨은 칸은 갱신 때 건너뛰므로 스타일은 보이는 칸만 본다.
 			for state: String in ["normal", "hover", "pressed", "disabled"]:
 				var style: StyleBoxTexture = button.get_theme_stylebox(state) as StyleBoxTexture
@@ -484,12 +484,12 @@ func _test_warrior() -> void:
 	var costs: Dictionary = hud.get("_costs")
 	var titles: Array = hud.get("_titles")
 	_check(hud.unit_label.text == "아군 전사" and "HP 11/11" in hud.stats_text()
-		and "AC 4" in hud.stats_text() and "팔랑크스 AC +1" in hud.status_text()
+		and "AC 6" in hud.stats_text() and "팔랑크스 AC +3" in hud.status_text()
 		and "이동력 3/3" in hud.stats_text(),
-		"현재 유닛 정보: HP·AC(민첩 d8 단계 3 + 팔랑크스 1) 표시")
+		"현재 유닛 정보: HP·AC(민첩 d8 단계 3 + 팔랑크스 3) 표시")
 	_check(hud.health_bar.value == 11, "현재 유닛 HP 바")
 	var shown: Array = hud.stat_cells.values().map(func(cell: CombatUnitCard.StatCell) -> String: return cell.value_label.text)
-	_check(shown == ["11/11", "4", "+0", "1칸", "3/3"], "수치 칸에 보이는 값: %s" % str(shown))
+	_check(shown == ["11/11", "6", "+0", "1칸", "3/3"], "수치 칸에 보이는 값: %s" % str(shown))
 	var titles_shown: Array = hud.stat_cells.values().map(func(cell: CombatUnitCard.StatCell) -> String: return (cell.get_node("Title") as Label).text)
 	_check(titles_shown == ["HP", "AC", "명중", "사거리", "이동력"], "수치마다 이름을 붙임: %s" % str(titles_shown))
 	var ac_label: Label = hud.stat_cells["ac"].value_label

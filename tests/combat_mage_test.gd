@@ -1454,7 +1454,7 @@ func _test_opportunity_order() -> void:
 	var enemy: CombatUnit = f.units[2]
 	f.actions.replay_answers = [true, true]
 	# 요정(마법사 이니셔티브 6) 먼저: 힘 d4 명중 3+1·피해 2, 다음 전사: 힘 d20 빗나감(절대실패).
-	f.actions.dice = _dice([4, 3, 1], [4, 4, 20])
+	f.actions.dice = _dice([4, 3, 1], [4, 4, 12])
 	_check(await f.actions.move_to(enemy, Vector2i(5, 8)) and enemy.cell == Vector2i(5, 8), "기회 공격을 버티고 이동을 마침")
 	_check(_opportunity_logs(f) == ["돌멩이 요정 기회 공격: 사용", "아군 전사 기회 공격: 사용"],
 		"마법사가 빠르면 요정이 먼저: " + str(_opportunity_logs(f)))
@@ -1493,7 +1493,7 @@ func _test_opportunity_toward_summon() -> void:
 	enemy.cell = Vector2i(3, 6)
 	f.turns.current_unit = enemy
 	f.actions.replay_answers = [true]
-	f.actions.dice = _dice([1], [20])
+	f.actions.dice = _dice([1], [12])
 	_check(await f.actions.move_to(enemy, Vector2i(4, 5)) and enemy.cell == Vector2i(4, 5), "적이 요정 쪽으로 이동")
 	_check(_opportunity_logs(f) == ["아군 전사 기회 공격: 사용"] and fairy.reaction_left == 1,
 		"다가오는 적에게 요정은 반응하지 않음: " + str(_opportunity_logs(f)))
@@ -1512,7 +1512,7 @@ func _test_opportunity_after_stop() -> void:
 	var f: Fixture = _opportunity_fixture(2, 7)
 	f.actions.replay_answers = [true]
 	# 전사 명중 23·피해 6 → 괴력의 사내로 이동 정지.
-	f.actions.dice = _dice([19, 1], [20, 20])
+	f.actions.dice = _dice([12, 1], [12, 12])
 	_check(await f.actions.move_to(f.units[2], Vector2i(5, 8)), "이동 시도")
 	_check(f.units[2].cell == Vector2i(4, 7) and f.units[2].movement_left == 0, "명중하면 이동 정지")
 	_check(_opportunity_logs(f) == ["아군 전사 기회 공격: 사용"] and f.units[4].reaction_left == 1

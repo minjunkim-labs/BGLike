@@ -177,7 +177,8 @@ func _detail_rows(preview: CombatChecks.AttackPreview) -> Array[Control]:
 			tr("절대실패(%d면 중 1면): 빗나감") % preview.sides)]
 	if preview.absolute_faces > 0:
 		rows.append(_face_row(UiType.Glyph.new("die_success", SUCCESS_FACE_COLOR, OUTLINE_COLOR),
-			tr("절대성공(%d면 중 %d면): 명중") % [preview.sides, preview.absolute_faces]))
+			", ".join([tr("절대성공(%d면 중 %d면): 명중") % [preview.sides, preview.absolute_faces], preview.absolute_bonus].filter(
+				func(part: String) -> bool: return not part.is_empty()))))
 	if preview.mode != CombatChecks.RollMode.NORMAL:
 		rows.append(_dim(tr("유리: 두 번 굴려 높은 값") if preview.mode == CombatChecks.RollMode.ADVANTAGE else tr("불리: 두 번 굴려 낮은 값")))
 	return rows

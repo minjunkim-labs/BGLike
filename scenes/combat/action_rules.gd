@@ -57,8 +57,8 @@ static var _effects: LocalizedValue = LocalizedValue.new(func() -> Dictionary[St
 	"spawn": TranslationServer.tr("인접한 빈 칸에 새끼 거미 1마리를 만듭니다."),
 	"spin": TranslationServer.tr("자신을 둘러싼 3×3칸에서 높이 ±1인 모든 아군이 각자 민첩 내성굴림을 합니다.\n성공하면 피해가 절반이 됩니다.\n밀어내지 않습니다.\n횟수와 쉬는 턴의 제한이 없습니다."),
 	"second_wind": TranslationServer.tr("HP를 1d10+1 회복합니다.\n최대 HP를 넘지 않습니다."),
-	"sweep": TranslationServer.tr("방향: 대각선 가능\n순서: 시계방향\n맞는 대상: 적만, 높이 ±1\n적이 없어도: 사용 가능"),
-	"cross_slash": TranslationServer.tr("명중과 피해: 타격마다 따로 굴림\n첫 타격에 쓰러지면: 둘째 타격 취소"),
+	"sweep": TranslationServer.tr("방향: 대각선 가능\n명중굴림: 모든 적에게 적용\n피해: 적마다 굴림\n맞는 대상: 적만, 높이 ±1\n적이 없어도: 사용 가능"),
+	"cross_slash": TranslationServer.tr("명중굴림: 2회 모두에 적용\n피해: 타격마다 굴림\n첫 타격에 쓰러지면: 둘째 타격 취소"),
 	"steel_charge": TranslationServer.tr("빗나가면: 밀치기와 전진 없음\n대상이 쓰러져도: 그 칸으로 전진\n막힌 칸, 보스: 피해만\n전진 중: 기회 공격 받지 않음"),
 	"holy_veil": TranslationServer.tr("피해: HP보다 방어막이 먼저 흡수\n다시 쓰면: 더 큰 값 유지"),
 	"battle_cry": TranslationServer.tr("대상: 지금 서 있는 아군만\n전사가 쓰러져도: 유지"),
@@ -100,8 +100,8 @@ static var PASSIVE_EFFECTS: Dictionary[String, String]:
 		return _passive_effects.value()
 static var _passive_effects: LocalizedValue = LocalizedValue.new(func() -> Dictionary[String, String]:
 	return {
-	"phalanx": TranslationServer.tr("중첩: 없음\n전사가 기절하면: 해제"),
-	"brawn": TranslationServer.tr("명중하면: 대상의 이동력 0"),
+	"phalanx": TranslationServer.tr("AC: 건강 주사위가 클수록 증가\n중첩: 없음\n전사가 기절하면: 해제"),
+	"brawn": TranslationServer.tr("기회 공격: 건강으로 굴림\n명중하면: 대상의 이동력 0"),
 	"moving_shot": TranslationServer.tr("조건: 턴마다 첫 행동 원거리 공격 뒤\n이동력: 소모하지 않음\n기회 공격: 받지 않음\n바로 쓰지 않으면: 소멸"),
 	"mole_feet": TranslationServer.tr("개미지옥: 이동력 절반과 탈출 판정 없음\n개미지옥 위: 명중굴림은 불리\n기름: 미끄러지지 않음")
 })
@@ -292,6 +292,29 @@ const TRICK_ARROW_SIDES: int = 6
 const HALVED_DAMAGE_ACTIONS: Array[String] = ["sweep", "keystone"]
 
 
+## 기본 공격으로 치는 동작. 기회 공격은 반응으로 하는 기본 공격이다. 애기살로 쏜 기본 공격도 attack이다.
+const BASIC_ATTACKS: Array[String] = ["attack", "keystone", "opportunity"]
+
+
+## 기본 공격의 절대성공 보너스: 피해 주사위를 두 번 굴려 더하는지 (능력치 기획서 4-11).
+## 몬스터의 절대성공은 명중만 하고, 소환수는 제 보너스를 따로 가진다.
+static func sums_two_damage_rolls(actor: CombatUnit, action: String, hit: CombatChecks.RollResult) -> bool:
+	return (hit != null and hit.face == CombatChecks.Face.ABSOLUTE_SUCCESS
+		and action in BASIC_ATTACKS and actor.is_ally and not actor.is_summon())
+
+
+## 이 동작의 명중굴림이 절대성공이면 얻는 보너스 한 줄. 없으면 빈 글이다.
+static func absolute_bonus_text(actor: CombatUnit, action: String) -> String:
+	var tree: CombatSkillTree = actor.growth.tree()
+	if tree == null:
+		return ""
+	if action in BASIC_ATTACKS:
+		return TranslationServer.tr("피해 주사위 2번 합산")
+	if action == "sweep" and actor.has_upgrade(action):
+		return TranslationServer.tr("거리 2배, 17칸 공격")
+	return tree.bonus_text(action) if action in tree.ready_bonuses else ""
+
+
 static func damage_type(action: String) -> DamageType:
 	return DAMAGE_TYPES.get(action, DamageType.NONE)
 
@@ -303,7 +326,7 @@ static func halved_damage(actor: CombatUnit, action: String, roll: int) -> int:
 
 ## 환경 오브젝트를 기본 공격으로 한 번 때린 피해: ÷2 동작(쐐기돌)은 halved_damage, 그 밖은 굴림값 + 피해 보정(최소 1).
 static func prop_damage(actor: CombatUnit, action: String, roll: int) -> int:
-	return halved_damage(actor, action, roll) if action in HALVED_DAMAGE_ACTIONS else maxi(1, roll + actor.get_damage_bonus())
+	return halved_damage(actor, action, roll) if action in HALVED_DAMAGE_ACTIONS else maxi(1, roll + damage_bonus(actor, action))
 
 
 ## 아군 직업의 고유 동작과 패시브는 CombatUnitDefinitions의 class_actions가 정하고, 몬스터는 actions가 정한다.
@@ -348,14 +371,18 @@ const STONE_ARMOR_BONUS: int = 2
 ## 성스러운 장막과 전투의 함성의 기간. 시전자 턴 시작마다 1씩 준다.
 const SHIELD_TURNS: int = 3
 const BATTLE_CRY_TURNS: int = 2
+## 의지 굴림이 절대성공이면 전투의 함성이 이만큼 간다.
+const BATTLE_CRY_ABSOLUTE_TURNS: int = 3
+## 강화한 성스러운 장막: 방어막이 있는 동안의 명중 보너스.
+const HOLY_VEIL_HIT_BONUS: int = 2
 ## 산만함(효시)의 기간. 시전자(궁수) 턴 시작마다 1씩 준다.
 const DISTRACTION_TURNS: int = 2
 ## 애기살 급조 한 번에 더하는 발수.
 const AEGISAL_SHOTS: int = 2
-## 피해 능력치를 명중 능력치와 다르게 지정한 동작 (능력치 기획서 4-9). 반격은 명중굴림 없이 민첩으로 피해를 준다.
+## 피해 능력치를 명중 능력치와 다르게 지정한 동작 (능력치 기획서 4-9).
 ## 동작 이름으로 찾으므로 기회 공격("opportunity")은 "attack"과 따로 지정한다.
 static var DAMAGE_ABILITIES: Dictionary[String, CombatUnit.Ability] = {
-	"counter": CombatUnit.Ability.AGILITY, "bow_bash": CombatUnit.Ability.STRENGTH,
+	"bow_bash": CombatUnit.Ability.STRENGTH,
 	"firework_arrow": CombatUnit.Ability.FINESSE
 }
 ## 명중 능력치를 공격 능력치와 다르게 지정한 동작. 활 후려치기는 힘 d6이다 (궁수 문서).
@@ -404,8 +431,10 @@ static func cost_marks(action: String) -> Array[int]:
 	return marks
 
 
-## 동작의 명중굴림 능력치. 지정이 없으면 유닛의 공격 능력치다.
+## 동작의 명중굴림 능력치. 지정이 없으면 유닛의 공격 능력치다. 괴력의 사내는 기회 공격을 건강으로 굴린다 (전사 문서).
 static func hit_ability(actor: CombatUnit, action: String) -> CombatUnit.Ability:
+	if action == "opportunity" and belongs_to(actor, "brawn"):
+		return CombatUnit.Ability.HEALTH
 	return HIT_ABILITIES.get(action, actor.get_attack_ability())
 
 
@@ -590,9 +619,15 @@ static func standing_cost(max_movement: int) -> int:
 	return ceili(max_movement / 2.0)
 
 
-## 동작의 피해 보정. 강철 돌진은 기타 가산치를 더하지 않는다 (전사 문서).
+## 동작의 피해 보정. 강철 돌진, 폭죽 화살, 장난스러운 화살은 장비의 피해 보정을 더하지 않는다 (전사, 궁수 문서).
+## 강화한 전투의 함성은 어느 공격에나 더한다.
 static func damage_bonus(actor: CombatUnit, action: String) -> int:
-	return 0 if action in ["steel_charge", "firework_arrow", "trick_arrow"] else actor.get_damage_bonus()
+	return actor.get_battle_cry_damage() + (0 if action in ["steel_charge", "firework_arrow", "trick_arrow"] else actor.get_damage_bonus())
+
+
+## 팔랑크스의 AC 보너스. 전사의 건강 주사위가 d8이면 +1이고 한 단계마다 1씩 커진다.
+static func phalanx_value(warrior: CombatUnit) -> int:
+	return maxi(1, CombatChecks.step(warrior.get_ability_sides(CombatUnit.Ability.HEALTH)) - 2)
 
 
 ## 적 전용 스킬처럼 아이콘이 없으면 null이다. 기본 공격은 actor가 활을 쓰면 활 그림이다.
@@ -694,8 +729,9 @@ static func roll_mode_text(mode: CombatChecks.RollMode, factors: CombatChecks.Ro
 
 
 ## 내성 성공률 글. 요인이 붙은 대상은 이유를 괄호로 덧붙인다(개발 결정, #500). 예: `풋내기 야만인 35% (불리: 산만함)`.
-static func save_chance_text(actor: CombatUnit, target: CombatUnit, action: String) -> String:
-	var text: String = "%s %d%%" % [target.get_display_name(), CombatAimTag.percent(save_chance(actor, target, action))]
+## bonus는 대상이 선 자리에서 받는 보너스(CombatGrid.phalanx_save_bonus)다.
+static func save_chance_text(actor: CombatUnit, target: CombatUnit, action: String, bonus: int = 0) -> String:
+	var text: String = "%s %d%%" % [target.get_display_name(), CombatAimTag.percent(save_chance(actor, target, action, bonus))]
 	var factors: CombatChecks.RollFactors = save_factors(target, SAVE_ABILITIES[action], action)
 	if factors.advantages.is_empty() and factors.disadvantages.is_empty():
 		return text
@@ -708,8 +744,8 @@ static func shove_saves(actor: CombatUnit, target: CombatUnit) -> bool:
 
 
 ## 대상의 실제 내성 성공률. 내성 능력치 주사위, 장비의 해당 능력치 가감, 방어 가산, 유리/불리와 절대면을 반영한다.
-static func save_chance(actor: CombatUnit, target: CombatUnit, action: String) -> float:
-	return CombatChecks.save_chance(target.get_ability_sides(SAVE_ABILITIES[action]), target.get_defense_bonus(),
+static func save_chance(actor: CombatUnit, target: CombatUnit, action: String, bonus: int = 0) -> float:
+	return CombatChecks.save_chance(target.get_ability_sides(SAVE_ABILITIES[action]), target.get_defense_bonus() + bonus,
 		save_dc(actor, action), save_mode(target, SAVE_ABILITIES[action], action), target.get_ability_modifier(SAVE_ABILITIES[action]),
 		target.get_absolute_faces(SAVE_ABILITIES[action]))
 
@@ -720,13 +756,15 @@ static func damage_value(actor: CombatUnit, action: String) -> String:
 	return CombatUnit.ability_text(actor, damage_ability(actor, action)) + ("" if bonus == 0 else "%+d" % bonus)
 
 
-static func counter_damage_text(actor: CombatUnit) -> String:
-	return damage_value(actor, "counter")
+## 반격의 피해. 맞고 반격하면(강화) 절반이다.
+static func counter_damage_text(actor: CombatUnit, halved: bool = false) -> String:
+	var value: String = damage_value(actor, "counter")
+	return TranslationServer.tr("%s의 절반") % value if halved else value
 
 
 static func firework_damage_text(actor: CombatUnit) -> String:
 	var ability: CombatUnit.Ability = damage_ability(actor, "firework_arrow")
-	var modifier: int = actor.get_ability_modifier(ability)
+	var modifier: int = actor.get_ability_modifier(ability) + damage_bonus(actor, "firework_arrow")
 	return TranslationServer.tr("솜씨 d%d 두 번의 합%s") % [
 		actor.get_ability_sides(ability), "" if modifier == 0 else " %+d" % modifier]
 
@@ -736,7 +774,8 @@ static func effect(actor: CombatUnit, action: String) -> String:
 		return TranslationServer.tr("상자: 파괴 가능\n바위: 굴리기 가능") if actor.get_attack_range() == 1 else TranslationServer.tr("주변에 적이 있으면: 명중굴림 불리 (기절한 적 제외)\n상자: 파괴 가능\n바위: 굴리기 가능")
 	# 패시브 칸이 정해지기 전까지 괴력의 사내는 기회 공격 호버로 안내한다 (#434).
 	if action == "opportunity" and belongs_to(actor, "brawn"):
-		return EFFECTS[action] + "\n" + TranslationServer.tr("괴력의 사내: 명중 시 이동력 0")
+		return EFFECTS[action] + "\n" + TranslationServer.tr("괴력의 사내: 명중 시 이동력 0") + (
+			"\n" + TranslationServer.tr("괴력의 사내: 빗나가도 이동력 절반") if actor.has_upgrade("brawn") else "")
 	if action == "arrow_barrage":
 		return EFFECTS[action] % barrage_cap(actor)
 	return EFFECTS.get(action, "")

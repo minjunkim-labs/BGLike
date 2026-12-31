@@ -113,12 +113,14 @@ func _test_warrior_swing() -> void:
 		turns.select_unit(warrior)
 		battle.call("_update_turn_ui")
 		strikes.clear()
-		# 명중굴림은 가장 큰 눈(맞음)이나 1(빗나감)이다. 대상이 둘이거나 두 번 베면 명중·피해를 한 벌 더 굴린다.
+		# 명중굴림은 가장 큰 눈(맞음)이나 1(빗나감)이다. 대상이 둘이거나 두 번 베면 피해만 한 번 더 굴린다. 기회 공격은 건강으로 굴린다.
 		var rolls: Array[int] = [ScriptedDice.attack_sides(warrior)[0], 3]
 		if case == "miss":
 			rolls = [1]
 		elif case in ["cross_slash", "sweep"]:
-			rolls.append_array(rolls.duplicate())
+			rolls.append(3)
+		elif case == "move_away":
+			rolls = [ScriptedDice.attack_sides(warrior, 1, "opportunity")[0], 3]
 		elif case in ["counter", "crate"]:
 			rolls = [3]
 		elif case in ["abort", "over", "sweep_over"]:
@@ -778,7 +780,7 @@ func _test_reaction_flow() -> void:
 	_check(units[0].reaction_left == 1 and units[3].cell == Vector2i(6, 4)
 		and not hud.reaction_dialog.visible and not actions.busy, "넘기기는 반응 유지와 이동 재개")
 	units[3].cell = Vector2i(5, 4)
-	actions.dice = _dice_for_miss(units[0])
+	actions.dice = ScriptedDice.new([1], ScriptedDice.attack_sides(units[0], 1, "opportunity"))
 	messages.clear()
 	await actions.move_to(units[3], Vector2i(6, 4))
 	await process_frame

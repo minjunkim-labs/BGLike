@@ -171,9 +171,9 @@ func _test_cross_slash() -> void:
 	var warrior: CombatUnit = f.units[0]
 	var barbarian: CombatUnit = f.units[2]
 	barbarian.hit_points = 20
-	f.actions.dice = _dice([15, 5, 15, 4], [20, 20, 20, 20])
+	f.actions.dice = _dice([15, 5, 4], [20, 20, 20])
 	_check(await f.actions.cross_slash(warrior, barbarian), "주변의 적에게 십자 베기")
-	_check(barbarian.hit_points == 20 - 9 - 8, "기본 공격 2회가 각각 명중굴림과 피해(힘 d20 + 0)를 굴림")
+	_check(barbarian.hit_points == 20 - 9 - 8, "명중굴림 1번에 피해(힘 d20 + 0)를 2번 굴림")
 	_check(warrior.action_left == 0 and warrior.bonus_action_left == 0 and warrior.cross_slash_left == 0,
 		"행동과 보조 행동, 전투마다 횟수를 모두 소비")
 	var killed: Fixture = _fixture()
@@ -275,9 +275,9 @@ func _test_sweep_signal() -> void:
 	f.units[3].cell = Vector2i(4, 3)
 	f.units[1].cell = Vector2i(5, 5)
 	var events: Array = []
-	f.actions.swept.connect(func(actor: CombatUnit, facing: Vector2i) -> void: events.append(["swept", actor, facing]))
+	f.actions.swept.connect(func(actor: CombatUnit, facing: Vector2i, _around: bool, _wide: bool) -> void: events.append(["swept", actor, facing]))
 	f.actions.struck.connect(func(_attacker: CombatUnit, _target: CombatUnit, _cell: Vector2i, _hit: bool) -> void: events.append(["struck"]))
-	f.actions.dice = _dice([15, 7, 15, 10], [20, 20, 20, 20])
+	f.actions.dice = _dice([15, 7, 10], [20, 20, 20])
 	_check(await f.actions.sweep(warrior, Vector2i(5, 4)), "신호 시험용 휩쓸기 실행")
 	var swept_count: int = events.filter(func(event: Array) -> bool: return event[0] == "swept").size()
 	_check(swept_count == 1 and events[0] == ["swept", warrior, Vector2i(5, 4)],
@@ -285,7 +285,7 @@ func _test_sweep_signal() -> void:
 	_check(events.size() >= 2 and events[1][0] == "struck", "swept 뒤에 대상 타격이 이어진다")
 	var blocked: Fixture = _fixture()
 	var blocked_events: Array = []
-	blocked.actions.swept.connect(func(_actor: CombatUnit, _facing: Vector2i) -> void: blocked_events.append(1))
+	blocked.actions.swept.connect(func(_actor: CombatUnit, _facing: Vector2i, _around: bool, _wide: bool) -> void: blocked_events.append(1))
 	blocked.units[0].action_left = 0
 	_check(not await blocked.actions.sweep(blocked.units[0], Vector2i(5, 4)) and blocked_events.is_empty(),
 		"휩쓸 수 없으면 swept를 보내지 않는다")
@@ -324,7 +324,7 @@ func _test_sweep() -> void:
 	_check(CombatActionRules.resource_of("sweep") == CombatUnit.TurnResource.ACTION
 		and CombatActionRules.uses_left(warrior, "sweep") == -1, "행동 자원, 무제한")
 	var details: String = CombatActionRules.details(warrior, "sweep")
-	_check("사거리: 정면 반달 5칸" in details and "피해: 힘 d20 절반" in details and "명중: 대상마다 힘 d20" in details,
+	_check("사거리: 정면 반달 5칸" in details and "피해: 힘 d20 절반" in details and "명중: 힘 d20, 1번 굴림" in details,
 		"호버에 범위·피해식·판정 " + details)
 	_check(f.actions.sweep_targets(warrior, Vector2i(5, 4)) == [enemy_archer, barbarian], "영향 칸의 적만 시계방향 순서로, 아군은 제외")
 	_check(f.actions.can_sweep(warrior, Vector2i(4, 5)), "빈 칸을 정면으로 골라도 반달 안에 적이 있으면 쓸 수 있음")
@@ -333,10 +333,10 @@ func _test_sweep() -> void:
 	_check(diagonal > 0.0 and is_equal_approx(diagonal, CombatChecks.hit_chance(20, warrior.get_hit_bonus(),
 		f.actions.grid.armor_class(enemy_archer), preview.mode)), "기본 공격 사거리 밖의 반달 칸도 명중률을 보임")
 	var archer_hp: int = enemy_archer.hit_points
-	f.actions.dice = _dice([15, 3, 15, 6], [20, 20, 20, 20])
+	f.actions.dice = _dice([15, 3, 6], [20, 20, 20])
 	_check(await f.actions.sweep(warrior, Vector2i(5, 4)), "휩쓸기 실행")
 	_check(archer_hp - enemy_archer.hit_points == 4 and barbarian.hit_points == 12 - 5,
-		"대상마다 명중굴림 뒤 피해 ⌈힘 d20 ÷ 2⌉ + 0을 왼쪽 옆부터 차례로 굴림")
+		"명중굴림 1번 뒤 대상마다 피해 ⌈힘 d20 ÷ 2⌉ + 0을 왼쪽 옆부터 굴림")
 	_check(archer.hit_points == archer.get_max_hit_points(), "반달 안의 아군은 맞지 않음")
 	_check(warrior.action_left == 0 and warrior.bonus_action_left == 1 and warrior.movement_left == 3, "행동만 소비")
 	_check(f.logs.any(func(line: String) -> bool: return "휩쓸기: 대상 2명" in line)
@@ -654,12 +654,12 @@ func _test_phalanx() -> void:
 	var grid: CombatGrid = f.actions.grid
 	var warrior: CombatUnit = f.units[0]
 	var archer: CombatUnit = f.units[1]
-	_check(grid.phalanx_bonus(archer) == 1 and grid.armor_class(archer) == archer.get_armor_class() + 1,
-		"전사와 인접한 아군 AC +1")
-	_check(grid.phalanx_bonus(warrior) == 1, "인접 아군이 있으면 전사도 AC +1")
+	_check(grid.phalanx_bonus(archer) == 3 and grid.armor_class(archer) == archer.get_armor_class() + 3,
+		"건강 d12 전사와 인접한 아군 AC +3")
+	_check(grid.phalanx_bonus(warrior) == 3, "인접 아군이 있으면 전사도 AC +3")
 	_check(grid.phalanx_bonus(f.units[2]) == 0, "적에게는 없음")
 	var preview: CombatChecks.AttackPreview = grid.attack_preview(f.units[2], warrior)
-	_check(is_equal_approx(preview.chance, CombatChecks.hit_chance(10, 3, warrior.get_armor_class() + 1, preview.mode)),
+	_check(is_equal_approx(preview.chance, CombatChecks.hit_chance(10, 3, warrior.get_armor_class() + 3, preview.mode)),
 		"적의 명중률에 팔랑크스 AC 반영")
 	var second: CombatUnit = CombatUnit.new()
 	second.kind = CombatUnit.Kind.ARCHER
@@ -667,7 +667,7 @@ func _test_phalanx() -> void:
 	second.hit_points = second.get_max_hit_points()
 	_created.append(second)
 	f.units.append(second)
-	_check(grid.phalanx_bonus(warrior) == 1 and grid.phalanx_bonus(second) == 1, "인접 아군이 여럿이어도 +1, 중첩 없음")
+	_check(grid.phalanx_bonus(warrior) == 3 and grid.phalanx_bonus(second) == 3, "인접 아군이 여럿이어도 +3, 중첩 없음")
 	f.units.erase(second)
 	grid.heights[archer.cell] = 2
 	_check(grid.phalanx_bonus(archer) == 0 and grid.phalanx_bonus(warrior) == 0, "높이 차가 2 이상이면 인접 아님")
@@ -675,7 +675,7 @@ func _test_phalanx() -> void:
 	_check(f.actions.apply_status(f.units[3], warrior, "stun"), "적이 전사를 기절시킴")
 	_check(grid.phalanx_bonus(archer) == 0 and grid.phalanx_bonus(warrior) == 0, "전사가 기절하면 해제")
 	f.actions.status_clock.on_turn_started(f.units[3])
-	_check(not warrior.is_stunned and grid.phalanx_bonus(archer) == 1 and grid.phalanx_bonus(warrior) == 1,
+	_check(not warrior.is_stunned and grid.phalanx_bonus(archer) == 3 and grid.phalanx_bonus(warrior) == 3,
 		"기절을 건 적의 턴 시작에 기절이 풀리면 인접 아군이 있는 동안 다시 켜짐 (#407 답 5b)")
 	# 팔랑크스만 인접(상하좌우 4칸)을 쓴다. 대각선은 주변이지만 인접이 아니다(diagonal.md 1-1).
 	for diagonal: Vector2i in [Vector2i(3, 3), Vector2i(5, 3), Vector2i(5, 5), Vector2i(3, 5)]:
@@ -701,15 +701,15 @@ func _test_brawn() -> void:
 			prompts.append(prompt)
 			f.actions.resolve_reaction(true)
 		)
-		# 힘 d20 24는 야만인 AC 4에 명중하고, 피해 6이라 야만인은 살아남는다.
-		f.actions.dice = _dice([20, 1], ScriptedDice.attack_sides(warrior) + ScriptedDice.damage_sides(warrior))
+		# 건강 d12 15는 야만인 AC 4에 명중하고, 피해 5라 야만인은 살아남는다.
+		f.actions.dice = _dice([12, 1], ScriptedDice.attack_sides(warrior, 1, "opportunity") + ScriptedDice.damage_sides(warrior, "opportunity"))
 		var destination: Vector2i = Vector2i(5, 6) if jump else Vector2i(6, 5)
 		var moved: bool = await f.actions.jump_to(barbarian, destination) if jump else await f.actions.move_to(barbarian, destination)
 		_check(moved, "기회 공격을 받는 이동 시도 처리")
 		var label: String = "점프" if jump else "걷기"
 		_check(prompts.size() == 1 and "명중 시 이동 정지" in prompts[0],
 			"전사의 기회 공격 확인 창에 이동 정지 안내: %s %s" % [label, prompts])
-		_check(barbarian.hit_points == 6 and barbarian.cell == Vector2i(5, 4) and barbarian.movement_left == 0
+		_check(barbarian.hit_points == 7 and barbarian.cell == Vector2i(5, 4) and barbarian.movement_left == 0
 			and warrior.reaction_left == 0, "명중하면 대상은 출발 칸에 남고 이동력 0: " + label)
 		_check(barbarian.bonus_action_left == (0 if jump else 1) and barbarian.action_left == 1,
 			"멈춘 점프는 보조 행동도 소비하고, 행동은 남음: " + label)
@@ -722,7 +722,7 @@ func _test_brawn() -> void:
 	downed.units[0].reaction_left = 1
 	downed.units[2].hit_points = 1
 	downed.actions.reaction_requested.connect(func(_kind: String, _prompt: String) -> void: downed.actions.resolve_reaction(true))
-	downed.actions.dice = _dice([20, 1], ScriptedDice.attack_sides(downed.units[0]) + ScriptedDice.damage_sides(downed.units[0]))
+	downed.actions.dice = _dice([12, 1], ScriptedDice.attack_sides(downed.units[0], 1, "opportunity") + ScriptedDice.damage_sides(downed.units[0], "opportunity"))
 	_check(await downed.actions.jump_to(downed.units[2], Vector2i(5, 6)) and downed.units[2].hit_points == 0
 		and downed.units[2].cell == Vector2i(5, 4) and downed.units[2].movement_left < downed.units[2].get_movement()
 		and downed.units[2].bonus_action_left == 0, "기회 공격으로 쓰러진 점프도 이동력·보조 행동을 소비")
@@ -750,7 +750,7 @@ func _counter_fixture(answer: bool, prompts: Array[Array], order: Array[int] = [
 
 
 func _test_counter() -> void:
-	# 야만인 힘 d10 4 + 3 = 7은 전사 AC 8(민첩 d8 3, 팔랑크스 1, 갑옷 4)에 빗나간다. 반격은 명중굴림 없이 민첩 d8만 굴린다.
+	# 야만인 힘 d10 4 + 3 = 7은 전사 AC 10(민첩 d8 3, 팔랑크스 3, 갑옷 4)에 빗나간다. 반격은 명중굴림 없이 힘 d20만 굴린다.
 	var prompts: Array[Array] = []
 	var f: Fixture = _counter_fixture(true, prompts)
 	var warrior: CombatUnit = f.units[0]
@@ -762,14 +762,14 @@ func _test_counter() -> void:
 	_check(f.actions.last_attack.face == CombatChecks.Face.NORMAL and not f.actions.last_attack.success,
 		"보통 빗나감에도 반격")
 	_check(prompts.size() == 1 and prompts[0][0] == "counter" and "전사 → 풋내기 야만인" in prompts[0][1]
-		and "반드시 명중 · 피해 민첩 d8+2" in prompts[0][1], "반격 확인 창에 필중과 예상 피해식: " + str(prompts))
-	_check(barbarian.hit_points == 12 - 5 and warrior.reaction_left == 0,
-		"반격 피해 = 민첩 굴림값 3 + 피해 보정 2, 반응 소비")
+		and "반드시 명중 · 피해 힘 d20+2" in prompts[0][1], "반격 확인 창에 필중과 예상 피해식: " + str(prompts))
+	_check(barbarian.hit_points == 12 - 8 and warrior.reaction_left == 0,
+		"반격 피해 = 힘 굴림값 6 + 피해 보정 2, 반응 소비")
 	_check(f.logs.any(func(line: String) -> bool: return "반격" in line and "피해" in line), "반격 피해 로그: " + str(f.logs))
 	_check(not f.actions.busy, "반격 뒤 입력 잠금 해제")
 	var hover: String = CombatActionRules.details(warrior, "counter")
-	_check("사거리: 주변 1칸" in hover and "피해: 민첩 d8+2" in hover and "판정: 반드시 명중" in hover
-		and "명중굴림" in CombatActionRules.effect(warrior, "counter"), "반격 호버: 사거리, 민첩 피해식, 판정 없음: " + hover)
+	_check("사거리: 주변 1칸" in hover and "피해: 힘 d20+2" in hover and "판정: 반드시 명중" in hover
+		and "명중굴림" in CombatActionRules.effect(warrior, "counter"), "반격 호버: 사거리, 힘 피해식, 판정 없음: " + hover)
 	# 반격 연출 중 전투를 포기하면 반격 피해를 주지 않고 입력 잠금을 푼다.
 	prompts.clear()
 	var abandoned: Fixture = _counter_fixture(true, prompts)
@@ -784,13 +784,13 @@ func _test_counter() -> void:
 	# 넘기면 반응을 쓰지 않는다. 절대실패(1)도 빗나감이다.
 	prompts.clear()
 	var declined: Fixture = _counter_fixture(false, prompts)
-	declined.units[0].weapon = {"stats": {"agility_modifier": -1, "damage_bonus": 3}}
+	declined.units[0].weapon = {"stats": {"strength_modifier": -1, "damage_bonus": 3}}
 	declined.actions.dice = _dice([1], ScriptedDice.attack_sides(declined.units[2]))
 	await declined.actions.attack(declined.units[2], declined.units[0])
 	_check(prompts.size() == 1 and declined.units[0].reaction_left == 1 and declined.units[2].hit_points == 12,
 		"절대실패에도 묻고, 넘기면 반응과 피해 없음")
-	_check(prompts.size() == 1 and "피해 민첩 d8-1+3" in prompts[0][1],
-		"반격 확인 창에 민첩 가감, 피해 보정을 한 번씩 표시: " + str(prompts))
+	_check(prompts.size() == 1 and "피해 힘 d20-1+3" in prompts[0][1],
+		"반격 확인 창에 힘 가감, 피해 보정을 한 번씩 표시: " + str(prompts))
 	# 명중, 반응 없음, 기절이면 묻지 않는다.
 	for case: String in ["hit", "no_reaction", "stunned"]:
 		prompts.clear()
@@ -831,7 +831,7 @@ func _test_counter() -> void:
 	ranged.actions.dice = _dice([1, 1, 3], ScriptedDice.attack_sides(ranged.units[3], 2)
 		+ ScriptedDice.damage_sides(ranged.units[0], "counter"))
 	await ranged.actions.attack(ranged.units[3], ranged.units[0])
-	_check(ranged_prompts.size() == 1 and ranged.units[3].hit_points == 10, "주변의 원거리 공격자에게 반격")
+	_check(ranged_prompts.size() == 1 and ranged.units[3].hit_points == 7, "주변의 원거리 공격자에게 반격")
 	# 적의 기회 공격이 빗나가도 반격한다. 반응은 기회 공격과 나눠 쓴다.
 	prompts.clear()
 	var moving: Fixture = _counter_fixture(true, prompts, [0, 1, 2, 3])
@@ -839,7 +839,7 @@ func _test_counter() -> void:
 	moving.actions.dice = _dice([1, 5], ScriptedDice.attack_sides(moving.units[2])
 		+ ScriptedDice.damage_sides(moving.units[0], "counter"))
 	_check(await moving.actions.move_to(moving.units[0], Vector2i(4, 6)), "전사가 야만인 주변에서 걷기 시작")
-	_check(prompts.size() == 1 and prompts[0][0] == "counter" and moving.units[2].hit_points == 6
+	_check(prompts.size() == 1 and prompts[0][0] == "counter" and moving.units[2].hit_points == 3
 		and moving.units[0].reaction_left == 0 and moving.units[0].cell == Vector2i(4, 6),
 		"빗나간 기회 공격에 반격하고 이동은 이어 감")
 	# 걷기를 노린 마지막 적이 반격으로 쓰러지면 그 칸에서 멈춘다.
@@ -891,7 +891,7 @@ func _test_save_state() -> void:
 	warrior_copy.load_state(saved[0], f.units)
 	_check(warrior_copy.shield_points == 7 and warrior_copy.shield_turns == 3, "방어막을 되돌림")
 	for broken: Dictionary in [{"shield_turns": 4}, {"shield_points": 0}, {"battle_cry_source": -1},
-			{"battle_cry_turns": 3}, {"battle_cry_bonus": 0}]:
+			{"battle_cry_turns": 4}, {"battle_cry_bonus": 0}]:
 		var data: Dictionary = (saved[0] as Dictionary).duplicate()
 		data.merge(broken, true)
 		_check(not CombatUnit.is_valid_state(data, 5, Vector2i(10, 10)), "깨진 유닛 효과 저장 거부: " + str(broken))

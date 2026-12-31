@@ -635,9 +635,9 @@ func _test_firework_arrow() -> void:
 	_check(f.actions.can_aim(archer, "firework_arrow", archer.cell) and f.actions.can_aim(archer, "firework_arrow", Vector2i(3, 0))
 		and not f.actions.can_aim(archer, "firework_arrow", Vector2i(8, 1)), "사거리 0~4, 자기 발밑도 고름")
 	_check(f.actions.aim_area(archer, "firework_arrow", Vector2i(4, 4)).size() == 9, "반경 1은 3×3 9칸")
-	# 중심 (4,4): 궁수 자신, 아군 전사 (4,5), 적 (5,4)가 모두 맞는다. 유닛 순서대로 내성(민첩 d12, d8, d6)과 d20 두 번.
+	# 중심 (4,4): 궁수 자신, 아군 전사 (4,5), 적 (5,4)가 모두 맞는다. 내성(민첩 d12, d8, d6)을 함께 굴린 뒤(#1224) 유닛 순서대로 d20 두 번.
 	# 궁수 내성 15(성공) 뒤 피해 8,6 → 14 절반 7 / 전사 내성 6(성공) 피해 6,6 → 12 절반 6 / 적 내성 ×(절대실패) 피해 7,6 → 13.
-	f.actions.dice = _dice([12, 4, 2, 5, 2, 2, 1, 3, 2], [12, 20, 20, 8, 20, 20, 6, 20, 20])
+	f.actions.dice = _dice([12, 5, 1, 4, 2, 2, 2, 3, 2], [12, 8, 6, 20, 20, 20, 20, 20, 20])
 	var acts: Array[String] = []
 	f.actions.acted.connect(func(_unit: CombatUnit, action: String) -> void: acts.append(action))
 	_check(await f.actions.firework_arrow(archer, Vector2i(4, 4)) and acts == ["firework_arrow"], "폭죽 화살을 쏘고 터지는 순간을 한 번 알림: %s" % [acts])
@@ -690,7 +690,7 @@ func _test_firework_arrow() -> void:
 	k.units[0].hit_points = 1
 	k.units[1].cell = Vector2i(3, 5)
 	k.units[1].hit_points = 40
-	k.actions.dice = _dice([1, 5, 5, 1, 5, 5], [12, 20, 20, 8, 20, 20])
+	k.actions.dice = _dice([1, 1, 5, 5, 5, 5], [12, 8, 20, 20, 20, 20])
 	await k.actions.firework_arrow(k.units[0], Vector2i(3, 4))
 	_check(k.units[0].hit_points <= 0 and k.units[1].hit_points == 40 - 18, "시전자가 쓰러져도 남은 대상은 내성과 피해를 받음")
 
@@ -702,7 +702,7 @@ func _test_battle_ends_during_arrows() -> void:
 	f.units[0].hit_points = 1
 	f.units[1].hit_points = 0
 	f.units[2].cell = Vector2i(4, 4)
-	f.actions.dice = _dice([1, 5, 5], [12, 20, 20])
+	f.actions.dice = _dice([1, 1, 5, 5], [12, 6, 20, 20])
 	await f.actions.firework_arrow(f.units[0], Vector2i(3, 4))
 	_check(f.actions.is_over() and not f.actions.is_victory() and not f.actions.busy, "자기 폭죽 화살에 져도 행동 잠금이 풀림")
 	# 주사위를 보는 동안 전투를 포기한다.

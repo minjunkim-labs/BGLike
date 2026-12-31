@@ -46,7 +46,7 @@ const FEEDBACK_GAP: float = 2.0
 ## 여러 칸을 걷는 유닛은 칸마다 한두 프레임 멈춘다. 이보다 오래 멈추면 팝업의 자리를 다시 본다.
 const SETTLE_FRAMES: int = 3
 ## 팝업 숫자 앞에 붙는 아이콘(16×16의 0.5배, CombatPopup.ICON_SIZE). 상태와 뜻이 같은 것은 상태 아이콘(CombatUnit.STATUS_ICON_ORDER)을 쓴다.
-const POPUP_ICONS: Array[String] = ["heal", "phalanx", "aegisal", "halt", "poison_cleared", "burn_cleared"]
+const POPUP_ICONS: Array[String] = ["heal", "phalanx", "aegisal", "halt", "slowed", "action", "bonus_action", "poison_cleared", "burn_cleared"]
 ## 화면이 옮겨 가는 동안 HUD가 지나는 자리를 나눠 재는 수.
 const SHIFT_PARTS: int = 6
 ## 머리 위 반응 아이콘(#1043, docs/design/pixel-art.md 반응 아이콘). 규칙은 바꾸지 않고 표시만 한다.
@@ -306,11 +306,11 @@ func _on_self_used(actor: CombatUnit, action: String) -> void:
 
 
 ## 휩쓸기의 베기 효과와 흔들림. 여러 장으로 휘두르는 유닛이면 칼을 처음 내려칠 때까지 미룬다.
-func _on_swept(actor: CombatUnit, facing: Vector2i) -> void:
+func _on_swept(actor: CombatUnit, facing: Vector2i, around: bool, wide: bool) -> void:
 	if _is_muted():
 		return
 	_pending_sweep = func() -> void:
-		_hit_effects.play_sweep(actor, _map.map_to_local(facing) - _map.map_to_local(actor.cell))
+		_hit_effects.play_sweep(actor, _map.map_to_local(facing) - _map.map_to_local(actor.cell), around, wide)
 		_hit_effects.shake(CombatHitEffects.SHAKE_SWEEP)
 	if not (_actions.busy and actor.has_swing()):
 		_play_pending_sweep()
@@ -407,7 +407,7 @@ func _fresh_rolls(unit: CombatUnit) -> Array[CombatDiceRoll]:
 	if _actions.grid.pits.has(unit.cell) and not is_gliding(unit):
 		return rolls
 	for roll: CombatDiceRoll in _open_rolls:
-		if roll.roller == unit and _open_rolls[roll] == Engine.get_process_frames():
+		if roll.includes(unit) and _open_rolls[roll] == Engine.get_process_frames():
 			rolls.append(roll)
 	return rolls
 
@@ -857,13 +857,13 @@ func _strike_simple(actor: CombatUnit, destination: Vector2, bash: bool) -> void
 		await get_tree().create_timer(duration(STRIKE_TIME), false).timeout
 
 
-## 아군이 굴릴 때만 보인다. 몬스터의 굴림과 이어하기로 다시 실행하는 굴림은 보이지 않는다.
+## 아군의 굴림과 여럿이 함께 하는 굴림만 보인다(CombatDiceRoll.is_shown). 이어하기로 다시 실행하는 굴림은 보이지 않는다.
 ## 칼을 치켜들거나 시위를 당기고 기다리던 유닛은 굴림이 끝나면 내려치거나 쏜다. 공격보다 먼저 시작한 배경 굴림이 끝나는 것은 기다리던 굴림이 아니다.
 func animate_roll(roll: CombatDiceRoll) -> void:
 	if _is_muted():
 		return
 	var raised: CombatUnit = _raised
-	if roll.roller.is_ally:
+	if roll.is_shown():
 		_open_rolls[roll] = Engine.get_process_frames()
 		await _dice_view.play(roll)
 	if raised == null or raised != _raised:
