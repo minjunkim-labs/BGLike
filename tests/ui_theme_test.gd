@@ -696,7 +696,7 @@ func _check_shop_uniques(shop: ShopScreen, loot: CombatLoot, language: String) -
 	for kind: CombatUnit.Kind in [CombatUnit.Kind.WARRIOR, CombatUnit.Kind.ARCHER, CombatUnit.Kind.MAGE]:
 		var unit: CombatUnit = CombatUnit.new_ally(kind)
 		for id: String in loot.item_ids("weapon") + loot.item_ids("armor"):
-			if not loot.is_unique(id) and loot.can_equip(unit, id):
+			if not loot.is_unique(id) and loot.suits(unit, id):
 				unit.set(loot.definition(id)["kind"], HubItems.refined(loot, id))
 		allies.append(unit)
 	for left_out: CombatUnit in allies:

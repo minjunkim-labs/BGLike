@@ -92,20 +92,26 @@ func _item_facts(item: Dictionary, rows: Array[ItemComparison.Row], with_need: b
 	return facts
 
 
-## 착용에 필요한 주사위와 무기 종류. 조건이 없으면 null이다. 지금 보는 캐릭터가 모자란 주사위에는 `!`를 붙이고 붉게 적는다.
+## 착용에 필요한 주사위. 아무도 못 쓰는 무기면 무기 종류다. 조건이 없으면 null이다. 모자란 주사위에는 `!`를 붙이고 붉게 적는다.
 func _need_line(item: Dictionary) -> HBoxContainer:
-	var needed: Dictionary[CombatUnit.Ability, int] = _loot.requirements_of(item)
-	var type_name: String = _loot.range_type_name(item)
-	if needed.is_empty() and type_name.is_empty():
+	var check: CombatLoot.WearCheck = _loot.wear_check(_screen.shown_unit(), item)
+	if not check.has_die() and check.wrong_range.is_empty():
 		return null
-	var missing: Dictionary[CombatUnit.Ability, int] = _loot.missing_requirement(_screen.shown_unit().growth, item)
+	for unit: CombatUnit in _party:
+		# 못 쓰는 까닭은 그 캐릭터의 칸에 있다. 이 무기를 쓰는 다른 캐릭터에게 바로 줄 수 있으므로 그쪽의 주사위를 적는다.
+		if not check.wrong_range.is_empty():
+			check = _loot.wear_check(unit, item)
 	var line: HBoxContainer = UiType.row([_line_label(UiType.body(tr("착용")), UiType.DIM_COLOR)], 6)
 	line.name = "Need"
-	for ability: CombatUnit.Ability in needed:
-		line.add_child(_die_need(ability, needed[ability], missing.has(ability), needed.size() == 1))
-	if needed.is_empty():
-		var fits: bool = _loot.range_blocker(_screen.shown_unit(), item).is_empty()
-		line.add_child(_line_label(UiType.body(type_name if fits else "! " + type_name), UiType.TEXT_COLOR if fits else UiType.BAD_COLOR))
+	if check.wrong_range.is_empty():
+		var die: HBoxContainer = _die_need(check.ability, check.needed_sides, check.lacks_die(), true)
+		line.add_child(die)
+		if line.get_combined_minimum_size().x > FACT_WIDTH:
+			# 영어의 긴 이름은 옆 칸을 밀지 않게 그림만 둔다.
+			die.free()
+			line.add_child(_die_need(check.ability, check.needed_sides, check.lacks_die(), false))
+	else:
+		line.add_child(_line_label(UiType.body("! " + _loot.range_type_name(item)), UiType.BAD_COLOR))
 	return line
 
 
@@ -135,16 +141,17 @@ func _receiver(item: Dictionary, rows: Array[ItemComparison.Row], ally: int, ind
 	var body: VBoxContainer = UiType.column([], 0)
 	body.name = "Compare%d" % ally
 	body.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	var range_reason: String = _loot.range_blocker(unit, item)
+	var check: CombatLoot.WearCheck = _loot.wear_check(unit, item)
 	if item_kind == "potion":
 		body.add_child(_indented(_line_label(UiType.body(tr("물약 %d/%d") % [unit.potions.size(), _loot.potion_limit()]), UiType.DIM_COLOR)))
-	elif not range_reason.is_empty():
+	elif not check.wrong_range.is_empty():
 		# 무기 종류가 맞지 않으면 견줄 값이 없으므로 그 자리에 까닭을 적는다.
 		body.add_child(_indented(_line_label(UiType.body("! " + tr("착용 조건")), UiType.BAD_COLOR)))
-		body.add_child(_indented(_line_label(UiType.body(range_reason), UiType.BAD_COLOR)))
+		body.add_child(_indented(_line_label(UiType.body(_loot.range_type_name(item)), UiType.BAD_COLOR)))
 	else:
-		var own_die: HBoxContainer = _own_die(unit, item)
-		if own_die != null:
+		if check.has_die():
+			var own_die: HBoxContainer = _die_need(check.ability, check.current_sides, check.lacks_die(), false)
+			own_die.name = "OwnDie"
 			top.add_child(own_die)
 		for row: ItemComparison.Row in rows:
 			body.add_child(_indented(_line_label(UiType.value(row.changes[ally]), row.tones[ally])))
@@ -163,18 +170,6 @@ func _receiver(item: Dictionary, rows: Array[ItemComparison.Row], ally: int, ind
 		else:
 			_screen.receive_reward(index, ally))
 	return column
-
-
-## 착용 조건과 견줄 이 캐릭터의 지금 주사위. 모자란 것이 있으면 그것을 보인다.
-func _own_die(unit: CombatUnit, item: Dictionary) -> HBoxContainer:
-	var needed: Dictionary[CombatUnit.Ability, int] = _loot.requirements_of(item)
-	if needed.is_empty():
-		return null
-	var missing: Dictionary[CombatUnit.Ability, int] = _loot.missing_requirement(unit.growth, item)
-	var ability: CombatUnit.Ability = (needed if missing.is_empty() else missing).keys()[0]
-	var die: HBoxContainer = _die_need(ability, unit.get_ability_sides(ability), not missing.is_empty(), false)
-	die.name = "OwnDie"
-	return die
 
 
 ## 효과와, 버리기·해제·건네기 버튼.

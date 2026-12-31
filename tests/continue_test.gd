@@ -434,7 +434,7 @@ func _test_run_end() -> void:
 			and (battle.get("loot") as CombatLoot).gold == 0 and (battle.get("loot") as CombatLoot).earned_uniques.is_empty()
 			and party.all(func(unit: CombatUnit) -> bool:
 				return (unit.weapon.is_empty() and unit.armor.is_empty() and unit.potions.is_empty()
-					and unit.hit_points == unit.get_max_hit_points() and unit.spell_slots == CombatActionRules.max_spell_slots(unit))),
+					and unit.hit_points == unit.get_max_hit_points() and unit.spell_slots == CombatActionRules.SPELL_SLOTS)),
 			way + ": 새 게임은 장비·가방·물약·골드·마법 슬롯이 처음 상태")
 	# 스위치가 꺼진 전투(테스트 진입·장면 직접 실행)는 져도 사용자의 저장을 건드리지 않는다.
 	await _settle()

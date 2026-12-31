@@ -47,6 +47,7 @@ func _run() -> void:
 			await _test_fit(locale)
 			await _test_jackpot_fit(locale)
 			await _test_jackpot_result_fit(locale)
+	await _test_wear_dice()
 	_close()
 	await process_frame
 	print("Shell club screen: %d checks, %d failures" % [checks, failures])
@@ -54,7 +55,7 @@ func _run() -> void:
 
 
 func _open(kinds: Array[CombatUnit.Kind]) -> void:
-	# 유니크 상품은 시작 주사위로 고르고, 굴림은 두 자릿수 눈이 나오는 큰 주사위로 본다.
+	# 굴림은 두 자릿수 눈이 나오는 큰 주사위로 본다.
 	MonsterBaseline.use_starting_dice()
 	loot = CombatLoot.new()
 	loot.earn_gold(100)
@@ -149,13 +150,13 @@ func _test_input() -> void:
 	# 두 개짜리 상품의 설명은 아이템마다 제 이름 아래에 제 효과나 견준 값이 온다.
 	for ids: Array in [["healing_potion", "oil_bottle"], ["oil_bottle", "healing_potion"], ["trial_weapon", "trial_armor"]]:
 		var cell: Button = Button.new()
-		var items: Array = ids.map(func(id: String) -> Dictionary: return loot.make_item(id, {"trial_weapon": {"attack_bonus": 6, "damage_bonus": 9},
-			"trial_armor": {"defense_bonus": 7, "max_hit_points": 14}}.get(id, {})))
+		var items: Array = ids.map(func(id: String) -> Dictionary: return loot.make_item(id, {"trial_weapon": {"attack_bonus": 5, "damage_bonus": 9},
+			"trial_armor": {"defense_bonus": 6, "max_hit_points": 14}}.get(id, {})))
 		cell.tooltip_text = loot.describe(items[0])
 		ItemCell.compare_pair(cell, loot, items, club.party)
 		var tip: String = ItemCell.format_tooltip(cell)
 		var second: int = tip.find(loot.name_of(items[1]))
-		var expected: Dictionary[String, String] = {"healing_potion": "보조 행동: HP", "oil_bottle": "십자", "trial_weapon": "▲6", "trial_armor": "▲7"}
+		var expected: Dictionary[String, String] = {"healing_potion": "보조 행동: HP", "oil_bottle": "십자", "trial_weapon": "▲5", "trial_armor": "▲6"}
 		_check(second > 0 and expected[ids[0]] in tip.left(second) and expected[ids[1]] in tip.substr(second)
 			and expected[ids[1]] not in tip.left(second), "두 개짜리 상품의 설명: " + tip)
 		cell.free()
@@ -414,6 +415,56 @@ func _die_reads(index: int, state: String) -> bool:
 	return die.get("_texture") == DiceArt.resting(die.sides, state)
 
 
+## 장비 두 개짜리 상품과 절대성공 칸은 필요한 주사위와 지금 주사위를 함께 보인다. 마지막 파티는 궁수와 마법사다.
+func _test_wear_dice() -> void:
+	TranslationServer.set_locale("ko")
+	var archer: CombatUnit = party[0]
+	var armor: Dictionary = loot.make_item("trial_armor", {"defense_bonus": 6, "max_hit_points": 9})
+	club.prizes[ShellClubRules.Prize.WEAPON_AND_ARMOR] = [loot.make_item("shortbow", {"attack_bonus": 1, "damage_bonus": 1}), armor]
+	screen.refresh()
+	_button(ShellClubScreen.PRIZE % ShellClubRules.Prize.WEAPON_AND_ARMOR).pressed.emit()
+	await process_frame
+	var texts: Array = _detail_texts()
+	_check(texts.count("필요") == 2 and "d4" in texts and "d20" in texts, "두 장비마다 필요한 주사위를 보임: %s" % [texts])
+	for unit: CombatUnit in party:
+		_check("d%d" % unit.get_ability_sides(CombatUnit.Ability.HEALTH) in texts, "%s의 지금 건강 주사위를 보임: %s" % [unit.get_short_name(), texts])
+	# 하나짜리 상품도 필요한 주사위와 지금 주사위를 함께 보인다. 지하수의 인도자는 영어 이름이 길어 이름을 윗줄로 올린다.
+	for locale: String in ["ko", "en"]:
+		TranslationServer.set_locale(locale)
+		for id: String in ["shortbow", "trial_armor", "wanderer_armor", "groundwater_guide"]:
+			var single: Dictionary = HubItems.best(loot, id)
+			var wearers: Array[CombatUnit] = ItemComparison.wearers(loot, single, party)
+			club.prizes[ShellClubRules.Prize.UNIQUE] = [single]
+			screen.choose("")
+			screen.choose(ShellClubScreen.PRIZE % ShellClubRules.Prize.UNIQUE)
+			await process_frame
+			texts = _detail_texts()
+			_check(not wearers.is_empty() and texts.count(tr("필요")) == 1, "%s: %s의 착용 조건을 한 줄로 보임: %s" % [locale, id, texts])
+			var dice: Array = ["d20"]
+			for unit: CombatUnit in wearers:
+				dice.append("d%d" % loot.wear_check(unit, single).current_sides)
+			# 필요한 주사위와 지금 주사위가 같은 면이어도 하나가 빠진 것을 알게 개수를 센다.
+			for die: String in dice:
+				_check(texts.count(die) == dice.count(die), "%s: %s의 주사위 %s: %s" % [locale, id, dice, texts])
+	TranslationServer.set_locale("ko")
+	# 유유자적은 민첩을 본다. 시작 주사위의 궁수는 d8이라 +4(d10)가 모자라고 +3은 맞는다.
+	MonsterBaseline.use_starting_dice()
+	for step: int in [3, 4]:
+		club.jackpot = loot.make_item("wanderer_armor", {"defense_bonus": step, "max_hit_points": 6})
+		club.jackpot_taken = false
+		screen.refresh()
+		screen.board._point_at(ShellBoard.NOWHERE)
+		screen.board._point_at(ShellClubRules.JACKPOT)
+		await process_frame
+		texts = _detail_texts()
+		var check: CombatLoot.WearCheck = loot.wear_check(archer, club.jackpot)
+		_check(check.lacks_die() == (step == 4) and "d%d" % check.needed_sides in texts and "(지금 d8)" in texts,
+			"절대성공 칸의 유유자적 +%d: %s" % [step, texts])
+		var alerts: Array = screen.detail.find_children("*", "", true, false).filter(func(node: Node) -> bool:
+			return node is UiType.Glyph and (node as UiType.Glyph).rows == UiType.GLYPHS["alert"])
+		_check(alerts.size() == (1 if step == 4 else 0), "모자랄 때만 !를 붙임(+%d): %d개" % [step, alerts.size()])
+
+
 func _prize_is_gold(prize: ShellClubRules.Prize) -> bool:
 	return (_button(ShellClubScreen.PRIZE % prize).get_theme_stylebox("normal") as StyleBoxTexture).texture == (UiFrames.box("slot_gold") as StyleBoxTexture).texture
 
@@ -487,6 +538,14 @@ func _test_fit(locale: String) -> void:
 		cases.append(func() -> void:
 			club.prizes[ShellClubRules.Prize.UNIQUE] = [HubItems.best(loot, id)]
 			screen.choose(ShellClubScreen.PRIZE % ShellClubRules.Prize.UNIQUE))
+	# 폭이 가장 모자란 상품: 두 장비의 수치가 가장 크고, 두 아군의 지금 주사위도 두 자릿수다.
+	cases.append(func() -> void:
+		for unit: CombatUnit in party:
+			while unit.get_ability_sides(CombatUnit.Ability.HEALTH) < 12:
+				unit.growth.earn(1)
+				unit.upgrade_die(CombatUnit.Ability.HEALTH)
+		club.prizes[ShellClubRules.Prize.WEAPON_AND_ARMOR] = [HubItems.best(loot, "shortbow"), HubItems.best(loot, "trial_armor")]
+		screen.choose(ShellClubScreen.PRIZE % ShellClubRules.Prize.WEAPON_AND_ARMOR))
 	for index: int in range(cases.size()):
 		cases[index].call()
 		await process_frame

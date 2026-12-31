@@ -108,7 +108,7 @@ func _test_trees() -> void:
 			_check(action in skills or action in growth.tree().companions or action in ["keystone", "mole_feet"], "%s: 배울 자리가 있음" % action)
 
 
-## 거점의 유니크 후보는 시작 주사위로 정해, 키운 뒤에도 다른 직업의 유니크가 섞이지 않는다.
+## 거점의 유니크 후보는 직업으로 정해, 주사위를 키운 뒤에도 다른 직업의 유니크가 섞이지 않는다.
 func _test_unique_candidates() -> void:
 	var loot: CombatLoot = CombatLoot.new()
 	var party: Array[CombatUnit] = [_unit(CombatUnit.Kind.ARCHER), _unit(CombatUnit.Kind.MAGE)]
@@ -116,8 +116,8 @@ func _test_unique_candidates() -> void:
 	party[1].growth.earn(3)
 	for ability: CombatUnit.Ability in [STRENGTH, STRENGTH, HEALTH]:
 		party[1].upgrade_die(ability)
-	_check(loot.can_equip(party[1], "bracken_armor") and loot.unique_candidates(party) == before and "bracken_armor" not in before,
-		"주사위를 키워 낄 수 있게 된 전사 유니크도 후보에는 들지 않음: %s" % [loot.unique_candidates(party)])
+	_check(loot.can_equip(party[1], loot.make_item("bracken_armor", {"defense_bonus": 1, "max_hit_points": 2})) and loot.unique_candidates(party) == before and "bracken_armor" not in before,
+		"낄 수 있는 전사 유니크도 후보에는 들지 않음: %s" % [loot.unique_candidates(party)])
 
 
 ## 바로 위를 배워야 아래를 배운다. 아직 만들지 않은 스킬은 배울 수 없고, 그 아래는 그 위를 보고 열린다.
@@ -182,7 +182,7 @@ func _test_equipment_stays() -> void:
 	var unit: CombatUnit = _unit(CombatUnit.Kind.WARRIOR, 9)
 	var worn: int = 0
 	for id: String in loot.item_ids("weapon") + loot.item_ids("armor"):
-		var item: Dictionary = loot.make_item(id)
+		var item: Dictionary = loot.make_item(id, {"attack_bonus": 5} if id in loot.item_ids("weapon") else {"defense_bonus": 5})
 		var before: bool = loot.can_equip(unit, item)
 		var grown: CombatUnit = _unit(CombatUnit.Kind.WARRIOR, 60)
 		for ability: CombatUnit.Ability in CombatUnit.Ability.values():
