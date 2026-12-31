@@ -358,6 +358,12 @@ func _test_collect() -> void:
 		await process_frame
 	_check(cues == [&"jackpot"], "조개를 따면 조개가 쏟아지는 소리를 한 번 냄: %s" % [cues])
 	root.get_node("UiSounds").played.disconnect(hear_cue)
+	# 받기 버튼에 포커스가 가는 순간 마우스가 상품 위에 있어도, 떠나면 버튼이 돌아온다.
+	screen.point_at(ShellClubScreen.PRIZE % 0)
+	_check(_button("Collect") == null and _button(ShellClubScreen.PRIZE % 0) != null, "상품을 가리키는 동안에는 그 상품을 보임")
+	await create_timer(ShellClubScreen.RESULT_HOLD * 2.0).timeout
+	screen.point_at("")
+	_check(_button("Collect") != null and not _button("Collect").disabled, "떠나면 받기 버튼이 돌아옴")
 	_check(club.shells == 6 and club.save_state().shells == 6 and screen._due == 2, "딴 조개는 받기 전에 이미 규칙과 저장에 있음")
 	_check((screen.find_child("Shells", true, false) as Label).text == "4", "지갑에는 받기 전의 수가 보임")
 	_check(_die_reads(0, "success") and _die_reads(1, "failure") and _heard == [CombatDiceRollView.SUCCESS_SOUND, CombatDiceRollView.FAILURE_SOUND],

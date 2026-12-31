@@ -1,7 +1,7 @@
 class_name ShellClubScreen
 extends HubScreen
 ## 조개 수집 동아리 화면(#1167). 왼쪽 판에 조개를 걸고(1), 주사위를 굴리고(2), 모은 조개를 상품으로 바꾼다(3).
-## 아래 설명 칸은 판을 가리키는 동안 그 자리의 확률과 배당을, 그 밖에는 고른 칸이나 방금 굴린 결과를 보인다.
+## 오른쪽 아래의 설명 칸은 판을 가리키는 동안 그 자리의 확률과 배당을, 그 밖에는 고른 칸이나 방금 굴린 결과를 보인다.
 ## 조개를 땄으면 `조개 받기`를 누를 때까지 다른 입력을 받지 않는다. 저장에는 굴린 순간 이미 들어가 있다.
 
 const BUY: String = "BuyShell"
@@ -71,6 +71,11 @@ func refresh() -> void:
 	_show_leave_note()
 
 
+## 받을 조개가 있으면 가리키는 동안만 상품을 보인다. 떠난 뒤에도 남기면 받기 버튼이 돌아오지 않아 화면에서 나가지 못한다.
+func shown_cell() -> String:
+	return pointed if _due > 0 else super()
+
+
 func choose(cell_name: String) -> void:
 	if not locked:
 		board.stop_pointing()
@@ -100,7 +105,7 @@ func _place(layout: VBoxContainer, parts: Array[Control]) -> void:
 	var area: HBoxContainer = UiType.row([_board_panel(), right], 4)
 	area.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	layout.add_child(area)
-	parts[1].custom_minimum_size.y = CLUB_DETAIL_HEIGHT
+	(detail_panel.get_parent() as Control).custom_minimum_size.y = CLUB_DETAIL_HEIGHT
 	# 동작 버튼은 스크롤 밖에 두어 F로 설명을 펼쳐도 그대로 보인다.
 	var scroll: Control = detail.get_parent() as Control
 	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
@@ -312,7 +317,10 @@ func roll() -> void:
 		# 받을 때까지 잠가 둔다. 연달아 누르던 손이 딴 조개를 보지도 않고 받지 않게 버튼은 조금 뒤에 고른다.
 		await get_tree().create_timer(RESULT_HOLD, false).timeout
 		if is_inside_tree() and _due > 0:
-			(foot.find_child("Collect", true, false) as Button).grab_focus()
+			# 마우스가 상품을 가리키는 동안에는 받기 버튼 대신 그 상품의 설명이 있다. 떠나면 버튼이 돌아온다.
+			var button: Button = foot.find_child("Collect", true, false) as Button
+			if button != null:
+				button.grab_focus()
 	else:
 		locked = false
 
@@ -393,8 +401,7 @@ func _fill_detail() -> void:
 
 ## 아무것도 고르지 않았을 때의 안내. 지금 파티가 낼 수 있는 눈 하나에 걸었을 때 맞히면 얻고 빗나가면 잃는 것을 그림으로 보인다.
 func _fill_guide() -> void:
-	var faces: Array = range(1, ShellClubRules.PAYOUTS.size() + 1).filter(func(value: int) -> bool:
-		return club.hit_chance(ShellClubRules.cell_of(value)) > 0.0)
+	var faces: Array[int] = club.reachable_faces()
 	if club.rounds_left <= 0 or faces.is_empty():
 		return
 	var face: int = faces[-1]

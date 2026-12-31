@@ -157,6 +157,13 @@ func hit_chance(spot: Vector2i) -> float:
 	return 1.0 - miss
 
 
+## 살아 있는 아군의 주사위로 나올 수 있는 판의 눈. 낮은 것부터다.
+func reachable_faces() -> Array[int]:
+	var faces: Array[int] = []
+	faces.assign(range(1, PAYOUTS.size() + 1).filter(func(face: int) -> bool: return hit_chance(cell_of(face)) > 0.0))
+	return faces
+
+
 func staked() -> int:
 	return stakes.values().reduce(func(sum: int, count: int) -> int: return sum + count, 0)
 

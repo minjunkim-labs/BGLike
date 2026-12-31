@@ -61,7 +61,7 @@ func _init(club: ShellClubRules) -> void:
 	focus_mode = Control.FOCUS_ALL
 	has_jackpot = club.offers_jackpot()
 	# 키보드는 나올 수 있는 가장 낮은 눈에서 시작한다. 1은 d4에만 있다.
-	var faces: Array = range(1, ShellClubRules.PAYOUTS.size() + 1).filter(_is_reachable)
+	var faces: Array[int] = club.reachable_faces()
 	_cursor = ShellClubRules.cell_of(faces[0]) if not faces.is_empty() else Vector2i.ZERO
 	custom_minimum_size = SIZE
 	size_flags_vertical = Control.SIZE_SHRINK_BEGIN
