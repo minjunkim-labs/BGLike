@@ -2266,6 +2266,10 @@ func _check_run_track(host: _RunTrackHost, prep: CombatPreparation) -> void:
 				"스테이지 %d를 이긴 뒤 %d번째 칸: 상태 %d, 보스 얼굴은 막의 마지막 칸만" % [stage_index + 1, index + 1, cells[index].state])
 		var act: int = mini((stage_index + 1) / 3 + 1, 3)
 		_check((prep.run_track.get_node("ActName") as Label).text == "%d막" % act, "스테이지 %d를 이긴 뒤 막 이름은 다음에 갈 막" % (stage_index + 1))
+		var names: Array = prep.run_track.find_children("*", "Label", true, false)
+		_check(names.map(func(label: Label) -> String: return label.text) == ["1막", "2막", "3막"]
+			and names.filter(func(label: Label) -> bool: return label.get_theme_color("font_color") == CombatRunTrack.GOLD_COLOR).size() == 1,
+			"문양마다 몇 막인지 적고 지금 막만 금색: %s" % [names.map(func(label: Label) -> String: return label.text)])
 	host.progress.stage_index = 3
 	prep.before_battle = true
 	prep.refresh()

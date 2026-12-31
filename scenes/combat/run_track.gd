@@ -25,6 +25,8 @@ const POLE_COLOR: Color = Color("f2e9d8")
 const FLAG_COLOR: Color = CombatUnit.TEAM_ALLY_COLOR
 const TEXT_COLOR: Color = Color("f2e9d8")
 const GOLD_COLOR: Color = Color("e5a952")
+## 지금 있지 않은 막의 이름. 지금 막보다 작고 흐리지만 읽힌다.
+const OTHER_NAME_COLOR: Color = Color("9aa3b2")
 ## 아직 가지 않은 막의 문양과 보스, 이미 깬 보스에 곱하는 색.
 const AHEAD_EMBLEM_TINT: Color = Color("8a939b")
 const AHEAD_BOSS_TINT: Color = Color("9999a6")
@@ -103,7 +105,7 @@ func _init(large_cells: bool = false) -> void:
 
 
 ## acts에 든 막을 차례로 보인다. now는 1막 첫 스테이지를 0으로 센 지금 자리다. 9면 모두 깼다.
-## 막 이름은 지금 있는 막에만 붙인다. with_title이 꺼지면 문양과 이름 없이 칸만 보인다.
+## 문양만으로는 몇 막인지 모르므로 막마다 이름을 붙이고, 지금 있는 막만 크고 밝게 쓴다. with_title이 꺼지면 문양과 이름 없이 칸만 보인다.
 func show_acts(acts: Array[int], now: int, with_title: bool = true) -> void:
 	var next: Array = [acts.duplicate(), now, with_title, TranslationServer.get_locale()]
 	if next == _shown:
@@ -121,16 +123,15 @@ func show_acts(acts: Array[int], now: int, with_title: bool = true) -> void:
 		if with_title:
 			_emblem(act, now >= first)
 			_gap(2.0)
-			if act == named_act(acts, now):
-				_title(act)
-				_gap(3.0)
+			_title(act, act == named_act(acts, now))
+			_gap(3.0)
 		for index: int in range(first, first + STAGES_PER_ACT):
 			if index > first:
 				_link(3.0, index <= now)
 			_cell(act, index, now)
 
 
-## 이름을 붙이는 막. 보인 막을 모두 깼으면 그 가운데 마지막 막이다.
+## 지금 있는 막. 보인 막을 모두 깼으면 그 가운데 마지막 막이다.
 static func named_act(acts: Array[int], now: int) -> int:
 	return clampi(now / STAGES_PER_ACT + 1, acts[0], acts[-1])
 
@@ -165,11 +166,13 @@ func _emblem(act: int, reached: bool) -> void:
 	add_child(emblem)
 
 
-func _title(act: int) -> void:
+func _title(act: int, current: bool) -> void:
 	var title: Label = Label.new()
-	title.name = "ActName"
+	title.name = "ActName" if current else "OtherActName%d" % act
 	title.text = tr("%d막") % act
-	if large:
+	if not current:
+		title.add_theme_color_override("font_color", OTHER_NAME_COLOR)
+	elif large:
 		UiType.as_subject(title, GOLD_COLOR)
 	else:
 		title.add_theme_color_override("font_color", TEXT_COLOR)
