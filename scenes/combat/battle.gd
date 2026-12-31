@@ -364,7 +364,12 @@ func _open_test_facility() -> void:
 	for unit: CombatUnit in party:
 		var wearer: Array[CombatUnit] = [unit]
 		for kind: String in ["weapon", "armor"]:
-			loot.receive(unit, loot.roll_normal(kind, dice, act, wearer))
+			var item: Dictionary = loot.roll_normal(kind, dice, act, wearer)
+			# 앞 막에서 받은 강화를 이 장비에 필요한 주사위에 쓴 것으로 본다.
+			var check: CombatLoot.WearCheck = loot.wear_check(unit, item)
+			while unit.get_ability_sides(check.ability) < check.needed_sides and unit.upgrade_die(check.ability):
+				pass
+			loot.receive(unit, item)
 			loot.earn_item(loot.roll_normal(kind, dice, act, wearer))
 		loot.earn_item(loot.roll_normal("potion", dice, act, wearer))
 	loot.earn_gold(TEST_GOLD)

@@ -8,6 +8,7 @@
       "name": "철검",
       "kind": "weapon",
       "icon": "sword",
+      "equip_ability": "attack",
       "weight": 2,
       "stats": {"attack_bonus": [[1, 2], [3, 4], [5, 6]], "damage_bonus": [[1, 3], [4, 6], [7, 9]]},
       "range_type": "melee"
@@ -17,8 +18,9 @@
       "name": "방어구",
       "kind": "armor",
       "icon": "armor",
+      "equip_ability": "health",
       "weight": 2,
-      "stats": {"defense_bonus": [[1, 2], [3, 4], [5, 7]], "max_hit_points": [[2, 4], [5, 8], [9, 14]]}
+      "stats": {"defense_bonus": [[1, 2], [3, 4], [5, 6]], "max_hit_points": [[2, 4], [5, 8], [9, 14]]}
     },
     {
       "id": "healing_potion",
@@ -45,10 +47,11 @@
       "icon": "nolbu_granary",
       "unique": true,
       "effect_id": "nolbu_granary",
-      "equip_requirements": {"strength": 8, "health": 8},
+      "equip_ability": "health",
+      "classes": ["warrior"],
       "effect_description": "성스러운 장막의 방어막 누적, 피해를 받으면 모두 소멸\n최대 HP까지 누적\n피해는 방어막이 먼저 흡수한 뒤 소멸",
       "weight": 1,
-      "stats": {"defense_bonus": [[1, 2], [3, 4], [5, 7]], "max_hit_points": [[2, 4], [5, 8], [9, 14]]}
+      "stats": {"defense_bonus": [[1, 2], [3, 4], [5, 6]], "max_hit_points": [[2, 4], [5, 8], [9, 14]]}
     },
     {
       "id": "honor_recovery",
@@ -58,7 +61,8 @@
       "icon": "honor_recovery",
       "unique": true,
       "effect_id": "honor_recovery",
-      "equip_requirements": {"strength": 8, "health": 8},
+      "equip_ability": "strength",
+      "classes": ["warrior"],
       "effect_description": "내 턴의 두 번째 명중 시 HP d%d 회복 (턴마다 1회)",
       "weight": 1,
       "stats": {"attack_bonus": [[1, 2], [3, 4], [5, 6]], "damage_bonus": [[1, 3], [4, 6], [7, 9]]},
@@ -72,16 +76,18 @@
       "unique": true,
       "effect_id": "bracken_armor",
       "granted_action": "vine_pull",
-      "equip_requirements": {"strength": 8, "health": 8},
+      "equip_ability": "will",
+      "classes": ["warrior"],
       "effect_description": "보조 행동: 2칸 거리의 적을 모두 끌어옴 (전투마다 1회)\n힘 내성 성공 시 저항\n보스 제외",
       "weight": 1,
-      "stats": {"defense_bonus": [[1, 2], [3, 4], [5, 7]], "max_hit_points": [[2, 4], [5, 8], [9, 14]], "intelligence_modifier": [[2, 3], [3, 4], [4, 6]]}
+      "stats": {"defense_bonus": [[1, 2], [3, 4], [5, 6]], "max_hit_points": [[2, 4], [5, 8], [9, 14]]}
     },
     {
       "id": "shortbow",
       "name": "단궁",
       "kind": "weapon",
       "icon": "bow",
+      "equip_ability": "attack",
       "weight": 2,
       "stats": {"attack_bonus": [[1, 2], [3, 4], [5, 6]], "damage_bonus": [[1, 3], [4, 6], [7, 9]]},
       "range_type": "ranged"
@@ -96,7 +102,8 @@
       "range_type": "ranged",
       "unique": true,
       "effect_id": "wind_bow",
-      "equip_requirements": {"finesse": 8, "agility": 8},
+      "equip_ability": "finesse",
+      "classes": ["archer"],
       "attack_range_bonus": -1,
       "direct_fire": false,
       "effect_description": "기본 공격이 곡사로 변경, 사거리 -1\n곡사는 엄폐와 막힌 경로를 무시"
@@ -111,10 +118,11 @@
       "range_type": "ranged",
       "unique": true,
       "effect_id": "oji_bow",
-      "equip_requirements": {"finesse": 8, "agility": 8},
+      "equip_ability": "finesse",
+      "classes": ["archer"],
       "granted_action": "arrow_barrage",
       "choice_stats": {"barrage_cap": [[2, 3, 4], [2, 3, 4], [2, 3, 4]]},
-      "effect_description": "행동: 모은 애기살을 한 대상에게 최대 %d발 발사 (막마다 1회)\n대상이 쓰러지면 남은 발 소멸"
+      "effect_description": "행동: 모은 애기살을 한 대상에게 최대 %d발 발사 (전투마다 1회)\n대상이 쓰러지면 남은 발 소멸"
     },
     {
       "id": "wanderer_armor",
@@ -125,9 +133,10 @@
       "unique": true,
       "effect_id": "wanderer_armor",
       "granted_action": "moving_shot",
-      "equip_requirements": {"finesse": 8, "agility": 8},
+      "equip_ability": "agility",
+      "classes": ["archer"],
       "effect_description": "첫 원거리 공격 후 1칸 도약 가능 (턴마다 1회)\n행동으로 한 공격만 해당\n이동력 소모 없음, 기회 공격 면제",
-      "stats": {"defense_bonus": [[1, 2], [3, 4], [5, 7]], "max_hit_points": [[2, 4], [5, 8], [9, 14]]}
+      "stats": {"defense_bonus": [[1, 2], [3, 4], [5, 6]], "max_hit_points": [[2, 4], [5, 8], [9, 14]]}
     },
     {
       "id": "groundwater_guide",
@@ -138,9 +147,10 @@
       "unique": true,
       "effect_id": "groundwater_guide",
       "range_type": "ranged",
-      "equip_requirements": {"intelligence": 8, "health": 6},
-      "spell_slot_bonus": 1,
-      "effect_description": "마법 슬롯이 막마다 4칸으로 증가",
+      "equip_ability": "intelligence",
+      "classes": ["mage"],
+      "spell_slot_recovery": 1,
+      "effect_description": "전투 시작 시 마법 슬롯 1칸 추가 회복",
       "stats": {"attack_bonus": [[1, 2], [3, 4], [5, 6]]}
     },
     {
@@ -151,9 +161,10 @@
       "weight": 1,
       "unique": true,
       "effect_id": "obsidian_robe",
-      "equip_requirements": {"intelligence": 8, "health": 6},
+      "equip_ability": "intelligence",
+      "classes": ["mage"],
       "effect_description": "전투 시작 시 지능 주사위를 굴려 나온 수만큼 방어막 획득",
-      "stats": {"defense_bonus": [[1, 2], [3, 4], [5, 7]], "max_hit_points": [[2, 4], [5, 8], [9, 14]]}
+      "stats": {"defense_bonus": [[1, 2], [3, 4], [5, 6]], "max_hit_points": [[2, 4], [5, 8], [9, 14]]}
     },
     {
       "id": "ninth_life",
