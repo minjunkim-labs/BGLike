@@ -814,7 +814,8 @@ func _check_notices(title: TitleScreen) -> void:
 			"법적 고지문 %s은 번역하지 않음" % name)
 	var sounds: PackedStringArray = (notices.get_node("Sound") as Label).text.split("\n")
 	# 빠뜨린 소리는 "그 밖"으로 읽히므로, 그 줄이 AI여야 새 AI 소리를 자체 합성음으로 잘못 알리지 않는다.
-	_check("Kenney" in sounds[0] and "그 밖의 효과음" in sounds[-1] and "AI" in sounds[-1], "효과음 원본 표기: 적지 않은 소리는 AI")
+	_check("Kenney" in sounds[0] and "그 밖의 효과음" in sounds[-1] and "AI" in sounds[-1]
+		and not "자체 합성음" in sounds[-1], "효과음 원본 표기: 적지 않은 소리는 AI")
 	var music: String = (notices.get_node("Music") as Label).text
 	_check(notices.get_node("MusicHeading") != null and notices.get_node("MusicHeading").get_index() == notices.get_node("Sound").get_index() + 1
 		and notices.get_node("Music").get_index() == notices.get_node("MusicHeading").get_index() + 1, "배경음 절은 효과음 절 다음")
