@@ -43,14 +43,14 @@ def boot():
     files()
 
 
-def fresh(lang=None, save=None, folder=None):
+def fresh(lang=None, save=None, folder=None, tutorial=True):
     """Start from an empty user folder, with the language and save given."""
     folder = folder or USER_DIR
     if folder.exists():
         shutil.rmtree(folder)
     folder.mkdir(parents=True)
     if lang:
-        (folder / "settings.cfg").write_text(f'[settings]\n\nlanguage="{lang}"\n', encoding="utf-8")
+        (folder / "settings.cfg").write_text(f'[settings]\n\nlanguage="{lang}"\n' + ("" if tutorial else "tutorial=false\n"), encoding="utf-8")
     if save:
         shutil.copy(HERE / "saves" / f"{save}.bin", folder / "save.bin")
 
@@ -154,7 +154,7 @@ def play_en():
 def saves(lang):
     """Open each saved place with Continue."""
     for path in sorted((HERE / "saves").glob("*.bin")):
-        fresh(lang, path.stem)
+        fresh(lang, path.stem, tutorial=False)
         game = Game(EXE)
         time.sleep(4)
         press(game, 262, 301)
@@ -224,7 +224,7 @@ def window():
     time.sleep(4)
     log("full screen after restart", game.client())
     game.shot("win_04_full_restart", whole=True)
-    game.click(262, 380, wait=1)
+    game.click(262, 405, wait=1)
     game.click(620, 280, wait=2)
     log("back to a window", game.client())
     game.shot("win_05_window_again", whole=True)
@@ -238,6 +238,27 @@ def window():
         game.shot(f"win_06_desktop_{size[0]}", whole=True)
         game.close()
     set_display(1920, 1080)
+
+
+def marks():
+    """Signs that the game fonts lack, in both languages."""
+    for lang in ("ko", "en"):
+        fresh(lang, tutorial=False)
+        game = Game(EXE)
+        time.sleep(4)
+        press(game, 262, 328, wait=1)
+        game.click(296, 330)
+        game.shot(f"marks_{lang}_party")
+        game.close()
+        fresh(lang, "b_act2_battle", tutorial=False)
+        game = Game(EXE)
+        time.sleep(4)
+        press(game, 262, 301)
+        game.click(1168, 652, wait=0.3)
+        for index in range(8):
+            game.shot(f"marks_{lang}_turn_{index}")
+            time.sleep(0.4)
+        game.close()
 
 
 if __name__ == "__main__":

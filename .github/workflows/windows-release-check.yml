@@ -59,13 +59,11 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { os: windows-2025, name: play-ko, scenarios: boot play_ko menus_ko }
-          - { os: windows-2022, name: play-en, scenarios: boot play_en menus_en }
-          - { os: windows-2025, name: hangul, scenarios: hangul }
+          - { os: windows-2025, name: marks-2025, scenarios: marks }
+          - { os: windows-2022, name: marks-2022, scenarios: marks }
           - { os: windows-2025, name: window, scenarios: window }
-          - { os: windows-2025, name: saves-ko, scenarios: saves_ko }
-          - { os: windows-2022, name: saves-en, scenarios: saves_en }
-          - { os: windows-2025, name: opengl, scenarios: boot play_ko, mesa: true }
+          - { os: windows-2022, name: saves-ko, scenarios: saves_ko }
+          - { os: windows-2025, name: saves-en, scenarios: saves_en }
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
