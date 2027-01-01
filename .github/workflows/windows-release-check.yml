@@ -1,0 +1,103 @@
+# Trial only, not for merging: runs the exported Windows game on a GitHub Windows machine.
+name: Windows release check (trial)
+
+on:
+  push:
+    branches: [claude/windows-release-check-oqyqs2]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: windows-release-check
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Identify the game content
+        id: game
+        run: |
+          printf 'key=%s\n' "$(git rev-parse HEAD:scenes HEAD:locale HEAD:project.godot HEAD:export_presets.cfg HEAD:scripts/build_release.py | sha256sum | cut -c1-16)" >> "$GITHUB_OUTPUT"
+          source scripts/godot_environment.sh
+      - name: Reuse a release build of the same game content
+        id: built
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ${{ runner.temp }}/release
+          key: windows-check-${{ steps.game.outputs.key }}
+      - name: Get LFS files
+        if: steps.built.outputs.cache-hit != 'true'
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          lfs: true
+          persist-credentials: false
+      - name: Build the release files
+        if: steps.built.outputs.cache-hit != 'true'
+        run: |
+          bash scripts/install_godot.sh
+          bash scripts/install_export_templates.sh
+          GODOT="$(source scripts/godot_environment.sh; printf '%s' "$GODOT_BINARY")"
+          python3 scripts/build_release.py --output "$RUNNER_TEMP/release" --version v0.1.0 --godot "$GODOT"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: release-builds
+          path: ${{ runner.temp }}/release
+          if-no-files-found: error
+          retention-days: 3
+
+  windows:
+    needs: build
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 12
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { os: windows-2025, name: boot, scenarios: boot }
+          - { os: windows-2022, name: boot-2022, scenarios: boot }
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          sparse-checkout: scripts/windows_check
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: release-builds
+          path: release
+      - name: Computer and file facts
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force out | Out-Null
+          & {
+            Get-CimInstance Win32_OperatingSystem | Format-List Caption, Version
+            Get-CimInstance Win32_VideoController | Format-List Name, DriverVersion, VideoModeDescription
+            Get-CimInstance Win32_SoundDevice | Format-List Name, Status
+            Get-CimInstance Win32_Processor | Format-List Name, NumberOfLogicalProcessors
+            "session: $((Get-Process -Id $PID).SessionId) user: $env:USERNAME locale: $((Get-Culture).Name) ui: $((Get-UICulture).Name)"
+            Get-ChildItem -Recurse release | Format-Table Length, FullName -AutoSize
+            (Get-Item release/windows/BGLike.exe).VersionInfo | Format-List *
+            Get-AuthenticodeSignature release/windows/BGLike.exe | Format-List Status
+          } | Out-String -Width 200 | Tee-Object out/computer.txt
+          Add-Type -AssemblyName System.Drawing
+          [System.Drawing.Icon]::ExtractAssociatedIcon((Resolve-Path release/windows/BGLike.exe)).ToBitmap().Save("$PWD/out/exe_icon.png")
+      - name: Play
+        shell: pwsh
+        env:
+          CHECK_OUT: out
+          PYTHONUTF8: '1'
+        run: |
+          python -m pip install --quiet --disable-pip-version-check pillow
+          $env:GAME_EXE = (Resolve-Path release/windows/BGLike.exe).Path
+          python scripts/windows_check/check.py ${{ matrix.scenarios }}
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: result-${{ matrix.name }}
+          path: out
+          retention-days: 7
