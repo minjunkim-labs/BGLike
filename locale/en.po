@@ -4483,7 +4483,7 @@ msgid ""
 "한 번 더 좌클릭하면 %d면 주사위를 굴립니다.\n"
 "적의 AC인 %d 이상이면 명중합니다."
 msgstr ""
-"Left-click again to roll a %d-sided die.\n"
+"Left-click again to roll your %d-sided die.\n"
 "Reach the enemy's AC, %d, to hit."
 
 #: scenes/combat/tutorial_content.gd
