@@ -81,6 +81,9 @@ static var _intros: LocalizedValue = LocalizedValue.new(func() -> Dictionary[Str
 	"bow_bash": TranslationServer.tr("주변의 적을 공격하고 1칸 밀칩니다."),
 	"oil_throw": TranslationServer.tr("밟으면 넘어지는 기름 장판을 깝니다."),
 	"oil_bottle": TranslationServer.tr("밟으면 넘어지는 기름 장판을 깝니다."),
+	"mana_potion": TranslationServer.tr("마법 슬롯 1칸을 회복합니다."),
+	"poison_fog_bottle": TranslationServer.tr("독을 부여하는 안개를 깝니다."),
+	"water_bottle": TranslationServer.tr("바닥을 물 칸으로 바꾸고 기름, 불, 화상을 지웁니다."),
 	"stealth": TranslationServer.tr("적이 나를 대상으로 지정할 수 없습니다."),
 	"reflex": TranslationServer.tr("명중한 공격을 피해 1칸 이동합니다."),
 	"keystone": TranslationServer.tr("엄폐를 넘는 돌로 공격합니다."),
@@ -133,6 +136,7 @@ static var WARNINGS: Dictionary[String, String]:
 static var _warnings: LocalizedValue = LocalizedValue.new(func() -> Dictionary[String, String]:
 	return {
 	"antlion": TranslationServer.tr("아군도 걸립니다."),
+	"poison_fog_bottle": TranslationServer.tr("아군도 걸립니다."),
 	"sandstorm": TranslationServer.tr("아군도 맞습니다."),
 	"firework_arrow": TranslationServer.tr("아군과 자신도 맞습니다."),
 	"crust_wave": TranslationServer.tr("아군도 맞고 밀립니다.")
@@ -273,6 +277,8 @@ static func ability_uses(unit: CombatUnit, ability: CombatUnit.Ability) -> Packe
 			basics.append(TranslationServer.tr("차례 순서"))
 	elif ability == CombatUnit.Ability.HEALTH and not unit.has_fixed_stats():
 		basics.append(TranslationServer.tr("최대 HP"))
+		if CombatActionRules.belongs_to(unit, "potion"):
+			basics.append(CombatActionRules.name_of("potion"))
 	if not basics.is_empty():
 		lines.append(TranslationServer.tr("수치: %s") % ", ".join(basics))
 	if ability == unit.get_attack_ability():
@@ -404,9 +410,7 @@ static func shape(skill: String, actor: CombatUnit = null) -> Shape:
 			return Shape.new(_block(1, 3, -1, 1), true)
 		"crust_wave":
 			return Shape.new(_block(1, CombatActionRules.CRUST_WAVE_LENGTH, 0, 0), true)
-		"oil_throw", "oil_bottle":
-			return Shape.new(CombatGrounds.oil_pattern(skill, Vector2i.ZERO))
-		"antlion", "sandstorm", "firework_arrow":
+		"antlion", "sandstorm", "firework_arrow", "oil_throw", "oil_bottle", "poison_fog_bottle", "water_bottle":
 			return Shape.new(_block(-1, 1, -1, 1))
 		"cross_slash", "counter", "opportunity":
 			return Shape.new(CombatGrid.surrounding_cells(Vector2i.ZERO), true)
@@ -488,7 +492,8 @@ static func facts(actor: CombatUnit, skill: String, units: Array[CombatUnit] = [
 		"second_wind":
 			found.append(Fact.new("hp", TranslationServer.tr("회복"), "1d10+1"))
 		"potion":
-			found.append(Fact.new("hp", TranslationServer.tr("회복"), "4~10"))
+			found.append(Fact.new("hp", TranslationServer.tr("회복"), str(CombatActionRules.potion_heal(actor)),
+				TranslationServer.tr("%d (건강 주사위의 면 수 + %d)") % [CombatActionRules.potion_heal(actor), CombatActionRules.POTION_HEAL_BONUS]))
 		"jump":
 			found.append(Fact.new("area", TranslationServer.tr("오르기"), TranslationServer.tr("높이 2까지")))
 		"stealth":
@@ -496,6 +501,12 @@ static func facts(actor: CombatUnit, skill: String, units: Array[CombatUnit] = [
 		"oil_throw", "oil_bottle":
 			found.append_array([Fact.new("fallen", TranslationServer.tr("저항"), TranslationServer.tr("대상의 %s") % (TranslationServer.tr("솜씨 %d 이상") % CombatGrounds.SLIP_DC),
 				TranslationServer.tr("솜씨 %d 이상, 실패하면 넘어짐") % CombatGrounds.SLIP_DC), _turns(CombatGrounds.TURNS)])
+		"poison_fog_bottle":
+			var resisted: String = TranslationServer.tr("대상의 %s") % (TranslationServer.tr("건강 %d 이상") % CombatActionRules.BOTTLE_FOG_DC)
+			found.append_array([Fact.new("save", TranslationServer.tr("저항"), resisted, resisted + ", " + TranslationServer.tr("실패하면 독 1중첩")),
+				_turns(CombatGrounds.TURNS)])
+		"water_bottle":
+			found.append_array([_summary("attack", TranslationServer.tr("명중굴림 불리")), _turns(CombatGrounds.TURNS)])
 		"rock_wall":
 			found.append_array([Fact.new("hp", TranslationServer.tr("내구도"), str(CombatProps.wall_durability(actor)),
 				TranslationServer.tr("%d (솜씨 주사위의 면 수)") % CombatProps.wall_durability(actor)), Fact.new("area", TranslationServer.tr("높이"), "2")])
@@ -561,9 +572,8 @@ static func range_fact(actor: CombatUnit, skill: String) -> Fact:
 			return _range(cells, TranslationServer.tr("%s의 빈 칸, 높이 ±1") % cells)
 		"antlion", "sandstorm":
 			return _range(cells, TranslationServer.tr("%s 곡사, 범위 3×3") % cells)
-		"oil_throw", "oil_bottle":
-			return _range(cells, (TranslationServer.tr("%s, 범위 3×3") if skill in CombatActionRules.SQUARE_OIL_ACTIONS
-				else TranslationServer.tr("%s, 십자 5칸")) % cells)
+		"oil_throw", "oil_bottle", "poison_fog_bottle", "water_bottle":
+			return _range(cells, TranslationServer.tr("%s, 범위 3×3") % cells)
 		"trick_arrow":
 			return _range(cells)
 		"firework_arrow":

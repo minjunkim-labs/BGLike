@@ -6,7 +6,9 @@ extends HubRules
 ## 진열 칸의 순서와 종류. 유니크 칸은 후보가 없으면 빈 Dictionary다.
 const UNIQUE: String = "unique"
 const STOCK_KINDS: Array[String] = ["weapon", "armor", UNIQUE, "potion"]
-const POTION_PRICES: Dictionary[String, int] = {"healing_potion": 15, "oil_bottle": 20}
+const POTION_PRICES: Dictionary[String, int] = {
+	"healing_potion": 15, "mana_potion": 25, "oil_bottle": 20, "poison_fog_bottle": 25, "water_bottle": 15
+}
 ## 1막과 2막의 값.
 const EQUIPMENT_PRICES: Array[int] = [40, 60]
 const UNIQUE_PRICES: Array[int] = [120, 160]

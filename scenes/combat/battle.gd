@@ -377,7 +377,7 @@ func _open_test_facility() -> void:
 				pass
 			loot.receive(unit, item)
 			loot.earn_item(loot.roll_normal(kind, dice, act, wearer))
-		loot.earn_item(loot.roll_normal("potion", dice, act, wearer))
+		loot.earn_item(loot.roll_normal("potion", dice, act, party))
 	loot.earn_gold(TEST_GOLD)
 	loot.refining_stones = TEST_REFINING_STONES
 	progress.facilities.append(_test_facility)
@@ -1587,9 +1587,9 @@ func _facing_at(actor: CombatUnit, local_point: Vector2) -> Vector2i:
 	return facing
 
 
-## 칸 조준 동작이 가리키는 칸. 유닛의 몸이나 사물을 가리켜도 그 칸이다. 기름병은 바닥에 까는 것이라 바닥 칸만 본다.
+## 칸 조준 동작이 가리키는 칸. 유닛의 몸이나 사물을 가리켜도 그 칸이다. 병은 바닥에 까는 것이라 바닥 칸만 본다.
 func _aimed_cell_at(local_point: Vector2) -> Vector2i:
-	if selection.selected_action not in CombatActionRules.OIL_ACTIONS:
+	if selection.selected_action not in CombatActionRules.OIL_ACTIONS + CombatActionRules.THROWN_BOTTLES:
 		var candidates: Array[CombatUnit] = _units_at_point(local_point)
 		if not candidates.is_empty():
 			return candidates[0].cell

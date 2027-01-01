@@ -491,7 +491,7 @@ func range_type_name(item_or_id: Variant) -> String:
 
 
 ## 주사위와 상관없이 이 직업이 쓰는 아이템인지. 드랍과 거점은 아직 끼지 못하는 장비도 내놓으므로 이것으로 거른다.
-## 유니크는 카탈로그의 classes에 적은 직업의 것이고, 적지 않았으면 모두의 것이다.
+## classes를 적은 아이템(유니크, 마나 물약)은 그 직업의 것이고, 적지 않았으면 모두의 것이다.
 func suits(unit: CombatUnit, item_or_id: Variant) -> bool:
 	var entry: Dictionary = _entry_from(item_or_id)
 	return (not entry.is_empty() and _uses_range(CombatUnitDefinitions.for_unit(unit.kind, unit.is_ally), entry)
@@ -554,14 +554,15 @@ func earn_item(item: Dictionary) -> void:
 
 
 ## 드랍 아이템 하나를 굴린다. 상자 드랍과 승리 보상이 같은 추첨을 쓰고, 유니크는 나오지 않는다(#1169).
-## 카테고리(일반 무기·방어구·물약)를 비중으로 뽑고, 무기는 파티의 직업이 쓰는 일반 무기 중 균등 선택한다.
+## 장비와 물약은 반반이고, 그 안에서 카테고리(일반 무기·방어구·물약)를 비중으로 뽑는다. 무기는 파티의 직업이 쓰는 일반 무기 중 균등 선택한다.
 func roll_item(dice: CombatDice, act_number: int, party: Array[CombatUnit] = []) -> Dictionary:
 	var pool: Array[Dictionary] = _drop_pool(party)
 	# 카테고리 순서는 파티와 상관없이 거르기 전 카탈로그 순서로 고정한다.
 	var weapons: Array[Dictionary] = pool.filter(is_normal_weapon)
 	var categories: Array[Dictionary] = []
 	var weapon_placed: bool = false
-	var total: int = 0
+	var gear_weight: int = 0
+	var potion_weight: int = 0
 	for entry: Dictionary in _data["items"]:
 		if is_normal_weapon(entry):
 			if weapon_placed or weapons.is_empty():
@@ -570,12 +571,18 @@ func roll_item(dice: CombatDice, act_number: int, party: Array[CombatUnit] = [])
 		elif not pool.has(entry):
 			continue
 		categories.append(entry)
-		total += int(entry["weight"])
-	if total <= 0:
+		if entry["kind"] == "potion":
+			potion_weight += int(entry["weight"])
+		else:
+			gear_weight += int(entry["weight"])
+	if categories.is_empty():
 		return {}
-	var ticket: int = dice.roll(total)
+	# 물약의 종류가 늘어도 반반이게, 표를 상대 쪽 비중의 합만큼 곱한다. 한쪽이 비면 다른 쪽만 나온다.
+	var gear_share: int = maxi(1, potion_weight)
+	var potion_share: int = maxi(1, gear_weight)
+	var ticket: int = dice.roll(gear_weight * gear_share + potion_weight * potion_share)
 	for entry: Dictionary in categories:
-		ticket -= int(entry["weight"])
+		ticket -= int(entry["weight"]) * (potion_share if entry["kind"] == "potion" else gear_share)
 		if ticket > 0:
 			continue
 		if is_normal_weapon(entry):

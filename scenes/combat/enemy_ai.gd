@@ -427,7 +427,7 @@ func _direct_fire_move_cell(actor: CombatUnit, actions: CombatActions) -> Vector
 				if not reachable.has(cell) or not actions.grid.can_target(actor, candidate, "attack", cell):
 					continue
 				var cost: int = reachable[cell]
-				var drier: bool = best in actions.grid.water_cells and cell not in actions.grid.water_cells
+				var drier: bool = actions.grid.is_water(best) and not actions.grid.is_water(cell)
 				if best == Vector2i(-1, -1) or cost < best_cost or (cost == best_cost and drier):
 					best = cell
 					best_cost = cost
@@ -453,7 +453,7 @@ func _direct_fire_move_cell(actor: CombatUnit, actions: CombatActions) -> Vector
 					break
 			if hit_dist == (1 << 20):
 				continue
-			var drier: bool = best_goal in actions.grid.water_cells and cell not in actions.grid.water_cells
+			var drier: bool = actions.grid.is_water(best_goal) and not actions.grid.is_water(cell)
 			if (best_goal == Vector2i(-1, -1) or steps < best_goal_steps
 				or (steps == best_goal_steps and (hit_dist < best_goal_target_dist
 					or (hit_dist == best_goal_target_dist and drier)))):
@@ -538,8 +538,8 @@ func approach_cell(actor: CombatUnit, actions: CombatActions, focus: CombatUnit 
 			var reaches: bool = actions.grid.can_target(actor, target, "attack", cell)
 			var best_reaches: bool = actions.grid.can_target(actor, target, "attack", best)
 			# 공격 칸의 이동 비용이 같으면 물 위 불리(환경요소 6장)가 없는 칸을 고른다.
-			var dry: int = 1 if cell in actions.grid.water_cells else 0
-			var best_dry: int = 1 if best in actions.grid.water_cells else 0
+			var dry: int = 1 if actions.grid.is_water(cell) else 0
+			var best_dry: int = 1 if actions.grid.is_water(best) else 0
 			var straight: int = CombatGrid.straight_distance_squared(cell, target.cell)
 			# 공격 자리: 이동 비용 → 물 위가 아닌 칸 → 지금 자리에서 가까운 칸 → 맵 순서(diagonal.md 1-6).
 			var better: bool = ([cost, dry, CombatGrid.distance(actor.cell, cell)]
@@ -582,7 +582,7 @@ func _first_attack_cell(actor: CombatUnit, actions: CombatActions, target: Comba
 	if (hazards.is_empty() or not actions.can_move(actor, destination)
 		or not actions.grid.can_target(actor, target, "attack", destination)):
 		return destination
-	var water: Array[Vector2i] = actions.grid.water_cells
+	var water: Array[Vector2i] = actions.grid.water_cells + actions.grid.poured_cells
 	for cell: Vector2i in actions.grid.path_to(actor, destination, hazards):
 		# 개미지옥에서 출발하면 이동력이 절반이라, 우회로 위의 칸이 이동력 밖일 수 있다.
 		if (actions.can_move(actor, cell) and actions.grid.can_target(actor, target, "attack", cell)
@@ -605,8 +605,8 @@ func _retreat(actor: CombatUnit, actions: CombatActions) -> Vector2i:
 				return actions.grid.are_surrounding(cell, target.cell)):
 				continue
 			var cost: int = reachable[cell]
-			if (cost < best_cost or cost == best_cost and best in actions.grid.water_cells
-					and cell not in actions.grid.water_cells):
+			if (cost < best_cost or cost == best_cost and actions.grid.is_water(best)
+					and not actions.grid.is_water(cell)):
 				best = cell
 				best_cost = cost
 	return best
