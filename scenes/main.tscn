@@ -218,8 +218,8 @@ text = "효과음"
 [node name="Sound" type="Label" parent="Credits/Margin/Panel/Layout/CreditsScroll/Notices" unique_id=822658742]
 layout_mode = 2
 text = "타격·치명타·빗나감·발소리·점프: Kenney, Impact Sounds 1.0, RPG Audio (CC0 1.0 Universal)
-주사위·턴 시작·회복·성스러운 장막·전투의 함성·버튼·배경의 물과 바람: BGLike 자체 합성음
-그 밖의 효과음: OpenAI Codex Sound로 만든 AI 효과음"
+주사위 굴림과 일반 성공·실패, 턴 시작, 회복, 성스러운 장막, 전투의 함성, 버튼 클릭, 배경의 물과 바람: BGLike 자체 합성음
+절대성공·절대실패와 골드 소리를 비롯한 그 밖의 효과음: OpenAI Codex Sound로 만든 AI 효과음"
 autowrap_mode = 3
 
 [node name="MusicHeading" type="Label" parent="Credits/Margin/Panel/Layout/CreditsScroll/Notices" unique_id=590763452]
