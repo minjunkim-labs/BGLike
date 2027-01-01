@@ -17,7 +17,7 @@ const DEFAULT_ARROW_POINT: Vector2 = Vector2(48, 32)
 const ARROW_TEXTURE: Texture2D = preload("res://scenes/combat/art/effects/arrow/arrow.png")
 ## 곡사 투사체(쐐기돌)의 비행 시간(기본값).
 const LOB_FLIGHT_TIME: float = 0.3
-## 두 장짜리 공격(적, 돌멩이 요정)과 활 후려치기의 기본 시간. 준비는 길게, 타격은 짧게 두고 닿은 자세로 잠깐 멈춘 뒤 돌아온다.
+## 두 장짜리 공격(풋내기 야만인을 뺀 적, 돌멩이 요정)과 활 후려치기의 기본 시간. 준비는 길게, 타격은 짧게 두고 닿은 자세로 잠깐 멈춘 뒤 돌아온다.
 const WINDUP_TIME: float = 0.16
 const STRIKE_TIME: float = 0.035
 const STRIKE_HOLD_TIME: float = 0.09

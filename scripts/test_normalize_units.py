@@ -24,7 +24,7 @@ UNIT_MAX_CONTENT = {
     "fog_spider": (54, 49),
     "mage": (52, 55),
     "mother_spider": (52, 50),
-    "novice_barbarian": (51, 56),
+    "novice_barbarian": (51, 55),
     "novice_archer": (43, 51),
     "scrap_robot_1000": (49, 40),
     "scrap_robot_2000": (48, 54),
