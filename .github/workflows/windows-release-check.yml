@@ -63,6 +63,9 @@ jobs:
           - { os: windows-2022, name: play-en, scenarios: boot play_en menus_en }
           - { os: windows-2025, name: hangul, scenarios: hangul }
           - { os: windows-2025, name: window, scenarios: window }
+          - { os: windows-2025, name: saves-ko, scenarios: saves_ko }
+          - { os: windows-2022, name: saves-en, scenarios: saves_en }
+          - { os: windows-2025, name: opengl, scenarios: boot play_ko, mesa: true }
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -88,6 +91,15 @@ jobs:
           } | Out-String -Width 200 | Tee-Object out/computer.txt
           Add-Type -AssemblyName System.Drawing
           [System.Drawing.Icon]::ExtractAssociatedIcon((Resolve-Path release/windows/BGLike.exe)).ToBitmap().Save("$PWD/out/exe_icon.png")
+      - name: Put software OpenGL (Mesa) next to the game
+        if: matrix.mesa
+        shell: pwsh
+        run: |
+          C:\msys64\usr\bin\pacman.exe -Sy --noconfirm --needed mingw-w64-x86_64-mesa
+          if (-not (Test-Path C:\msys64\mingw64\bin\opengl32.dll)) { throw 'Mesa has no opengl32.dll' }
+          # The game folder is searched first, so the game gets this OpenGL instead of the basic Windows one.
+          Copy-Item C:\msys64\mingw64\bin\*.dll release/windows/
+          Get-ChildItem release/windows | Measure-Object | Out-String
       - name: Play
         shell: pwsh
         env:

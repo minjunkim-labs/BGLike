@@ -77,7 +77,7 @@ def press(game, x, y, wait=4):
 def new_battle(game, tag):
     """Title to the first turn of the first battle."""
     game.shot(f"{tag}_01_title")
-    press(game, 262, 301, wait=1)
+    press(game, 262, 328, wait=1)
     game.shot(f"{tag}_02_party")
     game.click(296, 330)
     game.click(640, 330)
@@ -159,6 +159,9 @@ def saves(lang):
         time.sleep(4)
         press(game, 262, 301)
         game.shot(f"{lang}_save_{path.stem}")
+        if "battle" in path.stem or "boss" in path.stem:
+            game.click(1168, 652, wait=6)
+            game.shot(f"{lang}_save_{path.stem}_started")
         game.close()
         keep(f"{lang}_save_{path.stem}")
 
@@ -176,7 +179,7 @@ def menus(lang):
     game = Game(EXE)
     time.sleep(4)
     for index, name in enumerate(("settings", "help", "credits")):
-        game.click(262, 353 + 52 * index, wait=1)
+        game.click(262, 380 + 52 * index, wait=1)
         game.shot(f"{lang}_menu_{name}")
         game.tap("esc", wait=0.6)
     game.shot(f"{lang}_menu_back")
@@ -206,7 +209,7 @@ def window():
     fresh()
     game = Game(EXE)
     time.sleep(4)
-    game.click(262, 353, wait=1)
+    game.click(262, 380, wait=1)
     game.shot("win_01_settings_first_language")
     game.click(620, 280, wait=2)
     game.shot("win_02_full_settings", whole=True)
@@ -221,7 +224,7 @@ def window():
     time.sleep(4)
     log("full screen after restart", game.client())
     game.shot("win_04_full_restart", whole=True)
-    game.click(262, 405, wait=1)
+    game.click(262, 380, wait=1)
     game.click(620, 280, wait=2)
     log("back to a window", game.client())
     game.shot("win_05_window_again", whole=True)
