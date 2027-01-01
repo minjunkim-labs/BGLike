@@ -4,7 +4,7 @@
 >
 > - 기준일: 2026-10-23 (#321 능력치·주사위 대결 동기화)
 > - **개정 안내 (2026-10-27)**: 능력치(자연 → 건강)와 판정(명중굴림·내성굴림, AC·DC)이 [능력치와 주사위 판정 기획서](../combat/ability.md)로 개정되었습니다. 개정은 [#377](https://github.com/minjunkim-labs/BGLike/issues/377)에서 구현했고 이 문서의 능력치 항목도 개정에 맞췄습니다. 판정 규칙은 기획서가 기준입니다.
-> - **전사 재디자인 (2026-10-30)**: 전사를 컨셉부터 다시 디자인했습니다([전사](warrior.md)). 미정 표를 맞췄습니다. 고유 스킬 개수는 정하지 않고, 직업을 디자인할 때 디자이너가 정합니다.
+> - **전사 재디자인 (2026-10-30)**: 전사를 컨셉부터 다시 디자인했습니다([전사](warrior.md)). 미정 표를 맞췄습니다.
 > - **궁수 재디자인 (2026-11-09)**: 궁수를 컨셉부터 다시 디자인했습니다([궁수](archer.md)). 발랄하고 당찬 말괄량이 활잡이, 서툰 마법 화살, 중거리에서 근접까지 요리조리 뛰며 쏘는 무빙샷 컨셉이며 기본 스킬 8개(초기 9개 중 무빙샷은 [#846](https://github.com/minjunkim-labs/BGLike/issues/846)에서 방어구 유유자적으로 이전)를 정했습니다. 옛 스킬은 무시했습니다. 새 스킬은 [#500](https://github.com/minjunkim-labs/BGLike/issues/500)에서 구현했습니다. 다른 문서에 옮길 규칙은 [궁수 문서](archer.md#다른-문서로-옮긴-규칙-2026-11-09)에 적었습니다.
 > - 관련 문서: [몬스터 디자인 기획서](../monsters/README.md) · [게임 구조 기획서](../game-structure.md) · [전투 시스템 기획서](../combat/combat.md)
 
@@ -59,7 +59,7 @@
 | 5 | 수치를 정합니다 | 능력치, HP, 명중 가산·방어 가산, 기본 공격 |
 
 - 스킬, 장점, 단점은 각각 **어느 키워드에서 나왔는지** 적습니다. 근거 키워드가 없는 스킬은 컨셉과 맞지 않는 스킬입니다.
-- 스킬 개수는 정하지 않습니다. 직업마다 디자이너가 정합니다 (2026-10-30).
+- 스킬은 직업마다 8개이고 트리의 모양이 모두 같습니다([#1223](https://github.com/minjunkim-labs/BGLike/issues/1223)). 기본 스킬 2개로 시작하고, 갈래마다 2단 1개와 3단 2개가 이어집니다. 패시브를 포함해 최대 6개까지 가집니다([스킬 트리](../growth/dice-growth.md#6-스킬-트리)).
 - 역할은 스킬에서 따라 나옵니다. 파티에 필요한 역할이 정해져 있으면 1단계 전에 정해 두고, 4단계에서 맞는지 확인합니다.
 
 ---
@@ -97,7 +97,7 @@
 | 플레이어의 판단 | 각 고유 스킬이 플레이어에게 요구하는 판단을 적습니다. |
 | 스킬 묶음 | 컨셉의 장점과 화면에서 알아볼 단점을 함께 드러냅니다. |
 
-전사의 추상 컨셉과 키워드는 2026-10-30에 확정했습니다([전사](warrior.md)). 궁수는 2026-11-09에 컨셉·키워드·기본 스킬 8개(무빙샷은 [#846](https://github.com/minjunkim-labs/BGLike/issues/846)에서 유유자적으로 이전)를 정했습니다([궁수](archer.md)). 고유 스킬 개수는 고정하지 않고 직업마다 디자이너가 정합니다.
+전사의 추상 컨셉과 키워드는 2026-10-30에 확정했습니다([전사](warrior.md)). 궁수는 2026-11-09에 컨셉·키워드·기본 스킬 8개(무빙샷은 [#846](https://github.com/minjunkim-labs/BGLike/issues/846)에서 유유자적으로 이전)를 정했습니다([궁수](archer.md)). 스킬은 직업마다 8개이고 트리의 모양이 같습니다.
 
 ### 스킬로 옮길 때의 질문
 
@@ -194,8 +194,8 @@
 | 캐릭터 | 역할 | 추상 컨셉 | 상태 |
 |---|---|---|---|
 | [전사](warrior.md) | 탱커 | 든든한 지휘관 (2026-10-30) | 재디자인 확정 · 구현 ([#423](https://github.com/minjunkim-labs/BGLike/issues/423), [#426](https://github.com/minjunkim-labs/BGLike/issues/426), [#434](https://github.com/minjunkim-labs/BGLike/issues/434)~[#438](https://github.com/minjunkim-labs/BGLike/issues/438), 패시브 칸 [#457](https://github.com/minjunkim-labs/BGLike/issues/457)) |
-| [궁수](archer.md) | 딜러 | 활터 담장 밖 숲에서 몰래 마법을 익힌 말괄량이 활잡이 (2026-11-09) | 재디자인 확정 · 구현 (기본 스킬 8개와 기름병, 무빙샷은 유유자적 착용 시 제공, [#528](https://github.com/minjunkim-labs/BGLike/issues/528), [#500](https://github.com/minjunkim-labs/BGLike/issues/500), [#575](https://github.com/minjunkim-labs/BGLike/issues/575)~[#577](https://github.com/minjunkim-labs/BGLike/issues/577), [#846](https://github.com/minjunkim-labs/BGLike/issues/846)) |
-| [마법사](mage.md) | 서포터 | 빛이 닿지 않는 지하 굴착 도시에서 태어난 두더지 인간 측량사 (2026-12-07) | 기획 확정(2026-12-08) · 구현 (유닛·쐐기돌과 스킬 6개, 조합 선택에 열림. [#946](https://github.com/minjunkim-labs/BGLike/issues/946)~[#955](https://github.com/minjunkim-labs/BGLike/issues/955), [#705](https://github.com/minjunkim-labs/BGLike/issues/705)) |
+| [궁수](archer.md) | 딜러 | 활터 담장 밖 숲에서 몰래 마법을 익힌 말괄량이 활잡이 (2026-11-09) | 재디자인 확정 · 구현 (스킬 8개와 기름병, 무빙샷은 유유자적 착용 시 제공, [#528](https://github.com/minjunkim-labs/BGLike/issues/528), [#500](https://github.com/minjunkim-labs/BGLike/issues/500), [#575](https://github.com/minjunkim-labs/BGLike/issues/575)~[#577](https://github.com/minjunkim-labs/BGLike/issues/577), [#846](https://github.com/minjunkim-labs/BGLike/issues/846)) |
+| [마법사](mage.md) | 서포터 | 빛이 닿지 않는 지하 굴착 도시에서 태어난 두더지 인간 측량사 (2026-12-07) | 기획 확정(2026-12-08) · 구현 (유닛·쐐기돌과 스킬 8개, 조합 선택에 열림. [#946](https://github.com/minjunkim-labs/BGLike/issues/946)~[#955](https://github.com/minjunkim-labs/BGLike/issues/955), [#705](https://github.com/minjunkim-labs/BGLike/issues/705), [#1226](https://github.com/minjunkim-labs/BGLike/issues/1226), [#1227](https://github.com/minjunkim-labs/BGLike/issues/1227)) |
 
 전사는 2026-10-30에, 궁수는 2026-11-09에 컨셉부터 다시 디자인했습니다.
 
@@ -223,7 +223,7 @@
 | 키워드를 전투 동작으로 옮기는 질문 | 5장의 질문을 씀 | Issue 없음. 기획자 합의 전 |
 | 스킬 폼과 분류 6종 | 5장의 폼과 분류(공격 / 방어·생존 / 아군 지원 / 위치·이동 / 반응 / 패시브)를 씀. 2026-11-02에 전사 스킬 8개를 이 폼으로 정리함 | Issue 없음. 기획자 합의 전 |
 | 탱커 수단 | 도발 스킬은 만들지 않음. "인접 아군 우선" 조준 규칙은 채택하지 않음. 몬스터별 성향 기획을 기다림 | [#201](https://github.com/minjunkim-labs/BGLike/issues/201), [#210 기획자 답](https://github.com/minjunkim-labs/BGLike/issues/210#issuecomment-6330540479) |
-| 상태 이상 | 궁수가 화상·넘어짐·산만함·은신을 건다([궁수 문서](archer.md)). 독을 거는 캐릭터 스킬은 없음 | Issue 없음. 별도 기획 |
+| 상태 이상 | 궁수가 화상·넘어짐·산만함·은신을([궁수 문서](archer.md)), 강화한 강철 돌진([전사](warrior.md#강철-돌진))과 지각 해일([마법사](mage.md#지각-해일))이 기절을 건다. 독을 거는 캐릭터 스킬은 없음(아이템 독안개 병만 있음) | Issue 없음. 별도 기획 |
 | 외형과 이름 | 외형 메모는 실루엣과 색만 적음. 에셋 출처는 #193에서 정함([제작 기준](../pixel-art.md)) | Issue 없음. 세계관(M7) 결정 뒤 |
 
 궁수의 이동력은 4다. 유유자적을 착용하면 무빙샷을 얻는다.

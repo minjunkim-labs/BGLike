@@ -3,7 +3,7 @@
 > 플레이어 캐릭터입니다. 2026-10-30에 컨셉부터 다시 디자인했습니다. 능력치와 판정은 [능력치 기획서](../combat/ability.md), 동작의 정의는 [동작 유형 기획서](../combat/skill-types.md), 스킬 규칙은 [전투 시스템 기획서 5장](../combat/combat.md#5-동작)을 따릅니다.
 >
 > - 기준일: 2026-10-30 (전사 재디자인)
-> - **상태: 기획 확정, 1단계([#423](https://github.com/minjunkim-labs/BGLike/issues/423))·2단계([#426](https://github.com/minjunkim-labs/BGLike/issues/426)) 구현.** 수치, 전투마다 횟수, 복합 비용, 십자 베기, 강철 돌진, 성스러운 장막, 팔랑크스, 전투의 함성을 구현했고 옛 스킬(숨 고르기, 흘려내기, 몰아치기)을 없앴습니다. 2단계에서 휩쓸기를 구현했습니다. [#407](https://github.com/minjunkim-labs/BGLike/issues/407)의 2026-11-02 답에 따른 휩쓸기의 빈 반달 사용과 강철 돌진의 쓰러진 대상 칸 전진은 [#436](https://github.com/minjunkim-labs/BGLike/issues/436)에서 구현했습니다. 기회 공격 공용화와 괴력의 사내는 [#434](https://github.com/minjunkim-labs/BGLike/issues/434)에서 구현했습니다. 반격은 [#407](https://github.com/minjunkim-labs/BGLike/issues/407)의 [2026-11-02 답](https://github.com/minjunkim-labs/BGLike/issues/407#issuecomment-6568715948)에 따라 [#435](https://github.com/minjunkim-labs/BGLike/issues/435)에서 구현했습니다. 주사위 레벨은 막 최초 클리어마다 오릅니다([#477](https://github.com/minjunkim-labs/BGLike/issues/477) 구현). 휩쓸기·십자 베기·반격·팔랑크스·괴력의 사내의 변화와 스킬마다의 강화, 절대성공 보너스는 [#1224](https://github.com/minjunkim-labs/BGLike/issues/1224)에서 구현했습니다.
+> - **상태: 기획 확정, 1단계([#423](https://github.com/minjunkim-labs/BGLike/issues/423))·2단계([#426](https://github.com/minjunkim-labs/BGLike/issues/426)) 구현.** 수치, 전투마다 횟수, 복합 비용, 십자 베기, 강철 돌진, 성스러운 장막, 팔랑크스, 전투의 함성을 구현했고 옛 스킬(숨 고르기, 흘려내기, 몰아치기)을 없앴습니다. 2단계에서 휩쓸기를 구현했습니다. [#407](https://github.com/minjunkim-labs/BGLike/issues/407)의 2026-11-02 답에 따른 휩쓸기의 빈 반달 사용과 강철 돌진의 쓰러진 대상 칸 전진은 [#436](https://github.com/minjunkim-labs/BGLike/issues/436)에서 구현했습니다. 기회 공격 공용화와 괴력의 사내는 [#434](https://github.com/minjunkim-labs/BGLike/issues/434)에서 구현했습니다. 반격은 [#407](https://github.com/minjunkim-labs/BGLike/issues/407)의 [2026-11-02 답](https://github.com/minjunkim-labs/BGLike/issues/407#issuecomment-6568715948)에 따라 [#435](https://github.com/minjunkim-labs/BGLike/issues/435)에서 구현했습니다. 주사위 강화와 스킬 포인트는 스테이지를 깰 때마다 하나씩 받습니다([#1223](https://github.com/minjunkim-labs/BGLike/issues/1223)). 휩쓸기·십자 베기·반격·팔랑크스·괴력의 사내의 변화와 스킬마다의 강화, 절대성공 보너스는 [#1224](https://github.com/minjunkim-labs/BGLike/issues/1224)에서 구현했습니다.
 > - 관련 문서: [캐릭터 디자인 기획서](README.md) · [전투 시스템 기획서](../combat/combat.md) · [게임 구조 기획서](../game-structure.md) · [주사위 육성 논의](../growth/dice-growth.md)
 
 ---
@@ -55,7 +55,7 @@
 
 ## 스킬
 
-스킬 개수는 고정하지 않습니다. 직업을 디자인할 때 디자이너가 정합니다. 현재 전사는 8개입니다. 횟수 단위는 "무제한", "막당", "전투마다"이며, **전투마다**는 새 전투(스테이지)가 시작될 때 회복합니다.
+스킬은 8개입니다. 휩쓸기와 성스러운 장막으로 시작하고, 나머지는 스킬 포인트로 배워 최대 6개까지 가집니다([스킬 트리](../growth/dice-growth.md#6-스킬-트리)). 횟수 단위는 "무제한", "막당", "전투마다"이며, **전투마다**는 새 전투(스테이지)가 시작될 때 회복합니다.
 
 | 스킬 | 분류 | 소비 | 횟수 | 효과 | 근거 키워드 | 플레이어의 판단 |
 |---|---|---|---|---|---|---|

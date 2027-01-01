@@ -96,11 +96,14 @@ func dice() -> Control:
 			_card(_equation(20, "success", 13, "+2", 15, "≥", tr("대상의 AC"), 12), tr("명중굴림: 공격하는 쪽이 굴림"), []),
 			_card(_equation(8, "failure", 5, "+1", 6, "<", tr("성공 기준"), 10), tr("내성굴림: 대상이 굴림"), []),
 		])),
-		_tall(_cards([
-			_card(_failure_face(), tr("절대실패"), [
+		_cards([
+			_absolute(DieFace.new(20, "absolute_success", str(CombatChecks.highest_value(20))), tr("절대성공"), [
+				_line(tr("d12부터 주사위 강화로 추가")), _line(tr("명중·내성굴림: 무조건 성공")), _line(tr("피해 굴림: 가장 높은 수"))]),
+			_absolute(DieFace.new(20, "absolute_failure"), tr("절대실패"), [
 				_line(tr("능력치 주사위마다 1면")), _line(tr("명중·내성굴림: 무조건 실패")), _line(tr("피해 굴림: 가장 낮은 수"))]),
-			_card(UiType.row(standard, 0), tr("주사위마다 나오는 수"), [
-				_line(tr("피해 굴림에는 유리와 불리 없음"))], 1.6),
+		]),
+		_tall(_cards([
+			_card(UiType.row(standard, 0), tr("주사위마다 나오는 수"), [_line(tr("피해 굴림에는 유리와 불리 없음"))]),
 		])),
 	])
 
@@ -349,10 +352,13 @@ func _pair(low: int, high: int, keeps_high: bool) -> HBoxContainer:
 	return line
 
 
-func _failure_face() -> HBoxContainer:
-	var line: HBoxContainer = UiType.row([DieFace.new(20, "absolute_failure")], 4)
-	line.alignment = BoxContainer.ALIGNMENT_CENTER
-	return line
+## 절대면 하나. 주사위를 왼쪽에 두어 줄이 길어도 높이가 늘지 않는다.
+func _absolute(die: DieFace, heading: String, lines: Array[Control]) -> PanelContainer:
+	var text: VBoxContainer = UiType.column([UiType.subject(heading)], 0)
+	text.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	for line: Control in lines:
+		text.add_child(line)
+	return _card(null, "", [UiType.row([die, text], 8)])
 
 
 ## 유리나 불리가 붙는 까닭 하나. 작은 장면과 그 아래 한마디다.

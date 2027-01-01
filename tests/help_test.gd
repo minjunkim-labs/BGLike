@@ -133,7 +133,15 @@ func _check_dice(help: HelpScreen) -> void:
 	_says("명중·내성굴림: 무조건 실패", not CombatChecks.hit_roll(20, 50, 1, CombatChecks.RollMode.NORMAL, ScriptedDice.new([1], [20])).success
 		and not CombatChecks.saving_throw(4, 50, 1, CombatChecks.RollMode.NORMAL, ScriptedDice.new([1], [4])).success)
 	_says("피해 굴림: 가장 낮은 수", CombatChecks.damage_roll(20, ScriptedDice.new([1], [20])) == 6)
-	_check("절대성공" not in " ".join(texts), "강화로 얻기 전에는 절대성공을 말하지 않음")
+	# 강화하면 절대성공면이 느는 주사위는 d12부터다. 전사의 민첩은 d4에서 시작한다.
+	var growing: Array = CombatChecks.DIE_SIDES.filter(func(sides: int) -> bool:
+		var growth: CombatGrowth = CombatGrowth.new()
+		growth.die_steps[CombatUnit.Ability.AGILITY] = CombatChecks.DIE_SIDES.find(sides)
+		return growth.die_choices(CombatUnit.Ability.AGILITY).any(func(choice: CombatGrowth.DieChoice) -> bool: return choice.absolutes > 0))
+	_says("d12부터 주사위 강화로 추가", growing == [12, 20])
+	_says("명중·내성굴림: 무조건 성공", CombatChecks.hit_roll(20, 0, 99, CombatChecks.RollMode.NORMAL, ScriptedDice.new([20], [20]), 0, 1).success
+		and CombatChecks.saving_throw(12, 0, 99, CombatChecks.RollMode.NORMAL, ScriptedDice.new([12], [12]), 0, 1).success)
+	_says("피해 굴림: 가장 높은 수", CombatChecks.damage_roll(20, ScriptedDice.new([18], [20]), 0, 3) == 24)
 	var warrior: CombatUnit = CombatUnit.new_ally(CombatUnit.Kind.WARRIOR)
 	created.append(warrior)
 	_check(CombatActionRules.save_dc(warrior, "shove") == CombatChecks.standard_value(warrior.get_ability_sides(CombatUnit.Ability.STRENGTH)),
