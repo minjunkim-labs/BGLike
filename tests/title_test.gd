@@ -812,7 +812,9 @@ func _check_notices(title: TitleScreen) -> void:
 	for name: String in ["SrdNotice", "EngineLicense"]:
 		_check((notices.get_node(name) as Node).auto_translate_mode == Node.AUTO_TRANSLATE_MODE_DISABLED,
 			"법적 고지문 %s은 번역하지 않음" % name)
-	_check("Kenney" in (notices.get_node("Sound") as Label).text, "효과음 원본 표기")
+	var sounds: PackedStringArray = (notices.get_node("Sound") as Label).text.split("\n")
+	_check(sounds.size() == 3 and "Kenney" in sounds[0] and "CC0" in sounds[0] and "자체 합성음" in sounds[1]
+		and sounds[2] == "그 밖의 효과음: OpenAI Codex Sound로 만든 AI 효과음", "효과음 원본 표기: Kenney, 자체 합성음, 나머지는 AI")
 	var music: String = (notices.get_node("Music") as Label).text
 	_check(notices.get_node("MusicHeading") != null and notices.get_node("MusicHeading").get_index() == notices.get_node("Sound").get_index() + 1
 		and notices.get_node("Music").get_index() == notices.get_node("MusicHeading").get_index() + 1, "배경음 절은 효과음 절 다음")

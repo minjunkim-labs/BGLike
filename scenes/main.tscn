@@ -207,7 +207,7 @@ text = "그림"
 
 [node name="Art" type="Label" parent="Credits/Margin/Panel/Layout/CreditsScroll/Notices" unique_id=1171054177]
 layout_mode = 2
-text = "유닛, 지형, 사물, 아이콘 그림은 이미지 생성 도구와 코드로 BGLike를 위해 만들었습니다."
+text = "유닛, 지형, 사물, 아이콘, 주사위 그림은 AI 이미지 생성 도구와 코드로 BGLike를 위해 만들었습니다."
 autowrap_mode = 3
 
 [node name="SoundHeading" type="Label" parent="Credits/Margin/Panel/Layout/CreditsScroll/Notices" unique_id=370744003]
@@ -217,7 +217,9 @@ text = "효과음"
 
 [node name="Sound" type="Label" parent="Credits/Margin/Panel/Layout/CreditsScroll/Notices" unique_id=822658742]
 layout_mode = 2
-text = "타격·치명타·빗나감·발소리·점프: Kenney, Impact Sounds 1.0, RPG Audio (CC0 1.0 Universal). 전투 불능·착지: OpenAI Codex Sound로 만든 AI 효과음. 그 밖의 효과음: BGLike 자체 합성음"
+text = "타격·치명타·빗나감·발소리·점프: Kenney, Impact Sounds 1.0, RPG Audio (CC0 1.0 Universal)
+주사위·턴 시작·회복·성스러운 장막·전투의 함성·버튼·배경의 물과 바람: BGLike 자체 합성음
+그 밖의 효과음: OpenAI Codex Sound로 만든 AI 효과음"
 autowrap_mode = 3
 
 [node name="MusicHeading" type="Label" parent="Credits/Margin/Panel/Layout/CreditsScroll/Notices" unique_id=590763452]
