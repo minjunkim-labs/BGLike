@@ -20,7 +20,7 @@
    - `spike_max_ms` ≤ 33.3ms: 가장 긴 프레임도 두 프레임을 넘지 않는다.
 7. 저장 폴더: 첫 출시 전에 `application/config/use_custom_user_dir`를 켜고 `custom_user_dir_name`을 `game.dice.tactics`로 둔다. macOS 앱 ID(`application/bundle_identifier`)도 같은 값이다. 게임 이름을 바꿔도, 출시한 뒤에도 이 값은 바꾸지 않는다([#900](https://github.com/minjunkim-labs/BGLike/issues/900)). 끄면 Godot은 `Godot/app_userdata/<게임 이름>` 아래에 저장한다.
 8. 버전: 0.x SemVer를 쓰고 `v0.1.0`부터 시작한다. 태그는 출시한 `main` 커밋에 붙인다. 0.x 동안에는 저장 호환을 약속하지 않는다. 형식이 바뀌면 [ADR 0003](0003-save-files.md)에 따라 이전 저장은 "읽을 수 없음"이 된다.
-9. 공개 범위: itch.io 페이지를 처음에는 Restricted(비밀 링크를 받은 사람만)로 연다. 실기 검증을 통과하면 Public으로 바꾼다.
+9. 공개 범위: itch.io 페이지를 처음에는 Restricted(다운로드 키나 비밀번호를 받은 사람만)로 연다. 실기 검증을 통과하면 Public으로 바꾼다.
 
 ## 근거
 

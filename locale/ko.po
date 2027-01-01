@@ -5511,16 +5511,22 @@ msgid "그림"
 msgstr "그림"
 
 #: scenes/main.tscn
-msgid "유닛, 지형, 사물, 아이콘 그림은 이미지 생성 도구와 코드로 BGLike를 위해 만들었습니다."
-msgstr "유닛, 지형, 사물, 아이콘 그림은 이미지 생성 도구와 코드로 BGLike를 위해 만들었습니다."
+msgid "유닛, 지형, 사물, 아이콘, 주사위 그림은 AI 이미지 생성 도구와 코드로 BGLike를 위해 만들었습니다."
+msgstr "유닛, 지형, 사물, 아이콘, 주사위 그림은 AI 이미지 생성 도구와 코드로 BGLike를 위해 만들었습니다."
 
 #: scenes/main.tscn
 msgid "효과음"
 msgstr "효과음"
 
 #: scenes/main.tscn
-msgid "타격·치명타·빗나감·발소리·점프: Kenney, Impact Sounds 1.0, RPG Audio (CC0 1.0 Universal). 전투 불능·착지: OpenAI Codex Sound로 만든 AI 효과음. 그 밖의 효과음: BGLike 자체 합성음"
-msgstr "타격·치명타·빗나감·발소리·점프: Kenney, Impact Sounds 1.0, RPG Audio (CC0 1.0 Universal). 전투 불능·착지: OpenAI Codex Sound로 만든 AI 효과음. 그 밖의 효과음: BGLike 자체 합성음"
+msgid ""
+"타격·치명타·빗나감·발소리·점프: Kenney, Impact Sounds 1.0, RPG Audio (CC0 1.0 Universal)\n"
+"주사위 굴림과 일반 성공·실패, 턴 시작, 회복, 성스러운 장막, 전투의 함성, 버튼, 배경의 물과 바람: BGLike 자체 합성음\n"
+"절대성공·절대실패, 재련 성공·파손, 착지, 골드 소리를 비롯한 그 밖의 효과음: OpenAI Codex Sound로 만든 AI 효과음"
+msgstr ""
+"타격·치명타·빗나감·발소리·점프: Kenney, Impact Sounds 1.0, RPG Audio (CC0 1.0 Universal)\n"
+"주사위 굴림과 일반 성공·실패, 턴 시작, 회복, 성스러운 장막, 전투의 함성, 버튼, 배경의 물과 바람: BGLike 자체 합성음\n"
+"절대성공·절대실패, 재련 성공·파손, 착지, 골드 소리를 비롯한 그 밖의 효과음: OpenAI Codex Sound로 만든 AI 효과음"
 
 #: scenes/main.tscn
 msgid "배경음"
