@@ -932,8 +932,8 @@ func _test_popup_clears_shake(presentation: CombatPresentation, unit: CombatUnit
 						popup.call("_process", time - popup._time)
 						for seen: int in range(calm + 1):
 							_hold_shake(camera, seen)
-							# 숫자가 커지는 순간에도 1px 넘게 떨어져 있다.
-							var rect: Rect2 = _drawn_rect(popup).grow(1.0)
+							# 맵 1px은 떨어져 있다. 2배에서도 숫자가 커지는 순간에는 1px까지 좁아진다.
+							var rect: Rect2 = _drawn_rect(popup).grow(camera.zoom.x if time > 0.07 else 1.0)
 							if rect.intersects(panel) or not view.encloses(rect):
 								touched.append("%.1f배 %s %s 칸 %d→%d %.2f초 %s" % [camera.zoom.x, text, spot, placed, seen, time, rect])
 					presentation.clear_feedback()
