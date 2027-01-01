@@ -1,6 +1,7 @@
 import hashlib
 import json
 from pathlib import Path
+import plistlib
 import shutil
 import subprocess
 import tempfile
@@ -8,8 +9,21 @@ import unittest
 from unittest.mock import patch
 import zipfile
 
-from build_release import build_release, command, validate_version, with_project_version
+from build_release import build_release, command, validate_version, with_preset_versions, with_project_version
 from license_notices import END_MARKER
+
+
+PRESETS = (
+    '[preset.0]\n\nname="Windows Desktop"\n\n[preset.0.options]\n\napplication/icon="res://icon.ico"\n\n'
+    '[preset.1]\n\nname="macOS"\n\n[preset.1.options]\n\napplication/bundle_identifier="game.dice.tactics"\n'
+)
+
+
+def windows_exe(file_version, product_version):
+    """Return bytes laid out like the version resource that Godot writes into BGLike.exe."""
+    entries = b"".join((key + "\0").encode("utf-16-le") + padding + (version + "\0").encode("utf-16-le")
+                       for key, padding, version in (("FileVersion", b"\0\0", file_version), ("ProductVersion", b"", product_version)))
+    return b"MZ-windows-exe" + entries
 
 
 class BuildReleaseValidationTests(unittest.TestCase):
@@ -38,6 +52,22 @@ class BuildReleaseValidationTests(unittest.TestCase):
             with_project_version("[application]\n", "v0.1.0")
         with self.assertRaises(ValueError):
             with_project_version(text, 'v0.1.0"\nbad=1')
+
+    def test_with_preset_versions_sets_numeric_versions_in_each_preset(self):
+        windows = 'application/file_version="0.1.0.0"\napplication/product_version="0.1.0.0"\n'
+        macos = 'application/short_version="0.1.0"\napplication/version="0.1.0"\n'
+        expected = PRESETS.replace("[preset.0.options]\n", "[preset.0.options]\n" + windows).replace(
+            "[preset.1.options]\n", "[preset.1.options]\n" + macos)
+        for version in ["v0.1.0", "v0.1.0-rc.1"]:
+            with self.subTest(version=version):
+                self.assertEqual(with_preset_versions(PRESETS, version), expected)
+        # A version already in the file is replaced, not repeated, and CRLF stays CRLF.
+        self.assertEqual(with_preset_versions(with_preset_versions(PRESETS, "v9.9.9"), "v0.1.0"), expected)
+        crlf = PRESETS.replace("\n", "\r\n")
+        self.assertEqual(with_preset_versions(crlf, "v0.1.0"), expected.replace("\n", "\r\n"))
+        for broken in ["", PRESETS.replace("[preset.1.options]", "[other]"), PRESETS.replace('name="macOS"', 'name="Mac"')]:
+            with self.subTest(broken=broken), self.assertRaisesRegex(ValueError, "no options for"):
+                with_preset_versions(broken, "v0.1.0")
 
     def test_command_rejects_failure_and_godot_errors(self):
         with tempfile.TemporaryDirectory() as temporary:
@@ -73,11 +103,12 @@ class BuildReleaseIntegrationTests(unittest.TestCase):
         self.source_sha = "a" * 40
         self.engine = "4.8.stable.official.test"
         self.lfs_files = "c" * 64 + " * scenes/combat/audio/hit_wood.ogg"
-        self.exe_bytes = b"MZ-windows-exe"
+        self.exe_bytes = windows_exe("0.1.0.0", "0.1.0.0")
+        self.mac_info = plistlib.dumps({"CFBundleShortVersionString": "0.1.0", "CFBundleVersion": "0.1.0"})
         self.pck_bytes = b"GDPC-windows-pck"
         self.mac_zip_valid = True
         self.files = {
-            "export_presets.cfg": b'[preset.1]\nname="Windows Desktop"\n[preset.2]\nname="macOS"\n',
+            "export_presets.cfg": PRESETS.encode("utf-8"),
             "scenes/combat/item_data.json": b'{"items": []}\n',
             "project.godot": b'[application]\n\nconfig/name="BGLike"\n',
             "COPYRIGHT.md": b"copyright",
@@ -94,6 +125,7 @@ class BuildReleaseIntegrationTests(unittest.TestCase):
             "GODOT_LICENSES.txt": self.engine_licenses.encode("utf-8"),
         }
         self.exported_projects = []
+        self.exported_presets = []
         for name, data in self.files.items():
             path = self.root / name
             path.parent.mkdir(parents=True, exist_ok=True)
@@ -117,6 +149,7 @@ class BuildReleaseIntegrationTests(unittest.TestCase):
             return ""
         if "--export-release" in argv:
             self.exported_projects.append((self.root / "project.godot").read_text(encoding="utf-8"))
+            self.exported_presets.append((self.root / "export_presets.cfg").read_text(encoding="utf-8"))
             preset = argv[argv.index("--export-release") + 1]
             target = Path(argv[-1])
             target.parent.mkdir(parents=True, exist_ok=True)
@@ -129,7 +162,7 @@ class BuildReleaseIntegrationTests(unittest.TestCase):
             if preset == "macOS":
                 if self.mac_zip_valid is True:
                     with zipfile.ZipFile(target, "w") as archive:
-                        archive.writestr("BGLike.app/Contents/Info.plist", b"<plist/>")
+                        archive.writestr("BGLike.app/Contents/Info.plist", self.mac_info)
                 elif self.mac_zip_valid == "empty":
                     target.write_bytes(b"")
                 elif self.mac_zip_valid == "corrupt":
@@ -144,7 +177,9 @@ class BuildReleaseIntegrationTests(unittest.TestCase):
         self.assertEqual(len(self.exported_projects), 2)
         for project in self.exported_projects:
             self.assertIn(f'config/version="{self.version}"', project)
-        self.assertEqual((self.root / "project.godot").read_bytes(), self.files["project.godot"])
+        self.assertEqual(self.exported_presets, [with_preset_versions(PRESETS, self.version)] * 2)
+        for name in ["project.godot", "export_presets.cfg"]:
+            self.assertEqual((self.root / name).read_bytes(), self.files[name])
 
         exe = self.output / "windows" / "BGLike.exe"
         pck = self.output / "windows" / "BGLike.pck"
@@ -193,6 +228,37 @@ class BuildReleaseIntegrationTests(unittest.TestCase):
                     build_release(self.root, self.output, self.version, "godot")
                 self.assertFalse((self.output / "SHA256SUMS").exists())
 
+    def test_rejects_program_files_with_the_wrong_version(self):
+        right_exe, right_mac = self.exe_bytes, self.mac_info
+        for exe, mac, message in [
+            (windows_exe("1.0.0.0", "0.1.0.0"), right_mac, "wrong FileVersion"),
+            (windows_exe("0.1.0.0", "1.0.0.0"), right_mac, "wrong ProductVersion"),
+            (right_exe, plistlib.dumps({"CFBundleShortVersionString": "1.0.0", "CFBundleVersion": "0.1.0"}),
+             "wrong CFBundleShortVersionString"),
+            (right_exe, plistlib.dumps({"CFBundleShortVersionString": "0.1.0", "CFBundleVersion": "1.0.0"}),
+             "wrong CFBundleVersion"),
+            (right_exe, b"<plist>", "Info.plist"),
+            (right_exe, b"<plist/>", "Info.plist"),
+        ]:
+            shutil.rmtree(self.output, ignore_errors=True)
+            with self.subTest(message=message, mac=mac), patch("build_release.command", side_effect=self.fake_command):
+                self.exe_bytes, self.mac_info = exe, mac
+                with self.assertRaisesRegex(ValueError, message):
+                    build_release(self.root, self.output, self.version, "godot")
+                self.assertFalse((self.output / "SHA256SUMS").exists())
+
+    def test_failed_restore_still_restores_the_other_file(self):
+        def break_project(argv, cwd):
+            if "--export-release" in argv:
+                (self.root / "project.godot").unlink()
+                (self.root / "project.godot").mkdir()
+                raise ValueError("export failed")
+            return self.fake_command(argv, cwd)
+
+        with patch("build_release.command", side_effect=break_project), self.assertRaises(OSError):
+            build_release(self.root, self.output, self.version, "godot")
+        self.assertEqual((self.root / "export_presets.cfg").read_bytes(), self.files["export_presets.cfg"])
+
     def test_rejects_missing_or_invalid_macos_export(self):
         for state in [False, "empty", "corrupt"]:
             shutil.rmtree(self.output, ignore_errors=True)
@@ -239,6 +305,7 @@ class BuildReleaseIntegrationTests(unittest.TestCase):
             [b'[application]\r\n\r\nconfig/name="BGLike"\r\nconfig/version="v0.1.0"\r\n'],
         )
         self.assertEqual((self.root / "project.godot").read_bytes(), crlf_project)
+        self.assertEqual((self.root / "export_presets.cfg").read_bytes(), self.files["export_presets.cfg"])
 
     def test_rejects_unresolved_lfs_pointer(self):
         self.files["assets/sprite.png"] = b"version https://git-lfs.github.com/spec/v1\noid sha256:1234\nsize 10\n"
