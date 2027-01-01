@@ -115,6 +115,8 @@ var card: Rect2:
 ## 진행 중인 흔들림의 세기(논리 px, 0이면 없음)와 지난 게임 시간.
 var _shake_strength: int = 0
 var _shake_elapsed: float = 0.0
+## 지금 화면에 실제로 들어간 흔들림(논리 px). shake()를 부른 프레임에는 아직 화면이 옮겨지지 않아 shake_offset()과 다르다.
+var applied_shake: Vector2i = Vector2i.ZERO
 
 
 ## 새 맵의 칸 범위로 처음 배율의 맵 가운데에 둔다.
@@ -530,7 +532,8 @@ func _apply() -> void:
 	# 화면 원점을 화면 픽셀에 맞춘다. 정수 창 배율과 ZOOMS의 확대에서 칸 경계가 화면 픽셀 경계에 놓인다.
 	var center: Vector2 = get_viewport_rect().size / 2.0
 	var step: Vector2 = _origin_step()
-	var origin: Vector2 = center - (_focus + offset) * zoom.x + Vector2(shake_offset())
+	applied_shake = shake_offset()
+	var origin: Vector2 = center - (_focus + offset) * zoom.x + Vector2(applied_shake)
 	position = (center - (origin / step).round() * step) / zoom.x - offset
 	force_update_scroll()
 

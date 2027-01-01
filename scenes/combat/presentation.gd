@@ -51,7 +51,7 @@ const SETTLE_FRAMES: int = 3
 const POPUP_ICONS: Array[String] = ["heal", "phalanx", "aegisal", "halt", "slowed", "action", "bonus_action", "poison_cleared", "burn_cleared"]
 ## 화면이 옮겨 가는 동안 HUD가 지나는 자리를 나눠 재는 수.
 const SHIFT_PARTS: int = 6
-## 화면이 흔들려도 팝업이 HUD에 닿거나 화면 밖으로 나가지 않게 더 비워 두는 거리(논리 화면 px). 가장 센 흔들림과 같다.
+## 화면이 흔들려도 팝업이 HUD나 화면 끝에 닿지 않게 더 비워 두는 거리(논리 화면 px). 가장 센 흔들림과 같다. 더 크면 HUD 사이의 좁은 자리를 못 쓴다.
 const SHAKE_ROOM: float = maxi(CombatHitEffects.SHAKE_CRITICAL, CombatHitEffects.SHAKE_DOWN)
 ## 머리 위 반응 아이콘(#1043, docs/design/pixel-art.md 반응 아이콘). 규칙은 바꾸지 않고 표시만 한다.
 const REACTION_ICON_DIR: String = "res://scenes/combat/art/icons/reactions/"
@@ -1217,9 +1217,26 @@ func _restack_feedback(unit: CombatUnit) -> void:
 ## 흔들림을 뺀 맵의 화면 변환. HUD는 흔들리지 않으므로, 흔들리는 중에 잰 자리는 흔들림이 끝나면 그만큼 어긋난다.
 func _steady_canvas() -> Transform2D:
 	var canvas: Transform2D = get_global_transform_with_canvas()
-	if _callbacks.shake_offset.is_valid():
-		canvas.origin -= _callbacks.shake_offset.call()
+	canvas.origin -= _shake()
 	return canvas
+
+
+func _shake() -> Vector2:
+	return _callbacks.shake_offset.call() if _callbacks.shake_offset.is_valid() else Vector2.ZERO
+
+
+## 흔들려도 팝업이 화면 밖으로 나가지 않는 안쪽.
+func _steady_view() -> Rect2:
+	return get_viewport().get_visible_rect().grow(-SHAKE_ROOM)
+
+
+## 맵이 화면에서 shift만큼 옮겨 갔을 때의 화면 끝 초상(여백 포함). 자리는 흔들림을 뺀 화면으로 잰다.
+func _edge_marks(shift: Vector2) -> Array[Rect2]:
+	var marks: Array[Rect2] = []
+	if _callbacks.edge_mark_rects.is_valid():
+		for mark: Rect2 in _callbacks.edge_mark_rects.call(shift - _shake()):
+			marks.append(mark.grow(SHAKE_ROOM))
+	return marks
 
 
 ## 팝업이 가리면 안 되는 HUD와 화면 끝 초상, 보이는 상태 아이콘(맵 좌표).
@@ -1228,9 +1245,8 @@ func _feedback_walls(units: Array[CombatUnit]) -> Array[Rect2]:
 	var walls: Array[Rect2] = []
 	for panel: Rect2 in _feedback_obstacles():
 		walls.append(to_map * panel.grow(SHAKE_ROOM))
-	if _callbacks.edge_mark_rects.is_valid():
-		for mark: Rect2 in _callbacks.edge_mark_rects.call(Vector2.ZERO):
-			walls.append(to_map * mark.grow(SHAKE_ROOM))
+	for mark: Rect2 in _edge_marks(Vector2.ZERO):
+		walls.append(to_map * mark)
 	for unit: CombatUnit in units:
 		if not unit.get_status_icons().is_empty():
 			walls.append(Rect2(unit.overhead_rect().position + unit.position, unit.overhead_rect().size))
@@ -1238,7 +1254,7 @@ func _feedback_walls(units: Array[CombatUnit]) -> Array[Rect2]:
 
 
 func _meets_wall(popup: CombatPopup, area: Rect2, walls: Array[Rect2]) -> bool:
-	if not (_steady_canvas().affine_inverse() * get_viewport().get_visible_rect().grow(-SHAKE_ROOM)).encloses(area):
+	if not (_steady_canvas().affine_inverse() * _steady_view()).encloses(area):
 		return true
 	for wall: Rect2 in walls:
 		if wall.intersects(area):
@@ -1283,7 +1299,7 @@ func _feedback_position(unit: CombatUnit, popup: CombatPopup, obstacles: Array[R
 	var canvas: Transform2D = _steady_canvas()
 	var to_map: Transform2D = canvas.affine_inverse()
 	# 떠나는 화면과 도착한 화면 양쪽에 드는 자리를 찾는다. 겹치는 곳이 팝업보다 좁으면 도착한 화면만 본다.
-	var viewport: Rect2 = get_viewport().get_visible_rect().grow(-SHAKE_ROOM)
+	var viewport: Rect2 = _steady_view()
 	if shift != Vector2.ZERO:
 		var arrived: Rect2 = Rect2(viewport.position - shift, viewport.size)
 		var shared: Rect2 = viewport.intersection(arrived)
@@ -1298,12 +1314,11 @@ func _feedback_position(unit: CombatUnit, popup: CombatPopup, obstacles: Array[R
 			for part: int in range(1, SHIFT_PARTS + 1):
 				blocked.append(to_map * Rect2(panel.position - shift * part / SHIFT_PARTS, panel.size))
 	# 화면 끝 초상은 화면이 옮겨 가면 자리가 바뀐다. 지금 자리와 도착한 자리를 피한다.
-	if _callbacks.edge_mark_rects.is_valid():
-		for mark: Rect2 in _callbacks.edge_mark_rects.call(Vector2.ZERO):
-			blocked.append(to_map * mark.grow(SHAKE_ROOM))
-		if shift != Vector2.ZERO:
-			for mark: Rect2 in _callbacks.edge_mark_rects.call(shift):
-				blocked.append(to_map * Rect2(mark.position - shift, mark.size).grow(SHAKE_ROOM))
+	for mark: Rect2 in _edge_marks(Vector2.ZERO):
+		blocked.append(to_map * mark)
+	if shift != Vector2.ZERO:
+		for mark: Rect2 in _edge_marks(shift):
+			blocked.append(to_map * Rect2(mark.position - shift, mark.size))
 	# 같은 대상의 팝업은 이전 팝업 위에 순서대로 쌓는다(#260). 아래 팝업이 움직이는 높이만큼 띄운다.
 	var home: Rect2 = unit.head_rect()
 	var stacked: Rect2 = Rect2()
