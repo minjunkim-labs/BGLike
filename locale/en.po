@@ -5436,12 +5436,12 @@ msgstr "Sound Effects"
 #: scenes/main.tscn
 msgid ""
 "타격·치명타·빗나감·발소리·점프: Kenney, Impact Sounds 1.0, RPG Audio (CC0 1.0 Universal)\n"
-"주사위 굴림과 일반 성공·실패, 턴 시작, 회복, 성스러운 장막, 전투의 함성, 버튼 클릭, 배경의 물과 바람: BGLike 자체 합성음\n"
-"절대성공·절대실패와 골드 소리를 비롯한 그 밖의 효과음: OpenAI Codex Sound로 만든 AI 효과음"
+"주사위 굴림과 일반 성공·실패, 턴 시작, 회복, 성스러운 장막, 전투의 함성, 버튼, 배경의 물과 바람: BGLike 자체 합성음\n"
+"절대성공·절대실패, 재련 성공·파손, 착지, 골드 소리를 비롯한 그 밖의 효과음: OpenAI Codex Sound로 만든 AI 효과음"
 msgstr ""
 "Hits, critical hits, misses, footsteps and jumps: Kenney, Impact Sounds 1.0, RPG Audio (CC0 1.0 Universal)\n"
-"Dice rolls with ordinary successes and failures, turn starts, healing, Holy Veil, Battle Cry, button clicks, and background water and wind: synthesized for BGLike\n"
-"Other sound effects, including absolute successes, absolute failures and gold: AI sound effects made with OpenAI Codex Sound"
+"Dice rolls, ordinary successes and failures, turn starts, healing, Holy Veil, Battle Cry, buttons, and background water and wind: synthesized for BGLike\n"
+"Other sound effects, including absolute successes and failures, refining successes and breaks, landings and gold: AI sound effects made with OpenAI Codex Sound"
 
 #: scenes/main.tscn
 msgid "배경음"
