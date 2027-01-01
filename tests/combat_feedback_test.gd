@@ -683,6 +683,7 @@ func _test_popup_under_hud(unit: CombatUnit) -> void:
 	await _test_popup_spares_units(presentation)
 	await _test_popup_makes_room(presentation, unit)
 	await _test_popup_spares_movers(presentation)
+	await _test_popup_clears_shake(presentation, unit)
 
 
 ## 유닛들이 여러 모양으로 붙어 서고, 여러 번 맞고, 화면 끝에 서도 팝업은 떠오르는 내내 살아 있는 유닛의 그림을 덮지 않고 맞은 유닛 가까이에 뜬다.
@@ -889,6 +890,67 @@ func _test_popup_spares_movers(presentation: CombatPresentation) -> void:
 	for index: int in range(units.size()):
 		_place(units[index], saved[index])
 	await process_frame
+
+
+## 화면이 흔들리는 어느 순간에 뜨고 어느 순간을 보아도 팝업은 정보 창에 닿지 않고 화면 안에 있다. HUD는 흔들리지 않는다.
+## 흔들림과 팝업의 시간을 직접 놓고 보아 프레임 길이에 기대지 않는다.
+func _test_popup_clears_shake(presentation: CombatPresentation, unit: CombatUnit) -> void:
+	var camera: CombatCamera = battle.get("camera") as CombatCamera
+	var panel: Rect2 = (battle.get_node("UI/TurnHud/UnitDetails/UnitPanel") as Control).get_global_rect()
+	var view: Rect2 = root.get_visible_rect()
+	var spots: Array[Vector2] = [Vector2(view.position.x + 4.0, view.get_center().y), Vector2(view.end.x - 4.0, view.get_center().y)]
+	for room: int in range(0, 60, 6):
+		spots.append(Vector2(panel.get_center().x, panel.end.y + room))
+	# 창 옆에서는 자리를 3px마다 훑으므로 촘촘히 본다.
+	for room: int in range(4, 24):
+		spots.append(Vector2(panel.position.x - room, panel.get_center().y + 20.0))
+	var calm: int = CombatCamera.SHAKE_PATTERN.size() - 1
+	var touched: Array[String] = []
+	var moved: Array[String] = []
+	var shake_before: bool = GameSettings.shake_enabled
+	GameSettings.shake_enabled = true
+	camera.set_process(false)
+	for zoom_steps: int in [0, -2]:
+		camera.zoom_at(view.get_center(), zoom_steps)
+		camera.finish_zoom()
+		for spot: Vector2 in spots:
+			_hold_shake(camera, calm)
+			camera.pan(_head_point(unit) - spot)
+			for text: String in ["5", "12"]:
+				var steady: Vector2 = presentation.show_feedback(unit, text, presentation.call("_feedback_obstacles")).position
+				presentation.clear_feedback()
+				# -1은 흔들기 시작한 바로 그 프레임이다. 화면은 아직 그대로다.
+				for placed: int in range(-1, calm + 1):
+					_hold_shake(camera, calm if placed < 0 else placed)
+					if placed < 0:
+						camera._shake_strength = 0
+						camera.shake(CombatHitEffects.SHAKE_DOWN)
+					var popup: CombatPopup = presentation.show_feedback(unit, text, presentation.call("_feedback_obstacles"))
+					if popup.position != steady:
+						moved.append("%.1f배 %s %s 칸 %d: %s → %s" % [camera.zoom.x, text, spot, placed, steady, popup.position])
+					for time: float in [0.0, 0.05, 0.08, 0.3]:
+						popup.call("_process", time - popup._time)
+						for seen: int in range(calm + 1):
+							_hold_shake(camera, seen)
+							# 맵 1px은 떨어져 있다. 2배에서도 숫자가 커지는 순간에는 1px까지 좁아진다.
+							var rect: Rect2 = _drawn_rect(popup).grow(camera.zoom.x if time > 0.07 else 1.0)
+							if rect.intersects(panel) or not view.encloses(rect):
+								touched.append("%.1f배 %s %s 칸 %d→%d %.2f초 %s" % [camera.zoom.x, text, spot, placed, seen, time, rect])
+					presentation.clear_feedback()
+	_check(touched.is_empty(), "화면이 흔들려도 팝업은 정보 창과 화면 끝에 닿지 않는다: %d개 %s, 창 %s" % [touched.size(), touched.slice(0, 3), panel])
+	_check(moved.is_empty(), "흔들리는 중에 떠도 흔들리지 않을 때와 같은 자리에 뜬다: %d개 %s" % [moved.size(), moved.slice(0, 3)])
+	GameSettings.shake_enabled = shake_before
+	camera._shake_strength = 0
+	camera.set_process(true)
+	camera.reset()
+	await process_frame
+
+
+## 가장 센 흔들림의 index번째 칸에 화면을 세운다.
+func _hold_shake(camera: CombatCamera, index: int) -> void:
+	camera._shake_strength = CombatHitEffects.SHAKE_DOWN
+	camera._shake_elapsed = (index + 0.5) * CombatPresentation.duration(CombatCamera.SHAKE_STEP_TIME)
+	camera._apply()
 
 
 func _walk(presentation: CombatPresentation, unit: CombatUnit, path: Array[Vector2i]) -> void:
