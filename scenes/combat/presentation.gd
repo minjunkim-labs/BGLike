@@ -17,7 +17,7 @@ const DEFAULT_ARROW_POINT: Vector2 = Vector2(48, 32)
 const ARROW_TEXTURE: Texture2D = preload("res://scenes/combat/art/effects/arrow/arrow.png")
 ## 곡사 투사체(쐐기돌)의 비행 시간(기본값).
 const LOB_FLIGHT_TIME: float = 0.3
-## 두 장짜리 공격(풋내기 야만인을 뺀 적, 돌멩이 요정)과 활 후려치기의 기본 시간. 준비는 길게, 타격은 짧게 두고 닿은 자세로 잠깐 멈춘 뒤 돌아온다.
+## 두 장짜리 공격(풋내기 야만인과 엄마 거미를 뺀 적, 돌멩이 요정)과 활 후려치기의 기본 시간. 준비는 길게, 타격은 짧게 두고 닿은 자세로 잠깐 멈춘 뒤 돌아온다.
 const WINDUP_TIME: float = 0.16
 const STRIKE_TIME: float = 0.035
 const STRIKE_HOLD_TIME: float = 0.09
@@ -28,7 +28,7 @@ const STRIKE_STEP: float = 6.0
 const SHOT_RECOIL_STEP: float = 1.5
 ## 여러 장으로 휘두르며 대상 쪽으로 나가는 거리(논리 px). 무기가 짧아 제자리에서는 대상에 못 미치는 유닛만 적는다.
 ## 그림이 이미 발을 내디디므로 STRIKE_STEP보다 짧다.
-const SWING_STEPS: Dictionary[String, float] = {"novice_barbarian": 4.0}
+const SWING_STEPS: Dictionary[String, float] = {"novice_barbarian": 4.0, "mother_spider": 4.0}
 ## 굴림을 기다리는 동안의 숨쉬기 반 박자(초)와 결과가 나온 뒤 힘을 모으며 물러서는 거리(논리 px).
 const BREATH_TIME: float = 0.18
 const BREATH_STEP: float = 0.5
@@ -501,7 +501,7 @@ func _on_gestured(actor: CombatUnit, cell: Vector2i, action: String) -> void:
 		return
 	var destination: Vector2 = _map.map_to_surface(cell) + CombatUnit.frame_offset(CombatUnit.BODY_POINT)
 	if action not in PUSH_ACTIONS:
-		_play_cast(actor)
+		_play_cast(actor, action)
 		return
 	var toward: Vector2 = _toward(actor, destination)
 	_drop_pose(actor)
@@ -514,9 +514,16 @@ func _on_gestured(actor: CombatUnit, cell: Vector2i, action: String) -> void:
 
 
 ## 피해 없이 부리는 동작의 몸짓. 공격 그림을 한 번 보이고 돌아온다.
-func _play_cast(actor: CombatUnit) -> void:
+func _play_cast(actor: CombatUnit, action: String) -> void:
 	_drop_pose(actor)
 	actor.play_attack()
+	if action == "spawn" and actor.has_swing():
+		# 내리꽂는 그림은 갓 태어난 새끼를 찌르는 것처럼 보인다. 몸을 낮춘 첫 장만 보인다.
+		actor.set_swing_frame(0, true)
+		var crouch: Tween = _new_pose(actor)
+		crouch.tween_interval(duration(WINDUP_TIME + STRIKE_HOLD_TIME))
+		crouch.tween_callback(actor.cancel_attack)
+		return
 	if actor.has_swing():
 		return
 	actor.set_swing_frame(CombatUnit.SIMPLE_RAISED_FRAME, true)

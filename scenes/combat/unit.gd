@@ -107,16 +107,17 @@ const SWING_FRAME_TIMES: Dictionary[String, Array] = {
 	"warrior": [0.035, 0.05, 0.035, 0.07, 0.055, 0.042],
 	"archer": [0.035, 0.05, 0.05, 0.07, 0.055, 0.042],
 	"mage": [0.035, 0.05, 0.035, 0.07, 0.055, 0.042],
-	# 적은 주사위를 보이지 않는다. 치켜든 도끼를 알아보도록 길게 들고, 두 장짜리 적과 같은 때에 닿는다.
+	# 적은 주사위를 보이지 않는다. 치켜든 도끼나 앞다리를 알아보도록 길게 들고, 두 장짜리 적과 같은 때에 닿는다.
 	"novice_barbarian": [0.055, 0.1, 0.04, 0.08, 0.055, 0.042],
+	"mother_spider": [0.055, 0.1, 0.04, 0.08, 0.055, 0.042],
 }
-## 여러 장 공격에서 자세를 다 잡은 장. 전사와 풋내기 야만인은 무기를 치켜들고, 궁수는 시위를 끝까지 당기고, 마법사는 지팡이를 치켜든다.
+## 여러 장 공격에서 자세를 다 잡은 장. 전사와 풋내기 야만인은 무기를 치켜들고, 궁수는 시위를 끝까지 당기고, 마법사는 지팡이를, 엄마 거미는 앞다리를 치켜든다.
 const SWING_RAISED_FRAME: int = 1
 ## 두 장짜리 공격과 후려치기의 준비 장과 타격 장.
 const SIMPLE_RAISED_FRAME: int = 0
 const SIMPLE_STRIKE_FRAME: int = 1
-## 칼·도끼가 닿거나 화살·쐐기돌이 떠나는 장.
-const SWING_STRIKE_FRAMES: Dictionary[String, int] = {"warrior": 3, "archer": 2, "mage": 3, "novice_barbarian": 3}
+## 칼·도끼·앞다리가 닿거나 화살·쐐기돌이 떠나는 장.
+const SWING_STRIKE_FRAMES: Dictionary[String, int] = {"warrior": 3, "archer": 2, "mage": 3, "novice_barbarian": 3, "mother_spider": 3}
 const PORTRAIT_FRAME: String = "res://scenes/combat/art/units/%s/idle/%s/000.png"
 const OUTLINE_COLOR: Color = Color("090b0e")
 const WEAPON_COLOR: Color = Color("f2e9d8")
