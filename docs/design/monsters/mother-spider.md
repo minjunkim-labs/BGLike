@@ -69,7 +69,7 @@
 ## 기절
 
 - 기절한 턴에는 새끼 낳기도 하지 못합니다. 기절은 행동을 막기 때문입니다.
-- 지금 아군이 기절을 거는 수단은 바위 굴리기 충돌뿐입니다([환경요소 4장](../combat/environment.md#4-바위-굴리기와-기절)). 충격 화살은 [#528](https://github.com/minjunkim-labs/BGLike/issues/528)에서 폐지했습니다.
+- 지금 아군이 기절을 거는 수단은 바위 굴리기 충돌([환경요소 4장](../combat/environment.md#4-바위-굴리기와-기절)), 강화한 [강철 돌진](../characters/warrior.md#강철-돌진), 2칸을 다 밀리지 못했을 때의 [지각 해일](../characters/mage.md#지각-해일)입니다. 충격 화살은 [#528](https://github.com/minjunkim-labs/BGLike/issues/528)에서 폐지했습니다.
 
 ## 미정
 

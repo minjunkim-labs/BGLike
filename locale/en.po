@@ -1733,6 +1733,7 @@ msgstr "lower die"
 #: scenes/combat/preparation_detail.gd
 #: scenes/combat/resolution.gd
 #: scenes/combat/status_clock.gd
+#: scenes/help_pages.gd
 #: scenes/hub/forge_screen.gd
 #: scenes/hub/shell_board.gd
 msgid "절대성공"
@@ -4482,7 +4483,7 @@ msgid ""
 "한 번 더 좌클릭하면 %d면 주사위를 굴립니다.\n"
 "적의 AC인 %d 이상이면 명중합니다."
 msgstr ""
-"Left-click again to roll a %d-sided die.\n"
+"Left-click again to roll your %d-sided die.\n"
 "Reach the enemy's AC, %d, to hit."
 
 #: scenes/combat/tutorial_content.gd
@@ -4563,8 +4564,8 @@ msgid "아이템을 캐릭터에게 끌어다 놓으세요."
 msgstr "Drag an item onto a character."
 
 #: scenes/combat/tutorial_content.gd
-msgid "스킬 포인트로 새 스킬을 배웁니다."
-msgstr "Spend skill points to learn new skills."
+msgid "스킬 포인트로 스킬을 배우거나 강화합니다."
+msgstr "Spend skill points to learn or upgrade skills."
 
 #: scenes/combat/tutorial_content.gd
 msgid "막이 바뀌면 HP가 가득 찹니다."
@@ -4882,6 +4883,18 @@ msgstr "Needed to succeed"
 #: scenes/help_pages.gd
 msgid "내성굴림: 대상이 굴림"
 msgstr "Save: The target rolls"
+
+#: scenes/help_pages.gd
+msgid "d12부터 주사위 강화로 추가"
+msgstr "Added by upgrading a d12 or d20"
+
+#: scenes/help_pages.gd
+msgid "명중·내성굴림: 무조건 성공"
+msgstr "Attack rolls, saves: Always succeed"
+
+#: scenes/help_pages.gd
+msgid "피해 굴림: 가장 높은 수"
+msgstr "Damage rolls: The highest number"
 
 #: scenes/help_pages.gd
 msgid "능력치 주사위마다 1면"

@@ -1725,6 +1725,7 @@ msgstr "낮은 눈"
 #: scenes/combat/preparation_detail.gd
 #: scenes/combat/resolution.gd
 #: scenes/combat/status_clock.gd
+#: scenes/help_pages.gd
 #: scenes/hub/forge_screen.gd
 #: scenes/hub/shell_board.gd
 msgid "절대성공"
@@ -4549,8 +4550,8 @@ msgid "아이템을 캐릭터에게 끌어다 놓으세요."
 msgstr "아이템을 캐릭터에게 끌어다 놓으세요."
 
 #: scenes/combat/tutorial_content.gd
-msgid "스킬 포인트로 새 스킬을 배웁니다."
-msgstr "스킬 포인트로 새 스킬을 배웁니다."
+msgid "스킬 포인트로 스킬을 배우거나 강화합니다."
+msgstr "스킬 포인트로 스킬을 배우거나 강화합니다."
 
 #: scenes/combat/tutorial_content.gd
 msgid "막이 바뀌면 HP가 가득 찹니다."
@@ -4868,6 +4869,18 @@ msgstr "성공 기준"
 #: scenes/help_pages.gd
 msgid "내성굴림: 대상이 굴림"
 msgstr "내성굴림: 대상이 굴림"
+
+#: scenes/help_pages.gd
+msgid "d12부터 주사위 강화로 추가"
+msgstr "d12부터 주사위 강화로 추가"
+
+#: scenes/help_pages.gd
+msgid "명중·내성굴림: 무조건 성공"
+msgstr "명중·내성굴림: 무조건 성공"
+
+#: scenes/help_pages.gd
+msgid "피해 굴림: 가장 높은 수"
+msgstr "피해 굴림: 가장 높은 수"
 
 #: scenes/help_pages.gd
 msgid "능력치 주사위마다 1면"

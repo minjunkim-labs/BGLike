@@ -103,7 +103,7 @@
 | [dev-request-shared-unique.md](planning/dev-request-shared-unique.md) | 현역 (구현 완료·검수 대기) | 구현·기획 검수가 끝나면 |
 | [dev-request-mage-unique.md](planning/dev-request-mage-unique.md) | 현역 (구현 완료·검수 대기) | 구현·기획 검수가 끝나면 |
 | [dev-request-mage-sprite.md](planning/dev-request-mage-sprite.md) | 현역 (구현 완료·검수 대기) | 도트 검수가 끝나면 |
-| [growth-rework.md](planning/growth-rework.md) | 기획 중 (구현 전) | 개편을 구현하고 `design/` 문서에 옮기면 |
+| [growth-rework.md](planning/growth-rework.md) | 현역 (구현 완료, 난이도만 남음) | 난이도([#1231](https://github.com/minjunkim-labs/BGLike/issues/1231))를 맞추면 |
 | [tutorial-draft.md](planning/tutorial-draft.md) | 확정 (2026-12-23 기획자 답, [#900](https://github.com/minjunkim-labs/BGLike/issues/900)) 뒤 같은 날 [바뀜](planning/tutorial-draft.md#8-정한-뒤에-바꾼-것-2026-12-23). 구현함 | 답을 반영해 구현·기획 검수가 끝나면 |
 
 ### 3-5. 이미지

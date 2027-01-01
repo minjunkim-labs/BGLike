@@ -140,6 +140,8 @@
 | 칸 | tile | 높이 | height |
 | 명중굴림 | attack roll | 내성굴림 | save |
 | 유리 / 불리 | advantage / disadvantage | 절대성공 / 절대실패 | absolute success / absolute failure |
+| 주사위 강화 | die upgrade | 스킬 포인트 | skill point |
+| 스킬 강화 | skill upgrade | 배우기 / 배움 | learn / learned |
 | 피해 / 회복 | damage / healing | 방어막 | shield |
 | 기본 공격 | basic attack | 기회 공격 | opportunity attack |
 | 마법 슬롯 | spell slot | 집중 | concentration |
@@ -152,7 +154,7 @@
 | 조개 수집 동아리 | Shell Club | 조개 | shell |
 | 구매가 / 판매가 | buy price / sell price | 정비로 이동(거점 시설) | To Gear Up |
 | 재련소 | Forge | 재련 / 분해 | refine / dismantle |
-| 강화(수치에 붙은 합) | refined | 고정 / 고정됨(재련) | hold / held |
+| 강화(재련으로 붙은 합) | refined | 고정 / 고정됨(재련) | hold / held |
 | 파손(재련) | break, broken | 유지 / 성공(재련) | keep / success |
 | 착용 조건 | requires | 내구도 | durability |
 | 낙사 | fatal fall | 저항(내성굴림 성공) | resisted |
