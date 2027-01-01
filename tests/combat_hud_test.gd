@@ -376,7 +376,7 @@ func _test_ability_panel_tooltips() -> void:
 	var str_slot: CombatUnitCard.AbilitySlot = slots[CombatUnit.Ability.STRENGTH]
 	_check(str_slot.modifier_label.visible and str_slot.modifier_label.text == "+2"
 		and str_slot.modifier_label.get_theme_color("font_color") == CombatActionRules.GOOD_COLOR
-		and str_slot.tooltip_text == HoverTooltip.layered("힘 d20+2\n주사위: 6~24\n공격: 명중과 피해", "스킬: 밀치기\n내성: 만능팔, 개미지옥\n거리: 기름병\n절대실패(20면 중 1면): 명중·내성 실패"),
+		and str_slot.tooltip_text == HoverTooltip.layered("힘 d20+2\n주사위: 6~24\n공격: 명중과 피해", "스킬: 밀치기\n내성: 만능팔, 개미지옥\n절대실패(20면 중 1면): 명중·내성 실패"),
 		"장비 가감은 주사위 뒤에 초록 +2, 설명은 나오는 눈과 쓰는 곳: " + str_slot.tooltip_text)
 	_check(str_slot.attack_mark.visible and slots.filter(func(slot: CombatUnitCard.AbilitySlot) -> bool: return slot.attack_mark.visible).size() == 1,
 		"기본 공격에 쓰는 능력치 하나에만 칼 표시")
@@ -391,7 +391,7 @@ func _test_ability_panel_tooltips() -> void:
 	detail_key.physical_keycode = KEY_F
 	detail_key.pressed = true
 	tooltip.call("_input", detail_key)
-	_check("힘 d20+2  [F] 접기\n" in tooltip.shown_text() and tooltip.shown_text().ends_with("\n스킬: 밀치기\n내성: 만능팔, 개미지옥\n거리: 기름병\n절대실패(20면 중 1면): 명중·내성 실패"),
+	_check("힘 d20+2  [F] 접기\n" in tooltip.shown_text() and tooltip.shown_text().ends_with("\n스킬: 밀치기\n내성: 만능팔, 개미지옥\n절대실패(20면 중 1면): 명중·내성 실패"),
 		"F를 누르면 나머지 쓰임을 펼침: " + tooltip.shown_text())
 	tooltip.call("_input", detail_key)
 	_check("스킬:" not in tooltip.shown_text(), "F를 다시 누르면 접음: " + tooltip.shown_text())
@@ -1416,8 +1416,7 @@ func _test_roll_popups() -> void:
 	archer.bonus_action_left = 1
 	target.cell = Vector2i(5, 4)
 	target.is_stunned = false
-	# 뒤의 두 값은 아래 회복 물약이 쓴다.
-	actions.dice = ScriptedDice.new([10, 2, 3], [target.get_ability_sides(CombatUnit.Ability.STRENGTH), 4, 4])
+	actions.dice = ScriptedDice.new([10], [target.get_ability_sides(CombatUnit.Ability.STRENGTH)])
 	_check(actions.shove(archer, target) and target.cell == Vector2i(5, 4) and emitted == ["저항"],
 		"버틴 대상 위에는 `버팀`만 표시: %s" % str(emitted))
 	archer.cell = archer_cell
@@ -1592,8 +1591,8 @@ func _test_layout() -> void:
 
 # 640×360 하단 1줄 스킬 독 픽셀 예산 계산(#910).
 func _test_dock_budget() -> void:
-	_check(CombatTurnHud.dock_body_width([1, 5, 8, 1]) == 468, "최악 15칸(1+5+8+1) 독 본체 폭은 정확히 468px")
-	_check(CombatTurnHud.dock_body_width([1, 6, 8, 1]) == 498, "상한 16칸(1+6+8+1) 독 본체 폭은 정확히 498px")
+	_check(CombatTurnHud.dock_body_width([1, 5, 8, 1]) == 468, "15칸(1+5+8+1) 독 본체 폭은 정확히 468px")
+	_check(CombatTurnHud.dock_body_width([1, 5, 9, 1]) == 498, "최악이자 상한인 16칸(1+5+9+1) 독 본체 폭은 정확히 498px")
 	for who: CombatUnit in [units[0], units[1]]:
 		var total_slots: int = 0
 		for passive: String in CombatActionRules.PASSIVES:
@@ -1601,13 +1600,15 @@ func _test_dock_budget() -> void:
 				total_slots += 1
 		for group: Array in CombatActionRules.GROUPS:
 			for action: String in group:
-				if CombatActionRules.belongs_to(who, action):
+				if CombatActionRules.belongs_to(who, action) and action not in CombatActionRules.POTION_ITEM:
 					total_slots += 1
+		# 물약은 가진 종류만 보이고 물약 칸은 셋이다(#1229).
+		total_slots += mini(actions.loot.potion_limit(), CombatActionRules.POTION_ITEM.size())
 		_check(total_slots <= CombatTurnHud.DOCK_MAX_SLOTS, "%s 전체 슬롯 %d개 <= 상한 %d개" % [
 			who.get_display_name(), total_slots, CombatTurnHud.DOCK_MAX_SLOTS])
 
 
-# 하단 1줄 스킬 독은 최악 구성(궁수 물약+기름병+유유자적)에서도 28×28 고정, 전체 높이 49px, 턴 종료와 12px 이상 떨어진다(#910).
+# 하단 1줄 스킬 독은 최악 구성(궁수 물약 세 종류+오죽 통아 각궁+유유자적)에서도 28×28 고정, 전체 높이 49px, 턴 종료와 12px 이상 떨어진다(#910).
 func _test_skill_panel_fixed() -> void:
 	_test_dock_budget()
 	_reset_units()
@@ -1615,7 +1616,8 @@ func _test_skill_panel_fixed() -> void:
 	var dock_body: Control = hud.get("_dock_body") as Control
 	var archer: CombatUnit = units[1]
 	var warrior: CombatUnit = units[0]
-	archer.potions.assign(["healing_potion", "oil_bottle"])
+	archer.potions.assign(["healing_potion", "poison_fog_bottle", "water_bottle"])
+	archer.weapon = actions.loot.make_item("oji_bow", {"attack_bonus": 1, "damage_bonus": 1, "barrage_cap": 2})
 	archer.armor = actions.loot.make_item("wanderer_armor", {"defense_bonus": 1, "max_hit_points": 2})
 	for size: Vector2i in [Vector2i(1280, 720), Vector2i(1920, 1080)]:
 		root.size = size
@@ -1647,13 +1649,14 @@ func _test_skill_panel_fixed() -> void:
 		await process_frame
 		await process_frame
 		var action_slots: Array[Button] = hud.get("_action_slots")
-		var fits: bool = action_slots.size() >= 13
+		var fits: bool = action_slots.size() >= 14
 		for button: Button in action_slots:
 			fits = (fits and is_equal_approx(button.global_position.y, action_slots[0].global_position.y)
 				and button.size == Vector2(CombatTurnHud.SLOT_SIZE, CombatTurnHud.SLOT_SIZE)
 				and button.get_theme_constant("icon_max_width") == CombatActionRules.ICON_SIZE)
 		_check(fits, "%s: 최악 궁수 스킬 독은 단일 가로 줄, 28×28 고정, 아이콘 24 유지 (count=%d)" % [size, action_slots.size()])
 	archer.potions.clear()
+	archer.weapon = {}
 	archer.armor = {}
 	root.size = Vector2i(1280, 720)
 	await process_frame

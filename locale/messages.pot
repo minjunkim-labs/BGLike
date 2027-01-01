@@ -200,7 +200,22 @@ msgstr ""
 
 #: scenes/combat/action_rules.gd
 #: scenes/combat/item_data.json
+msgid "마나 물약"
+msgstr ""
+
+#: scenes/combat/action_rules.gd
+#: scenes/combat/item_data.json
 msgid "기름병"
+msgstr ""
+
+#: scenes/combat/action_rules.gd
+#: scenes/combat/item_data.json
+msgid "독안개 병"
+msgstr ""
+
+#: scenes/combat/action_rules.gd
+#: scenes/combat/item_data.json
+msgid "물병"
 msgstr ""
 
 #: scenes/combat/action_rules.gd
@@ -432,6 +447,28 @@ msgid ""
 "진입, 이탈: 턴마다 한 번 내성굴림\n"
 "불이 닿으면: 위의 대상에게 화상 %d중첩, 최대 %d중첩\n"
 "소모: 기름병 1개"
+msgstr ""
+
+#: scenes/combat/action_rules.gd
+msgid ""
+"사용 가능: 마법사만\n"
+"회복량: 최대 %d칸까지"
+msgstr ""
+
+#: scenes/combat/action_rules.gd
+msgid ""
+"아군도 걸립니다.\n"
+"조준 불가: 가려진 칸\n"
+"내성굴림: 깔릴 때, 들어갈 때, 안에서 턴을 시작할 때\n"
+"독: %d턴 지속, 턴 시작 시 건강 %d 이상이면 1중첩 해제\n"
+"소모: 독안개 병 1개"
+msgstr ""
+
+#: scenes/combat/action_rules.gd
+msgid ""
+"조준 불가: 가려진 칸\n"
+"물 칸: 명중굴림 불리, 화상 면역\n"
+"소모: 물병 1개"
 msgstr ""
 
 #: scenes/combat/action_rules.gd
@@ -761,7 +798,7 @@ msgid ""
 msgstr ""
 
 #: scenes/combat/actions.gd
-msgid "%s 기름병 사용"
+msgid "%s %s 사용"
 msgstr ""
 
 #: scenes/combat/actions.gd
@@ -857,9 +894,14 @@ msgid ""
 msgstr ""
 
 #: scenes/combat/actions.gd
-msgid ""
-"물 칸\n"
-"명중굴림 불리 · 화상 해제"
+#: scenes/combat/grounds.gd
+#: scenes/combat/status_clock.gd
+msgid "물 칸"
+msgstr ""
+
+#: scenes/combat/actions.gd
+#: scenes/combat/grounds.gd
+msgid "명중굴림 불리 · 화상 해제"
 msgstr ""
 
 #: scenes/combat/actions.gd
@@ -975,6 +1017,14 @@ msgstr ""
 
 #: scenes/combat/actions.gd
 msgid "HP가 이미 최대"
+msgstr ""
+
+#: scenes/combat/actions.gd
+msgid "마법사만 사용 가능"
+msgstr ""
+
+#: scenes/combat/actions.gd
+msgid "마법 슬롯이 이미 최대"
 msgstr ""
 
 #: scenes/combat/actions.gd
@@ -1130,6 +1180,10 @@ msgstr ""
 
 #: scenes/combat/actions.gd
 msgid "물약"
+msgstr ""
+
+#: scenes/combat/actions.gd
+msgid "%s 마나 물약: 마법 슬롯 %d/%d"
 msgstr ""
 
 #: scenes/combat/actions.gd
@@ -1609,6 +1663,10 @@ msgstr ""
 
 #: scenes/combat/grounds.gd
 msgid "%s 기름 장판: %d칸"
+msgstr ""
+
+#: scenes/combat/grounds.gd
+msgid "%s 물 칸: %d칸"
 msgstr ""
 
 #: scenes/combat/grounds.gd
@@ -2390,6 +2448,14 @@ msgid "바닥 아이템 · %s"
 msgstr ""
 
 #: scenes/combat/selection.gd
+msgid "독안개를 깔 칸"
+msgstr ""
+
+#: scenes/combat/selection.gd
+msgid "물 칸으로 바꿀 칸"
+msgstr ""
+
+#: scenes/combat/selection.gd
 msgid "기름을 깔 칸"
 msgstr ""
 
@@ -2398,11 +2464,15 @@ msgid "3×3칸, %d턴"
 msgstr ""
 
 #: scenes/combat/selection.gd
-msgid "십자 5칸, %d턴"
+msgid "던지기"
 msgstr ""
 
 #: scenes/combat/selection.gd
-msgid "던지기"
+msgid "대상: %s"
+msgstr ""
+
+#: scenes/combat/selection.gd
+msgid "아군도 걸림"
 msgstr ""
 
 #: scenes/combat/selection.gd
@@ -2576,15 +2646,7 @@ msgid "중심 칸"
 msgstr ""
 
 #: scenes/combat/selection.gd
-msgid "대상: %s"
-msgstr ""
-
-#: scenes/combat/selection.gd
 msgid "아군도 맞음"
-msgstr ""
-
-#: scenes/combat/selection.gd
-msgid "아군도 걸림"
 msgstr ""
 
 #: scenes/combat/selection.gd
@@ -2762,6 +2824,18 @@ msgstr ""
 
 #: scenes/combat/skill_guide.gd
 msgid "밟으면 넘어지는 기름 장판을 깝니다."
+msgstr ""
+
+#: scenes/combat/skill_guide.gd
+msgid "마법 슬롯 1칸을 회복합니다."
+msgstr ""
+
+#: scenes/combat/skill_guide.gd
+msgid "독을 부여하는 안개를 깝니다."
+msgstr ""
+
+#: scenes/combat/skill_guide.gd
+msgid "바닥을 물 칸으로 바꾸고 기름, 불, 화상을 지웁니다."
 msgstr ""
 
 #: scenes/combat/skill_guide.gd
@@ -3122,6 +3196,10 @@ msgid "피해 보너스"
 msgstr ""
 
 #: scenes/combat/skill_guide.gd
+msgid "%d (건강 주사위의 면 수 + %d)"
+msgstr ""
+
+#: scenes/combat/skill_guide.gd
 msgid "오르기"
 msgstr ""
 
@@ -3151,6 +3229,14 @@ msgstr ""
 
 #: scenes/combat/skill_guide.gd
 msgid "솜씨 %d 이상, 실패하면 넘어짐"
+msgstr ""
+
+#: scenes/combat/skill_guide.gd
+msgid "건강 %d 이상"
+msgstr ""
+
+#: scenes/combat/skill_guide.gd
+msgid "명중굴림 불리"
 msgstr ""
 
 #: scenes/combat/skill_guide.gd
@@ -3297,10 +3383,6 @@ msgstr ""
 
 #: scenes/combat/skill_guide.gd
 msgid "%s, 범위 3×3"
-msgstr ""
-
-#: scenes/combat/skill_guide.gd
-msgid "%s, 십자 5칸"
 msgstr ""
 
 #: scenes/combat/skill_guide.gd
@@ -3625,10 +3707,6 @@ msgstr ""
 msgid ""
 "산만함\n"
 "명중굴림과 내성굴림 불리"
-msgstr ""
-
-#: scenes/combat/status_clock.gd
-msgid "물 칸"
 msgstr ""
 
 #: scenes/combat/status_clock.gd
@@ -5311,13 +5389,31 @@ msgid "철검"
 msgstr ""
 
 #: scenes/combat/item_data.json
-msgid "보조 행동: HP 4~10 회복"
+msgid ""
+"보조 행동: HP 회복\n"
+"회복량: 건강 주사위의 면 수 + 2 (d6이면 8)"
+msgstr ""
+
+#: scenes/combat/item_data.json
+msgid "보조 행동: 마법 슬롯 1칸 회복 (마법사만)"
 msgstr ""
 
 #: scenes/combat/item_data.json
 msgid ""
-"보조 행동: 십자 5칸에 기름, 3턴 지속\n"
+"보조 행동: 3×3칸에 기름, 3턴 지속\n"
 "솜씨 내성 실패 시 넘어짐"
+msgstr ""
+
+#: scenes/combat/item_data.json
+msgid ""
+"보조 행동: 3×3칸에 독안개, 3턴 지속\n"
+"건강 내성 실패 시 독 1중첩, 3턴 지속"
+msgstr ""
+
+#: scenes/combat/item_data.json
+msgid ""
+"보조 행동: 3×3칸을 물 칸으로 변경, 3턴 지속\n"
+"기름, 불, 화상 제거"
 msgstr ""
 
 #: scenes/combat/item_data.json

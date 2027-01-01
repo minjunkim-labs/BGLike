@@ -113,12 +113,12 @@ func _loot_with(base: CombatLoot, overrides: Dictionary) -> CombatLoot:
 func _test_catalog_and_validation(loot: CombatLoot) -> void:
 	_check(loot.bag_limit() == 12 and loot.potion_limit() == 3
 		and is_equal_approx(loot.extra_drop_chance(), 0.35), "카탈로그 한도와 추가 드랍 확률을 메서드로 조회한다")
-	_check(loot.item_ids() == ["trial_weapon", "trial_armor", "healing_potion", "oil_bottle",
+	_check(loot.item_ids() == ["trial_weapon", "trial_armor", "healing_potion", "mana_potion", "oil_bottle", "poison_fog_bottle", "water_bottle",
 			"nolbu_granary", "honor_recovery", "bracken_armor", "shortbow", "wind_bow", "oji_bow", "wanderer_armor",
 			"groundwater_guide", "obsidian_robe", "ninth_life"]
 		and loot.item_ids("weapon") == ["trial_weapon", "honor_recovery", "shortbow", "wind_bow", "oji_bow", "groundwater_guide"]
 		and loot.item_ids("armor") == ["trial_armor", "nolbu_granary", "bracken_armor", "wanderer_armor", "obsidian_robe", "ninth_life"]
-		and loot.item_ids("potion") == ["healing_potion", "oil_bottle"], "종류별 아이템 id 목록을 조회한다")
+		and loot.item_ids("potion") == ["healing_potion", "mana_potion", "oil_bottle", "poison_fog_bottle", "water_bottle"], "종류별 아이템 id 목록을 조회한다")
 	var def_copy: Dictionary = loot.definition("trial_weapon")
 	def_copy["name"] = "변경됨"
 	_check(loot.definition("trial_weapon").get("name") == "철검" and loot.definition("missing").is_empty(),
@@ -197,7 +197,7 @@ func _test_floor_loot(loot: CombatLoot) -> void:
 	_check(not CombatFloorLoot.is_valid_state(null, size, 4, valid), "저장 칸이 없으면 거부")
 
 
-## #575: 물약류는 회복 물약과 기름병 두 종류이고 id로 구분한다.
+## #575: 물약류는 다섯 종류이고(#1229) id로 구분한다.
 func _test_potion_kinds() -> void:
 	var loot: CombatLoot = CombatLoot.new()
 	var ids: Array[String] = loot.item_ids()
@@ -210,11 +210,10 @@ func _test_potion_kinds() -> void:
 		"기름병 항목: 물약류, 비중1, 수치 없음")
 	_check(loot.potion_definition("healing_potion").get("name") == "회복 물약" and loot.potion_definition("trial_weapon").is_empty()
 		and loot.potion_definition("없는 물약").is_empty(), "물약 조회는 물약류 id만 돌려준다")
-	# 표 번호 8(2+2+3+1)은 기름병, 5~7은 회복 물약, 3~4는 방어구다.
-	var scripted: CombatDice = ScriptedDice.new([8, 7, 6, 4]).then_seeded()
-	_check(loot.roll_item(scripted, 1)["id"] == "oil_bottle" and loot.roll_item(scripted, 1)["id"] == "healing_potion"
-		and loot.roll_item(scripted, 1)["id"] == "healing_potion" and loot.roll_item(scripted, 1)["id"] == "trial_armor",
-		"고정 표 번호로 기름병이 드랍 풀에서 나온다")
+	# 장비 4(2+2)와 물약 8(4+1+1+1+1)을 반반으로 맞춘 64칸 표: 무기 1~16, 방어구 17~32, 회복 물약 33~48, 나머지 물약은 4칸씩이다.
+	for row: Array in [[17, "trial_armor"], [32, "trial_armor"], [33, "healing_potion"], [48, "healing_potion"], [49, "mana_potion"],
+			[53, "oil_bottle"], [57, "poison_fog_bottle"], [61, "water_bottle"], [64, "water_bottle"]]:
+		_check(loot.roll_item(ScriptedDice.new([row[0]], [64]).then_seeded(), 1)["id"] == row[1], "표 번호 %d은 %s" % row)
 	_check(loot.is_valid_item(loot.make_item("oil_bottle")) and not loot.is_valid_item(oil),
 		"기름병 {id, stats}는 유효하고 카탈로그 정의 전체는 저장 아이템으로 거부한다")
 	_check(loot.is_valid_potions([]) and loot.is_valid_potions(["healing_potion", "oil_bottle", "oil_bottle"])
@@ -611,17 +610,18 @@ func _test_armor_hit_points(loot: CombatLoot) -> void:
 	drinker.is_ally = true
 	var catalog: CombatLoot = CombatLoot.new()
 	var healing: String = catalog.describe(catalog.make_item("healing_potion"))
-	_check(CombatSkillGuide.facts(drinker, "potion").any(func(fact: CombatSkillGuide.Fact) -> bool: return fact.icon == "hp" and "HP %s 회복" % fact.full in healing),
-		"회복 물약 효과: " + healing)
+	_check(CombatSkillGuide.facts(drinker, "potion").any(func(fact: CombatSkillGuide.Fact) -> bool: return fact.icon == "hp" and fact.value == str(drinker.get_ability_sides(CombatUnit.Ability.HEALTH) + 2)),
+		"회복 물약은 마시는 캐릭터의 회복량을 보인다")
+	_check("건강 주사위의 면 수 + 2 (d6이면 8)" in healing, "회복 물약 효과: " + healing)
 	# 조건과 예외는 한 줄 핵심에서 빠지고 F로 펼친다.
 	for id: String in ["bracken_armor", "ninth_life", "oji_bow"]:
 		var rare: Dictionary = catalog.make_item(id, {"barrage_cap": 3} if id == "oji_bow" else {})
 		_check("\n" not in catalog.effect_description_of(rare) and not catalog.effect_detail_of(rare).is_empty() and "%d" not in catalog.effect_description_of(rare), "효과는 한 줄이고 예외가 따로 있음: " + id)
 	_check("보스 제외" in catalog.effect_detail_of(catalog.make_item("bracken_armor")) and "낙사" in catalog.effect_detail_of(catalog.make_item("ninth_life")), "예외에 보스와 낙사가 남음")
 	var oil: String = catalog.describe(catalog.make_item("oil_bottle"))
-	_check("십자 %d칸" % CombatGrounds.cross_cells(Vector2i.ZERO).size() in oil and "%d턴" % CombatGrounds.TURNS in oil,
+	_check("3×3칸" in oil and "%d턴" % CombatGrounds.TURNS in oil,
 		"기름병 효과: " + oil)
-	for potion: String in ["potion", "oil_bottle"]:
+	for potion: String in CombatActionRules.POTION_ITEM:
 		_check(CombatActionRules.resource_of(potion) == CombatUnit.TurnResource.BONUS_ACTION, "물약은 보조 행동: " + potion)
 	drinker.free()
 	unit.free()
@@ -664,6 +664,7 @@ func _test_icons(loot: CombatLoot) -> void:
 	var expected: Dictionary = {
 		"trial_weapon": "sword", "shortbow": "bow", "wind_bow": "wind_bow",
 		"oji_bow": "oji_bow", "wanderer_armor": "wanderer_armor", "trial_armor": "armor", "healing_potion": "potion", "oil_bottle": "oil_bottle",
+		"mana_potion": "mana_potion", "poison_fog_bottle": "poison_fog_bottle", "water_bottle": "water_bottle",
 		"nolbu_granary": "nolbu_granary", "honor_recovery": "honor_recovery", "bracken_armor": "bracken_armor", "ninth_life": "ninth_life",
 		"groundwater_guide": "groundwater_guide", "obsidian_robe": "obsidian_robe",
 	}
@@ -680,7 +681,8 @@ func _test_icons(loot: CombatLoot) -> void:
 		_check(archer_path.get_file() == expected_archer
 			and load(archer_path) is Texture2D, "궁수 경로도 각 아이템 정의의 공용 아이콘을 반환: " + id)
 	# #577: 물약 칸의 작은 아이콘은 종류마다 32px 원본이다.
-	var pips: Dictionary = {"healing_potion": "potion_pip.png", "oil_bottle": "oil_bottle_pip.png"}
+	var pips: Dictionary = {"healing_potion": "potion_pip.png", "oil_bottle": "oil_bottle_pip.png", "mana_potion": "mana_potion_pip.png",
+		"poison_fog_bottle": "poison_fog_bottle_pip.png", "water_bottle": "water_bottle_pip.png"}
 	for id: String in pips:
 		var pip_texture: Texture2D = load(loot.pip_icon_path(id)) as Texture2D
 		_check(pip_texture != null and pip_texture.get_size() == Vector2(32, 32) and loot.pip_icon_path(id).get_file() == pips[id],
@@ -775,7 +777,8 @@ func _test_act_values(loot: CombatLoot, dice: CombatDice) -> void:
 		weights[id] = int(definition["weight"])
 	_check(weights == {
 			"trial_weapon": 2, "shortbow": 2, "wind_bow": 1,
-			"oji_bow": 1, "wanderer_armor": 1, "trial_armor": 2, "healing_potion": 3, "oil_bottle": 1,
+			"oji_bow": 1, "wanderer_armor": 1, "trial_armor": 2, "healing_potion": 4, "mana_potion": 1, "oil_bottle": 1,
+			"poison_fog_bottle": 1, "water_bottle": 1,
 			"nolbu_granary": 1, "honor_recovery": 1, "bracken_armor": 1, "ninth_life": 1,
 			"groundwater_guide": 1, "obsidian_robe": 1,
 		}
@@ -2004,7 +2007,7 @@ func _test_accidental_advance() -> void:
 	await process_frame
 
 
-## 파티 직업별 드랍 풀: 유니크는 어느 파티에도 없고, 무기는 파티가 낄 수 있는 일반 무기만 나온다(#1169).
+## 파티 직업별 드랍 풀: 유니크는 어느 파티에도 없고, 무기는 파티가 낄 수 있는 일반 무기만(#1169), 마나 물약은 마법사가 있을 때만 나온다(#1229).
 func _test_drop_pool_party_filter(loot: CombatLoot) -> void:
 	var warrior: CombatUnit = CombatUnit.new()
 	warrior.kind = CombatUnit.Kind.WARRIOR
@@ -2012,13 +2015,15 @@ func _test_drop_pool_party_filter(loot: CombatLoot) -> void:
 	archer.kind = CombatUnit.Kind.ARCHER
 	var mage: CombatUnit = CombatUnit.new()
 	mage.kind = CombatUnit.Kind.MAGE
-	var others: Array[String] = ["trial_armor", "healing_potion", "oil_bottle"]
+	var others: Array[String] = ["trial_armor", "healing_potion", "oil_bottle", "poison_fog_bottle", "water_bottle"]
 	for case: Array in [[[warrior, archer], ["trial_weapon", "shortbow"]], [[warrior, mage], ["trial_weapon", "shortbow"]],
 			[[archer, mage], ["shortbow"]], [[warrior, warrior], ["trial_weapon"]], [[], ["trial_weapon", "shortbow"]]]:
 		var party: Array[CombatUnit] = []
 		party.assign(case[0])
 		var expected: Array[String] = others.duplicate()
 		expected.append_array(case[1])
+		if party.is_empty() or mage in party:
+			expected.append("mana_potion")
 		expected.sort()
 		for act: int in range(1, 4):
 			var dice: CombatDice = CombatDice.new()
@@ -2028,6 +2033,10 @@ func _test_drop_pool_party_filter(loot: CombatLoot) -> void:
 				seen[reward.id] = true
 			var ids: Array[String] = seen.keys()
 			ids.sort()
+			var shelf: Dictionary[String, bool] = {}
+			for _draw: int in range(200):
+				shelf[loot.roll_normal("potion", dice, act, party).id] = true
+			_check(shelf.has("mana_potion") == expected.has("mana_potion"), "종류를 정한 물약 추첨(상점, 조개 동아리)도 같은 조건")
 			_check(ids == expected, "%d막 파티 %s의 드랍: %s" % [act, party.map(func(unit: CombatUnit) -> int: return unit.kind), ids])
 	for unit: CombatUnit in [warrior, archer, mage]:
 		unit.free()
@@ -2044,22 +2053,27 @@ func _test_drop_roll(loot: CombatLoot) -> void:
 	var archers: Array[CombatUnit] = [archer, archer]
 	var empty: Array[CombatUnit] = []
 	# 유니크 관문이 없으므로 첫 굴림이 곧 카테고리 표다. 확률 준비값을 주지 않아 chance()를 부르면 부족으로 보고된다.
-	_check(loot.roll_item(ScriptedDice.new([1, 1, 1, 2], [8, 2, 2, 3]), 1, both).get("id") == "trial_weapon", "첫 굴림은 카테고리")
-	_check(loot.roll_item(ScriptedDice.new([8], [8]), 2, both).get("id") == "oil_bottle", "표 번호 8은 기름병")
-	_check(loot.roll_item(ScriptedDice.new([1, 2], [8, 2]).then_seeded(), 2, empty).get("id") == "shortbow", "빈 파티의 일반 무기는 두 무기 중 균등")
-	_check(loot.roll_item(ScriptedDice.new([1, 1], [8, 2]).then_seeded(), 2, both).get("id") == "trial_weapon", "전사+궁수 무기 1번은 철검")
-	_check(loot.roll_item(ScriptedDice.new([1, 2], [8, 2]).then_seeded(), 2, both).get("id") == "shortbow", "전사+궁수 무기 2번은 단궁")
-	_check(loot.roll_item(ScriptedDice.new([1, 1], [8, 1]).then_seeded(), 2, warriors).get("id") == "trial_weapon", "전사만 있으면 철검")
-	_check(loot.roll_item(ScriptedDice.new([1, 1], [8, 1]).then_seeded(), 2, archers).get("id") == "shortbow", "궁수만 있어도 표 번호 1이 무기")
+	_check(loot.roll_item(ScriptedDice.new([1, 1, 1, 2], [56, 2, 2, 3]), 1, both).get("id") == "trial_weapon", "첫 굴림은 카테고리")
+	_check(loot.roll_item(ScriptedDice.new([45], [56]), 2, both).get("id") == "oil_bottle", "표 번호 45는 기름병")
+	_check(loot.roll_item(ScriptedDice.new([1, 2], [64, 2]).then_seeded(), 2, empty).get("id") == "shortbow", "빈 파티의 일반 무기는 두 무기 중 균등")
+	_check(loot.roll_item(ScriptedDice.new([1, 1], [56, 2]).then_seeded(), 2, both).get("id") == "trial_weapon", "전사+궁수 무기 1번은 철검")
+	_check(loot.roll_item(ScriptedDice.new([1, 2], [56, 2]).then_seeded(), 2, both).get("id") == "shortbow", "전사+궁수 무기 2번은 단궁")
+	_check(loot.roll_item(ScriptedDice.new([1, 1], [56, 1]).then_seeded(), 2, warriors).get("id") == "trial_weapon", "전사만 있으면 철검")
+	_check(loot.roll_item(ScriptedDice.new([1, 1], [56, 1]).then_seeded(), 2, archers).get("id") == "shortbow", "궁수만 있어도 표 번호 1이 무기")
 	var only_unique: CombatLoot = CombatLoot.new({"bag_limit": 12, "potion_limit": 3, "extra_drop_chance": 0.0,
 		"items": [loot.definition("oji_bow")]})
 	_check(only_unique.roll_item(ScriptedDice.new([]), 2, archers).is_empty(), "유니크뿐인 카탈로그는 아무것도 떨구지 않음")
-	_test_drop_distribution(loot, both)
+	_test_drop_distribution(loot, both, 4.0 / 7.0)
+	var mage: CombatUnit = CombatUnit.new()
+	mage.kind = CombatUnit.Kind.MAGE
+	_test_drop_distribution(loot, [warrior, mage], 4.0 / 8.0)
+	mage.free()
 	warrior.free()
 	archer.free()
 
 
-func _test_drop_distribution(loot: CombatLoot, party: Array[CombatUnit]) -> void:
+## 장비와 물약은 물약의 종류 수와 상관없이 반반이고, 물약끼리는 4:1:1:1(:1)이다. healing은 물약 가운데 회복 물약의 몫이다.
+func _test_drop_distribution(loot: CombatLoot, party: Array[CombatUnit], healing: float) -> void:
 	const ROLLS: int = 20000
 	var dice: CombatDice = CombatDice.new()
 	dice.seed = 703
@@ -2069,7 +2083,8 @@ func _test_drop_distribution(loot: CombatLoot, party: Array[CombatUnit]) -> void
 		counts[id] = int(counts.get(id, 0)) + 1
 	var weapons: int = int(counts.get("trial_weapon", 0)) + int(counts.get("shortbow", 0))
 	for pair: Array in [["무기", weapons, 0.25], ["방어구", int(counts.get("trial_armor", 0)), 0.25],
-			["회복 물약", int(counts.get("healing_potion", 0)), 0.375], ["기름병", int(counts.get("oil_bottle", 0)), 0.125]]:
+			["회복 물약", int(counts.get("healing_potion", 0)), healing / 2.0]]\
+			+ CombatActionRules.THROWN_BOTTLES.map(func(id: String) -> Array: return [id, int(counts.get(id, 0)), healing / 8.0]):
 		_check(absf(float(pair[1]) / ROLLS - float(pair[2])) < 0.02, "카테고리 비율 %s: %d/%d" % [pair[0], pair[1], ROLLS])
 	_check(absf(float(counts.get("trial_weapon", 0)) / weapons - 0.5) < 0.05, "철검 대 단궁은 약 1:1")
 

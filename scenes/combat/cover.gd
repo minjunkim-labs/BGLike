@@ -25,8 +25,8 @@ const WALL_BOUNDS: Array[Vector3i] = [Vector3i(0, 10, 1), Vector3i(2, -2, 1)]
 ## 나란히 서면 그림이 맞닿아 그 사이로 쏠 수 없는 둥근 것. 나무 줄기 사이는 눈에 띄게 비어 있어 여기에 없다.
 const TOUCHING_KINDS: Array[String] = ["crate", "rock", "enemy"]
 const PIT_TOP4: int = -1000000
-## 무엇을 들었든 엄폐에 막히는 원거리 동작(#1202). 앞의 넷은 겨누는 칸을, 효시는 띠 안의 적 하나하나를 본다.
-const DIRECT_ACTIONS: Array[String] = ["trick_arrow", "firework_arrow", "oil_throw", "oil_bottle", "whistle"]
+## 무엇을 들었든 엄폐에 막히는 원거리 동작(#1202). 화살과 병은 겨누는 칸을, 효시는 띠 안의 적 하나하나를 본다.
+const DIRECT_ACTIONS: Array[String] = ["trick_arrow", "firework_arrow", "oil_throw", "oil_bottle", "poison_fog_bottle", "water_bottle", "whistle"]
 
 
 class Result extends RefCounted:

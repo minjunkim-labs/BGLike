@@ -44,7 +44,10 @@ var map_size: Vector2i = Vector2i(10, 10)
 var heights: Dictionary[Vector2i, int] = {}
 var pits: Array[Vector2i] = []
 var blocked_cells: Array[Vector2i] = []
+## 맵에 처음부터 있는 물 칸. 물 칸의 규칙은 물병으로 만든 칸까지 보는 is_water()로 묻는다.
 var water_cells: Array[Vector2i] = []
+## 물병이 잠시 물로 바꾼 칸(#1229). CombatGrounds가 장판이 바뀔 때 맞춘다.
+var poured_cells: Array[Vector2i] = []
 ## 개미지옥 장판 칸. CombatGrounds가 장판이 바뀔 때 맞추고, 그 칸에 선 공격자의 명중굴림이 불리다(마법사 문서).
 var antlion_cells: Array[Vector2i] = []
 ## 개미지옥 칸을 혼자 깐 유닛. 자기 개미지옥은 자신에게 듣지 않는다. 여럿이 겹쳐 깐 칸은 null이다.
@@ -58,6 +61,11 @@ var scenery_kinds: Dictionary[Vector2i, String] = {}
 class Routes extends RefCounted:
 	var parents: Dictionary[Vector2i, Vector2i] = {}
 	var costs: Dictionary[Vector2i, int] = {}
+
+
+## 지금 물 칸인지. 맵의 물 칸과 물병으로 만든 물 칸은 규칙이 같다.
+func is_water(cell: Vector2i) -> bool:
+	return cell in water_cells or cell in poured_cells
 
 
 ## 체비쇼프 거리. 이동 비용, 사거리, 영역이 모두 이 거리를 쓴다.
@@ -598,7 +606,7 @@ func attack_preview(attacker: CombatUnit, target: CombatUnit, action: String = "
 				preview.factors.add_disadvantage(tr("주변 적"))
 				break
 	# 물 험지(환경요소 6장): 굴림 순간 공격자가 선 칸만 본다. 근접·원거리·스킬·기회 공격 모두다.
-	if attacker.cell in water_cells:
+	if is_water(attacker.cell):
 		disadvantages += 1
 		preview.reasons.append(tr("물 위: 불리"))
 		preview.factors.add_disadvantage(tr("물 위"))

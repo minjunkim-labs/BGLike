@@ -301,6 +301,8 @@ func _on_self_used(actor: CombatUnit, action: String) -> void:
 	if action == "holy_veil":
 		_sounds.play(&"shield")
 		_hit_effects.play_shield(actor)
+	elif action == "mana_potion":
+		_sounds.play(&"heal")
 	elif action == "battle_cry":
 		_sounds.play(&"shout")
 		for unit: CombatUnit in _units():

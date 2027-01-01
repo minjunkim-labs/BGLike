@@ -72,7 +72,7 @@ func _test_guidance() -> void:
 	battle.call("_update_turn_ui")
 	await _hover((buttons["potion"] as Button))
 	_check(hud.action_tooltip_text("potion") ==
-		"회복 물약\n회복량: 최대 HP까지\n지금 사용 불가: HP가 이미 최대\n사거리: 자신\n회복: 4~10",
+		"회복 물약\n회복량: 최대 HP까지\n지금 사용 불가: HP가 이미 최대\n사거리: 자신\n회복: %d (건강 주사위의 면 수 + 2)" % (units[0].get_ability_sides(CombatUnit.Ability.HEALTH) + 2),
 		"비활성 물약은 이름·효과·사거리·회복·이유를 표시")
 	_test_hover_order_and_colors()
 	var potion_tip: HoverTooltip = hud.get("_tooltip") as HoverTooltip

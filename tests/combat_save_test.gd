@@ -146,8 +146,8 @@ func _test_format_state() -> void:
 		"형식 3 검사용 독·화상 부여")
 	var state: Dictionary = battle.call("combat_state")
 	_check(state.grounds.size() == 2 and state.grounds.all(func(ground: Array) -> bool:
-		return ground.size() == 6 and ground[5] == (8 if ground[2] == "fog" else 0)),
-		"장판은 여섯 값에 독안개 DC 8·화상 DC 0을 저장")
+		return ground.size() == 7 and ground[6] == 0 and ground[5] == (8 if ground[2] == "fog" else 0)),
+		"장판은 일곱 값에 독안개 DC 8·화상 DC 0을 저장")
 	_check(state.units[0].statuses == [["poison", actions.units.find(source), 4, 4]]
 		and state.units[1].statuses.is_empty() and [state.units[1].burn_stacks, state.units[1].burn_limit, state.units[1].burn_turns] == [1, 3, 3],
 		"독은 시전자와 DC 4로, 화상은 중첩, 상한, 턴으로 저장")
@@ -207,10 +207,10 @@ func _test_oil_bottle_save() -> void:
 	var party: Array[CombatUnit] = battle.get("party")
 	party[0].potions.assign(["healing_potion", "oil_bottle"])
 	var cell: Vector2i = actions.aim_cells(party[0], "oil_bottle").filter(func(target: Vector2i) -> bool:
-		return actions.oil_sites(target, "oil_bottle").size() == 5)[0]
+		return actions.oil_sites(target).size() == 9)[0]
 	(battle.get("turns") as CombatTurns).current_unit = party[0]
 	party[0].bonus_action_left = 1
-	_check(actions.throw_oil(party[0], cell, "oil_bottle"), "기름병 사용")
+	_check(actions.throw_bottle(party[0], cell, "oil_bottle"), "기름병 사용")
 	var state: Dictionary = battle.call("combat_state")
 	_check(state.units[0].potions == ["healing_potion"], "쓴 기름병 칸이 저장에서 빠짐")
 	var restored: Node2D = _battle(-1)
@@ -524,13 +524,13 @@ func _test_rejects_bad_saves() -> void:
 		"중복한 탄 나무": func(state: Dictionary) -> void:
 			state.burned_trees = [tree, tree],
 		"모르는 물체": func(state: Dictionary) -> void: state.props.append(["bomb", Vector2i.ZERO, 1]),
-		"장판의 유닛 번호 밖": func(state: Dictionary) -> void: state.grounds.append([99, Vector2i.ZERO, "burn", 2, [], 0]),
-		"이전 형식의 장판": func(state: Dictionary) -> void: state.grounds.append([0, Vector2i.ZERO, "burn", 2, []]),
-		"장판 DC가 정수가 아님": func(state: Dictionary) -> void: state.grounds.append([0, Vector2i.ZERO, "fog", 4, [], 4.0]),
-		"장판 독안개 DC가 없음": func(state: Dictionary) -> void: state.grounds.append([0, Vector2i.ZERO, "fog", 4, [], 0]),
-		"한도 밖 장판 DC": func(state: Dictionary) -> void: state.grounds.append([0, Vector2i.ZERO, "fog", 4, [], 1 << 60]),
-		"삭제된 독 장판": func(state: Dictionary) -> void: state.grounds.append([0, Vector2i.ZERO, "poison", 4, [], 4]),
-		"불 장판 기간 초과": func(state: Dictionary) -> void: state.grounds.append([0, Vector2i.ZERO, "burn", 3, [], 0]),
+		"장판의 유닛 번호 밖": func(state: Dictionary) -> void: state.grounds.append([99, Vector2i.ZERO, "burn", 2, [], 0, 0]),
+		"이전 형식의 장판": func(state: Dictionary) -> void: state.grounds.append([0, Vector2i.ZERO, "burn", 2, [], 0]),
+		"장판 DC가 정수가 아님": func(state: Dictionary) -> void: state.grounds.append([0, Vector2i.ZERO, "fog", 4, [], 4.0, 0]),
+		"장판 독안개 DC가 없음": func(state: Dictionary) -> void: state.grounds.append([0, Vector2i.ZERO, "fog", 4, [], 0, 0]),
+		"한도 밖 장판 DC": func(state: Dictionary) -> void: state.grounds.append([0, Vector2i.ZERO, "fog", 4, [], 1 << 60, 0]),
+		"삭제된 독 장판": func(state: Dictionary) -> void: state.grounds.append([0, Vector2i.ZERO, "poison", 4, [], 4, 0]),
+		"불 장판 기간 초과": func(state: Dictionary) -> void: state.grounds.append([0, Vector2i.ZERO, "burn", 3, [], 0, 0]),
 		"난수 상태가 정수가 아님": func(state: Dictionary) -> void: state.dice = "seed",
 		"아이콘 경로를 바꾼 아이템": func(state: Dictionary) -> void: state.bag[0].icon = "../../../../project",
 		"수치가 정수가 아닌 장비": func(state: Dictionary) -> void: state.units[0].weapon.stats.attack_bonus = [1],

@@ -40,7 +40,7 @@
 | `scenes/combat/dice_roll.gd` | `CombatDiceRoll` | 머리 위 굴림 연출 데이터 |
 | `scenes/combat/dice_roll_view.gd` | `CombatDiceRollView` | 머리 위 주사위 굴림 UI·연출 |
 | `scenes/combat/dice_group_tray.gd` | `CombatDiceGroupTray` | 여러 명이 함께 하는 내성굴림을 한 창에 그림 |
-| `scenes/combat/grounds.gd` | `CombatGrounds` | 불·독안개·기름·개미지옥·모래폭풍 장판, 점화·나무 불탐·저장 검증 |
+| `scenes/combat/grounds.gd` | `CombatGrounds` | 불·독안개·기름·개미지옥·모래폭풍 장판과 물병의 물 칸, 점화·나무 불탐·저장 검증 |
 | `scenes/combat/ground_art.gd` | `CombatGroundArt` | 불·독안개·기름 장판, 개미지옥 구덩이와 모래폭풍의 바닥 그림. 규칙은 다루지 않음 |
 | `scenes/combat/props.gd` | `CombatProps` | 나무 상자·바위·바위벽 생성·공격·바위 굴리기·바위벽 개수 제한 |
 | `scenes/combat/resolution.gd` | `CombatResolution` | 피해·회복·착지·전투 불능·내성굴림 해결 커널 |

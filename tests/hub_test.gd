@@ -9,7 +9,7 @@ const ARCHER: CombatUnit.Kind = CombatUnit.Kind.ARCHER
 const MAGE: CombatUnit.Kind = CombatUnit.Kind.MAGE
 ## 기획 3장의 표. 종류마다 [1막, 2막] 구매가다.
 const PRICES: Dictionary[String, Array] = {"trial_weapon": [40, 60], "trial_armor": [40, 60], "healing_potion": [15, 15],
-	"oil_bottle": [20, 20], "ninth_life": [120, 160]}
+	"mana_potion": [25, 25], "oil_bottle": [20, 20], "poison_fog_bottle": [25, 25], "water_bottle": [15, 15], "ninth_life": [120, 160]}
 const HUB_ERROR: String = "저장한 거점 시설이 전투 상태와 맞지 않음"
 ## 여러 worktree가 같은 user://를 쓰므로 실행마다 폴더를 나눈다 (docs/adr/0003).
 var directory: String = "user://tests/hub/%d" % OS.get_process_id()
@@ -155,7 +155,13 @@ func _test_stock() -> void:
 		_check(shop.party.any(func(unit: CombatUnit) -> bool: return shop.loot.suits(unit, shop.stock[0])), "무기는 파티의 직업이 쓰는 것만")
 		potions[shop.stock[3].id] = potions.get(shop.stock[3].id, 0) + 1
 		_free_party(shop)
-	_check(potions.size() == 2, "물약 칸에는 회복 물약과 기름병이 모두 나옴: %s" % potions)
+	_check(potions.size() == 4 and not potions.has("mana_potion"), "마법사가 없으면 물약 칸에 마나 물약을 뺀 네 종류가 나옴: %s" % potions)
+	var with_mage: Dictionary[String, bool] = {}
+	for index: int in range(60):
+		var shop: ShopRules = _shop([WARRIOR, CombatUnit.Kind.MAGE], 1, index + 1)
+		with_mage[shop.stock[3].id] = true
+		_free_party(shop)
+	_check(with_mage.has("mana_potion"), "마법사가 있으면 물약 칸에 마나 물약도 나옴: %s" % with_mage)
 	var first: ShopRules = _shop([WARRIOR, ARCHER], 1, 77)
 	var second: ShopRules = _shop([WARRIOR, ARCHER], 1, 77)
 	_check(first.stock == second.stock, "같은 주사위면 같은 진열")

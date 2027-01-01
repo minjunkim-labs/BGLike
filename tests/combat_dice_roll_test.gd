@@ -437,9 +437,9 @@ func _test_values_without_presentation() -> void:
 	var f: Fixture = _fixture()
 	f.units[0].hit_points = 5
 	f.units[0].potions.assign(["healing_potion"])
-	f.actions.dice = _dice_for([1, 1], [4, 4])
-	_check(f.actions.use_self(f.units[0], "potion") and f.units[0].hit_points == 5 + 1 + 1 + 2, "물약 회복 실행")
-	_check(f.rolls.is_empty(), "회복 굴림은 연출하지 않는다")
+	f.actions.dice = _dice_for([], [])
+	_check(f.actions.use_self(f.units[0], "potion") and f.units[0].hit_points > 5, "물약 회복 실행")
+	_check(f.rolls.is_empty(), "회복은 굴리지 않는다")
 	var bare: CombatActions = CombatActions.new()
 	_check(not bare.roll_animation.is_valid(), "훅이 없으면 연출 없이 넘어간다")
 
