@@ -288,7 +288,7 @@ DC는 `max(1, max(1, 시전 능력치 표준값 + 그 능력치 가감) + 명중
 
 ### 5-3. 스킬
 
-스킬 횟수 단위는 스킬마다 정합니다: **무제한 / 막당 / 전투마다**. 막당은 막이 시작될 때, 전투마다는 새 전투(스테이지)가 시작될 때 회복합니다 ([게임 구조 기획서 7장](../game-structure.md#7-전투-시스템-기획서에서-바뀌는-규칙)). 스킬 설명에는 "전투마다 n회"로 적고, 전투 중 남은 횟수는 "n회 남음"으로 표시합니다. 마법사는 이 단위 외에 막당 공용 자원인 **마법 슬롯**을 쓰는 스킬이 있습니다([마법사](../characters/mage.md#마법-슬롯), [#949](https://github.com/minjunkim-labs/BGLike/issues/949)에서 구현).
+스킬 횟수 단위는 스킬마다 정합니다: **무제한 / 막당 / 전투마다**. 막당은 막이 시작될 때, 전투마다는 새 전투(스테이지)가 시작될 때 회복합니다 ([게임 구조 기획서 7장](../game-structure.md#7-전투-시스템-기획서에서-바뀌는-규칙)). 스킬 설명에는 "전투마다 n회"로 적고, 전투 중 남은 횟수는 "n회 남음"으로 표시합니다. 마법사는 이 단위 외에 전투마다 1칸씩 회복하는 공용 자원인 **마법 슬롯**을 쓰는 스킬이 있습니다([마법사](../characters/mage.md#마법-슬롯), [#949](https://github.com/minjunkim-labs/BGLike/issues/949)에서 구현).
 
 #### 스킬 뼈대
 
@@ -298,7 +298,7 @@ DC는 `max(1, max(1, 시전 능력치 표준값 + 그 능력치 가감) + 명중
 |---|---|
 | 기본 공격 | 1개 |
 | 공용 보조 행동 | 밀치기, 점프, 물약 등 (5-4) |
-| 고유 스킬 | **개수 고정 없음.** 직업마다 디자이너가 정함 (2026-10-30). 지금 전사 8개, 궁수 8개, 마법사 7개(궁수는 2026-11-09 재디자인, [궁수](../characters/archer.md)). 궁수는 기본 8개 구현: 애기살 급조·활 후려치기([#528](https://github.com/minjunkim-labs/BGLike/issues/528)), 기름병 던지기(#543), 장난스러운 화살·폭죽 화살(#570), 반사신경(#572), 은신(#579), 효시(#580). 능력치, 횟수, 강화는 [#1225](https://github.com/minjunkim-labs/BGLike/issues/1225)에서 바꿈. 마법사 기본 7개(처음 8개 중 갈라진 대지는 2026-12-26에 없앰, [마법사](../characters/mage.md#스킬-스케치)) 중 바위벽·바위벽 해제([#947](https://github.com/minjunkim-labs/BGLike/issues/947)), 개미지옥([#949](https://github.com/minjunkim-labs/BGLike/issues/949)), 두더지 발([#950](https://github.com/minjunkim-labs/BGLike/issues/950)), 돌갑옷([#951](https://github.com/minjunkim-labs/BGLike/issues/951)), 바위 썰매([#954](https://github.com/minjunkim-labs/BGLike/issues/954)), 돌멩이 요정([#955](https://github.com/minjunkim-labs/BGLike/issues/955))을 구현함 |
+| 고유 스킬 | **개수 고정 없음.** 직업마다 디자이너가 정함 (2026-10-30). 지금 전사 8개, 궁수 8개, 마법사 6개(궁수는 2026-11-09 재디자인, [궁수](../characters/archer.md)). 궁수는 기본 8개 구현: 애기살 급조·활 후려치기([#528](https://github.com/minjunkim-labs/BGLike/issues/528)), 기름병 던지기(#543), 장난스러운 화살·폭죽 화살(#570), 반사신경(#572), 은신(#579), 효시(#580). 능력치, 횟수, 강화는 [#1225](https://github.com/minjunkim-labs/BGLike/issues/1225)에서 바꿈. 마법사 6개([마법사](../characters/mage.md#스킬-스케치)): 바위벽([#947](https://github.com/minjunkim-labs/BGLike/issues/947), 해제를 합침 [#1226](https://github.com/minjunkim-labs/BGLike/issues/1226)), 지각 해일([#1226](https://github.com/minjunkim-labs/BGLike/issues/1226)), 개미지옥([#949](https://github.com/minjunkim-labs/BGLike/issues/949)), 돌갑옷([#951](https://github.com/minjunkim-labs/BGLike/issues/951)), 바위 썰매([#954](https://github.com/minjunkim-labs/BGLike/issues/954)), 돌멩이 요정([#955](https://github.com/minjunkim-labs/BGLike/issues/955)). 갈라진 대지는 2026-12-26에, 두더지 발은 #1226에서 없앰 |
 
 - 기본 공격, 공용 동작, 고유 스킬은 모두 **동작**입니다. 조준·범위·전달·효과·판정·비용의 조합으로 정의하며 규칙은 [동작 유형 기획서](skill-types.md)를 따릅니다.
 - 고유 스킬이 쓰는 자원(행동, 보조 행동, 반응 등)은 스킬마다 정합니다.
@@ -424,7 +424,7 @@ DC는 `max(1, max(1, 시전 능력치 표준값 + 그 능력치 가감) + 명중
 
 | 상태 | 거는 수단 | 효과 | 풀리는 시점 |
 |---|---|---|---|
-| **기절** | 바위 굴리기 충돌(충격 화살은 [#528](https://github.com/minjunkim-labs/BGLike/issues/528)에서 폐지, 민첩 내성 DC 10, [환경요소 4장](environment.md#4-바위-굴리기와-기절)) | 이동, 행동, 보조 행동, 반응 모두 불가. 기절한 유닛을 공격하면 공격자 유리. 밀치기 내성 없이 밀림 | **시전자의 다음 실제 턴 시작**(시전자 전투 불능 뒤에는 시계 슬롯) |
+| **기절** | 바위 굴리기 충돌(충격 화살은 [#528](https://github.com/minjunkim-labs/BGLike/issues/528)에서 폐지, 민첩 내성 DC 10, [환경요소 4장](environment.md#4-바위-굴리기와-기절)), 강화한 강철 돌진([전사](../characters/warrior.md)), 지각 해일의 부딪힘([마법사](../characters/mage.md)) | 이동, 행동, 보조 행동, 반응 모두 불가. 기절한 유닛을 공격하면 공격자 유리. 밀치기 내성 없이 밀림 | **시전자의 다음 실제 턴 시작**(시전자 전투 불능 뒤에는 시계 슬롯) |
 
 - 기절 지속 시간은 **1 시전자 턴**입니다. 기절 중에 다시 기절하면 최신 성공 적용의 시전자를 기준으로 1턴으로 갱신합니다. 겹치지 않습니다.
 - 기절한 유닛도 실제 턴 시작을 처리합니다. 기절이 유지되면 아무것도 하지 못하고 자동으로 넘어갑니다. 대상 턴 종료로 기절을 해제하지 않습니다.

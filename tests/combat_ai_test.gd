@@ -1151,7 +1151,7 @@ func _test_rock_walls() -> void:
 	var actor: CombatUnit = corridor.units[2]
 	var wall: CombatGrid.Prop = corridor.actions.create_prop(Vector2i(3, 0), "rock_wall")
 	await ai.play_turn(actor, corridor.actions)
-	_check(actor.cell == Vector2i(2, 0) and actor.action_left == 0 and wall.hit_points < 10
+	_check(actor.cell == Vector2i(2, 0) and actor.action_left == 0 and wall.hit_points < wall.max_hit_points
 		and corridor.logs.any(func(line: String) -> bool: return "바위벽 공격" in line),
 		"길이 바위벽에 완전히 막힌 근접 적은 벽 주변에서 기본 공격")
 	var detour: Fixture = _rock_wall_fixture(false, Vector2i(7, 3), Vector2i(6, 1))
@@ -1159,7 +1159,7 @@ func _test_rock_walls() -> void:
 	actor.cell = Vector2i(0, 1)
 	wall = detour.actions.create_prop(Vector2i(3, 1), "rock_wall")
 	await ai.play_turn(actor, detour.actions)
-	_check(wall.hit_points == 10 and CombatGrid.distance(actor.cell, detour.units[0].cell) == 1
+	_check(wall.hit_points == wall.max_hit_points and CombatGrid.distance(actor.cell, detour.units[0].cell) == 1
 		and actor.action_left == 0, "우회로가 있으면 바위벽을 치지 않고 돌아가 대상을 공격")
 	var crate: Fixture = _rock_wall_fixture(false, Vector2i(7, 1), Vector2i(6, 0))
 	actor = crate.units[2]
@@ -1170,7 +1170,7 @@ func _test_rock_walls() -> void:
 	actor = ranged.units[3]
 	wall = ranged.actions.create_prop(Vector2i(4, 0), "rock_wall")
 	await ai.play_turn(actor, ranged.actions)
-	_check(actor.cell == Vector2i.ZERO and actor.action_left == 0 and wall.hit_points < 10,
+	_check(actor.cell == Vector2i.ZERO and actor.action_left == 0 and wall.hit_points < wall.max_hit_points,
 		"사선이 바위벽에 완전히 막힌 원거리 적은 제자리에서 벽을 사격")
 	var nearest: Fixture = _rock_wall_fixture(false, Vector2i(7, 2), Vector2i(6, 0))
 	actor = nearest.units[2]
@@ -1178,7 +1178,7 @@ func _test_rock_walls() -> void:
 	var aside: CombatGrid.Prop = nearest.actions.create_prop(Vector2i(1, 1), "rock_wall")
 	wall = nearest.actions.create_prop(Vector2i(3, 0), "rock_wall")
 	await ai.play_turn(actor, nearest.actions)
-	_check(aside.hit_points == 10 and wall.hit_points < 10 and actor.cell == Vector2i(2, 0),
+	_check(aside.hit_points == aside.max_hit_points and wall.hit_points < wall.max_hit_points and actor.cell == Vector2i(2, 0),
 		"길을 막지 않는 더 가까운 바위벽보다 길을 막는 벽을 침")
 	# 벽을 칠 자리는 둘레 8곳이다. 높은 길에서 내려오면 대각선 자리 (2,0)이 2걸음, 옆자리 (2,1)이 3걸음이다.
 	var slanted: Fixture = _rock_wall_fixture(false, Vector2i(7, 2), Vector2i(6, 1))
@@ -1189,20 +1189,20 @@ func _test_rock_walls() -> void:
 	var slanted_costs: Dictionary[Vector2i, int] = slanted.actions.grid.walk_costs(actor.cell)
 	_check(slanted_costs.get(Vector2i(2, 0)) == 2 and slanted_costs.get(Vector2i(2, 1)) == 3, "대각선 자리가 옆자리보다 가까운 지형")
 	await ai.play_turn(actor, slanted.actions)
-	_check(actor.cell == Vector2i(2, 0) and actor.action_left == 0 and wall.hit_points < 10,
+	_check(actor.cell == Vector2i(2, 0) and actor.action_left == 0 and wall.hit_points < wall.max_hit_points,
 		"벽 둘레 8곳 중 대각선 자리가 가장 가까우면 거기서 벽을 침: " + str(actor.cell))
 	var far: Fixture = _rock_wall_fixture(false, Vector2i(15, 1), Vector2i(14, 0))
 	actor = far.units[2]
 	wall = far.actions.create_prop(Vector2i(12, 0), "rock_wall")
 	await ai.play_turn(actor, far.actions)
-	_check(actor.cell == Vector2i(actor.get_movement(), 0) and wall.hit_points == 10 and actor.action_left == 1,
+	_check(actor.cell == Vector2i(actor.get_movement(), 0) and wall.hit_points == wall.max_hit_points and actor.action_left == 1,
 		"이번 턴에 칠 자리까지 못 가면 벽 쪽으로 다가가기만 함")
 	var joint: Fixture = _rock_wall_fixture(false, Vector2i(7, 2), Vector2i(6, 0))
 	actor = joint.units[2]
 	var upper: CombatGrid.Prop = joint.actions.create_prop(Vector2i(3, 0), "rock_wall")
 	var lower: CombatGrid.Prop = joint.actions.create_prop(Vector2i(3, 1), "rock_wall")
 	await ai.play_turn(actor, joint.actions)
-	_check(upper.hit_points < 10 and lower.hit_points == 10 and actor.cell == Vector2i(2, 0),
+	_check(upper.hit_points < upper.max_hit_points and lower.hit_points == lower.max_hit_points and actor.cell == Vector2i(2, 0),
 		"두 벽이 함께 막으면 가장 가까운 벽을 침(같으면 먼저 세운 벽)")
 	var boss_fixture: Fixture = _rock_wall_fixture(false, Vector2i(7, 1), Vector2i(6, 0))
 	var boss: CombatUnit = boss_fixture.units[2]

@@ -86,7 +86,7 @@ func sides(ability: CombatUnit.Ability) -> int:
 
 
 func absolutes(ability: CombatUnit.Ability) -> int:
-	return absolute_faces.get(ability, 0)
+	return absolute_faces.get(ability, _definition().get("absolute_faces", {}).get(ability, 0))
 
 
 ## 강화하면 될 수 있는 주사위. d12만 둘이고, 끝까지 키웠으면 비어 있다. 남은 강화가 있는지는 보지 않는다.
@@ -136,13 +136,12 @@ func starting_skills() -> Array:
 	return _definition().get("starting_skills", [])
 
 
-## 이 직업 동작을 지금 쓸 수 있는지. 트리에 없는 동작(기본 공격, 두더지 발)은 배우지 않아도 가진다.
+## 이 직업 동작을 지금 쓸 수 있는지. 트리에 없는 동작(기본 공격)은 배우지 않아도 가진다.
 func knows(action: String) -> bool:
 	var skill_tree: CombatSkillTree = tree()
 	if skill_tree == null:
 		return true
-	var skill: String = skill_tree.companions.get(action, action)
-	return skill not in skill_tree.skills or skill in starting_skills() or skill in learned
+	return action not in skill_tree.skills or action in starting_skills() or action in learned
 
 
 func is_upgraded(skill: String) -> bool:

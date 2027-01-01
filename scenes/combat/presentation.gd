@@ -40,6 +40,8 @@ const SHOT_CHARGE_TIME: float = 0.2
 const GLIDE_STEP_TIME: float = 0.07
 ## 휘두르기 연출이 없는 동작 중 대상 쪽으로 몸을 내미는 동작. 나머지는 공격 그림을 한 번 보인다.
 const PUSH_ACTIONS: Array[String] = ["shove"]
+## 지각 해일의 물결이 발밑을 지날 때 몸이 들리는 높이(논리 px).
+const WAVE_LIFT: float = 12.0
 const FEEDBACK_RISE: float = 8.0
 ## 팝업 아래쪽 끝과 HP 바(상태가 있으면 아이콘 줄) 위쪽 끝 사이.
 const FEEDBACK_GAP: float = 2.0
@@ -177,6 +179,7 @@ func bind(actions: CombatActions, turns: CombatTurns, map: CombatMap, hud: Comba
 	actions.bash_animation = animate_bash
 	actions.cell_attack_animation = animate_cell_attack
 	actions.prop_animation = animate_prop
+	actions.wave_animation = animate_wave
 	actions.roll_animation = animate_roll
 	actions.counter_animation = animate_counter
 	actions.changed.connect(_on_actions_changed)
@@ -906,6 +909,29 @@ func animate_prop(actor: CombatUnit, prop: CombatGrid.Prop, roll: CombatProps.Ro
 		if step.push and is_instance_valid(step.target):
 			_carried[step.target.get_instance_id()] = step.push_cell
 	return true
+
+
+## 지각 해일. 땅이 굽이쳐 나가며 위에 선 유닛을 들어 올리고, 물결이 줄 끝 칸에 닿으면 돌아온다. 이어서 피해와 밀림이 나온다.
+func animate_wave(actor: CombatUnit, cells: Array[Vector2i]) -> void:
+	if _is_muted() or cells.is_empty():
+		return
+	var generation: int = _map.revision
+	await get_tree().create_timer(duration(WINDUP_TIME), false).timeout
+	if generation != _map.revision:
+		return
+	_sounds.play(&"wall_rise")
+	_map.play_crust_wave(actor.cell, cells)
+	_hit_effects.shake(CombatHitEffects.SHAKE_CRITICAL)
+	var step_time: float = CombatHitEffects.crust_wave_step_time()
+	for cell: Vector2i in cells:
+		var unit: CombatUnit = _actions.grid.unit_at(cell)
+		if unit == null:
+			continue
+		var lift: Tween = unit.create_tween()
+		lift.tween_interval(step_time * (CombatGrid.distance(actor.cell, cell) - 0.5))
+		lift.tween_property(unit, "body_offset_y", -WAVE_LIFT, step_time * 0.5).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+		lift.tween_property(unit, "body_offset_y", 0.0, step_time * 0.5).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN)
+	await get_tree().create_timer(step_time * CombatGrid.distance(actor.cell, cells[-1]), false).timeout
 
 
 ## 굴림 없이 한 자리를 치거나 쏜다.

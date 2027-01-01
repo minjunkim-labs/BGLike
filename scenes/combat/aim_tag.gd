@@ -34,6 +34,8 @@ var obstacles: Callable
 var bars: Callable
 ## 되도록 덮지 않을 줄의 두 끝(화면 자리)을 돌려주는 함수. 공격하는 유닛의 HP 바에서 발밑까지다. 없으면 빈 배열이다.
 var keep_clear: Callable
+## 겹치지 않고 비켜설 다른 작은 표. 한 줄로 붙어 선 유닛의 표가 서로를 덮지 않게, 먼저 놓은 표 위로 올라간다.
+var placed: Array[CombatAimTag] = []
 ## 대상의 발밑과 머리의 화면 자리를 돌려주는 함수. 대상이 사라졌으면 빈 배열이다.
 var _ends: Callable
 var _prefer_above: bool = false
@@ -113,6 +115,21 @@ func show_chance(target: CombatUnit, preview: CombatChecks.AttackPreview) -> voi
 	var items: Array[Control] = [_colored_value("%d%%" % percent(preview.chance), CHANCE_COLOR)]
 	if preview.mode != CombatChecks.RollMode.NORMAL:
 		items.append(_arrow(preview.mode == CombatChecks.RollMode.ADVANTAGE))
+	_show_rows([UiType.row(items, 3)])
+
+
+## 지각 해일에 밀리는 유닛의 결과. note는 낙사 같은 한마디이고, 부딪히면 기절 그림 옆에 확률을 적는다.
+func show_push(unit: CombatUnit, note: String, stun: float) -> void:
+	_ends = _unit_ends.bind(unit.get_instance_id())
+	_prefer_above = true
+	_compact = true
+	_preview = null
+	var items: Array[Control] = []
+	if not note.is_empty():
+		items.append(UiType.body(note))
+	if stun > 0.0:
+		items.append(UiType.icon(load(CombatUnit.STATUS_ICON_DIR + "stun.png") as Texture2D, ICON_SIZE))
+		items.append(_colored_value("%d%%" % percent(stun), CHANCE_COLOR))
 	_show_rows([UiType.row(items, 3)])
 
 
@@ -300,6 +317,7 @@ func _place() -> void:
 				rect.position.y = panel.end.y + PANEL_GAP
 		# 적보다 아래로 내려갔으면 꼬리는 다시 위를 가리킨다.
 		_above = rect.position.y < tip.y
+	rect = _step_aside(rect, view)
 	_beside = false
 	if not _compact and (rect.intersects(_body(ends)) or _covers_actor(rect)):
 		var spot: Rect2 = _rect_at_side(ends, view)
@@ -311,6 +329,21 @@ func _place() -> void:
 	if tip_x != _tip_x:
 		_tip_x = tip_x
 	queue_redraw()
+
+
+## 먼저 놓은 표와 겹치면 그 위로, 위에 패널이 있으면 그 옆으로 옮긴 자리.
+func _step_aside(rect: Rect2, view: Vector2) -> Rect2:
+	for tag: CombatAimTag in placed:
+		var other: Rect2 = tag.get_global_rect()
+		if not other.intersects(rect):
+			continue
+		var above: Rect2 = Rect2(Vector2(rect.position.x, other.position.y - size.y), size)
+		if above.position.y >= SCREEN_MARGIN and not _hits(above):
+			rect = above
+		else:
+			var left: float = other.end.x if rect.get_center().x >= other.get_center().x else other.position.x - size.x
+			rect.position.x = clampf(left, SCREEN_MARGIN, maxf(view.x - size.x - SCREEN_MARGIN, SCREEN_MARGIN))
+	return rect
 
 
 ## 표가 떠 있는 동안 유닛이 지워질 수 있어 노드 대신 번호로 찾는다.

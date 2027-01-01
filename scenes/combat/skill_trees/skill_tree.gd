@@ -14,8 +14,6 @@ var ready_upgrades: Array[String] = []
 var ready_bonuses: Array[String] = []
 ## 강화하면 늘어난 뒤의 막당·전투당 횟수. 효과가 횟수뿐인 강화는 여기 적으면 된다(CombatActionRules.full_uses).
 var upgraded_uses: Dictionary[String, int] = {}
-## 따로 배우지 않고 다른 스킬과 함께 얻는 동작(바위벽 해제).
-var companions: Dictionary[String, String] = {}
 
 
 ## 강화하면 달라지는 점 한 줄. unit의 주사위에 따라 값이 다르면 그 값도 적는다.

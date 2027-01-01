@@ -4,10 +4,11 @@ extends RefCounted
 
 ## 바위 충돌 뒤 살아남은 대상의 민첩 내성 DC (환경요소 4장).
 const ROCK_STUN_DC: int = 10
-## 오브젝트 종류별 최대 내구도. 바위는 피해를 받지 않는다(마법사 문서 바위벽: 내구도 10).
-const MAX_HIT_POINTS: Dictionary[String, int] = {"crate": 6, "rock": 6, "rock_wall": 10}
-## 시전자 한 명이 동시에 세워 둘 수 있는 바위벽 수. 넘치면 가장 오래된 벽이 사라진다.
+## 오브젝트 종류별 최대 내구도. 바위는 피해를 받지 않는다. 바위벽은 세운 마법사가 정하고(wall_durability), 여기 값은 그 상한이다.
+const MAX_HIT_POINTS: Dictionary[String, int] = {"crate": 6, "rock": 6, "rock_wall": 20}
+## 시전자 한 명이 동시에 세워 둘 수 있는 바위벽 수와 강화한 수. 넘치면 가장 오래된 벽이 사라진다.
 const MAX_WALLS: int = 2
+const UPGRADED_MAX_WALLS: int = 3
 
 
 class RockStep extends RefCounted:
@@ -50,6 +51,15 @@ static func max_hit_points(kind: String) -> int:
 	return MAX_HIT_POINTS.get(kind, 6)
 
 
+## caster가 세우는 바위벽의 내구도: 솜씨 주사위의 면 수(마법사 문서).
+static func wall_durability(caster: CombatUnit) -> int:
+	return caster.get_ability_sides(CombatUnit.Ability.FINESSE)
+
+
+static func wall_limit(caster: CombatUnit) -> int:
+	return UPGRADED_MAX_WALLS if caster.has_upgrade("rock_wall") else MAX_WALLS
+
+
 func create(cell: Vector2i, kind: String) -> CombatGrid.Prop:
 	var grid: CombatGrid = _resolution.grid
 	if (kind not in MAX_HIT_POINTS or not grid.is_floor(cell) or grid.is_blocked(cell)
@@ -72,7 +82,7 @@ func walls_of(caster: CombatUnit) -> Array[CombatGrid.Prop]:
 		return prop.kind == "rock_wall" and prop.caster == caster and prop.hit_points > 0)
 
 
-## 바위벽을 세운다. 시전자의 벽이 MAX_WALLS를 넘으면 가장 오래된 벽을 없앤다. 칸 조건은 부른 쪽이 본다.
+## 바위벽을 세운다. 시전자의 벽이 wall_limit을 넘으면 가장 오래된 벽을 없앤다. 칸 조건은 부른 쪽이 본다.
 func place_wall(caster: CombatUnit, cell: Vector2i) -> CombatGrid.Prop:
 	var wall: CombatGrid.Prop = create(cell, "rock_wall")
 	if wall == null:
@@ -80,7 +90,7 @@ func place_wall(caster: CombatUnit, cell: Vector2i) -> CombatGrid.Prop:
 	wall.caster = caster
 	_resolution.prop_raised.emit(wall)
 	var walls: Array[CombatGrid.Prop] = walls_of(caster)
-	while walls.size() > MAX_WALLS:
+	while walls.size() > wall_limit(caster):
 		remove(walls.pop_front())
 	return wall
 
@@ -149,16 +159,17 @@ func attack(actor: CombatUnit, prop: CombatGrid.Prop, animation: Callable = Call
 		_resolution.changed.emit()
 		return true
 	var prop_ability: CombatUnit.Ability = CombatActionRules.damage_ability(actor, action)
+	var roller: CombatUnit = CombatActionRules.damage_roller(actor)
 	for roll: int in range(2 if aegisal else 1):
 		_resolution.last_damage_rolls.append(CombatChecks.damage_roll(
-			actor.get_ability_sides(prop_ability), _resolution.dice, actor.get_ability_modifier(prop_ability),
-			actor.get_absolute_faces(prop_ability)))
+			roller.get_ability_sides(prop_ability), _resolution.dice, roller.get_ability_modifier(prop_ability),
+			roller.get_absolute_faces(prop_ability)))
 	if (prop not in grid.props or not is_instance_valid(actor) or actor not in _resolution.units
 		or actor.hit_points <= 0 or _resolution.is_over()):
 		_resolution.busy = false
 		_resolution.changed.emit()
 		return false
-	if action in CombatActionRules.HALVED_DAMAGE_ACTIONS:
+	if CombatActionRules.is_halved(actor, action):
 		_resolution.last_damage = CombatActionRules.halved_damage(actor, action, _resolution.last_damage_rolls[0])
 	else:
 		_resolution.last_damage = CombatActionRules.damage_bonus(actor, action)
@@ -173,9 +184,9 @@ func attack(actor: CombatUnit, prop: CombatGrid.Prop, animation: Callable = Call
 	prop.hit_points = maxi(0, prop.hit_points - _resolution.last_damage)
 	if prop.hit_points == 0:
 		grid.props.erase(prop)
-	var message: String = (tr("%s 바위벽 공격: 피해 %d · 내구도 %d/10%s") if prop.kind == "rock_wall"
-		else tr("%s 나무 상자 공격: 피해 %d · 내구도 %d/6%s")) % [
-		actor.get_display_name(), _resolution.last_damage, prop.hit_points,
+	var message: String = (tr("%s 바위벽 공격: 피해 %d · 내구도 %d/%d%s") if prop.kind == "rock_wall"
+		else tr("%s 나무 상자 공격: 피해 %d · 내구도 %d/%d%s")) % [
+		actor.get_display_name(), _resolution.last_damage, prop.hit_points, prop.max_hit_points,
 		tr(" · 파괴") if prop.hit_points == 0 else ""]
 	_resolution.hit_landed.emit()
 	_resolution.damaged.emit(prop)

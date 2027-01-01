@@ -139,11 +139,11 @@ func _test_43_48_preparation_buttons() -> void:
 func _test_44_slot_recovery() -> void:
 	var loot: CombatLoot = CombatLoot.new()
 	var mage: CombatUnit = _unit(CombatUnit.Kind.MAGE)
-	mage.spell_slots = 1
+	mage.spell_slots = 0
 	mage.weapon = _staff(loot)
-	_check(mage.spell_slots == 1, "끼는 것만으로는 회복하지 않는다")
+	_check(mage.spell_slots == 0, "끼는 것만으로는 회복하지 않는다")
 	mage.begin_stage(false)
-	_check(mage.spell_slots == 2 + CombatActionRules.SPELL_SLOT_RECOVERY, "다음 전투가 시작될 때 1칸 더 회복한다")
+	_check(mage.spell_slots == 2, "다음 전투가 시작될 때 1칸 더해 2칸을 회복한다")
 	for _i: int in range(3):
 		mage.begin_stage(false)
 	_check(mage.spell_slots == CombatActionRules.SPELL_SLOTS, "3칸을 넘지 않는다")
@@ -152,8 +152,9 @@ func _test_44_slot_recovery() -> void:
 	mage.begin_stage(false)
 	_check(mage.spell_slots == CombatActionRules.SPELL_SLOT_RECOVERY, "다른 무기는 더 회복하지 않는다")
 	mage.weapon = _staff(loot)
+	mage.spell_slots = 0
 	mage.begin_stage(true)
-	_check(mage.spell_slots == CombatActionRules.SPELL_SLOTS, "막 시작에도 최대 3칸이다")
+	_check(mage.spell_slots == 2, "막이 바뀌어도 가득 채우지 않는다")
 
 
 func _test_45_three_casts() -> void:
@@ -161,8 +162,8 @@ func _test_45_three_casts() -> void:
 	mage.weapon = _staff(CombatLoot.new())
 	mage.begin_stage(true)
 	var actions: CombatActions = _actions(mage, _unit(CombatUnit.Kind.WARRIOR, false, Vector2i(9, 9)))
-	_check(CombatActionRules.act_uses_text(mage, "antlion") == "마법 슬롯 1 · 막마다 3칸 · 3칸 남음",
-		"호버의 최대 칸: " + CombatActionRules.act_uses_text(mage, "antlion"))
+	_check(CombatActionRules.act_uses_text(mage, "antlion") == "마법 슬롯 1 · 3/3칸 남음",
+		"호버의 남은 칸과 최대 칸: " + CombatActionRules.act_uses_text(mage, "antlion"))
 	_check(actions.rock_wall(mage, Vector2i(4, 4)) and mage.spell_slots == 3, "소마법은 슬롯을 쓰지 않는다")
 	for step: int in range(3):
 		mage.action_left = 1
@@ -289,8 +290,8 @@ func _test_44_49_52_battle_flow() -> void:
 	_check(mage.shield_points == 9 and mage.shield_turns == 0, "전투 시작에 한 번 굴려 방어막 9")
 	var hud: CombatTurnHud = battle.hud
 	hud.refresh_actions(actions, "attack", mage)
-	_check("마법 슬롯 3/3" in hud.spell_slot_label.tooltip_text and hud.spell_slot_label.text.count("★") == 3,
-		"HUD에 3칸: " + hud.spell_slot_label.text)
+	_check("마법 슬롯 3/3" in hud.spell_slot_label.tooltip_text and "2칸 회복" in hud.spell_slot_label.tooltip_text and hud.spell_slot_label.text.count("★") == 3,
+		"HUD에 3칸과 회복량: " + hud.spell_slot_label.text)
 	actions.resolution.damage(mage, 4)
 	mage.spell_slots = 2
 	hud.refresh_actions(actions, "attack", mage)

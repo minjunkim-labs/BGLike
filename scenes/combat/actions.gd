@@ -142,6 +142,8 @@ var bash_animation: Callable
 var counter_animation: Callable
 ## 빈 칸을 겨눈 화살 연출(actor, cell). 유닛을 겨누면 attack_animation을 쓴다. 없으면 연출 없이 넘어간다.
 var cell_attack_animation: Callable
+## 지각 해일의 땅이 굽이쳐 나가는 연출(actor, cells). 물결이 줄 끝에 닿으면 돌아온다.
+var wave_animation: Callable
 ## 환경 오브젝트 공격 연출(actor, prop, roll). 없으면 연출 없이 넘어간다.
 var prop_animation: Callable
 ## 확정된 굴림(CombatDiceRoll)을 보인다. 없으면 연출 없이 넘어간다. 보일지는 훅이 정한다.
@@ -209,6 +211,13 @@ func initialize(combat_units: Array[CombatUnit], combat_turns: CombatTurns) -> v
 	dice.randomize()
 
 
+## 저장에서 되살린 소환수를 부른 마법사와 잇는다. 부른 순간에는 summon_stone_fairy가 잇는다.
+func link_summons() -> void:
+	for unit: CombatUnit in units:
+		if unit.is_summon():
+			unit.summoner = _summoner_of(unit)
+
+
 ## 전투 시작 버튼을 누른 순간의 장비 효과. 첫 턴 묶음이 움직이기 전에 한 번만 부르고, 이어하기에서는 부르지 않는다.
 func apply_battle_start_effects() -> void:
 	var start_revision: int = resolution.revision
@@ -235,9 +244,9 @@ func load_state(data: Dictionary) -> void:
 	grid.props.clear()
 	for saved: Array in data.props:
 		var prop: CombatGrid.Prop = CombatGrid.Prop.new(saved[1], saved[0])
-		prop.hit_points = saved[2]
 		if prop.kind == "rock_wall":
 			prop.caster = units[saved[3]]
+		prop.hit_points = saved[2]
 		grid.props.append(prop)
 	floor_loot.load_state(data.floor_loot)
 	grounds.load_state(data, units, grid)
@@ -264,7 +273,7 @@ static func is_valid_state(data: Variant, count: int, map_size: Vector2i, tree_c
 			if not (saved[3] is int and saved[3] >= 0 and saved[3] < count):
 				return false
 			walls[saved[3]] = walls.get(saved[3], 0) + 1
-	return walls.values().all(func(walled: int) -> bool: return walled <= CombatProps.MAX_WALLS)
+	return walls.values().all(func(walled: int) -> bool: return walled <= CombatProps.UPGRADED_MAX_WALLS)
 
 
 func create_prop(cell: Vector2i, kind: String) -> CombatGrid.Prop:
@@ -395,8 +404,6 @@ func execute_command(actor: CombatUnit, command: Command) -> bool:
 					return await keystone(actor, command.cell)
 				"rock_wall":
 					return rock_wall(actor, command.cell)
-				"rock_wall_dismiss":
-					return dismiss_rock_wall(actor, command.cell)
 				"antlion":
 					return antlion(actor, command.cell)
 				"stone_armor":
@@ -412,6 +419,8 @@ func execute_command(actor: CombatUnit, command: Command) -> bool:
 					return await sweep(actor, command.cell)
 				"whistle":
 					return await whistle(actor, command.cell)
+				"crust_wave":
+					return await crust_wave(actor, command.cell)
 			return false
 		Command.Kind.PROP:
 			return await attack_prop(actor, command.prop)
@@ -602,6 +611,8 @@ func attack_reach_cells(actor: CombatUnit, action: String = "attack") -> Array[V
 			CombatActionRules.TargetMode.NONE]:
 		return result
 	# 휩쓸기는 거리 범위가 없지만 주변 칸에서 정면을 고르므로 사거리 1로 본다. 효시는 제한이 없어 그리지 않는다.
+	if action == "crust_wave":
+		return _wave_reach_cells(actor)
 	var attack_range: int = 1 if action == "sweep" else CombatActionRules.range_bounds(actor, action).y
 	if attack_range < 1:
 		return result
@@ -634,8 +645,7 @@ func reach_from(actor: CombatUnit, action: String, stand: Vector2i, spent: int =
 			or not (status_clock.can_act(actor) if stand == actor.cell else status_clock.can_move_now(actor))
 			or not CombatActionRules.is_ready(actor, action, true, stand != actor.cell)
 			or (actor.movement_left if spent == 0 else move_budget(actor) - spent) < CombatActionRules.movement_cost(action)
-			or actor.bonus_action_left < CombatActionRules.bonus_cost(action) + CombatActionRules.bonus_cost(travel)
-			or (action in CombatActionRules.GROUNDED_ACTIONS and stand in grid.water_cells)):
+			or actor.bonus_action_left < CombatActionRules.bonus_cost(action) + CombatActionRules.bonus_cost(travel)):
 		return cells
 	match CombatActionRules.target_mode(action):
 		CombatActionRules.TargetMode.TARGET_UNIT:
@@ -647,6 +657,8 @@ func reach_from(actor: CombatUnit, action: String, stand: Vector2i, spent: int =
 		CombatActionRules.TargetMode.FACING:
 			if action == "sweep":
 				cells = _adjacent_cells(stand)
+			elif action == "crust_wave":
+				cells = _wave_cells_around(stand)
 	return cells.filter(func(cell: Vector2i) -> bool: return not cover_for_cell(actor, cell, action, stand).blocked)
 
 
@@ -697,12 +709,32 @@ func _range_cells_for(actor: CombatUnit, action: String, origin: Vector2i) -> Ar
 	return cells
 
 
-## 방향 동작에서 방향으로 고를 수 있는 칸. 휩쓸기는 주변 8칸이고, 효시는 아무 칸이나 되므로 칸을 따로 표시하지 않는다.
+## 방향 동작에서 방향으로 고를 수 있는 칸. 휩쓸기는 주변 8칸, 지각 해일은 상하좌우로 닿는 칸이고, 효시는 아무 칸이나 되므로 칸을 따로 표시하지 않는다.
 func facing_cells(actor: CombatUnit, action: String) -> Array[Vector2i]:
 	var cells: Array[Vector2i] = []
 	if action == "sweep":
 		cells.assign(CombatGrid.surrounding_cells(actor.cell).filter(func(cell: Vector2i) -> bool: return can_sweep(actor, cell)))
+	elif action == "crust_wave" and CombatActionRules.is_ready(actor, action):
+		cells = _wave_cells_around(actor.cell)
 	return cells
+
+
+## 지각 해일이 origin에서 네 방향으로 닿는 칸.
+func _wave_cells_around(origin: Vector2i) -> Array[Vector2i]:
+	var cells: Array[Vector2i] = []
+	for direction: Vector2i in CombatGrid.DIRECTIONS:
+		cells.append_array(grid.crust_wave_cells(origin, direction))
+	return cells
+
+
+## 이동한 뒤 지각 해일이 닿는 칸.
+func _wave_reach_cells(actor: CombatUnit) -> Array[Vector2i]:
+	var seen: Dictionary[Vector2i, bool] = {actor.cell: true}
+	for stand: Vector2i in reachable_cells(actor).keys() + [actor.cell]:
+		seen[stand] = true
+		for cell: Vector2i in _wave_cells_around(stand):
+			seen[cell] = true
+	return seen.keys()
 
 
 func can_move(actor: CombatUnit, destination: Vector2i) -> bool:
@@ -885,7 +917,7 @@ func place_tips(cell: Vector2i) -> PackedStringArray:
 	var tips: PackedStringArray = []
 	var prop: CombatGrid.Prop = grid.prop_at(cell)
 	if prop != null:
-		var durability: String = "\n" + tr("내구도 %d/%d") % [prop.hit_points, CombatProps.max_hit_points(prop.kind)]
+		var durability: String = "\n" + tr("내구도 %d/%d") % [prop.hit_points, prop.max_hit_points]
 		match prop.kind:
 			"crate":
 				tips.append(tr("나무 상자\n기본 공격으로 부수면 아이템이 떨어짐") + durability)
@@ -947,15 +979,6 @@ func aim_cells(actor: CombatUnit, action: String, from_cell: Vector2i = Vector2i
 
 ## 엄폐만 빼고 본 aim_cells. 가려져서 못 고르는 칸을 가려낼 때 쓴다.
 func open_aim_cells(actor: CombatUnit, action: String, from_cell: Vector2i = Vector2i(-1, -1)) -> Array[Vector2i]:
-	if (actor != null and action in CombatActionRules.GROUNDED_ACTIONS
-			and (actor.cell if from_cell == Vector2i(-1, -1) else from_cell) in grid.water_cells):
-		return []
-	if actor != null and action == "rock_wall_dismiss":
-		# 사거리 제한 없이 내 바위벽 칸이다. 집중 중에는 is_ready(Shortfall.CONCENTRATING)가 쓰기를 막는다.
-		var walls: Array[Vector2i] = []
-		for wall: CombatGrid.Prop in props.walls_of(actor):
-			walls.append(wall.cell)
-		return walls
 	if actor != null and action == "rock_sled":
 		return _rock_sled_cells(actor)
 	if actor == null or CombatActionRules.aim_range(actor, action) < 0:
@@ -970,7 +993,12 @@ func open_aim_cells(actor: CombatUnit, action: String, from_cell: Vector2i = Vec
 		cells = cells.filter(func(cell: Vector2i) -> bool: return keystone_target(actor, cell) != null)
 	elif action == "rock_wall":
 		var origin: Vector2i = actor.cell if from_cell == Vector2i(-1, -1) else from_cell
-		cells = cells.filter(func(cell: Vector2i) -> bool: return can_place_wall(origin, cell))
+		# 행동이 남았으면 벽을 세울 칸을, 보조 행동이 남았으면 거리와 상관없이 해제할 내 벽을 고른다.
+		var placing: bool = CombatActionRules.is_ready(actor, "rock_wall", true, from_cell != Vector2i(-1, -1))
+		cells = cells.filter(func(cell: Vector2i) -> bool: return placing and can_place_wall(origin, cell))
+		if can_dismiss_walls(actor):
+			for wall: CombatGrid.Prop in props.walls_of(actor):
+				cells.append(wall.cell)
 	elif action == "antlion":
 		cells = cells.filter(func(cell: Vector2i) -> bool: return antlion_reason(actor, cell, from_cell).is_empty())
 	elif action == "stone_armor":
@@ -1003,8 +1031,6 @@ func rock_sled_destinations(target: CombatUnit) -> Array[Vector2i]:
 ## 돌갑옷 대상 칸으로 고를 수 없는 이유. 고를 수 있으면 빈 문자열이다(마법사 문서: 아군 0~3칸, 높이 차 1 이하, 중첩 없음).
 func stone_armor_reason(actor: CombatUnit, cell: Vector2i, from_cell: Vector2i = Vector2i(-1, -1)) -> String:
 	var origin: Vector2i = actor.cell if from_cell == Vector2i(-1, -1) else from_cell
-	if origin in grid.water_cells:
-		return tr("물 위에서는 쓸 수 없음")
 	var target: CombatUnit = actor if cell == origin else grid.unit_at(cell)
 	if (not grid.is_aimable(cell) or not CombatGrid.in_range(origin, cell, CombatActionRules.aim_range(actor, "stone_armor"), 0)
 			or target == null or target.hit_points <= 0 or target.is_ally != actor.is_ally):
@@ -1025,8 +1051,6 @@ func out_of_range_text(actor: CombatUnit, action: String) -> String:
 ## 최소 사거리가 2라 3×3에 시전자 칸이 들어가지 않는다.
 func antlion_reason(actor: CombatUnit, cell: Vector2i, from_cell: Vector2i = Vector2i(-1, -1)) -> String:
 	var origin: Vector2i = actor.cell if from_cell == Vector2i(-1, -1) else from_cell
-	if origin in grid.water_cells:
-		return tr("물 위에서는 쓸 수 없음")
 	if (not grid.is_aimable(cell) or not CombatGrid.in_range(origin, cell, CombatActionRules.aim_range(actor, "antlion"),
 			CombatActionRules.aim_min_range("antlion"))):
 		return out_of_range_text(actor, "antlion")
@@ -1101,13 +1125,15 @@ func can_use(actor: CombatUnit, action: String) -> bool:
 				if can_attack_prop(actor, prop):
 					return true
 		return false
+	if action == "rock_wall":
+		return not aim_cells(actor, action).is_empty()
 	if CombatActionRules.target_mode(action) == CombatActionRules.TargetMode.AIM_CELL:
 		return CombatActionRules.is_ready(actor, action) and open_aim_cells(actor, action).any(func(cell: Vector2i) -> bool:
 			return not cover_for_cell(actor, cell, action).blocked)
 	match action:
 		"sweep":
 			return not facing_cells(actor, action).is_empty()
-		"whistle":
+		"whistle", "crust_wave":
 			return CombatActionRules.is_ready(actor, action)
 		"spin":
 			return CombatActionRules.is_ready(actor, action) and not grid.opponents_in_area(actor, 1).is_empty()
@@ -1158,6 +1184,9 @@ func unavailable_reason(actor: CombatUnit, action: String) -> String:
 		return tr("이 캐릭터의 턴에만 쓸 수 있음")
 	if busy and not reaction:
 		return tr("지금 동작이 끝날 때까지 쓸 수 없음")
+	# 행동을 썼어도 보조 행동으로 내 바위벽을 해제할 수 있다.
+	if action == "rock_wall" and can_use(actor, action):
+		return ""
 	var shortfall: CombatActionRules.Shortfall = CombatActionRules.shortfall(actor, action)
 	if shortfall == CombatActionRules.Shortfall.CONCENTRATING:
 		return tr("집중 중에는 쓸 수 없음")
@@ -1195,8 +1224,6 @@ func unavailable_reason(actor: CombatUnit, action: String) -> String:
 		return tr("HP가 이미 최대")
 	if actor.fallen:
 		return tr("넘어짐: 일어난 뒤에 쓸 수 있음")
-	if action in CombatActionRules.GROUNDED_ACTIONS and actor.cell in grid.water_cells:
-		return tr("물 위에서는 쓸 수 없음")
 	if not can_use(actor, action):
 		if action == "vine_pull" and shortfall == CombatActionRules.Shortfall.NONE:
 			if vine_pull_targets(actor).is_empty():
@@ -1421,11 +1448,26 @@ func can_place_wall(origin: Vector2i, cell: Vector2i) -> bool:
 		and not get_grounds().any(func(ground: CombatGrounds.Ground) -> bool: return ground.cell == cell))
 
 
-## 바위벽(마법사, 행동, 슬롯 0): 칸에 높이 2·내구도 10의 바위벽을 세운다. 시전자의 세 번째 벽은 가장 오래된 벽을 없앤다.
+## caster가 cell에 세운 바위벽. 없으면 null이다.
+func own_wall_at(caster: CombatUnit, cell: Vector2i) -> CombatGrid.Prop:
+	var prop: CombatGrid.Prop = grid.prop_at(cell)
+	return prop if prop != null and prop.kind == "rock_wall" and prop.caster == caster else null
+
+
+## 내 바위벽을 해제할 자원이 있는지. 따로 버튼이 없고 바위벽 스킬이 보조 행동으로 한다. 집중 중에는 하지 못한다.
+func can_dismiss_walls(actor: CombatUnit) -> bool:
+	return (CombatActionRules.belongs_to(actor, "rock_wall") and actor.bonus_action_left > 0
+		and actor.concentration_turns == 0)
+
+
+## 바위벽(마법사, 행동, 슬롯 0): 칸에 높이 2의 바위벽을 세운다. 한도를 넘으면 가장 오래된 벽이 사라진다.
+## 이미 내 바위벽이 있는 칸에 쓰면 그 벽을 해제한다.
 func rock_wall(actor: CombatUnit, cell: Vector2i) -> bool:
-	if (not status_clock.can_act(actor) or not CombatActionRules.is_ready(actor, "rock_wall")
-			or not can_aim(actor, "rock_wall", cell)):
+	if not status_clock.can_act(actor) or not can_aim(actor, "rock_wall", cell):
 		return false
+	var standing: CombatGrid.Prop = own_wall_at(actor, cell)
+	if standing != null:
+		return _dismiss_wall(actor, standing)
 	CombatActionRules.pay(actor, "rock_wall")
 	gestured.emit(actor, cell, "rock_wall")
 	actor.moving_shot_ready = false
@@ -1435,16 +1477,13 @@ func rock_wall(actor: CombatUnit, cell: Vector2i) -> bool:
 	return true
 
 
-## 바위벽 해제(마법사, 보조 행동, 자기 턴): 내 바위벽 하나를 즉시 무너뜨린다. 사거리 제한이 없다.
-func dismiss_rock_wall(actor: CombatUnit, cell: Vector2i) -> bool:
-	if (not status_clock.can_act(actor) or not CombatActionRules.is_ready(actor, "rock_wall_dismiss")
-			or not can_aim(actor, "rock_wall_dismiss", cell)):
-		return false
-	CombatActionRules.pay(actor, "rock_wall_dismiss")
-	gestured.emit(actor, cell, "rock_wall_dismiss")
+## 바위벽 해제(보조 행동, 자기 턴): 내 바위벽 하나를 즉시 무너뜨린다. 사거리 제한이 없다.
+func _dismiss_wall(actor: CombatUnit, wall: CombatGrid.Prop) -> bool:
+	actor.spend_resource(CombatUnit.TurnResource.BONUS_ACTION)
+	gestured.emit(actor, wall.cell, "rock_wall")
 	actor.moving_shot_ready = false
-	props.remove(grid.prop_at(cell))
-	logged.emit(tr("%s 바위벽: 무너뜨림") % actor.get_display_name())
+	props.remove(wall)
+	logged.emit(tr("%s 바위벽: 해제") % actor.get_display_name())
 	return true
 
 
@@ -1509,12 +1548,10 @@ func stone_armor(actor: CombatUnit, cell: Vector2i) -> bool:
 	return true
 
 
-## 돌멩이 요정을 부를 칸으로 고를 수 없는 이유. 고를 수 있으면 빈 문자열이다(마법사 문서: 사거리 1~3의 빈 땅 칸,
-## 시전자 칸과 높이 차 1 이하, 새끼 거미와 같은 기준으로 낭떠러지·막힌 칸·환경 오브젝트 칸은 불가). 물 칸은 땅이 아니라 고르지 않는다.
+## 돌멩이 요정을 부를 칸으로 고를 수 없는 이유. 고를 수 있으면 빈 문자열이다(마법사 문서: 사거리 1~3의 빈 칸,
+## 시전자 칸과 높이 차 1 이하, 새끼 거미와 같은 기준으로 낭떠러지·막힌 칸·환경 오브젝트 칸은 불가). 물 칸에도 부른다.
 func stone_fairy_reason(actor: CombatUnit, cell: Vector2i, from_cell: Vector2i = Vector2i(-1, -1)) -> String:
 	var origin: Vector2i = actor.cell if from_cell == Vector2i(-1, -1) else from_cell
-	if origin in grid.water_cells:
-		return tr("물 위에서는 쓸 수 없음")
 	if living_stone_fairy(actor) != null:
 		return tr("돌멩이 요정은 동시에 1마리")
 	if (not grid.is_aimable(cell) or not CombatGrid.in_range(origin, cell, CombatActionRules.aim_range(actor, "stone_fairy"),
@@ -1522,8 +1559,8 @@ func stone_fairy_reason(actor: CombatUnit, cell: Vector2i, from_cell: Vector2i =
 		return out_of_range_text(actor, "stone_fairy")
 	if absi(grid.height_at(origin) - grid.height_at(cell)) > 1:
 		return tr("높이가 2 이상 차이 남")
-	if not grid.is_floor(cell) or grid.is_blocked(cell) or grid.unit_at(cell) != null or cell in grid.water_cells:
-		return tr("빈 땅 칸이 아님")
+	if not grid.is_floor(cell) or grid.is_blocked(cell) or grid.unit_at(cell) != null:
+		return tr("빈 칸이 아님")
 	return ""
 
 
@@ -1535,7 +1572,7 @@ func living_stone_fairy(caster: CombatUnit) -> CombatUnit:
 	return null
 
 
-## 돌멩이 요정(마법사, 보조 행동·슬롯 0·전투마다 1회): 빈 땅 칸에 소환수를 부른다. 소환수는 마법사 바로 뒤 순서의
+## 돌멩이 요정(마법사, 보조 행동·슬롯 0·전투마다 1회): 빈 칸에 소환수를 부른다. 소환수는 마법사 바로 뒤 순서의
 ## 같은 턴 묶음에 들어가고, 부른 라운드에도 바로 조종할 수 있다(개발 결정, #955). 이니셔티브는 굴리지 않는다.
 func summon_stone_fairy(actor: CombatUnit, cell: Vector2i) -> bool:
 	if (not status_clock.can_act(actor) or not CombatActionRules.is_ready(actor, "stone_fairy")
@@ -1546,6 +1583,7 @@ func summon_stone_fairy(actor: CombatUnit, cell: Vector2i) -> bool:
 	fairy.is_ally = actor.is_ally
 	fairy.start_cell = cell
 	fairy.cell = cell
+	fairy.summoner = actor
 	fairy.hit_points = fairy.get_max_hit_points()
 	fairy.refill_turn_resources()
 	if actor.get_parent() != null:
@@ -1762,7 +1800,7 @@ func bow_bash(actor: CombatUnit, target: CombatUnit) -> bool:
 		return true
 	if landed and not is_over() and target.hit_points > 0:
 		var knocks_down: bool = last_attack.face == CombatChecks.Face.ABSOLUTE_SUCCESS and not target.is_boss()
-		var path: Array[Vector2i] = grid.push_path(actor, target, CombatActionRules.bash_distance(actor))
+		var path: Array[Vector2i] = grid.push_path(target, target.cell - actor.cell, CombatActionRules.bash_distance(actor))
 		var pushed: int = 0
 		for step: Vector2i in path:
 			pushed += 1
@@ -1940,6 +1978,118 @@ func whistle(actor: CombatUnit, facing: Vector2i) -> bool:
 			logged.emit(tr("%s: 저항") % target.get_display_name())
 			continue
 		status_clock.apply_distraction(actor, target)
+	if revision != resolution.revision:
+		return true
+	_finish()
+	return true
+
+
+## 지각 해일에 맞은 유닛 하나가 밀리는 길. 밀리지 않으면 path가 비어 있다.
+class WavePush extends RefCounted:
+	var unit: CombatUnit
+	var path: Array[Vector2i] = []
+	## 막혀서 2칸을 다 가지 못했는지. 낭떠러지로 떨어지거나 밀리지 않는 보스는 아니다.
+	var collided: bool = false
+	## 모두 밀린 뒤의 자리에서 내성굴림에 더하는 팔랑크스 값.
+	var save_bonus: int = 0
+
+
+## 방향은 마법사 칸을 뺀 맵 안의 아무 칸으로 정하고 가장 가까운 상하좌우로 맞춘다. 맞을 유닛이 없어도 쓸 수 있다(휩쓸기·효시와 같음).
+func can_crust_wave(actor: CombatUnit, facing: Vector2i) -> bool:
+	return (status_clock.can_act(actor) and CombatActionRules.is_ready(actor, "crust_wave")
+		and actor.cell != facing and grid.is_inside(facing))
+
+
+## 지각 해일이 맞는 유닛. 마법사에게 가까운 순서이고 편을 가리지 않는다.
+func crust_wave_targets(actor: CombatUnit, facing: Vector2i) -> Array[CombatUnit]:
+	var targets: Array[CombatUnit] = []
+	for cell: Vector2i in grid.crust_wave_cells(actor.cell, CombatGrid.straight_direction(actor.cell, facing)):
+		var unit: CombatUnit = grid.unit_at(cell)
+		if unit != null:
+			targets.append(unit)
+	return targets
+
+
+## 아무도 피해로 쓰러지지 않을 때 유닛마다 밀리는 길. 먼 쪽부터 밀린다.
+func crust_wave_pushes(actor: CombatUnit, facing: Vector2i) -> Array[WavePush]:
+	var pushes: Array[WavePush] = []
+	var moved: Dictionary[CombatUnit, Vector2i] = {}
+	var targets: Array[CombatUnit] = crust_wave_targets(actor, facing)
+	targets.reverse()
+	for unit: CombatUnit in targets:
+		var push: WavePush = _wave_push(unit, CombatGrid.straight_direction(actor.cell, facing), moved)
+		if not push.path.is_empty():
+			moved[unit] = push.path[-1]
+		pushes.append(push)
+	for push: WavePush in pushes:
+		push.save_bonus = grid.phalanx_save_bonus(push.unit, moved)
+	return pushes
+
+
+func _wave_push(unit: CombatUnit, direction: Vector2i, moved: Dictionary[CombatUnit, Vector2i] = {}) -> WavePush:
+	var push: WavePush = WavePush.new()
+	push.unit = unit
+	push.path = grid.push_path(unit, direction, CombatActionRules.CRUST_WAVE_PUSH, moved)
+	push.collided = (not unit.is_push_immune() and push.path.size() < CombatActionRules.CRUST_WAVE_PUSH
+		and (push.path.is_empty() or not grid.pits.has(push.path[-1])))
+	return push
+
+
+## 지각 해일(마법사, 행동, 전투마다 1): 상하좌우 한 줄 3칸의 모두가 피해를 받고, 먼 쪽부터 최대 2칸 밀린다.
+## 막혀서 2칸을 다 가지 못한 유닛은 민첩 내성굴림에 실패하면 1턴 기절한다. DC는 솜씨, 피해는 대상마다 따로 굴린 지능이다.
+## 보스는 피해만 받고, 뒤의 유닛에게는 벽이 된다.
+func crust_wave(actor: CombatUnit, facing: Vector2i) -> bool:
+	if not can_crust_wave(actor, facing):
+		return false
+	var direction: Vector2i = CombatGrid.straight_direction(actor.cell, facing)
+	var cells: Array[Vector2i] = grid.crust_wave_cells(actor.cell, direction)
+	var targets: Array[CombatUnit] = crust_wave_targets(actor, facing)
+	var dc: int = CombatActionRules.save_dc(actor, "crust_wave")
+	busy = true
+	CombatActionRules.pay(actor, "crust_wave")
+	var revision: int = resolution.revision
+	gestured.emit(actor, actor.cell + direction, "crust_wave")
+	acted.emit(actor, "crust_wave")
+	logged.emit(tr_n("%s 지각 해일: %s 방향 · 대상 %d명 · 내성 %d 이상", "%s 지각 해일: %s 방향 · 대상 %d명 · 내성 %d 이상", targets.size()) % [
+		actor.get_display_name(), CombatGrid.direction_name(direction), targets.size(), dc])
+	changed.emit()
+	last_attack = null
+	if wave_animation.is_valid():
+		await wave_animation.call(actor, cells)
+	for target: CombatUnit in targets:
+		if revision != resolution.revision or is_over():
+			break
+		resolution.deal_damage(actor, target, "crust_wave", false)
+	if revision != resolution.revision:
+		return true
+	var collided: Array[CombatUnit] = []
+	for index: int in range(targets.size() - 1, -1, -1):
+		var target: CombatUnit = targets[index]
+		if is_over():
+			break
+		if target.hit_points <= 0:
+			continue
+		var push: WavePush = _wave_push(target, direction)
+		for cell: Vector2i in push.path:
+			resolution.land(target, cell)
+			if revision != resolution.revision:
+				return true
+			if target.hit_points <= 0 or is_over():
+				break
+		if push.collided and target.hit_points > 0:
+			collided.push_front(target)
+	changed.emit()
+	if revision != resolution.revision:
+		return true
+	if not collided.is_empty() and not is_over():
+		var saves: Dictionary[CombatUnit, CombatChecks.RollResult] = await resolution.save_together(collided, "crust_wave", dc)
+		for target: CombatUnit in saves:
+			if revision != resolution.revision or is_over():
+				break
+			if target.hit_points <= 0:
+				continue
+			var stunned: bool = not saves[target].success and status_clock.apply_status(actor, target, "stun")
+			logged.emit((tr("%s: 기절") if stunned else tr("%s: 저항")) % target.get_display_name())
 	if revision != resolution.revision:
 		return true
 	_finish()
@@ -2285,6 +2435,7 @@ func shove(actor: CombatUnit, target: CombatUnit) -> bool:
 		return false
 	actor.moving_shot_ready = false
 	CombatActionRules.pay(actor, "shove")
+	actor.bonus_shove = false
 	gestured.emit(actor, target.cell, "shove")
 	last_attack = null
 	last_save = null
@@ -2533,6 +2684,11 @@ func _perform_attack(actor: CombatUnit, target: CombatUnit, action: String) -> b
 	resolution.deal_damage(actor, target, action, false, rolling)
 	if not resolution.is_same_combat(actor, revision):
 		return true
+	# 돌멩이 요정의 절대성공 보너스. 기회 공격은 자기 턴이 아니라 받지 않는다.
+	if action == "attack" and actor.is_summon() and last_attack.face == CombatChecks.Face.ABSOLUTE_SUCCESS:
+		actor.bonus_shove = true
+		logged.emit(tr("%s 절대성공: 이번 턴에 밀치기 1번") % actor.get_display_name())
+		changed.emit()
 	status_clock.record_honor_recovery_hit(actor, action)
 	if target.has_upgrade("counter") and _can_continue_attack(actor, target, revision):
 		var hit: CombatChecks.RollResult = last_attack

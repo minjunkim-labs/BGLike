@@ -22,13 +22,20 @@ class Prop extends RefCounted:
 	var cell: Vector2i
 	var kind: String
 	var hit_points: int = 6
-	## 바위벽을 세운 마법사. 다른 오브젝트는 null이다.
-	var caster: CombatUnit
+	var max_hit_points: int = 6
+	## 바위벽을 세운 마법사. 다른 오브젝트는 null이다. 정하면 내구도도 그 마법사의 것으로 가득 찬다.
+	var caster: CombatUnit:
+		set(value):
+			caster = value
+			if caster != null:
+				max_hit_points = CombatProps.wall_durability(caster)
+				hit_points = max_hit_points
 
 	func _init(position: Vector2i, object_kind: String) -> void:
 		cell = position
 		kind = object_kind
-		hit_points = CombatProps.max_hit_points(object_kind)
+		max_hit_points = CombatProps.max_hit_points(object_kind)
+		hit_points = max_hit_points
 
 
 var props: Array[Prop] = []
@@ -40,6 +47,8 @@ var blocked_cells: Array[Vector2i] = []
 var water_cells: Array[Vector2i] = []
 ## 개미지옥 장판 칸. CombatGrounds가 장판이 바뀔 때 맞추고, 그 칸에 선 공격자의 명중굴림이 불리다(마법사 문서).
 var antlion_cells: Array[Vector2i] = []
+## 개미지옥 칸을 혼자 깐 유닛. 자기 개미지옥은 자신에게 듣지 않는다. 여럿이 겹쳐 깐 칸은 null이다.
+var antlion_owners: Dictionary[Vector2i, CombatUnit] = {}
 ## 서 있는 나무 칸. blocked_cells의 부분집합이고, 화염이 닿으면 둘 다에서 빠진다(환경요소 5장).
 var trees: Array[Vector2i] = []
 ## 장식 칸의 종류(tree, ruin_wall, cottage). 비어 있으면 blocked_cells는 기본 벽(높이 3)으로 본다(#358).
@@ -383,6 +392,51 @@ func band_cells(origin: Vector2i, aim: Vector2i) -> Array[Vector2i]:
 	return cells
 
 
+## origin에서 aim 쪽에 가장 가까운 상하좌우 방향. 두 축이 같으면 가로다. 같은 칸이면 (0, 0)이다.
+static func straight_direction(origin: Vector2i, aim: Vector2i) -> Vector2i:
+	var gap: Vector2i = aim - origin
+	return Vector2i(signi(gap.x), 0) if absi(gap.x) >= absi(gap.y) else Vector2i(0, signi(gap.y))
+
+
+## 지각 해일이 지나는 칸 (마법사 문서): origin 바로 앞부터 한 줄. 벽·오브젝트나 origin과 높이 차가 2 이상인 칸 앞에서 멈춘다.
+## 낭떠러지는 길이를 쓰지만 결과에서는 뺀다.
+func crust_wave_cells(origin: Vector2i, direction: Vector2i) -> Array[Vector2i]:
+	var cells: Array[Vector2i] = []
+	if direction not in DIRECTIONS:
+		return cells
+	for step: int in range(1, CombatActionRules.CRUST_WAVE_LENGTH + 1):
+		var cell: Vector2i = origin + direction * step
+		if is_blocked(cell):
+			break
+		if pits.has(cell):
+			continue
+		if absi(height_at(origin) - height_at(cell)) > 1:
+			break
+		cells.append(cell)
+	return cells
+
+
+## target이 주변 칸 쪽인 direction으로 최대 limit칸 밀리며 지나는 칸. 벽·벽 모서리·오브젝트·유닛·오르막 앞에서 멈추고 낭떠러지에서 끝난다.
+## moved는 미리보기에서 먼저 옮긴 유닛의 칸이다. 낭떠러지로 떨어진 유닛은 자리를 비운다.
+func push_path(target: CombatUnit, direction: Vector2i, limit: int, moved: Dictionary[CombatUnit, Vector2i] = {}) -> Array[Vector2i]:
+	var path: Array[Vector2i] = []
+	if target.is_push_immune():
+		return path
+	var cell: Vector2i = moved.get(target, target.cell)
+	for _step: int in range(limit):
+		var next: Vector2i = cell + direction
+		if not _is_open_slide(cell, next):
+			break
+		if units.any(func(unit: CombatUnit) -> bool:
+				return unit != target and unit.hit_points > 0 and moved.get(unit, unit.cell) == next and not pits.has(next)):
+			break
+		path.append(next)
+		if pits.has(next):
+			break
+		cell = next
+	return path
+
+
 func opponents_in_area(actor: CombatUnit, radius: int) -> Array[CombatUnit]:
 	var targets: Array[CombatUnit] = []
 	if actor == null:
@@ -463,20 +517,6 @@ func _is_open_slide(from: Vector2i, to: Vector2i) -> bool:
 		and (pits.has(to) or height_at(to) <= height_at(from)))
 
 
-## actor가 target을 곧게 steps칸까지 밀 때 target이 차례로 서는 칸. 더 갈 수 없는 칸 앞에서 멈추고 낭떠러지에서 끝난다. 밀 수 없으면 비어 있다.
-func push_path(actor: CombatUnit, target: CombatUnit, steps: int) -> Array[Vector2i]:
-	var path: Array[Vector2i] = []
-	if not can_shove(actor, target):
-		return path
-	path.append(push_destination(actor.cell, target.cell))
-	while path.size() < steps and not pits.has(path.back()):
-		var next: Vector2i = path.back() + target.cell - actor.cell
-		if unit_at(next) != null or not _is_open_slide(path.back(), next):
-			break
-		path.append(next)
-	return path
-
-
 func nearest_distance(cell: Vector2i, targets: Array[CombatUnit]) -> int:
 	var nearest: int = map_size.x + map_size.y
 	for target: CombatUnit in targets:
@@ -492,24 +532,31 @@ func phalanx_bonus(unit: CombatUnit) -> int:
 
 
 ## 강화한 팔랑크스가 내성굴림에 더하는 값.
-func phalanx_save_bonus(unit: CombatUnit) -> int:
-	var owner: CombatUnit = phalanx_owner(unit)
+func phalanx_save_bonus(unit: CombatUnit, moved: Dictionary[CombatUnit, Vector2i] = {}) -> int:
+	var owner: CombatUnit = phalanx_owner(unit, moved)
 	return CombatActionRules.phalanx_value(owner) if owner != null and owner.has_upgrade("phalanx") else 0
 
 
-## unit에게 팔랑크스를 주고 있는 전사. 없으면 null이다.
-func phalanx_owner(unit: CombatUnit) -> CombatUnit:
+## unit에게 팔랑크스를 주고 있는 전사. 없으면 null이다. moved는 아직 옮기지 않은 유닛이 가 있을 칸이고, 낭떠러지면 없는 것으로 본다.
+func phalanx_owner(unit: CombatUnit, moved: Dictionary[CombatUnit, Vector2i] = {}) -> CombatUnit:
 	if unit == null or unit.hit_points <= 0:
 		return null
 	for owner: CombatUnit in units:
-		if (owner.hit_points <= 0 or owner.is_stunned or owner.is_ally != unit.is_ally
+		var owner_cell: Vector2i = moved.get(owner, owner.cell)
+		if (owner.hit_points <= 0 or owner.is_stunned or owner.is_ally != unit.is_ally or pits.has(owner_cell)
 				or not CombatActionRules.belongs_to(owner, "phalanx")):
 			continue
 		for ally: CombatUnit in units:
-			if (ally != owner and ally.hit_points > 0 and ally.is_ally == owner.is_ally
-					and (unit == owner or unit == ally) and are_bordering(owner.cell, ally.cell)):
+			var ally_cell: Vector2i = moved.get(ally, ally.cell)
+			if (ally != owner and ally.hit_points > 0 and ally.is_ally == owner.is_ally and not pits.has(ally_cell)
+					and (unit == owner or unit == ally) and are_bordering(owner_cell, ally_cell)):
 				return owner
 	return null
+
+
+## unit이 남이 깐 개미지옥 위에 있는지. 마법사는 자기 개미지옥에 영향을 받지 않는다(마법사 문서).
+func antlion_hinders(unit: CombatUnit) -> bool:
+	return unit.cell in antlion_cells and antlion_owners.get(unit.cell) != unit
 
 
 ## 지금 위치의 AC. 유닛 AC에 팔랑크스를 더한다.
@@ -555,7 +602,7 @@ func attack_preview(attacker: CombatUnit, target: CombatUnit, action: String = "
 		disadvantages += 1
 		preview.reasons.append(tr("물 위: 불리"))
 		preview.factors.add_disadvantage(tr("물 위"))
-	if attacker.cell in antlion_cells:
+	if antlion_hinders(attacker):
 		disadvantages += 1
 		preview.reasons.append(tr("개미지옥: 불리"))
 		preview.factors.add_disadvantage(tr("개미지옥"))

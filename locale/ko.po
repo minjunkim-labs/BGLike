@@ -277,14 +277,14 @@ msgid "바위벽"
 msgstr "바위벽"
 
 #: scenes/combat/action_rules.gd
-msgid "바위벽 해제"
-msgstr "바위벽 해제"
-
-#: scenes/combat/action_rules.gd
 #: scenes/combat/grid.gd
 #: scenes/combat/status_clock.gd
 msgid "개미지옥"
 msgstr "개미지옥"
+
+#: scenes/combat/action_rules.gd
+msgid "지각 해일"
+msgstr "지각 해일"
 
 #: scenes/combat/action_rules.gd
 msgid "바위 썰매"
@@ -546,11 +546,13 @@ msgstr ""
 #: scenes/combat/action_rules.gd
 msgid ""
 "위치: 유닛, 오브젝트, 장판이 없는 땅\n"
-"개수: 최대 2개, 넘으면 오래된 벽부터 소멸\n"
+"개수: 최대 %d개, 넘으면 오래된 벽부터 소멸\n"
+"해제: 보조 행동, 거리 제한 없음\n"
 "적: 길과 조준이 모두 막히면 벽 공격"
 msgstr ""
 "위치: 유닛, 오브젝트, 장판이 없는 땅\n"
-"개수: 최대 2개, 넘으면 오래된 벽부터 소멸\n"
+"개수: 최대 %d개, 넘으면 오래된 벽부터 소멸\n"
+"해제: 보조 행동, 거리 제한 없음\n"
 "적: 길과 조준이 모두 막히면 벽 공격"
 
 #: scenes/combat/action_rules.gd
@@ -566,6 +568,20 @@ msgstr ""
 "함정에서 출발: 이동력 절반(올림), 탈출 판정\n"
 "탈출 실패: 그 턴의 이동력 0\n"
 "지나갈 때: 판정 없음"
+
+#: scenes/combat/action_rules.gd
+msgid ""
+"아군도 맞고 밀립니다.\n"
+"방향: 대각선 불가\n"
+"막혀서 2칸을 못 밀리면: 내성굴림, 실패하면 기절 1턴\n"
+"물결이 멈추는 곳: 벽, 오브젝트, 높이 차 2 이상\n"
+"보스: 피해만"
+msgstr ""
+"아군도 맞고 밀립니다.\n"
+"방향: 대각선 불가\n"
+"막혀서 2칸을 못 밀리면: 내성굴림, 실패하면 기절 1턴\n"
+"물결이 멈추는 곳: 벽, 오브젝트, 높이 차 2 이상\n"
+"보스: 피해만"
 
 #: scenes/combat/action_rules.gd
 msgid ""
@@ -610,10 +626,6 @@ msgid "무빙샷"
 msgstr "무빙샷"
 
 #: scenes/combat/action_rules.gd
-msgid "두더지 발"
-msgstr "두더지 발"
-
-#: scenes/combat/action_rules.gd
 msgid ""
 "AC: 건강 주사위가 클수록 증가\n"
 "중첩: 없음\n"
@@ -642,16 +654,6 @@ msgstr ""
 "이동력: 소모하지 않음\n"
 "기회 공격: 받지 않음\n"
 "바로 쓰지 않으면: 소멸"
-
-#: scenes/combat/action_rules.gd
-msgid ""
-"개미지옥: 이동력 절반과 탈출 판정 없음\n"
-"개미지옥 위: 명중굴림은 불리\n"
-"기름: 미끄러지지 않음"
-msgstr ""
-"개미지옥: 이동력 절반과 탈출 판정 없음\n"
-"개미지옥 위: 명중굴림은 불리\n"
-"기름: 미끄러지지 않음"
 
 #: scenes/combat/action_rules.gd
 msgid "과부하"
@@ -707,6 +709,7 @@ msgid "행동 1"
 msgstr "행동 1"
 
 #: scenes/combat/action_rules.gd
+#: scenes/combat/selection.gd
 msgid "보조 행동 1"
 msgstr "보조 행동 1"
 
@@ -727,8 +730,12 @@ msgid "비용: %s + %s"
 msgstr "비용: %s + %s"
 
 #: scenes/combat/action_rules.gd
-msgid "마법 슬롯 1 · 막마다 %d칸 · %d칸 남음"
-msgstr "마법 슬롯 1 · 막마다 %d칸 · %d칸 남음"
+msgid "이번에는 마법 슬롯 소모 없음"
+msgstr "이번에는 마법 슬롯 소모 없음"
+
+#: scenes/combat/action_rules.gd
+msgid "마법 슬롯 1 · %d/%d칸 남음"
+msgstr "마법 슬롯 1 · %d/%d칸 남음"
 
 #: scenes/combat/action_rules.gd
 msgid "막마다 %d회 · %d회 남음"
@@ -866,6 +873,7 @@ msgstr "이동 정지"
 #: scenes/combat/presentation.gd
 #: scenes/combat/props.gd
 #: scenes/combat/resolution.gd
+#: scenes/combat/selection.gd
 msgid "낙사"
 msgstr "낙사"
 
@@ -958,10 +966,6 @@ msgstr "물 칸: 화상 해제 · 화상 면역"
 #: scenes/combat/actions.gd
 msgid "물: 명중굴림 불리"
 msgstr "물: 명중굴림 불리"
-
-#: scenes/combat/actions.gd
-msgid "물 위에서는 쓸 수 없음"
-msgstr "물 위에서는 쓸 수 없음"
 
 #: scenes/combat/actions.gd
 #: scenes/combat/selection.gd
@@ -1118,8 +1122,8 @@ msgid "%s 바위벽: 세움"
 msgstr "%s 바위벽: 세움"
 
 #: scenes/combat/actions.gd
-msgid "%s 바위벽: 무너뜨림"
-msgstr "%s 바위벽: 무너뜨림"
+msgid "%s 바위벽: 해제"
+msgstr "%s 바위벽: 해제"
 
 #: scenes/combat/actions.gd
 msgid "%s 집중 시작: 최대 %d턴 · 마법 슬롯 %d칸 남음"
@@ -1134,8 +1138,8 @@ msgid "돌멩이 요정은 동시에 1마리"
 msgstr "돌멩이 요정은 동시에 1마리"
 
 #: scenes/combat/actions.gd
-msgid "빈 땅 칸이 아님"
-msgstr "빈 땅 칸이 아님"
+msgid "빈 칸이 아님"
+msgstr "빈 칸이 아님"
 
 #: scenes/combat/actions.gd
 msgid "%s 돌멩이 요정: 소환"
@@ -1218,6 +1222,16 @@ msgid "%s: 저항"
 msgstr "%s: 저항"
 
 #: scenes/combat/actions.gd
+msgid "%s 지각 해일: %s 방향 · 대상 %d명 · 내성 %d 이상"
+msgid_plural "%s 지각 해일: %s 방향 · 대상 %d명 · 내성 %d 이상"
+msgstr[0] "%s 지각 해일: %s 방향 · 대상 %d명 · 내성 %d 이상"
+
+#: scenes/combat/actions.gd
+#: scenes/combat/props.gd
+msgid "%s: 기절"
+msgstr "%s: 기절"
+
+#: scenes/combat/actions.gd
 msgid "%s 휩쓸기: 대상 %d명"
 msgid_plural "%s 휩쓸기: 대상 %d명"
 msgstr[0] "%s 휩쓸기: 대상 %d명"
@@ -1277,11 +1291,6 @@ msgstr "%s 강철 돌진: 보스는 밀리지 않아 피해만"
 #: scenes/combat/actions.gd
 msgid "%s 강철 돌진: 밀려날 칸이 막혀 피해만"
 msgstr "%s 강철 돌진: 밀려날 칸이 막혀 피해만"
-
-#: scenes/combat/actions.gd
-#: scenes/combat/props.gd
-msgid "%s: 기절"
-msgstr "%s: 기절"
 
 #: scenes/combat/actions.gd
 msgid "%s 덩굴 끌기 (대상 %d명 · 힘 내성 %d 이상)"
@@ -1409,6 +1418,10 @@ msgstr "%s 반사신경: 회피, 기름에 미끄러져 제자리에서 넘어�
 #: scenes/combat/actions.gd
 msgid "%s 반사신경: 주변 칸으로 회피"
 msgstr "%s 반사신경: 주변 칸으로 회피"
+
+#: scenes/combat/actions.gd
+msgid "%s 절대성공: 이번 턴에 밀치기 1번"
+msgstr "%s 절대성공: 이번 턴에 밀치기 1번"
 
 #: scenes/combat/actions.gd
 msgid "%s 공격: %s · %s (필요 AC %d)"
@@ -2237,12 +2250,12 @@ msgid "끝까지 굴러가 멈춤"
 msgstr "끝까지 굴러가 멈춤"
 
 #: scenes/combat/props.gd
-msgid "%s 바위벽 공격: 피해 %d · 내구도 %d/10%s"
-msgstr "%s 바위벽 공격: 피해 %d · 내구도 %d/10%s"
+msgid "%s 바위벽 공격: 피해 %d · 내구도 %d/%d%s"
+msgstr "%s 바위벽 공격: 피해 %d · 내구도 %d/%d%s"
 
 #: scenes/combat/props.gd
-msgid "%s 나무 상자 공격: 피해 %d · 내구도 %d/6%s"
-msgstr "%s 나무 상자 공격: 피해 %d · 내구도 %d/6%s"
+msgid "%s 나무 상자 공격: 피해 %d · 내구도 %d/%d%s"
+msgstr "%s 나무 상자 공격: 피해 %d · 내구도 %d/%d%s"
 
 #: scenes/combat/props.gd
 msgid " · 파괴"
@@ -2415,8 +2428,28 @@ msgid "던지기"
 msgstr "던지기"
 
 #: scenes/combat/selection.gd
+msgid "대상 %d명"
+msgstr "대상 %d명"
+
+#: scenes/combat/selection.gd
+msgid "끌어오기"
+msgstr "끌어오기"
+
+#: scenes/combat/selection.gd
+msgid "해제할 바위벽"
+msgstr "해제할 바위벽"
+
+#: scenes/combat/selection.gd
+msgid "벽을 세울 빈 땅이나 해제할 바위벽"
+msgstr "벽을 세울 빈 땅이나 해제할 바위벽"
+
+#: scenes/combat/selection.gd
 msgid "벽을 세울 빈 땅"
 msgstr "벽을 세울 빈 땅"
+
+#: scenes/combat/selection.gd
+msgid "해제"
+msgstr "해제"
 
 #: scenes/combat/selection.gd
 msgid "내 바위벽 %d/%d"
@@ -2429,22 +2462,6 @@ msgstr "가장 오래된 벽이 사라짐"
 #: scenes/combat/selection.gd
 msgid "세우기"
 msgstr "세우기"
-
-#: scenes/combat/selection.gd
-msgid "해제할 바위벽"
-msgstr "해제할 바위벽"
-
-#: scenes/combat/selection.gd
-msgid "해제"
-msgstr "해제"
-
-#: scenes/combat/selection.gd
-msgid "대상 %d명"
-msgstr "대상 %d명"
-
-#: scenes/combat/selection.gd
-msgid "끌어오기"
-msgstr "끌어오기"
 
 #: scenes/combat/selection.gd
 msgid "밀치기를 사용할 수 없음"
@@ -2548,6 +2565,22 @@ msgid "의지 내성 성공률"
 msgstr "의지 내성 성공률"
 
 #: scenes/combat/selection.gd
+msgid "아군도 맞음: %s"
+msgstr "아군도 맞음: %s"
+
+#: scenes/combat/selection.gd
+msgid "밀어낼 방향"
+msgstr "밀어낼 방향"
+
+#: scenes/combat/selection.gd
+msgid "밀어내기"
+msgstr "밀어내기"
+
+#: scenes/combat/selection.gd
+msgid "밀리지 않음"
+msgstr "밀리지 않음"
+
+#: scenes/combat/selection.gd
 msgid "적이나 오브젝트가 있는 칸"
 msgstr "적이나 오브젝트가 있는 칸"
 
@@ -2580,8 +2613,8 @@ msgid "%s AC %d → %d"
 msgstr "%s AC %d → %d"
 
 #: scenes/combat/selection.gd
-msgid "빈 땅"
-msgstr "빈 땅"
+msgid "빈 칸"
+msgstr "빈 칸"
 
 #: scenes/combat/selection.gd
 msgid "소환"
@@ -2669,8 +2702,12 @@ msgid "반응"
 msgstr "반응"
 
 #: scenes/combat/skill_card.gd
-msgid "슬롯 1 (막마다 %d/%d)"
-msgstr "슬롯 1 (막마다 %d/%d)"
+msgid "이번에는 슬롯 소모 없음"
+msgstr "이번에는 슬롯 소모 없음"
+
+#: scenes/combat/skill_card.gd
+msgid "슬롯 1 (%d/%d)"
+msgstr "슬롯 1 (%d/%d)"
 
 #: scenes/combat/skill_card.gd
 msgid "전투마다 %s"
@@ -2762,16 +2799,16 @@ msgid "엄폐를 넘는 돌로 공격합니다."
 msgstr "엄폐를 넘는 돌로 공격합니다."
 
 #: scenes/combat/skill_guide.gd
-msgid "길과 시야를 막는 벽을 세웁니다."
-msgstr "길과 시야를 막는 벽을 세웁니다."
-
-#: scenes/combat/skill_guide.gd
-msgid "내 바위벽 하나를 없앱니다."
-msgstr "내 바위벽 하나를 없앱니다."
+msgid "길과 시야를 막는 벽을 세웁니다. 이미 내 바위벽이 있는 칸에 쓰면 바위벽을 해제합니다."
+msgstr "길과 시야를 막는 벽을 세웁니다. 이미 내 바위벽이 있는 칸에 쓰면 바위벽을 해제합니다."
 
 #: scenes/combat/skill_guide.gd
 msgid "빠져나오기 힘든 모래 함정을 만듭니다."
 msgstr "빠져나오기 힘든 모래 함정을 만듭니다."
+
+#: scenes/combat/skill_guide.gd
+msgid "한 줄 3칸을 공격하고 2칸 밀칩니다."
+msgstr "한 줄 3칸을 공격하고 2칸 밀칩니다."
 
 #: scenes/combat/skill_guide.gd
 msgid "아군 1명을 빈 칸으로 옮깁니다."
@@ -2804,10 +2841,6 @@ msgstr "기회 공격으로 적의 이동을 막습니다."
 #: scenes/combat/skill_guide.gd
 msgid "원거리 공격 뒤 주변 빈 칸으로 이동합니다."
 msgstr "원거리 공격 뒤 주변 빈 칸으로 이동합니다."
-
-#: scenes/combat/skill_guide.gd
-msgid "개미지옥과 기름의 방해를 받지 않습니다."
-msgstr "개미지옥과 기름의 방해를 받지 않습니다."
 
 #: scenes/combat/skill_guide.gd
 msgid "HP를 회복합니다."
@@ -2902,6 +2935,10 @@ msgstr "아군도 걸립니다."
 #: scenes/combat/skill_guide.gd
 msgid "아군과 자신도 맞습니다."
 msgstr "아군과 자신도 맞습니다."
+
+#: scenes/combat/skill_guide.gd
+msgid "아군도 맞고 밀립니다."
+msgstr "아군도 맞고 밀립니다."
 
 #: scenes/combat/skill_guide.gd
 msgid "집중하는 동안 행동할 수 없습니다. 이동하면 끝납니다."
@@ -3013,6 +3050,10 @@ msgid "수치: %s"
 msgstr "수치: %s"
 
 #: scenes/combat/skill_guide.gd
+msgid "공격: 명중"
+msgstr "공격: 명중"
+
+#: scenes/combat/skill_guide.gd
 msgid "공격: 명중과 피해"
 msgstr "공격: 명중과 피해"
 
@@ -3039,6 +3080,10 @@ msgid "독"
 msgstr "독"
 
 #: scenes/combat/skill_guide.gd
+msgid "(올림)"
+msgstr "(올림)"
+
+#: scenes/combat/skill_guide.gd
 msgid "%s, 1번 굴림"
 msgstr "%s, 1번 굴림"
 
@@ -3049,10 +3094,6 @@ msgstr "%s × 2회"
 #: scenes/combat/skill_guide.gd
 msgid "발마다 %s"
 msgstr "발마다 %s"
-
-#: scenes/combat/skill_guide.gd
-msgid "(올림)"
-msgstr "(올림)"
 
 #: scenes/combat/skill_guide.gd
 msgid "판정"
@@ -3145,6 +3186,10 @@ msgid "내구도"
 msgstr "내구도"
 
 #: scenes/combat/skill_guide.gd
+msgid "%d (솜씨 주사위의 면 수)"
+msgstr "%d (솜씨 주사위의 면 수)"
+
+#: scenes/combat/skill_guide.gd
 msgid "높이"
 msgstr "높이"
 
@@ -3159,6 +3204,10 @@ msgstr "탈출"
 #: scenes/combat/skill_guide.gd
 msgid "힘 %d 이상"
 msgstr "힘 %d 이상"
+
+#: scenes/combat/skill_guide.gd
+msgid "실패하면 기절"
+msgstr "실패하면 기절"
 
 #: scenes/combat/skill_guide.gd
 msgid "걸어서 %d칸 안"
@@ -3177,12 +3226,12 @@ msgid "소환수"
 msgstr "소환수"
 
 #: scenes/combat/skill_guide.gd
-msgid "HP 10 · AC 5 · 이동력 3"
-msgstr "HP 10 · AC 5 · 이동력 3"
+msgid "%s · 이동력 %d (HP는 솜씨 주사위의 면 수)"
+msgstr "%s · 이동력 %d (HP는 솜씨 주사위의 면 수)"
 
 #: scenes/combat/skill_guide.gd
-msgid "힘 d4"
-msgstr "힘 d4"
+msgid "%s 절반%s"
+msgstr "%s 절반%s"
 
 #: scenes/combat/skill_guide.gd
 msgid "%d발, 피해 굴림 2번 중 높은 값"
@@ -3208,6 +3257,14 @@ msgstr "한 방향 세 줄"
 #: scenes/combat/skill_guide.gd
 msgid "한 방향 세 줄, 맵 끝까지"
 msgstr "한 방향 세 줄, 맵 끝까지"
+
+#: scenes/combat/skill_guide.gd
+msgid "한 줄 %d칸"
+msgstr "한 줄 %d칸"
+
+#: scenes/combat/skill_guide.gd
+msgid "상하좌우 한 줄 %d칸, 높이 ±1"
+msgstr "상하좌우 한 줄 %d칸, 높이 ±1"
 
 #: scenes/combat/skill_guide.gd
 msgid "%d~%d칸의 빈 바닥"
@@ -3236,10 +3293,6 @@ msgid "%s, 높이 ±1"
 msgstr "%s, 높이 ±1"
 
 #: scenes/combat/skill_guide.gd
-msgid "제한 없음"
-msgstr "제한 없음"
-
-#: scenes/combat/skill_guide.gd
 msgid "아군 1명"
 msgstr "아군 1명"
 
@@ -3256,8 +3309,8 @@ msgid "%s(본인 포함), 높이 ±1"
 msgstr "%s(본인 포함), 높이 ±1"
 
 #: scenes/combat/skill_guide.gd
-msgid "%s의 빈 땅, 높이 ±1"
-msgstr "%s의 빈 땅, 높이 ±1"
+msgid "%s의 빈 칸, 높이 ±1"
+msgstr "%s의 빈 칸, 높이 ±1"
 
 #: scenes/combat/skill_guide.gd
 msgid "%s 곡사, 범위 3×3"
@@ -3292,10 +3345,6 @@ msgstr "인접 1칸"
 #: scenes/party_select.gd
 msgid "사거리"
 msgstr "사거리"
-
-#: scenes/combat/skill_guide.gd
-msgid "%s 절반%s"
-msgstr "%s 절반%s"
 
 #: scenes/combat/skill_guide.gd
 msgid "%s %d 이상"
@@ -3356,16 +3405,8 @@ msgid "전투마다 첫 번째는 마법 슬롯 소모 없음"
 msgstr "전투마다 첫 번째는 마법 슬롯 소모 없음"
 
 #: scenes/combat/skill_trees/mage_skill_tree.gd
-msgid "그 턴에 밀치기 1번 더"
-msgstr "그 턴에 밀치기 1번 더"
-
-#: scenes/combat/skill_trees/mage_skill_tree.gd
-msgid "지각 해일"
-msgstr "지각 해일"
-
-#: scenes/combat/skill_trees/mage_skill_tree.gd
-msgid "앞 3칸의 적과 아군을 2칸 밀칩니다."
-msgstr "앞 3칸의 적과 아군을 2칸 밀칩니다."
+msgid "그 턴에 밀치기 1번"
+msgstr "그 턴에 밀치기 1번"
 
 #: scenes/combat/skill_trees/mage_skill_tree.gd
 msgid "모래폭풍"
@@ -3568,18 +3609,6 @@ msgstr ""
 #: scenes/combat/status_clock.gd
 msgid ""
 "개미지옥\n"
-"명중굴림 불리"
-msgstr ""
-"개미지옥\n"
-"명중굴림 불리"
-
-#: scenes/combat/status_clock.gd
-msgid "두더지 발: 이동 제약 없음"
-msgstr "두더지 발: 이동 제약 없음"
-
-#: scenes/combat/status_clock.gd
-msgid ""
-"개미지옥\n"
 "명중굴림 불리, 이동력 절반\n"
 "나갈 때 힘 내성(%d 이상), 실패 시 이동력 0"
 msgstr ""
@@ -3676,10 +3705,6 @@ msgid ""
 msgstr ""
 "물 칸\n"
 "명중굴림 불리"
-
-#: scenes/combat/status_clock.gd
-msgid "바위와 흙 스킬 사용 불가"
-msgstr "바위와 흙 스킬 사용 불가"
 
 #: scenes/combat/status_clock.gd
 msgid "화상 면역"
@@ -4051,11 +4076,11 @@ msgstr "●"
 msgid ""
 "마법 슬롯 %d/%d\n"
 "개미지옥, 바위 썰매: 1칸 소모\n"
-"막이 시작될 때 모두 회복"
+"전투 시작 시 %d칸 회복"
 msgstr ""
 "마법 슬롯 %d/%d\n"
 "개미지옥, 바위 썰매: 1칸 소모\n"
-"막이 시작될 때 모두 회복"
+"전투 시작 시 %d칸 회복"
 
 #: scenes/combat/turn_hud.gd
 msgid "일어나기 · 이동력 %d"
@@ -4748,12 +4773,10 @@ msgstr "양쪽이 막힘: 통과 불가"
 #: scenes/help_pages.gd
 msgid ""
 "명중굴림 불리\n"
-"마법사 고유 스킬은\n"
-"쐐기돌만 가능"
+"화상 해제"
 msgstr ""
 "명중굴림 불리\n"
-"마법사 고유 스킬은\n"
-"쐐기돌만 가능"
+"화상 해제"
 
 #: scenes/help_pages.gd
 msgid "기름"

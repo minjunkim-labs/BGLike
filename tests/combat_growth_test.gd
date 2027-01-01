@@ -105,7 +105,7 @@ func _test_trees() -> void:
 			_check(not growth.tree().upgrade_text(skill, _unit(kind)).is_empty(), "%s: 강화 설명이 있음" % skill)
 			_check(growth.knows(skill) == (skill in growth.starting_skills()), "%s: 기본 스킬만 가지고 시작" % skill)
 		for action: String in CombatUnitDefinitions.ALLY_DEFINITIONS[kind]["class_actions"]:
-			_check(action in skills or action in growth.tree().companions or action in ["keystone", "mole_feet"], "%s: 배울 자리가 있음" % action)
+			_check(action in skills or action == "keystone", "%s: 배울 자리가 있음" % action)
 
 
 ## 거점의 유니크 후보는 직업으로 정해, 주사위를 키운 뒤에도 다른 직업의 유니크가 섞이지 않는다.
@@ -129,7 +129,6 @@ func _test_learning() -> void:
 	_check(growth.learn_blocker("phalanx") == CombatGrowth.Blocker.POINT, "포인트가 없으면 배울 수 없음")
 	_check(growth.learn_blocker("cross_slash") == CombatGrowth.Blocker.DONE, "배운 스킬은 다시 배우지 않음")
 	var mage: CombatGrowth = _growth(CombatUnit.Kind.MAGE, 4)
-	_check(mage.knows("rock_wall_dismiss") and mage.knows("mole_feet"), "바위벽 해제와 두더지 발은 배우지 않아도 있음")
 	for skill: String in mage.tree().skills:
 		if not mage.is_ready(skill):
 			_check(mage.learn_blocker(skill) == CombatGrowth.Blocker.COMING and not mage.learn(skill), "%s: 준비 중이라 배울 수 없음" % skill)

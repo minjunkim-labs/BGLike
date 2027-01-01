@@ -678,10 +678,9 @@ static func count_text(entry: Dictionary) -> String:
 
 
 ## 개미지옥 칸에 선 유닛의 상태 항목. 유닛 정보 상태 줄과 유닛 위 호버 설명이 함께 쓴다(마법사 문서 「개미지옥」 표시).
-static func antlion_entry(unit: CombatUnit) -> Dictionary:
+static func antlion_entry() -> Dictionary:
 	return _entry("antlion", Group.HARMFUL, TranslationServer.tr("개미지옥"), TranslationServer.tr("개미지옥"),
-		HoverTooltip.layered(TranslationServer.tr("개미지옥\n명중굴림 불리"), TranslationServer.tr("두더지 발: 이동 제약 없음")) if unit.has_mole_feet()
-		else HoverTooltip.layered(TranslationServer.tr("개미지옥\n명중굴림 불리, 이동력 절반\n나갈 때 힘 내성(%d 이상), 실패 시 이동력 0") % CombatGrounds.ESCAPE_DC,
+		HoverTooltip.layered(TranslationServer.tr("개미지옥\n명중굴림 불리, 이동력 절반\n나갈 때 힘 내성(%d 이상), 실패 시 이동력 0") % CombatGrounds.ESCAPE_DC,
 			TranslationServer.tr("이동력은 이동을 시작할 때 절반(올림)\n강제 이동과 바위 썰매로 나갈 때는 판정 없음")))
 
 
@@ -713,12 +712,10 @@ static func status_entries(unit: CombatUnit, phalanx: int, ground: Array[String]
 		entries.append(_entry("distracted", Group.HARMFUL, TranslationServer.tr("산만함 %d턴") % unit.distracted_turns, TranslationServer.tr("산만함"),
 			TranslationServer.tr("산만함\n명중굴림과 내성굴림 불리"), unit.distracted_turns))
 	if "antlion" in ground:
-		entries.append(antlion_entry(unit))
+		entries.append(antlion_entry())
 	if "water" in ground:
 		entries.append(_entry("water", Group.HARMFUL, TranslationServer.tr("물 칸"), TranslationServer.tr("물 칸"),
-			HoverTooltip.layered(TranslationServer.tr("물 칸\n명중굴림 불리") + ("\n" + TranslationServer.tr("바위와 흙 스킬 사용 불가")
-				if CombatActionRules.GROUNDED_ACTIONS.any(func(action: String) -> bool: return CombatActionRules.belongs_to(unit, action)) else ""),
-				TranslationServer.tr("화상 면역"))))
+			HoverTooltip.layered(TranslationServer.tr("물 칸\n명중굴림 불리"), TranslationServer.tr("화상 면역"))))
 	# 장판은 그 칸이 거는 상태의 그림을 쓴다.
 	if "burn" in ground:
 		entries.append(_entry("fire_ground", Group.HARMFUL, TranslationServer.tr("불 장판"), TranslationServer.tr("불 장판"),

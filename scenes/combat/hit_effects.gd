@@ -17,9 +17,12 @@ const SKILL_FRAME_COUNTS: Dictionary = {"hit_flash": 6, "shield": 8, "heal": 8, 
 const STATUS_FRAME_COUNTS: Dictionary = {"stun": 8, "burn": 8, "poison": 8, "fallen": 8, "ignite": 8}
 ## 전투 불능 효과(#636): 폴더별 프레임 수. 그림은 draw_down_effect.py가 찍는다. 유닛 자신의 연출이라 전체 속도 계수(#516)를 곱한다.
 const DOWN_FRAME_COUNTS: Dictionary = {"down": 8}
-## 착지 먼지와 상자·바위 파편(#1047): 폴더별 프레임 수. 그림은 draw_impact_effects.py가, 바위벽의 두 효과(#705)는 draw_rock_wall_effects.py가 찍는다.
+## 착지 먼지와 상자·바위 파편(#1047): 폴더별 프레임 수. 그림은 draw_impact_effects.py가, 바위벽의 두 효과(#705)는 draw_rock_wall_effects.py가,
+## 지각 해일의 두 효과(#1226)는 draw_crust_wave_effect.py가 찍는다.
 const IMPACT_FRAME_COUNTS: Dictionary = {"land": 8, "wood_chip": 8, "wood_break": 8, "stone_chip": 8, "stone_break": 8,
-	"wall_rise": 8, "wall_break": 8}
+	"wall_rise": 8, "wall_break": 8, "crust_wave": 8, "crust_wave_back": 8}
+## 지각 해일의 물결이 한 칸을 지나는 프레임 수.
+const CRUST_WAVE_CELL_FRAMES: float = 4.0
 ## 파편 그림 안에서 칸 표면 기준점(그림 px). 파편은 표면 중앙에서 튀어 오른다(CombatMap.prop_impact).
 const IMPACT_SURFACE_ANCHOR: Vector2 = Vector2(32, 48)
 ## #1045·#967: 효과는 유닛 그림(12fps)보다 빠른 프레임으로 돈다.
@@ -177,6 +180,11 @@ func play_stone_armor(unit: CombatUnit) -> void:
 	add_child(stones)
 	stones.animation_finished.connect(stones.queue_free)
 	stones.play_backwards(&"play")
+
+
+## 지각 해일의 물결이 한 칸을 지나는 게임 시간(초).
+static func crust_wave_step_time() -> float:
+	return CRUST_WAVE_CELL_FRAMES / CombatPresentation.fps(EFFECT_FPS)
 
 
 ## 점프 착지 먼지(#1047). at은 착지한 칸의 표면이다.

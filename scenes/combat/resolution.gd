@@ -310,28 +310,30 @@ static func cause_text(actor: CombatUnit, action: String) -> String:
 ## 피해는 명중·내성 굴림과 무관하게 피해 능력치 주사위를 새로 굴린다 (능력치 기획서 4-9).
 func deal_damage(actor: CombatUnit, target: CombatUnit, action: String, halved: bool, rolling: DamageRoll = DamageRoll.ONCE) -> void:
 	var damage_ability: CombatUnit.Ability = CombatActionRules.damage_ability(actor, action)
+	var roller: CombatUnit = CombatActionRules.damage_roller(actor)
 	last_damage_rolls.clear()
 	for _roll: int in 1 if rolling == DamageRoll.ONCE else 2:
-		last_damage_rolls.append(CombatChecks.damage_roll(actor.get_ability_sides(damage_ability), dice,
-			actor.get_ability_modifier(damage_ability), actor.get_absolute_faces(damage_ability)))
+		last_damage_rolls.append(CombatChecks.damage_roll(roller.get_ability_sides(damage_ability), dice,
+			roller.get_ability_modifier(damage_ability), roller.get_absolute_faces(damage_ability)))
 	var rolled: int = last_damage_rolls.max() if rolling == DamageRoll.HIGHER else last_damage_rolls.reduce(func(sum: int, roll: int) -> int: return sum + roll)
 	# 무기 피해는 주사위를 두 번 굴려도 한 번만 더한다.
 	var damage_bonus: int = CombatActionRules.damage_bonus(actor, action)
-	if action in CombatActionRules.HALVED_DAMAGE_ACTIONS:
-		# 휩쓸기·쐐기돌: max(1, ⌈굴림값 ÷ 2⌉ + 기타 가산치). 굴림값에 장비의 피해 능력치 가감을 이미 반영했다.
+	var halves: bool = CombatActionRules.is_halved(actor, action)
+	if halves:
+		# 휩쓸기·쐐기돌·돌멩이 요정: max(1, ⌈굴림값 ÷ 2⌉ + 기타 가산치). 굴림값에 장비의 피해 능력치 가감을 이미 반영했다.
 		last_damage = CombatActionRules.halved_damage(actor, action, rolled)
 	else:
 		last_damage = maxi(1, rolled + damage_bonus)
 		if halved:
 			last_damage = CombatChecks.halve_damage(last_damage)
-	var die_text: String = rolled_die_text(actor, damage_ability)
+	var die_text: String = rolled_die_text(roller, damage_ability)
 	damage(target, last_damage, false, cause_text(actor, action))
 	if action == "arrow_barrage":
 		# 퍼붓기는 발마다 명중 여부와 피해를 한 줄로 기록한다.
 		pass
 	else:
 		var formula: String = dice_text(die_text, last_damage_rolls, damage_bonus, rolling == DamageRoll.HIGHER)
-		if action in CombatActionRules.HALVED_DAMAGE_ACTIONS:
+		if halves:
 			formula = "%s · %s" % [CombatActionRules.NAMES[action], _with_bonus("%s %s ÷ 2 → %d" % [
 				die_text, " + ".join(last_damage_rolls.map(str)), ceili(rolled / 2.0)], damage_bonus)]
 		elif action == "counter":

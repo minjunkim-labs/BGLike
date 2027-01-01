@@ -1433,8 +1433,8 @@ func _refresh_spell_slots(shown: CombatUnit) -> void:
 	spell_slot_label.text = SPELL_SLOT_SYMBOL.repeat(left) + SPELL_SLOT_EMPTY_SYMBOL.repeat(slots - left)
 	# 이름표가 별보다 넓은 언어에서도 옆 그룹의 이름표와 겹치지 않게 한다.
 	spell_slot_label.custom_minimum_size.x = _dock_header.tab_width(tr("마법"), 0) - float(GROUP_GAP)
-	spell_slot_label.tooltip_text = tr("마법 슬롯 %d/%d\n개미지옥, 바위 썰매: 1칸 소모\n막이 시작될 때 모두 회복") % [
-		left, slots]
+	spell_slot_label.tooltip_text = tr("마법 슬롯 %d/%d\n개미지옥, 바위 썰매: 1칸 소모\n전투 시작 시 %d칸 회복") % [
+		left, slots, CombatActionRules.spell_slot_recovery(shown)]
 
 
 func refresh_actions(actions: CombatActions, selected: String, last_ally: CombatUnit) -> void:
@@ -1507,6 +1507,9 @@ func refresh_actions(actions: CombatActions, selected: String, last_ally: Combat
 			_costs[action].reset_size()
 			_badges[action].modulate = Color.WHITE if ally_turn else Color("8a939b")
 			_costs[action].modulate = Color.WHITE if not button.disabled else Color("8a939b")
+			# 슬롯을 쓰지 않는 차례(강화한 바위 썰매의 첫 번째)에는 슬롯 기호를 뗀다. 슬롯 기호는 맨 뒤다.
+			if action in CombatActionRules.SPELL_SLOT_ACTIONS:
+				(_costs[action].get_child(-1) as Control).visible = CombatActionRules.spends_slot(shown, action)
 			_costs[action].visible = _costs[action].get_child_count() > 0
 		_containers[index].visible = visible_count > 0
 	# 좌우 방향키·D-pad는 스킬 독의 모든 보이는 버튼(10번째 이후 보조·반응 포함)을 옮긴다.
@@ -1892,7 +1895,7 @@ func show_prop_durability(prop: CombatGrid.Prop, map: CombatMap, units: Array[Co
 				if is_instance_valid(unit) and unit.is_visible_in_tree():
 					rects.append(unit.bar_screen_rect())
 			return rects
-		prop_tag.show_durability(prop.hit_points, CombatProps.max_hit_points(prop.kind), map.prop_ends.bind(prop))
+		prop_tag.show_durability(prop.hit_points, prop.max_hit_points, map.prop_ends.bind(prop))
 
 
 func show_move_mode(showing_move: bool) -> void:
@@ -2289,6 +2292,22 @@ func show_chances(chances: Dictionary[CombatUnit, CombatChecks.AttackPreview]) -
 		# 겨눈 적의 표와 같은 층이라 창과 설명이 위에 그려진다.
 		move_child(tag, aim_tag.get_index())
 		tag.show_chance(target, chances[target])
+		_chance_tags.append(tag)
+
+
+## 지각 해일에 밀리는 유닛마다 위에 결과를 붙인다: 낙사 같은 한마디와, 부딪히면 기절 그림과 확률. show_chances의 표와 함께 지운다.
+func show_push_results(notes: Dictionary[CombatUnit, String], stuns: Dictionary[CombatUnit, float]) -> void:
+	var units: Array[CombatUnit] = notes.keys()
+	units.append_array(stuns.keys().filter(func(unit: CombatUnit) -> bool: return not notes.has(unit)))
+	# 화면 아래쪽 유닛부터 놓아, 겹치는 표가 위로 비켜선다.
+	units.sort_custom(func(a: CombatUnit, b: CombatUnit) -> bool: return a.global_position.y > b.global_position.y)
+	for unit: CombatUnit in units:
+		var tag: CombatAimTag = CombatAimTag.new()
+		tag.obstacles = panel_rects
+		tag.placed = _chance_tags.duplicate()
+		add_child(tag)
+		move_child(tag, aim_tag.get_index())
+		tag.show_push(unit, notes.get(unit, ""), stuns.get(unit, 0.0))
 		_chance_tags.append(tag)
 
 

@@ -94,11 +94,12 @@ static func _validate_combat_with_meta(state: Dictionary, meta: StageMeta, loot:
 	var identities: Array = meta.identities
 	var saved_units: Array = state.units
 	var count: int = saved_units.size()
-	# 늘어나는 유닛은 새끼 거미와, 파티에 마법사가 있을 때의 돌멩이 요정 한 마리뿐이고 한 칸에 하나다.
+	# 늘어나는 유닛은 새끼 거미와, 파티에 마법사가 있을 때의 돌멩이 요정뿐이고 한 칸에 하나다.
 	if count < identities.size() or count > identities.size() + meta.map_size.x * meta.map_size.y:
 		return false
 	var fairy: Array = [CombatUnit.Kind.STONE_FAIRY, true]
 	var fairies: int = 0
+	var growths: Array[CombatGrowth] = []
 	for index: int in range(count):
 		var saved: Variant = saved_units[index]
 		var identity: Array = identities[index] if index < identities.size() else [CombatUnit.Kind.SPIDERLING, false]
@@ -113,22 +114,36 @@ static func _validate_combat_with_meta(state: Dictionary, meta: StageMeta, loot:
 				or not loot.is_valid_potions(saved.potions) or not (saved.ally or saved.potions.is_empty())
 				or identity == fairy and not (saved.weapon.is_empty() and saved.armor.is_empty() and saved.potions.is_empty())):
 			return false
+		growths.append(growth)
 		var agility_sides: int = growth.sides(CombatUnit.Ability.AGILITY)
 		# 옛 면(1~n)으로 굴린 저장도 받는다. d4만 옛 최댓값 4가 지금 3보다 크다(#1221).
 		var highest_roll: int = maxi(agility_sides, CombatChecks.highest_value(agility_sides))
 		# 생성한 새끼는 굴리지 않고 엄마 앞에 삽입되므로 원본 값 0을 보존한다.
 		if saved.initiative_roll < (1 if index < identities.size() else 0) or saved.initiative_roll > highest_roll:
 			return false
-	# 돌멩이 요정은 전투마다 한 번이라 부른 마법사의 남은 횟수가 0이다.
-	if fairies > 1 or fairies == 1 and saved_units.slice(0, identities.size()).any(func(saved: Dictionary) -> bool:
-			return saved.kind == CombatUnit.Kind.MAGE and saved.ally and saved.get("stone_fairy_left", 1) > 0):
-		return false
+	# 쓰러진 요정도 스테이지가 끝날 때까지 남으므로, 요정은 마법사가 쓴 횟수까지 있고 살아 있는 것은 한 마리다.
+	# 요정의 HP는 그 마법사의 솜씨 주사위 면 수를 넘지 않는다.
+	if fairies > 0:
+		var caster: int = identities.find([CombatUnit.Kind.MAGE, true])
+		var called: Array = saved_units.filter(func(saved: Dictionary) -> bool: return [saved.kind, saved.ally] == fairy)
+		var used: int = CombatActionRules.full_uses(growths[caster], "stone_fairy") - int(saved_units[caster].get("stone_fairy_left", 1))
+		if (fairies > used or called.filter(func(saved: Dictionary) -> bool: return saved.hit_points > 0).size() > 1
+				or called.any(func(saved: Dictionary) -> bool: return saved.hit_points > growths[caster].sides(CombatUnit.Ability.FINESSE))):
+			return false
 	if not _valid_uniques(state, loot):
 		return false
 	if not (state.last_ally >= 0 and state.last_ally < count and saved_units[state.last_ally].ally
 			and [saved_units[state.last_ally].kind, true] != fairy
 			and CombatTurns.is_valid_state(state.get("turns"), count)
 			and CombatActions.is_valid_state(state, count, meta.map_size, meta.tree_cells)):
+		return false
+	# 바위벽의 내구도와 개수는 세운 마법사의 솜씨 주사위와 강화가 정한다.
+	var walls: Array = state.props.filter(func(saved: Array) -> bool: return saved[0] == "rock_wall")
+	if not walls.all(func(saved: Array) -> bool:
+			var grown: CombatGrowth = growths[saved[3]]
+			var limit: int = CombatProps.UPGRADED_MAX_WALLS if grown.is_upgraded("rock_wall") else CombatProps.MAX_WALLS
+			return (saved_units[saved[3]].ally and saved[2] <= grown.sides(CombatUnit.Ability.FINESSE)
+				and walls.filter(func(other: Array) -> bool: return other[3] == saved[3]).size() <= limit)):
 		return false
 	# 떨어진·주운 아이템은 이 스테이지의 상자 수를 넘지 않고, 남은 상자 칸에 떨어져 있지 않다.
 	var crates: Array = state.props.filter(func(saved: Array) -> bool: return saved[0] == "crate")
@@ -234,6 +249,7 @@ static func apply_combat(state: Dictionary, progress: CombatActProgress, loot: C
 		units.append(spawn_enemy.call(saved) as CombatUnit)
 	for index: int in range(units.size()):
 		units[index].load_state(state.units[index], units)
+	actions.link_summons()
 	actions.load_state(state)
 	turns.load_state(state.turns, units)
 	var replay: Dictionary = state.get("replay", {})
