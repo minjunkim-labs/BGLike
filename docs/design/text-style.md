@@ -211,7 +211,9 @@
 | 한국어 | 영어 | 한국어 | 영어 |
 | --- | --- | --- | --- |
 | 철검 | Iron Sword | 단궁 | Shortbow |
-| 회복 물약 | Healing Potion | 기름병 | Oil Flask |
+| 회복 물약 | Healing Potion | 마나 물약 | Mana Potion |
+| 기름병 | Oil Flask | 독안개 병 | Poison Fog Flask |
+| 물병 | Water Flask | | |
 | 놀부네 곳간 | Nolbu's Granary | 명예 회복 | Honor Restored |
 | 고사리 갑주 | Bracken Armor | 바람 활 | Wind Bow |
 | 오죽 통아 각궁 | Black Bamboo Horn Bow | 유유자적 | Wanderer's Ease |

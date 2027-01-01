@@ -289,6 +289,27 @@ func _test_window() -> void:
 	_check(not finished[0], "결과를 읽을 때까지 기다림")
 	await create_timer(CombatDiceRollView.GROUP_RELEASE_TIME).timeout
 	_check(finished[0] and tray.visible and view.modulate.a == 1.0, "결과를 적용하는 동안에도 창이 남아 있음")
+	# 긴 결과 말이 옆 사람의 결과와 겹치지 않고 창 안에 들어간다. 두 언어, 식이 있을 때와 없을 때, 모두 절대실패일 때를 본다.
+	var began: String = TranslationServer.get_locale()
+	for locale: String in ["ko", "en"]:
+		TranslationServer.set_locale(locale)
+		for added: int in [0, 2]:
+			for face: CombatChecks.Face in [CombatChecks.Face.ABSOLUTE_FAILURE, CombatChecks.Face.ABSOLUTE_SUCCESS]:
+				for alike: int in [1, 3]:
+					var group: Array[CombatDiceRoll] = [_save(enemies[0], 5, 9), _save(enemies[1], 5, 9), _save(allies[0], 5, 9)]
+					for index: int in range(3):
+						group[index].result.total += added
+						if index < alike:
+							group[index].result.face = face
+							group[index].result.success = face == CombatChecks.Face.ABSOLUTE_SUCCESS
+					tray.begin(CombatDiceRoll.together(group), Callable())
+					var opened: Rect2 = tray.rect()
+					tray.settle()
+					var boxes: Array = range(3).map(func(index: int) -> Rect2: return (tray.get_node("Word%d" % index) as Label).get_rect())
+					_check(not (boxes[0] as Rect2).intersects(boxes[1]) and not (boxes[1] as Rect2).intersects(boxes[2])
+						and boxes.all(func(box: Rect2) -> bool: return box.position.x >= opened.position.x and box.end.x <= opened.end.x and box.end.y <= opened.end.y)
+						and tray.rect() == opened, "결과 말이 겹치지 않음(%s, 더할 값 %d, 같은 면 %d명): %s" % [locale, added, alike, boxes])
+	TranslationServer.set_locale(began)
 	# 다음 굴림이 오면 묶음 창을 거두고 여느 창을 쓴다.
 	play = func() -> void: await actions.roll_animation.call(_save(allies[0], 9, 9))
 	play.call()

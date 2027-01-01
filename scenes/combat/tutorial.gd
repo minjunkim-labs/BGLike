@@ -457,7 +457,7 @@ func _advised_cells(actor: CombatUnit) -> Array[Vector2i]:
 	var scores: Dictionary[Vector2i, int] = {}
 	var costs: Dictionary[Vector2i, int] = _actions.reachable_cells(actor)
 	for cell: Vector2i in costs:
-		if cell in _actions.grid.water_cells or not _actions.move_reactors(actor, _actions.grid.path_to(actor, cell)).is_empty():
+		if _actions.grid.is_water(cell) or not _actions.move_reactors(actor, _actions.grid.path_to(actor, cell)).is_empty():
 			continue
 		# 한 칸은 이동했다는 느낌이 약하고 멀면 길이 복잡하다. 두 칸쯤이 알아보기 쉽다.
 		var score: int = -absi(costs[cell] - 2) * 10

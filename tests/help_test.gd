@@ -242,7 +242,7 @@ func _check_oil_and_rock() -> void:
 	var actions: CombatActions = _fight()
 	var warrior: CombatUnit = actions.units[0]
 	warrior.refill_turn_resources()
-	_check(actions.create_oil(actions.units[1], HERE + Vector2i(2, 0)) and actions.get_grounds().size() == 5, "기름 그림은 십자 5칸")
+	_check(actions.create_oil(actions.units[1], HERE + Vector2i(2, 0)) and actions.get_grounds().size() == 9, "기름 그림은 3×3 9칸")
 	var sides: int = warrior.get_ability_sides(CombatUnit.Ability.FINESSE)
 	actions.dice = ScriptedDice.new([4], [sides])
 	await actions.move_to(warrior, HERE + Vector2i(1, 0))

@@ -27,8 +27,18 @@
       "name": "회복 물약",
       "kind": "potion",
       "icon": "potion",
-      "effect_description": "보조 행동: HP 4~10 회복",
-      "weight": 3,
+      "effect_description": "보조 행동: HP 회복\n회복량: 건강 주사위의 면 수 + 2 (d6이면 8)",
+      "weight": 4,
+      "stats": {}
+    },
+    {
+      "id": "mana_potion",
+      "name": "마나 물약",
+      "kind": "potion",
+      "icon": "mana_potion",
+      "classes": ["mage"],
+      "effect_description": "보조 행동: 마법 슬롯 1칸 회복 (마법사만)",
+      "weight": 1,
       "stats": {}
     },
     {
@@ -36,7 +46,25 @@
       "name": "기름병",
       "kind": "potion",
       "icon": "oil_bottle",
-      "effect_description": "보조 행동: 십자 5칸에 기름, 3턴 지속\n솜씨 내성 실패 시 넘어짐",
+      "effect_description": "보조 행동: 3×3칸에 기름, 3턴 지속\n솜씨 내성 실패 시 넘어짐",
+      "weight": 1,
+      "stats": {}
+    },
+    {
+      "id": "poison_fog_bottle",
+      "name": "독안개 병",
+      "kind": "potion",
+      "icon": "poison_fog_bottle",
+      "effect_description": "보조 행동: 3×3칸에 독안개, 3턴 지속\n건강 내성 실패 시 독 1중첩, 3턴 지속",
+      "weight": 1,
+      "stats": {}
+    },
+    {
+      "id": "water_bottle",
+      "name": "물병",
+      "kind": "potion",
+      "icon": "water_bottle",
+      "effect_description": "보조 행동: 3×3칸을 물 칸으로 변경, 3턴 지속\n기름, 불, 화상 제거",
       "weight": 1,
       "stats": {}
     },

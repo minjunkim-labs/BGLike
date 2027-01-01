@@ -156,7 +156,7 @@ func _test_input() -> void:
 		ItemCell.compare_pair(cell, loot, items, club.party)
 		var tip: String = ItemCell.format_tooltip(cell)
 		var second: int = tip.find(loot.name_of(items[1]))
-		var expected: Dictionary[String, String] = {"healing_potion": "보조 행동: HP", "oil_bottle": "십자", "trial_weapon": "▲5", "trial_armor": "▲6"}
+		var expected: Dictionary[String, String] = {"healing_potion": "HP 회복", "oil_bottle": "에 기름", "trial_weapon": "▲5", "trial_armor": "▲6"}
 		_check(second > 0 and expected[ids[0]] in tip.left(second) and expected[ids[1]] in tip.substr(second)
 			and expected[ids[1]] not in tip.left(second), "두 개짜리 상품의 설명: " + tip)
 		cell.free()
@@ -396,7 +396,7 @@ func _test_collect() -> void:
 	_check((screen.find_child("Shells", true, false) as Label).text == "6" and club.shells == 6 and _button("Collect") == null
 		and not screen.leave_button.disabled and screen.leave_button.tooltip_text.is_empty(), "두 번 눌러도 한 번만 받고, 받은 뒤 다시 누를 수 있음")
 	screen.point_at(ShellClubScreen.PRIZE % 0)
-	_check(_detail_texts().has("회복 물약"), "받은 뒤 아까 본 상품을 다시 가리켜도 그 상품을 보임: %s" % [_detail_texts()])
+	_check(_detail_texts().has(loot.name_of(club.prizes[0][0])), "받은 뒤 아까 본 상품을 다시 가리켜도 그 상품을 보임: %s" % [_detail_texts()])
 	screen.point_at("")
 	_check(not _detail_texts().has("회복 물약"), "떠나면 안내로 돌아감: %s" % [_detail_texts()])
 	_check(screen._result == null and screen.board._landed().is_empty() and screen.roll_button.disabled, "받은 조개는 판에 남아 보이지 않음")

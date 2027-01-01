@@ -343,26 +343,52 @@ func apply_status(source: CombatUnit, target: CombatUnit, kind: String,
 	return status_clock.apply_status(source, target, kind, dc, allow_downed_source)
 
 
-func oil_sites(center: Vector2i, action: String) -> Array[Vector2i]:
-	return grounds.oil_sites(center, action)
+func oil_sites(center: Vector2i) -> Array[Vector2i]:
+	return grounds.oil_sites(center)
 
 
-func create_oil(source: CombatUnit, center: Vector2i, action: String = "oil_bottle") -> bool:
-	return grounds.create_oil(source, center, action)
+func create_oil(source: CombatUnit, center: Vector2i) -> bool:
+	return grounds.create_oil(source, center)
 
 
-## 기름병 던지기(궁수 스킬, 보조 행동)와 기름병 아이템(물약 칸 1개, #576). 깔리는 모양은 CombatGrounds.oil_pattern이 정한다.
-func throw_oil(caster: CombatUnit, cell: Vector2i, action: String = "oil_throw") -> bool:
-	if (action not in CombatActionRules.OIL_ACTIONS or not status_clock.can_act(caster) or not CombatActionRules.is_ready(caster, action)
-		or not can_aim(caster, action, cell)):
+## 던지는 병 아이템(물약 칸 1개, 보조 행동). 누가 던지든 사거리와 넓이, 지속이 같다(#1229).
+func throw_bottle(caster: CombatUnit, cell: Vector2i, action: String) -> bool:
+	if action not in CombatActionRules.THROWN_BOTTLES or not _can_throw(caster, cell, action):
 		return false
+	# 깔릴 칸은 물약을 쓰기 전에 정한다.
+	var area: Array[Vector2i] = aim_area(caster, action, cell)
+	if not _start_throw(caster, action):
+		return true
+	match action:
+		"oil_bottle":
+			return create_oil(caster, cell)
+		"water_bottle":
+			return grounds.pour_water(caster, cell)
+	grounds.place_fog(caster, cell, area, CombatActionRules.BOTTLE_FOG_DC, CombatGrounds.TURNS, CombatActionRules.BOTTLE_POISON_TURNS)
+	return true
+
+
+## 기름병 던지기(궁수 스킬, 보조 행동).
+func throw_oil(caster: CombatUnit, cell: Vector2i) -> bool:
+	if not _can_throw(caster, cell, "oil_throw"):
+		return false
+	return create_oil(caster, cell) if _start_throw(caster, "oil_throw") else true
+
+
+func _can_throw(caster: CombatUnit, cell: Vector2i, action: String) -> bool:
+	return status_clock.can_act(caster) and CombatActionRules.is_ready(caster, action) and can_aim(caster, action, cell)
+
+
+## 비용을 내고 던졌음을 알린다. 알림을 받은 쪽이 전투를 새로 시작했으면 false라 새 전투에 장판을 깔지 않는다.
+func _start_throw(caster: CombatUnit, action: String) -> bool:
+	var start_revision: int = resolution.revision
 	CombatActionRules.pay(caster, action)
-	if action == "oil_bottle":
-		logged.emit(tr("%s 기름병 사용") % caster.get_display_name())
+	if action in CombatActionRules.THROWN_BOTTLES:
+		logged.emit(tr("%s %s 사용") % [caster.get_display_name(), CombatActionRules.NAMES[action]])
 	# 무빙샷 준비는 다른 동작을 실행하면 사라진다(궁수 문서).
 	caster.moving_shot_ready = false
 	acted.emit(caster, action)
-	return create_oil(caster, cell, action)
+	return start_revision == resolution.revision
 
 
 ## 넘어진 유닛이 지금 일어날 수 있는지. 자기 턴에 남은 이동력이 일어서기 비용 이상이어야 한다.
@@ -398,8 +424,10 @@ func execute_command(actor: CombatUnit, command: Command) -> bool:
 			return await moving_shot(actor, command.cell)
 		Command.Kind.AIM:
 			match command.action:
-				"oil_throw", "oil_bottle":
-					return throw_oil(actor, command.cell, command.action)
+				"oil_throw":
+					return throw_oil(actor, command.cell)
+				"oil_bottle", "poison_fog_bottle", "water_bottle":
+					return throw_bottle(actor, command.cell, command.action)
 				"trick_arrow":
 					return await trick_arrow(actor, command.cell)
 				"firework_arrow":
@@ -888,7 +916,7 @@ func shove_landing(target: CombatUnit, destination: Vector2i) -> String:
 	if grid.pits.has(destination):
 		return tr("낙사")
 	var notes: Array[String] = []
-	if destination in grid.water_cells and target.burn_stacks > 0:
+	if grid.is_water(destination) and target.burn_stacks > 0:
 		notes.append(tr("물: 화상 해제"))
 	var fall: int = fall_damage(target, destination)
 	if fall > 0:
@@ -929,7 +957,7 @@ func place_tips(cell: Vector2i) -> PackedStringArray:
 	if cell in grid.pits:
 		tips.append(tr("낭떠러지\n떨어지면 전투 불능"))
 	if cell in grid.water_cells:
-		tips.append(tr("물 칸\n명중굴림 불리 · 화상 해제"))
+		tips.append(tr("물 칸") + "\n" + tr("명중굴림 불리 · 화상 해제"))
 	return tips + grounds.place_tips(cell)
 
 
@@ -939,14 +967,14 @@ func place_details(cell: Vector2i) -> PackedStringArray:
 	var prop: CombatGrid.Prop = grid.prop_at(cell)
 	if prop != null and prop.kind == "rock":
 		details.append(tr("충돌: 피해 4 · 1칸 밀림\n민첩 내성 %d 이상, 실패 시 기절") % ROCK_STUN_DC)
-	if cell in grid.water_cells:
+	if grid.is_water(cell):
 		details.append(tr("물 칸: 화상 면역"))
 	return details + grounds.place_details(cell)
 
 
 ## 걷기·점프 도착 칸이 물이면 서기 전에 읽는 물 칸 화상 규칙(#503)과 명중굴림 불리(#532). 물이 아니면 빈 문자열이다.
 func water_note(cell: Vector2i) -> String:
-	if cell not in grid.water_cells:
+	if not grid.is_water(cell):
 		return ""
 	return tr("물 칸: 화상 해제 · 화상 면역") + "\n" + tr("물: 명중굴림 불리")
 
@@ -985,9 +1013,9 @@ func open_aim_cells(actor: CombatUnit, action: String, from_cell: Vector2i = Vec
 	var cells: Array[Vector2i] = grid.aim_cells(actor.cell if from_cell == Vector2i(-1, -1) else from_cell,
 		CombatActionRules.aim_range(actor, action), CombatActionRules.aim_min_range(action),
 		action in CombatActionRules.FIRE_ACTIONS)
-	if action in CombatActionRules.OIL_ACTIONS:
+	if action in CombatActionRules.POURED_ACTIONS:
 		# 깔릴 칸이 하나도 없는 목표는 고를 수 없다(자원만 쓰고 효과 없는 던지기를 막는다).
-		cells = cells.filter(func(cell: Vector2i) -> bool: return not oil_sites(cell, action).is_empty())
+		cells = cells.filter(func(cell: Vector2i) -> bool: return not oil_sites(cell).is_empty())
 	elif action == "keystone":
 		cells = cells.filter(func(cell: Vector2i) -> bool: return keystone_target(actor, cell) != null)
 	elif action == "rock_wall":
@@ -1073,8 +1101,8 @@ func aim_area(actor: CombatUnit, action: String, cell: Vector2i) -> Array[Vector
 		return sites
 	if actor == null or action not in CombatActionRules.AIM_RADII:
 		return []
-	if action in CombatActionRules.OIL_ACTIONS:
-		return oil_sites(cell, action)
+	if action in CombatActionRules.POURED_ACTIONS:
+		return oil_sites(cell)
 	return grid.area_cells(cell, CombatActionRules.AIM_RADII[action], false, action in CombatActionRules.FIRE_ACTIONS)
 
 
@@ -1146,6 +1174,9 @@ func can_use(actor: CombatUnit, action: String) -> bool:
 			return not moving_shot_cells(actor).is_empty()
 		"second_wind", "potion":
 			return CombatActionRules.is_ready(actor, action) and actor.hit_points < actor.get_max_hit_points()
+		"mana_potion":
+			return (CombatActionRules.is_ready(actor, action) and CombatActionRules.has_spell_slots(actor)
+				and actor.spell_slots < CombatActionRules.SPELL_SLOTS)
 		"holy_veil", "aegisal", "stealth", "battle_cry":
 			return CombatActionRules.is_ready(actor, action)
 		"vine_pull":
@@ -1223,6 +1254,10 @@ func unavailable_reason(actor: CombatUnit, action: String) -> String:
 		return tr("넘어짐: 일어난 뒤에 쓸 수 있음") if actor.fallen else tr("고를 대상이나 칸이 없음")
 	if action in ["second_wind", "potion"] and actor.hit_points == actor.get_max_hit_points():
 		return tr("HP가 이미 최대")
+	if action == "mana_potion" and not CombatActionRules.has_spell_slots(actor):
+		return tr("마법사만 사용 가능")
+	if action == "mana_potion" and actor.spell_slots >= CombatActionRules.SPELL_SLOTS:
+		return tr("마법 슬롯이 이미 최대")
 	if actor.fallen:
 		return tr("넘어짐: 일어난 뒤에 쓸 수 있음")
 	if not can_use(actor, action):
@@ -1444,7 +1479,7 @@ func keystone(actor: CombatUnit, cell: Vector2i) -> bool:
 ## 사거리와 벽·맵 밖은 aim_cells가 먼저 거른다.
 func can_place_wall(origin: Vector2i, cell: Vector2i) -> bool:
 	return (grid.is_floor(cell) and not grid.is_blocked(cell) and grid.unit_at(cell) == null
-		and cell not in grid.water_cells and absi(grid.height_at(cell) - grid.height_at(origin)) <= 1
+		and not grid.is_water(cell) and absi(grid.height_at(cell) - grid.height_at(origin)) <= 1
 		and not get_grounds().any(func(ground: CombatGrounds.Ground) -> bool: return ground.cell == cell))
 
 
@@ -1952,7 +1987,11 @@ func use_self(actor: CombatUnit, action: String) -> bool:
 			actor.disengaged = true
 			logged.emit(tr("%s 물러서며 쏘기: 이번 턴 기회 공격 면제") % actor.get_display_name())
 		"potion":
-			resolution.heal(actor, dice.roll(4) + dice.roll(4) + 2, tr("물약"))
+			resolution.heal(actor, CombatActionRules.potion_heal(actor), tr("물약"))
+		"mana_potion":
+			actor.spell_slots += 1
+			logged.emit(tr("%s 마나 물약: 마법 슬롯 %d/%d") % [actor.get_display_name(), actor.spell_slots, CombatActionRules.SPELL_SLOTS])
+			icon_feedback.emit(actor, CombatActionRules.ITEM_ICON_PATH % action, "+1")
 	self_used.emit(actor, action)
 	changed.emit()
 	return true

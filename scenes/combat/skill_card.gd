@@ -720,7 +720,7 @@ class ShapeView extends Control:
 			painted[Vector2i.ZERO] = CASTER_COLOR
 		var bounds: Rect2 = Rect2(_at(painted.keys()[0]), HALF * 2.0)
 		for cell: Vector2i in painted:
-			for near: Vector2i in CombatGrounds.cross_cells(cell):
+			for near: Vector2i in [cell] + CombatGrid.bordering_cells(cell):
 				_colors[near] = painted.get(near, FLOOR_COLOR)
 				bounds = bounds.merge(Rect2(_at(near), HALF * 2.0))
 		_origin = -bounds.position

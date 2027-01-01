@@ -11,6 +11,8 @@ const FACE_HEIGHT: float = FACE + 4.0
 const SUM_HEIGHT: float = 13.0
 const WORD_HEIGHT: float = 13.0
 const COLUMN: float = 54.0
+## 이웃한 결과 말 사이의 틈.
+const WORD_GAP: float = 5.0
 ## 화면 폭에 다 놓을 수 있는 가장 좁은 간격. 주사위끼리 조금 겹친다.
 const NARROW_COLUMN: float = 40.0
 const PAD: Vector2 = Vector2(6.0, 4.0)
@@ -32,6 +34,8 @@ var _bounce: int = 0
 ## 멈춘 뒤 지난 시간. 구르는 동안은 음수다.
 var _settled: float = -1.0
 var _column: float = COLUMN
+## 결과 말이 차지하는 줄 수. 영어의 `Absolute Failure`는 한 사람 자리보다 길어 두 줄로 나눈다.
+var _word_lines: int = 1
 var _rect: Rect2 = Rect2()
 
 
@@ -51,7 +55,9 @@ func begin(group: CombatDiceRoll, make_label: Callable) -> void:
 		_goal = make_label.call("Goal", self)
 	while _words.size() < _rolls.size():
 		_sums.append(make_label.call("Sum%d" % _sums.size(), self))
-		_words.append(make_label.call("Word%d" % _words.size(), self))
+		var word: Label = make_label.call("Word%d" % _words.size(), self)
+		word.add_theme_constant_override("line_spacing", int(WORD_HEIGHT - word.get_theme_font("font").get_height(word.get_theme_font_size("font_size"))))
+		_words.append(word)
 	_goal.text = group.goal_text()
 	_goal.show()
 	for index: int in range(_words.size()):
@@ -74,7 +80,7 @@ func settle() -> void:
 		var color: Color = CombatDiceRollView.SUCCESS_COLOR if result.success else CombatDiceRollView.FAILURE_COLOR
 		_sums[index].text = sum_text(result, true)
 		_sums[index].add_theme_color_override("font_color", color)
-		_words[index].text = result_word(result)
+		_words[index].text = _wrap(result_word(result))
 		_words[index].add_theme_color_override("font_color",
 			CombatDiceRollView.ABSOLUTE_COLOR if result.face == CombatChecks.Face.ABSOLUTE_SUCCESS else color)
 	_place_labels()
@@ -116,6 +122,21 @@ static func sum_text(result: CombatChecks.RollResult, is_settled: bool) -> Strin
 	return "%+d = %d" % [added, result.total] if is_settled else "%+d" % added
 
 
+## 한 사람 자리보다 긴 말은 띄어쓰기에서 줄을 바꾼다. 옆 사람의 결과와 겹치지 않는다.
+func _wrap(word: String) -> String:
+	return word.replace(" ", "\n") if _word_width(word) > COLUMN else word
+
+
+func _word_width(word: String) -> float:
+	return _words[0].get_theme_font("font").get_multiline_string_size(word, HORIZONTAL_ALIGNMENT_LEFT, -1,
+		_words[0].get_theme_font_size("font_size")).x
+
+
+## 주사위 아래 글자 자리의 높이. 결과를 미리 알리지 않게 누가 절대면인지와 상관없이 가장 긴 말에 맞춘다. 절대면은 식을 비우므로 그 줄까지 쓴다.
+func _text_height() -> float:
+	return maxf((SUM_HEIGHT if _has_sums() else 0.0) + WORD_HEIGHT, WORD_HEIGHT * _word_lines)
+
+
 func _ground(unit: CombatUnit) -> Vector2:
 	if not is_instance_valid(unit) or not unit.is_inside_tree():
 		return Vector2.ZERO
@@ -129,7 +150,7 @@ func _has_sums() -> bool:
 func _size() -> Vector2:
 	var icon: float = ICON_SIZE + ICON_GAP if _group.ability >= 0 else 0.0
 	return Vector2(maxf(_column * _rolls.size(), _goal.get_minimum_size().x + icon),
-		GOAL_HEIGHT + FACE_HEIGHT + DiceArt.SIDE + (SUM_HEIGHT if _has_sums() else 0.0) + WORD_HEIGHT) + PAD * 2.0
+		GOAL_HEIGHT + FACE_HEIGHT + DiceArt.SIDE + _text_height()) + PAD * 2.0
 
 
 ## 유닛이 화면에서 차지하는 자리. 화면에 없으면 비어 있다.
@@ -173,7 +194,14 @@ static func _spots(bounds: Rect2, panel: Vector2) -> Array[Vector2]:
 ## 유닛들의 위, 아래, 오른쪽, 왼쪽 가운데 다른 유닛을 가장 적게 가리는 곳에 둔다. 모두 막히면 화면 가운데 위의 정해진 자리다. 굴리는 동안과 결과를 보이는 동안 움직이지 않는다.
 func _place_near_rollers() -> void:
 	var screen: Rect2 = get_viewport_rect().grow(-GAP)
-	_column = clampf((screen.size.x - PAD.x * 2.0) / _rolls.size(), NARROW_COLUMN, COLUMN)
+	# 나올 수 있는 가장 긴 말에 자리를 맞춘다. 굴리기 전에 정하므로 창의 크기가 결과를 미리 알리지 않는다.
+	var widest: float = COLUMN
+	_word_lines = 1
+	for grade: CombatDiceRollView.Grade in [CombatDiceRollView.Grade.ABSOLUTE_SUCCESS, CombatDiceRollView.Grade.ABSOLUTE_FAILURE]:
+		var word: String = _wrap(CombatDiceRollView.grade_word(grade))
+		_word_lines = maxi(_word_lines, word.count("\n") + 1)
+		widest = maxf(widest, _word_width(word) + WORD_GAP)
+	_column = clampf((screen.size.x - PAD.x * 2.0) / _rolls.size(), NARROW_COLUMN, widest)
 	var panel: Vector2 = _size()
 	var bounds: Rect2 = _rollers_rect()
 	var blocked: Array[Rect2] = (get_parent() as CombatDiceRollView).blocked_rects()
@@ -206,7 +234,9 @@ func _place_labels() -> void:
 	for index: int in range(_rolls.size()):
 		var center: float = _column_left(index) + _column * 0.5
 		_place(_sums[index], center, die_end, sum_height)
-		_place(_words[index], center, die_end + sum_height, WORD_HEIGHT)
+		# 두 줄짜리는 비어 있는 식 줄부터 쓴다.
+		var lines: int = _words[index].text.count("\n") + 1
+		_place(_words[index], center, die_end + (sum_height if lines == 1 else 0.0), WORD_HEIGHT * lines)
 
 
 static func _place(label: Label, center: float, top: float, height: float) -> void:
