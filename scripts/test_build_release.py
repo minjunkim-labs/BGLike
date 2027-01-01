@@ -19,10 +19,10 @@ PRESETS = (
 )
 
 
-def windows_exe(version):
+def windows_exe(file_version, product_version):
     """Return bytes laid out like the version resource that Godot writes into BGLike.exe."""
     entries = b"".join((key + "\0").encode("utf-16-le") + padding + (version + "\0").encode("utf-16-le")
-                       for key, padding in (("FileVersion", b"\0\0"), ("ProductVersion", b"")))
+                       for key, padding, version in (("FileVersion", b"\0\0", file_version), ("ProductVersion", b"", product_version)))
     return b"MZ-windows-exe" + entries
 
 
@@ -103,8 +103,8 @@ class BuildReleaseIntegrationTests(unittest.TestCase):
         self.source_sha = "a" * 40
         self.engine = "4.8.stable.official.test"
         self.lfs_files = "c" * 64 + " * scenes/combat/audio/hit_wood.ogg"
-        self.exe_bytes = windows_exe("0.1.0.0")
-        self.mac_version = "0.1.0"
+        self.exe_bytes = windows_exe("0.1.0.0", "0.1.0.0")
+        self.mac_info = plistlib.dumps({"CFBundleShortVersionString": "0.1.0", "CFBundleVersion": "0.1.0"})
         self.pck_bytes = b"GDPC-windows-pck"
         self.mac_zip_valid = True
         self.files = {
@@ -162,8 +162,7 @@ class BuildReleaseIntegrationTests(unittest.TestCase):
             if preset == "macOS":
                 if self.mac_zip_valid is True:
                     with zipfile.ZipFile(target, "w") as archive:
-                        archive.writestr("BGLike.app/Contents/Info.plist", plistlib.dumps({
-                            "CFBundleShortVersionString": self.mac_version, "CFBundleVersion": self.mac_version}))
+                        archive.writestr("BGLike.app/Contents/Info.plist", self.mac_info)
                 elif self.mac_zip_valid == "empty":
                     target.write_bytes(b"")
                 elif self.mac_zip_valid == "corrupt":
@@ -230,14 +229,35 @@ class BuildReleaseIntegrationTests(unittest.TestCase):
                 self.assertFalse((self.output / "SHA256SUMS").exists())
 
     def test_rejects_program_files_with_the_wrong_version(self):
-        for exe, mac, message in [("1.0.0.0", "0.1.0", "FileVersion"), ("0.1.0.0", "1.0.0", "CFBundleShortVersionString")]:
+        right_exe, right_mac = self.exe_bytes, self.mac_info
+        for exe, mac, message in [
+            (windows_exe("1.0.0.0", "0.1.0.0"), right_mac, "wrong FileVersion"),
+            (windows_exe("0.1.0.0", "1.0.0.0"), right_mac, "wrong ProductVersion"),
+            (right_exe, plistlib.dumps({"CFBundleShortVersionString": "1.0.0", "CFBundleVersion": "0.1.0"}),
+             "wrong CFBundleShortVersionString"),
+            (right_exe, plistlib.dumps({"CFBundleShortVersionString": "0.1.0", "CFBundleVersion": "1.0.0"}),
+             "wrong CFBundleVersion"),
+            (right_exe, b"<plist>", "Info.plist"),
+            (right_exe, b"<plist/>", "Info.plist"),
+        ]:
             shutil.rmtree(self.output, ignore_errors=True)
-            with self.subTest(exe=exe, mac=mac), patch("build_release.command", side_effect=self.fake_command):
-                self.exe_bytes = windows_exe(exe)
-                self.mac_version = mac
+            with self.subTest(message=message, mac=mac), patch("build_release.command", side_effect=self.fake_command):
+                self.exe_bytes, self.mac_info = exe, mac
                 with self.assertRaisesRegex(ValueError, message):
                     build_release(self.root, self.output, self.version, "godot")
                 self.assertFalse((self.output / "SHA256SUMS").exists())
+
+    def test_failed_restore_still_restores_the_other_file(self):
+        def break_project(argv, cwd):
+            if "--export-release" in argv:
+                (self.root / "project.godot").unlink()
+                (self.root / "project.godot").mkdir()
+                raise ValueError("export failed")
+            return self.fake_command(argv, cwd)
+
+        with patch("build_release.command", side_effect=break_project), self.assertRaises(OSError):
+            build_release(self.root, self.output, self.version, "godot")
+        self.assertEqual((self.root / "export_presets.cfg").read_bytes(), self.files["export_presets.cfg"])
 
     def test_rejects_missing_or_invalid_macos_export(self):
         for state in [False, "empty", "corrupt"]:

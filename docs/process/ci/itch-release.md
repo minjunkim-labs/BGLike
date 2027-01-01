@@ -10,7 +10,7 @@
 3. `upload_to_itch`는 기본값이 `false`입니다. `false`로 실행하면 비밀값 없이 Windows·macOS 내보내기와 `SHA256SUMS`·`metadata.json` 검증만 수행하고 Actions artifact(`release-builds`)로 남깁니다. `true`로 실행하면 `build` 성공 뒤 `upload` 작업이 `butler push`를 수행합니다.
 
 빌드 단계는 `scripts/godot.env`에 고정한 Godot 4.8과 내보내기 템플릿(`GODOT_TEMPLATES_SHA256`)의 SHA-256을 검증해 설치한 뒤 `scripts/build_release.py`로 `export_presets.cfg`의 `"Windows Desktop"`·`"macOS"` 프리셋을 내보냅니다.
-`version`은 타이틀 화면에 그대로 보입니다. Windows·macOS 파일 정보에는 숫자만 받으므로 `v0.1.0-rc.1`도 `0.1.0`으로 넣습니다. 내보낸 파일의 버전이 다르면 빌드가 실패합니다.
+`version`은 타이틀 화면에 그대로 보입니다. Windows·macOS 파일 정보에는 숫자만 받으므로 `v0.1.0-rc.1`도 `0.1.0`(Windows는 `0.1.0.0`)으로 넣습니다. 내보낸 파일의 버전이 다르면 빌드가 실패합니다.
 
 ### 라이선스 고지
 

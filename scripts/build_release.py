@@ -8,6 +8,7 @@ import plistlib
 import re
 import subprocess
 import time
+from xml.parsers.expat import ExpatError
 import zipfile
 
 from license_notices import ENGINE_FILE, engine_notices, project_notices
@@ -62,9 +63,9 @@ def with_preset_versions(text, version):
     for name, values in options.items():
         preset = re.search(rf'^\[preset\.([0-9]+)\]\s+name="{re.escape(name)}"', text, flags=re.MULTILINE)
         header = f"[preset.{preset.group(1)}.options]" if preset else ""
-        start = text.find(header) + len(header) if header and header in text else -1
-        if start < 0:
+        if not header or header not in text:
             raise ValueError(f"export_presets.cfg has no options for {name}")
+        start = text.index(header) + len(header)
         following = re.search(r"^\[", text[start:], flags=re.MULTILINE)
         end = start + following.start() if following else len(text)
         keys = "|".join(re.escape(key) for key in values)
@@ -95,9 +96,16 @@ def sha256_file(path):
 
 
 def _write_texts(root, texts):
+    """Write every file even when one fails, so a failed restore does not leave the others changed."""
+    failure = None
     for name, text in texts.items():
-        with (root / name).open("w", encoding="utf-8", newline="") as handle:
-            handle.write(text)
+        try:
+            with (root / name).open("w", encoding="utf-8", newline="") as handle:
+                handle.write(text)
+        except OSError as exc:
+            failure = failure or exc
+    if failure:
+        raise failure
 
 
 def _ship_windows_notices(win_dir, notices):
@@ -133,9 +141,10 @@ def _verify_windows_export(win_dir, version):
     if not pck.is_file() or not pck.stat().st_size:
         raise ValueError("Windows export did not create a non-empty BGLike.pck")
     # Each version resource entry is a UTF-16 name, padding, and the value.
+    data = exe.read_bytes()
     for key in ("FileVersion", "ProductVersion"):
         entry = (key + "\0").encode("utf-16-le") + b"(?:\0\0)?" + re.escape(f"{number_version(version)}.0\0".encode("utf-16-le"))
-        if not re.search(entry, exe.read_bytes()):
+        if not re.search(entry, data):
             raise ValueError(f"Windows export has the wrong {key}")
     return [exe, pck]
 
@@ -151,6 +160,10 @@ def _verify_macos_export(mac_dir, version):
             info = plistlib.loads(archive.read("BGLike.app/Contents/Info.plist"))
     except zipfile.BadZipFile as exc:
         raise ValueError("macOS export zip is corrupt") from exc
+    except (KeyError, ExpatError) as exc:
+        raise ValueError("macOS export has no readable Info.plist") from exc
+    if not isinstance(info, dict):
+        raise ValueError("macOS export has no readable Info.plist")
     for key in ("CFBundleShortVersionString", "CFBundleVersion"):
         if info.get(key) != number_version(version):
             raise ValueError(f"macOS export has the wrong {key}: {info.get(key)}")
