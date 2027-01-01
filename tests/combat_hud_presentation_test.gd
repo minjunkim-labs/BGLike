@@ -7,6 +7,7 @@ func _run_tests() -> void:
 	_dress_archer()
 	await _test_bow_bash_swing()
 	await _test_warrior_swing()
+	await _test_barbarian_swing()
 	await _test_reaction_flow()
 	await _test_reaction_focus()
 	_test_presentation_speed()
@@ -80,8 +81,9 @@ func _test_warrior_swing() -> void:
 	var frames: SpriteFrames = sprite.sprite_frames
 	_check(frames.get_frame_count("attack_right") == 6 and frames.get_frame_count("attack_left") == 6, "전사 공격은 좌우 6장")
 	for unit: CombatUnit in units:
-		_check((unit.get_node("Sprite") as AnimatedSprite2D).sprite_frames.get_frame_count("attack_right") == (6 if unit.is_ally else 2)
-			and unit.has_swing() == unit.is_ally, "전사와 궁수의 공격만 6장이고 적은 그대로 2장: %s" % unit.get_display_name())
+		var drawn: bool = unit.is_ally or unit.get_art_id() == "novice_barbarian"
+		_check((unit.get_node("Sprite") as AnimatedSprite2D).sprite_frames.get_frame_count("attack_right") == (6 if drawn else 2)
+			and unit.has_swing() == drawn, "전사·궁수·풋내기 야만인의 공격만 6장이고 다른 적은 그대로 2장: %s" % unit.get_display_name())
 	var seconds: float = 0.0
 	for frame: int in range(6):
 		seconds += frames.get_frame_duration("attack_right", frame) / frames.get_animation_speed("attack_right")
@@ -215,6 +217,55 @@ func _test_warrior_swing() -> void:
 		_check(sprite.animation.begins_with("idle") and warrior.swing_time_left() == 0.0, "%s: 휘두른 뒤 대기로 돌아온다" % case)
 	actions.struck.disconnect(on_struck)
 	actions.reaction_requested.disconnect(on_reaction)
+	_reset_units()
+	battle.call("_update_turn_ui")
+
+
+## 풋내기 야만인은 도끼를 치켜들었다가 대상 쪽으로 나가며 내려치고, 도끼가 닿는 그림에서 판정한다. 닿는 때는 두 장짜리 적과 같다.
+func _test_barbarian_swing() -> void:
+	_reset_units()
+	actions.grid.props.clear()
+	var target: CombatUnit = units[0]
+	var barbarian: CombatUnit = units[units.find_custom(func(unit: CombatUnit) -> bool: return unit.get_art_id() == "novice_barbarian")]
+	var sprite: AnimatedSprite2D = barbarian.get_node("Sprite")
+	_check(is_equal_approx(barbarian.swing_time(0, barbarian.swing_strike_frame()),
+		CombatPresentation.WINDUP_TIME + CombatPresentation.STRIKE_TIME), "두 장짜리 적과 같은 때에 닿는다")
+	var strikes: Array[Array] = []
+	var on_struck: Callable = func(_attacker: CombatUnit, _target: CombatUnit, _cell: Vector2i, hit: bool) -> void:
+		strikes.append([String(sprite.animation), sprite.frame, hit, barbarian.pose_offset.x])
+	actions.struck.connect(on_struck)
+	var seen: Array[int] = []
+	var watch: Callable = func() -> void:
+		if sprite.animation.begins_with("attack") and (seen.is_empty() or seen[-1] != sprite.frame):
+			seen.append(sprite.frame)
+	process_frame.connect(watch)
+	for case: String in ["right", "left", "miss"]:
+		_reset_units()
+		for index: int in range(units.size()):
+			units[index].cell = Vector2i(index, 0)
+		barbarian.cell = Vector2i(5, 5)
+		target.cell = Vector2i(6, 5) if case == "right" else Vector2i(4, 5)
+		target.hit_points = 1000
+		while turns.current_unit != barbarian:
+			turns.end_turn()
+		# 빗나가면 전사의 반격 창이 뜨므로 제 턴에 돌려받은 반응을 비운다.
+		target.reaction_left = 0
+		battle.call("_update_turn_ui")
+		strikes.clear()
+		seen.clear()
+		var rolls: Array[int] = [1]
+		if case != "miss":
+			rolls = [ScriptedDice.attack_sides(barbarian)[0], 3]
+		actions.dice = ScriptedDice.new(rolls)
+		await actions.attack(barbarian, target)
+		var side: float = 1.0 if case == "right" else -1.0
+		_check(strikes.size() == 1 and strikes[0].slice(0, 3) == ["attack_right" if case == "right" else "attack_left", barbarian.swing_strike_frame(), case != "miss"]
+			and float(strikes[0][3]) * side > 2.0, "%s: 대상 쪽으로 나간 채 도끼가 닿는 그림에서 판정: %s" % [case, strikes])
+		await create_timer(CombatPresentation.duration(barbarian.swing_time_left() + CombatPresentation.RETURN_TIME) + 0.15).timeout
+		_check(seen == [0, 1, 2, 3, 4, 5], "%s: 여섯 장을 차례로 보인다: %s" % [case, seen])
+		_check(sprite.animation.begins_with("idle") and barbarian.pose_offset == Vector2.ZERO, "%s: 휘두른 뒤 제자리에서 대기로 돌아온다" % case)
+	process_frame.disconnect(watch)
+	actions.struck.disconnect(on_struck)
 	_reset_units()
 	battle.call("_update_turn_ui")
 
