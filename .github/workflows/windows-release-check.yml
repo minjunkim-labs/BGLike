@@ -59,8 +59,10 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { os: windows-2025, name: boot, scenarios: boot }
-          - { os: windows-2022, name: boot-2022, scenarios: boot }
+          - { os: windows-2025, name: play-ko, scenarios: boot play_ko menus_ko }
+          - { os: windows-2022, name: play-en, scenarios: boot play_en menus_en }
+          - { os: windows-2025, name: hangul, scenarios: hangul }
+          - { os: windows-2025, name: window, scenarios: window }
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -101,3 +103,11 @@ jobs:
           name: result-${{ matrix.name }}
           path: out
           retention-days: 7
+      - name: Results as text in the log
+        if: always()
+        shell: bash
+        run: |
+          tar -czf out.tgz out
+          echo "RESULT-BEGIN $(sha256sum out.tgz | cut -c1-64)"
+          base64 -w 4000 out.tgz
+          echo "RESULT-END"
