@@ -17,7 +17,7 @@ const DEFAULT_ARROW_POINT: Vector2 = Vector2(48, 32)
 const ARROW_TEXTURE: Texture2D = preload("res://scenes/combat/art/effects/arrow/arrow.png")
 ## 곡사 투사체(쐐기돌)의 비행 시간(기본값).
 const LOB_FLIGHT_TIME: float = 0.3
-## 두 장짜리 공격(적, 돌멩이 요정)과 활 후려치기의 기본 시간. 준비는 길게, 타격은 짧게 두고 닿은 자세로 잠깐 멈춘 뒤 돌아온다.
+## 두 장짜리 공격(풋내기 야만인을 뺀 적, 돌멩이 요정)과 활 후려치기의 기본 시간. 준비는 길게, 타격은 짧게 두고 닿은 자세로 잠깐 멈춘 뒤 돌아온다.
 const WINDUP_TIME: float = 0.16
 const STRIKE_TIME: float = 0.035
 const STRIKE_HOLD_TIME: float = 0.09
@@ -26,6 +26,9 @@ const RETURN_TIME: float = 0.07
 const WINDUP_STEP: float = 2.0
 const STRIKE_STEP: float = 6.0
 const SHOT_RECOIL_STEP: float = 1.5
+## 여러 장으로 휘두르며 대상 쪽으로 나가는 거리(논리 px). 무기가 짧아 제자리에서는 대상에 못 미치는 유닛만 적는다.
+## 그림이 이미 발을 내디디므로 STRIKE_STEP보다 짧다.
+const SWING_STEPS: Dictionary[String, float] = {"novice_barbarian": 4.0}
 ## 굴림을 기다리는 동안의 숨쉬기 반 박자(초)와 결과가 나온 뒤 힘을 모으며 물러서는 거리(논리 px).
 const BREATH_TIME: float = 0.18
 const BREATH_STEP: float = 0.5
@@ -835,6 +838,7 @@ func _deliver() -> void:
 	var first: int = CombatUnit.SWING_RAISED_FRAME + 1
 	var strike: int = actor.swing_strike_frame()
 	actor.set_swing_frame(first)
+	_step_swing(actor, destination, first, strike)
 	if strike > first:
 		await get_tree().create_timer(duration(actor.swing_time(first, strike)), false).timeout
 		if not is_instance_valid(actor):
@@ -842,6 +846,17 @@ func _deliver() -> void:
 		actor.set_swing_frame(strike)
 	_play_pending_sweep()
 	await _shoot(actor, destination)
+
+
+## 내려치는 동안 SWING_STEPS만큼 나가 타격 장에서 가장 가깝고, 그 장이 끝나면 무기를 거두며 돌아온다.
+func _step_swing(actor: CombatUnit, destination: Vector2, first: int, strike: int) -> void:
+	var step: float = SWING_STEPS.get(actor.get_art_id(), 0.0)
+	if step == 0.0:
+		return
+	var pose: Tween = _new_pose(actor)
+	pose.tween_property(actor, "pose_offset", _toward(actor, destination) * step, duration(actor.swing_time(first, strike)))
+	pose.tween_interval(duration(actor.swing_time(strike, strike + 1)))
+	pose.tween_property(actor, "pose_offset", Vector2.ZERO, duration(RETURN_TIME))
 
 
 ## 두 장짜리 공격의 타격. 붙어서 때리는 유닛은 몸을 내밀어 가장 나간 순간에 닿고, 쏘는 유닛은 쏜 뒤 조금 밀린다.
