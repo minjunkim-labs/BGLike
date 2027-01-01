@@ -95,10 +95,10 @@ jobs:
         if: matrix.mesa
         shell: pwsh
         run: |
-          C:\msys64\usr\bin\pacman.exe -Sy --noconfirm --needed mingw-w64-x86_64-mesa
-          if (-not (Test-Path C:\msys64\mingw64\bin\opengl32.dll)) { throw 'Mesa has no opengl32.dll' }
+          C:\msys64\usr\bin\pacman.exe -Sy --noconfirm --needed mingw-w64-ucrt-x86_64-mesa
+          if (-not (Test-Path C:\msys64\ucrt64\bin\opengl32.dll)) { throw 'Mesa has no opengl32.dll' }
           # The game folder is searched first, so the game gets this OpenGL instead of the basic Windows one.
-          Copy-Item C:\msys64\mingw64\bin\*.dll release/windows/
+          Copy-Item C:\msys64\ucrt64\bin\*.dll release/windows/
           Get-ChildItem release/windows | Measure-Object | Out-String
       - name: Play
         shell: pwsh
