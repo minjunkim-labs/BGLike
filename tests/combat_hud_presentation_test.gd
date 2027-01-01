@@ -35,6 +35,7 @@ func _run_tests() -> void:
 	await _test_firework_bursts_on_landing()
 	await _test_draw_interrupted()
 	await _close_battle()
+	await _test_mother_spider_swing()
 	await _test_ranged_release()
 
 
@@ -81,9 +82,9 @@ func _test_warrior_swing() -> void:
 	var frames: SpriteFrames = sprite.sprite_frames
 	_check(frames.get_frame_count("attack_right") == 6 and frames.get_frame_count("attack_left") == 6, "전사 공격은 좌우 6장")
 	for unit: CombatUnit in units:
-		var drawn: bool = unit.is_ally or unit.get_art_id() == "novice_barbarian"
+		var drawn: bool = unit.is_ally or unit.get_art_id() in ["novice_barbarian", "mother_spider"]
 		_check((unit.get_node("Sprite") as AnimatedSprite2D).sprite_frames.get_frame_count("attack_right") == (6 if drawn else 2)
-			and unit.has_swing() == drawn, "전사·궁수·풋내기 야만인의 공격만 6장이고 다른 적은 그대로 2장: %s" % unit.get_display_name())
+			and unit.has_swing() == drawn, "전사·궁수·풋내기 야만인·엄마 거미의 공격만 6장이고 다른 적은 그대로 2장: %s" % unit.get_display_name())
 	var seconds: float = 0.0
 	for frame: int in range(6):
 		seconds += frames.get_frame_duration("attack_right", frame) / frames.get_animation_speed("attack_right")
@@ -268,6 +269,55 @@ func _test_barbarian_swing() -> void:
 	actions.struck.disconnect(on_struck)
 	_reset_units()
 	battle.call("_update_turn_ui")
+
+
+## 엄마 거미는 앞다리를 치켜들었다가 내리꽂는 그림에서 판정한다. 새끼를 낳을 때는 찌르지 않고 몸만 낮췄다가 돌아온다.
+func _test_mother_spider_swing() -> void:
+	battle = (load("res://scenes/combat/battle.tscn") as PackedScene).instantiate() as Node2D
+	battle.set("party_kinds", [CombatUnit.Kind.WARRIOR, CombatUnit.Kind.ARCHER] as Array[CombatUnit.Kind])
+	battle.set("start_stage", 3)
+	root.add_child(battle)
+	battle.set_process(false)
+	battle.call("start_battle")
+	await process_frame
+	units = battle.get("units")
+	turns = battle.get("turns") as CombatTurns
+	actions = battle.get("actions") as CombatActions
+	var mother: CombatUnit = units[units.find_custom(func(unit: CombatUnit) -> bool: return unit.get_art_id() == "mother_spider")]
+	var target: CombatUnit = units[0]
+	ScriptedDice.arrange_turns(turns, units, [mother, target] as Array[CombatUnit])
+	mother.cell = Vector2i(8, 9)
+	target.cell = Vector2i(7, 9)
+	target.hit_points = 1000
+	target.reaction_left = 0
+	var sprite: AnimatedSprite2D = mother.get_node("Sprite")
+	_check(is_equal_approx(mother.swing_time(0, mother.swing_strike_frame()),
+		CombatPresentation.WINDUP_TIME + CombatPresentation.STRIKE_TIME), "두 장짜리 적과 같은 때에 닿는다")
+	var strikes: Array[Array] = []
+	actions.struck.connect(func(_attacker: CombatUnit, _target: CombatUnit, _cell: Vector2i, hit: bool) -> void:
+		strikes.append([String(sprite.animation), sprite.frame, hit]))
+	var seen: Array[int] = []
+	var watch: Callable = func() -> void:
+		if sprite.animation.begins_with("attack") and (seen.is_empty() or seen[-1] != sprite.frame):
+			seen.append(sprite.frame)
+	# 장면을 막 연 긴 프레임이 짧은 첫 장을 건너뛰지 않게 한다.
+	await create_timer(0.2).timeout
+	process_frame.connect(watch)
+	actions.dice = ScriptedDice.new([ScriptedDice.attack_sides(mother)[0], 3] as Array[int])
+	await actions.attack(mother, target)
+	_check(strikes == [["attack_left", mother.swing_strike_frame(), true]] and mother.pose_offset.x < -2.0, "엄마 거미는 나간 채 앞다리가 닿는 그림에서 판정: %s" % [strikes])
+	await create_timer(CombatPresentation.duration(mother.swing_time_left() + CombatPresentation.RETURN_TIME) + 0.15).timeout
+	_check(seen == [0, 1, 2, 3, 4, 5] and sprite.animation.begins_with("idle") and mother.pose_offset == Vector2.ZERO, "엄마 거미는 여섯 장을 보이고 제자리로 돌아온다: %s" % [seen])
+	seen.clear()
+	mother.action_left = 1
+	actions.dice = ScriptedDice.new([]).then_seeded()
+	_check(actions.spawn_spiderling(mother), "새끼를 낳는다")
+	await create_timer(CombatPresentation.duration(CombatPresentation.WINDUP_TIME + CombatPresentation.STRIKE_HOLD_TIME) + 0.15).timeout
+	_check(seen == [0] and sprite.animation.begins_with("idle"), "새끼를 낳을 때는 몸을 낮춘 첫 장만 보인다: %s" % [seen])
+	process_frame.disconnect(watch)
+	(battle.get("sounds") as CombatSounds).stop_all()
+	battle.queue_free()
+	await process_frame
 
 
 ## 궁수와 마법사는 주사위가 구르는 동안 시위를 당기거나 지팡이를 치켜든다. 굴림이 끝나 화살·쐐기돌이 떠나는 그림이 나오는 순간에
