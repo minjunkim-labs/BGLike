@@ -404,15 +404,14 @@ func _font_size(control: Control) -> int:
 	return control.get_theme_font_size("font_size")
 
 
-## 15와 10의 글꼴에 없어 운영체제 글꼴로 나올 글자. 12의 Galmuri11은 ⌛처럼 대신 나오는 글자를 이미 쓴다.
+## 게임 글꼴에 없어 운영체제 글꼴로 나올 글자. Windows에서는 네모 상자로 나올 수 있다.
 func _missing_letters(font: Font, text: String) -> String:
 	var missing: String = ""
-	if _font_file(font) in ["galmuri14.ttf", "galmuri9.ttf"]:
-		for letter: String in text:
-			var code: int = letter.unicode_at(0)
-			# 줄바꿈과 낱말을 잇는 폭 0 글자는 보이지 않는다.
-			if code > 32 and code not in [0x200B, 0x200D, 0x2060] and not font.has_char(code):
-				missing += letter
+	for letter: String in text:
+		var code: int = letter.unicode_at(0)
+		# 줄바꿈과 낱말을 잇는 폭 0 글자는 보이지 않는다.
+		if code > 32 and code not in [0x200B, 0x200D, 0x2060] and not font.has_char(code):
+			missing += letter
 	return missing
 
 

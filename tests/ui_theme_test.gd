@@ -95,7 +95,7 @@ func _check_other_font_imports() -> void:
 
 
 ## 픽셀 글꼴 import. 가장자리만 부드럽게 해서 소수 창 배율에서도 획 굵기를 고르게 한다. 정수 배율에서는 끈 것과 같다(_check_whole_scale).
-## 대기 턴 표식 ⌛(U+231B, turn_hud.gd)가 Galmuri11 cmap에 없어 system fallback은 유지한다.
+## 게임 글꼴에 없는 글자가 들어와도 빈칸이 되지 않게 system fallback은 유지한다. 화면 글에 그런 글자가 없는지는 readability_test가 본다.
 func _check_font_import(theme: Theme) -> void:
 	var text: String = FileAccess.get_file_as_string(FONT_IMPORT_PATH)
 	_check(_import_value(text, "antialiasing") == "1",
@@ -420,7 +420,8 @@ func _check_party_select_theme(title: TitleScreen) -> void:
 			"카드의 수치는 그 직업의 새 유닛과 같음: %s" % [values])
 		unit.free()
 	var badge: Label = select.cards[0].find_child("Badge", true, false) as Label
-	_check(badge != null and badge.text == "✓ 선택됨", "고른 카드에 선택됨 배지 표시")
+	_check(badge != null and badge.text == "선택됨" and badge.is_visible_in_tree(), "고른 카드에 선택됨 배지 표시")
+	_check(not (select.cards[1].find_child("BadgeRow", true, false) as Control).visible, "고르지 않은 카드에는 배지와 체크 그림이 없음")
 	for card: Button in select.cards:
 		var states: Array = ["pressed", "hover_pressed"] if card.button_pressed else ["normal", "hover"]
 		var looks: Array = states.map(func(state: String) -> Array:
