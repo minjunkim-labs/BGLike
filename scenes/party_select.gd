@@ -165,8 +165,12 @@ func _card(kind: CombatUnit.Kind) -> Button:
 	var badge: Label = _label("Badge", "", 0, Vector2(0, 13))
 	badge.add_theme_color_override("font_color", GOLD_COLOR)
 	badge.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
-	badge.set_anchors_and_offsets_preset(Control.PRESET_TOP_WIDE, Control.PRESET_MODE_MINSIZE, 6)
-	card.add_child(badge)
+	badge.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	# 체크 표시(U+2713)는 게임 글꼴에 없고 Windows에서는 네모 상자로 나와 그림으로 그린다.
+	var badge_row: HBoxContainer = UiType.row([UiType.Glyph.new("check", GOLD_COLOR), badge], 4)
+	badge_row.name = "BadgeRow"
+	badge_row.set_anchors_and_offsets_preset(Control.PRESET_TOP_WIDE, Control.PRESET_MODE_MINSIZE, 6)
+	card.add_child(badge_row)
 	var portrait: HoverIcon = HoverIcon.new()
 	portrait.name = "Portrait"
 	portrait.texture = CombatUnit.portrait_texture(str(definition.get("art_id", "")))
@@ -321,7 +325,8 @@ func _class_skills_tooltip(definition: Dictionary) -> String:
 func _apply_card_style(card: Button, is_selected: bool) -> void:
 	var badge: Label = card.find_child("Badge", true, false) as Label
 	if badge != null:
-		badge.text = "✓ " + tr("선택됨") if is_selected else ""
+		badge.text = tr("선택됨") if is_selected else ""
+		(badge.get_parent() as Control).visible = is_selected
 	if is_selected:
 		var selected_style: StyleBox = UI_THEME.get_stylebox("normal", "AccentButton")
 		var hovered_style: StyleBoxTexture = selected_style.duplicate() as StyleBoxTexture

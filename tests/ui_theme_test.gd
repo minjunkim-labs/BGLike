@@ -420,7 +420,8 @@ func _check_party_select_theme(title: TitleScreen) -> void:
 			"카드의 수치는 그 직업의 새 유닛과 같음: %s" % [values])
 		unit.free()
 	var badge: Label = select.cards[0].find_child("Badge", true, false) as Label
-	_check(badge != null and badge.text == "✓ 선택됨", "고른 카드에 선택됨 배지 표시")
+	_check(badge != null and badge.text == "선택됨" and badge.is_visible_in_tree(), "고른 카드에 선택됨 배지 표시")
+	_check(not (select.cards[1].find_child("BadgeRow", true, false) as Control).visible, "고르지 않은 카드에는 배지와 체크 그림이 없음")
 	for card: Button in select.cards:
 		var states: Array = ["pressed", "hover_pressed"] if card.button_pressed else ["normal", "hover"]
 		var looks: Array = states.map(func(state: String) -> Array:
