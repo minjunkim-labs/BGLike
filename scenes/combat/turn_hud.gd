@@ -2395,16 +2395,11 @@ func _build_portraits(turns: CombatTurns) -> void:
 			# 오프셋까지 최소 크기로 잡아야 칼이 카드 왼쪽 바깥으로 늘어나지 않는다(#960). 2px은 현재 차례 테두리 두께다.
 			enemy_notch.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT, Control.PRESET_MODE_MINSIZE, 2)
 			enemy_notch.grow_horizontal = Control.GROW_DIRECTION_BEGIN
-			var pending: Label = Label.new()
+			# 모래시계 글자(U+231B)는 게임 글꼴에 없어 운영체제마다 다르게 나오므로 그림으로 그린다.
+			var pending: UiType.Glyph = UiType.Glyph.new("hourglass", TEXT_PRIMARY, COST_OUTLINE_COLOR)
 			pending.name = "PendingTurn"
-			pending.text = "⌛"
-			pending.mouse_filter = Control.MOUSE_FILTER_IGNORE
 			button.add_child(pending)
-			pending.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
-			pending.offset_left = -15
-			pending.offset_top = -16
-			pending.offset_right = -1
-			pending.offset_bottom = -1
+			pending.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT, Control.PRESET_MODE_MINSIZE, 2)
 			_tooltip.attach(button)
 			_portraits[unit] = button
 	if not _order_moves.is_empty():

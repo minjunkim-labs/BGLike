@@ -4407,10 +4407,6 @@ msgstr "사거리 밖"
 msgid "명중률 %.1f%% · %s"
 msgstr "명중률 %.1f%% · %s"
 
-#: scenes/combat/turn_hud.gd
-msgid "⌛"
-msgstr "⌛"
-
 #: scenes/combat/tutorial_content.gd
 msgid "목표"
 msgstr "목표"

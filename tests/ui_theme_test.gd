@@ -95,7 +95,7 @@ func _check_other_font_imports() -> void:
 
 
 ## 픽셀 글꼴 import. 가장자리만 부드럽게 해서 소수 창 배율에서도 획 굵기를 고르게 한다. 정수 배율에서는 끈 것과 같다(_check_whole_scale).
-## 대기 턴 표식 ⌛(U+231B, turn_hud.gd)가 Galmuri11 cmap에 없어 system fallback은 유지한다.
+## 게임 글꼴에 없는 글자가 들어와도 빈칸이 되지 않게 system fallback은 유지한다. 화면 글에 그런 글자가 없는지는 readability_test가 본다.
 func _check_font_import(theme: Theme) -> void:
 	var text: String = FileAccess.get_file_as_string(FONT_IMPORT_PATH)
 	_check(_import_value(text, "antialiasing") == "1",
