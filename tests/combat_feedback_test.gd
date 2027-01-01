@@ -683,6 +683,7 @@ func _test_popup_under_hud(unit: CombatUnit) -> void:
 	await _test_popup_spares_units(presentation)
 	await _test_popup_makes_room(presentation, unit)
 	await _test_popup_spares_movers(presentation)
+	await _test_popup_clears_shake(presentation, unit)
 
 
 ## 유닛들이 여러 모양으로 붙어 서고, 여러 번 맞고, 화면 끝에 서도 팝업은 떠오르는 내내 살아 있는 유닛의 그림을 덮지 않고 맞은 유닛 가까이에 뜬다.
@@ -889,6 +890,44 @@ func _test_popup_spares_movers(presentation: CombatPresentation) -> void:
 	for index: int in range(units.size()):
 		_place(units[index], saved[index])
 	await process_frame
+
+
+## 화면이 흔들리는 어느 순간에 뜨고 어느 순간을 보아도 팝업은 정보 창에 닿지 않고 화면 안에 있다. HUD는 흔들리지 않는다.
+## 흔들림을 한 칸씩 직접 놓고 보아 프레임 길이에 기대지 않는다.
+func _test_popup_clears_shake(presentation: CombatPresentation, unit: CombatUnit) -> void:
+	var camera: CombatCamera = battle.get("camera") as CombatCamera
+	var panel: Rect2 = (battle.get_node("UI/TurnHud/UnitDetails/UnitPanel") as Control).get_global_rect()
+	var view: Rect2 = root.get_visible_rect()
+	var spots: Array[Vector2] = [Vector2(view.position.x + 4.0, view.get_center().y), Vector2(view.end.x - 4.0, view.get_center().y)]
+	for room: int in range(0, 60, 6):
+		spots.append(Vector2(panel.get_center().x, panel.end.y + room))
+	var calm: int = CombatCamera.SHAKE_PATTERN.size() - 1
+	var touched: Array[String] = []
+	camera.set_process(false)
+	for spot: Vector2 in spots:
+		_hold_shake(camera, calm)
+		camera.pan(_head_point(unit) - spot)
+		for placed: int in range(calm + 1):
+			_hold_shake(camera, placed)
+			var popup: CombatPopup = presentation.show_feedback(unit, "5", presentation.call("_feedback_obstacles"))
+			for seen: int in range(calm + 1):
+				_hold_shake(camera, seen)
+				var rect: Rect2 = _drawn_rect(popup).grow(2.0)
+				if rect.intersects(panel) or not view.encloses(rect):
+					touched.append("%s 칸 %d→%d %s" % [spot, placed, seen, rect])
+			presentation.clear_feedback()
+	_check(touched.is_empty(), "화면이 흔들려도 팝업은 정보 창과 화면 끝에 닿지 않는다: %d개 %s" % [touched.size(), touched.slice(0, 3)])
+	camera._shake_strength = 0
+	camera.set_process(true)
+	camera.reset()
+	await process_frame
+
+
+## 가장 센 흔들림의 index번째 칸에 화면을 세운다.
+func _hold_shake(camera: CombatCamera, index: int) -> void:
+	camera._shake_strength = CombatHitEffects.SHAKE_DOWN
+	camera._shake_elapsed = (index + 0.5) * CombatPresentation.duration(CombatCamera.SHAKE_STEP_TIME)
+	camera._apply()
 
 
 func _walk(presentation: CombatPresentation, unit: CombatUnit, path: Array[Vector2i]) -> void:
