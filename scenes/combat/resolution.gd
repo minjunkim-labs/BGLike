@@ -304,7 +304,7 @@ func log_save(unit: CombatUnit, title: String, ability: CombatUnit.Ability, resu
 
 ## 쓰러진 까닭: 누구의 무슨 동작인지.
 static func cause_text(actor: CombatUnit, action: String) -> String:
-	return "%s · %s" % [actor.get_display_name(), CombatActionRules.NAMES[action]]
+	return "%s · %s" % [actor.get_display_name(), CombatActionRules.name_of(action, actor)]
 
 
 ## 피해는 명중·내성 굴림과 무관하게 피해 능력치 주사위를 새로 굴린다 (능력치 기획서 4-9).

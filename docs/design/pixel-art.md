@@ -623,10 +623,9 @@ python3 scenes/combat/art/sources/effects/draw_skill_effects.py scenes/combat/ar
 | 넘어짐 `fallen` | 기름 미끌거림에 실패해 넘어질 때(`status_applied`) | 64×64, 8, 옅어짐 | 대상 유닛, 발치에서 양옆으로 구르는 큰 먼지 덩이 |
 | 점화 `ignite` | 기름이 점화될 때(`oil_ignited`) | 64×64, 8, 빛 층 | 탄 기름 칸마다 칸 표면에서 솟는 붉은 주황 불길과 불티. 캔버스 64px 안이라 옆 칸 유닛과 HP 막대를 덮지 않는다 |
 
-- `status_applied(target, kind)`: kind는 `stun`·`burn`·`poison`·`fallen`. 거부된 부여(보스 기절, 물 칸 화상, 3중첩 초과)에서는 나오지 않는다.
-- `status_ticked(unit, kind, amount)`: 턴 시작 화상·독 틱마다 한 번. 대상과 굴린 피해량이 있다. 독 내성에 성공해 지워진 독에는 나오지 않는다. 기존 `hit_landed`·`damaged`·`feedback`은 그대로다.
+- `status_applied(target, kind)`: kind는 `stun`·`burn`·`poison`·`fallen`. 거부된 부여(보스 기절, 물 칸 화상, 독 3중첩 초과)에서는 나오지 않는다. 화상은 상한이어도 시계를 되돌리므로 나온다.
+- `status_ticked(unit, kind, amount)`: 턴 시작의 화상에 한 번(모든 중첩의 합), 독은 중첩마다 한 번. 대상과 굴린 피해량이 있다. 독 내성에 성공해 지워진 독에는 나오지 않는다. 기존 `hit_landed`·`damaged`·`feedback`은 그대로다.
 - `oil_ignited(cells)`: 이어진 기름 칸 목록으로 한 번.
-- 점화는 유닛마다 화상을 두 번 부여하므로 `burn` 효과가 같은 자리에 두 개 겹쳐 하나처럼 보인다. 판정을 건드리지 않으려고 그대로 둔다.
 - 상태가 풀릴 때, 기름 장판이 깔릴 때의 효과는 만들지 않았다.
 
 팔레트는 [유닛 32색 팔레트](#유닛-팔레트)다. 규격은 `status_effect_generation.json`에 기록한다.

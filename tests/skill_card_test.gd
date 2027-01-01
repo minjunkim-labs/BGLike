@@ -22,11 +22,11 @@ const KEY_RULES: Dictionary[String, Array] = {
 	"trick_arrow": ["주사위에 따라", "아군이 있는 칸: 조준 가능", "조준 불가: 가려진 칸", "d6, 명중하면 나온 수만큼", "명중 | 칸 (빗나가도)", "1 | 삐끗 | 피해만 | -", "2~3 | 물 | 화상 해제 | 기름, 불 제거", "4~6 | 화염 | 화상 1중첩 | 기름에 점화", "1~4칸"],
 	"firework_arrow": ["조준 불가: 가려진 칸", "폭발: 가려진 칸에도", "0~4칸", "3×3", "민첩", "두 번의 합", "절반", "아군과 자신도", "기름: 점화", "막마다 1/1"],
 	"whistle": ["한 방향 세 줄", "맞지 않는 적: 가려진 적", "지형, 오브젝트, 적이 사이에 있음", "맵 끝까지", "의지", "산만함 2턴", "피해 없음", "불리", "전투마다 1/1"],
-	"aegisal": ["+2발", "1발 소모", "2번 굴려 높은 값", "전투가 끝나면: 소멸"],
+	"aegisal": ["+1발", "1발 소모", "2번 굴려 높은 값", "전투가 끝나면: 소멸"],
 	"arrow_barrage": ["애기살", "적 하나에게", "대상이 쓰러지면: 남은 화살은 소멸", "전투마다 1/1"],
 	"bow_bash": ["1칸 밀칩니다", "명중하면: 내성굴림 없이 밀림", "막힌 칸, 보스: 피해만", "주변에 적이 있어도: 불리 없"],
-	"oil_throw": ["십자 5칸", "조준 불가: 가려진 칸", "3턴", "솜씨 4 이상", "진입, 이탈: 턴마다 한 번", "넘어짐", "기름병 아이템: 소모하지 않"],
-	"oil_bottle": ["십자 5칸", "조준 불가: 가려진 칸", "3턴", "솜씨 4 이상", "진입, 이탈: 턴마다 한 번", "넘어짐", "소모: 기름병 1개"],
+	"oil_throw": ["3×3", "조준 불가: 가려진 칸", "화상 2중첩, 최대 6중첩", "3턴", "솜씨 4 이상", "진입, 이탈: 턴마다 한 번", "넘어짐", "기름병 아이템: 소모하지 않"],
+	"oil_bottle": ["십자 5칸", "조준 불가: 가려진 칸", "화상 2중첩, 최대 6중첩", "3턴", "솜씨 4 이상", "진입, 이탈: 턴마다 한 번", "넘어짐", "소모: 기름병 1개"],
 	"reflex": ["명중한 공격을 피해 1칸 이동", "사용 불가: 명중굴림이 없는 공격, 넘어진 동안", "반응\n1\n"],
 	"stealth": ["다음 내 턴 시작까지", "대상으로 지정할 수 없", "범위 공격, 장판: 맞", "해제: 피해를 주는 공격", "기회 공격: 받지 않", "전투마다 1/1"],
 	"vine_pull": ["2칸(주변의 적 제외)", "적을 모두 끌어옵니다", "주변의 빈 칸", "힘", "저항", "기절한 적: 판정 없이", "보스: 면역"],
@@ -305,7 +305,7 @@ func _test_party_select() -> void:
 	party.open()
 	var tooltip: HoverTooltip = party.get("_tooltip")
 	# 직업마다 다른 수치. 다른 직업의 유닛을 쓰면 걸린다.
-	var own: Dictionary[String, String] = {"sweep": "힘 d8 절반(올림)", "trick_arrow": "명중\n솜씨 d8\n", "keystone": "명중\n지능 d8\n"}
+	var own: Dictionary[String, String] = {"sweep": "힘 d8 절반(올림)", "trick_arrow": "명중\n민첩 d8\n", "keystone": "명중\n지능 d8\n"}
 	for skill: String in own:
 		var icon: Control = party.find_child("Skill_" + skill, true, false)
 		icon.mouse_entered.emit()
@@ -464,7 +464,7 @@ func _test_layout() -> void:
 		var found: Array[PackedStringArray] = rows.slice(1).filter(func(row: PackedStringArray) -> bool:
 			var ends: PackedStringArray = row[0].split("~")
 			return face >= int(ends[0]) and face <= int(ends[-1]))
-		_check(found.size() == 1 and found[0][1] == names[CombatActionRules.trick_attribute(face)], "눈 %d의 속성: %s" % [face, found])
+		_check(found.size() == 1 and found[0][1] == names[CombatActionRules.trick_attribute(archer, face)], "눈 %d의 속성: %s" % [face, found])
 	var plain: String = CombatSkillGuide.plain(CombatActionRules.effect(archer, "trick_arrow"))
 	_check("|" not in plain and "눈 2~3 · 속성 물 · 명중 화상 해제 · 칸 (빗나가도) 기름, 불 제거" in plain and "눈 1 · 속성 삐끗 · 명중 피해만\n" in plain,
 		"설명 창 없이 읽는 평문은 표를 풀어 씀: " + plain)
@@ -893,13 +893,13 @@ func _test_scroll() -> void:
 ## 능력치 설명은 실제로 쓰는 곳만 적는다. 고정 수치를 쓰는 몬스터와 면역인 유닛은 그 줄이 없다.
 func _test_ability_uses() -> void:
 	var expected: Dictionary = {
-		CombatUnit.Kind.WARRIOR: ["공격: 명중과 피해|스킬: 밀치기|내성: 만능팔, 개미지옥|거리: 기름병 던지기",
+		CombatUnit.Kind.WARRIOR: ["공격: 명중과 피해|스킬: 밀치기|내성: 만능팔, 개미지옥|거리: 기름병",
 			"수치: AC, 차례 순서|내성: 회전회오리, 폭죽 화살, 바위 충돌", "내성: 기름 장판", "이 유닛은 쓰지 않음",
 			"스킬: 전투의 함성", "수치: 최대 HP|스킬: 성스러운 장막, 기회 공격, 팔랑크스|내성: 독"],
-		CombatUnit.Kind.ARCHER: ["스킬: 활 후려치기, 밀치기|내성: 만능팔, 개미지옥|거리: 기름병 던지기",
-			"수치: AC, 차례 순서|내성: 회전회오리, 폭죽 화살, 바위 충돌", "공격: 명중과 피해|스킬: 폭죽 화살, 효시|내성: 기름 장판",
-			"스킬: 폭죽 화살", "이 유닛은 쓰지 않음", "수치: 최대 HP|내성: 독"],
-		CombatUnit.Kind.MAGE: ["스킬: 밀치기|내성: 만능팔|거리: 기름병 던지기",
+		CombatUnit.Kind.ARCHER: ["스킬: 밀치기|내성: 만능팔, 개미지옥|거리: 기름병",
+			"수치: AC, 차례 순서|스킬: 장난스러운 화살|내성: 회전회오리, 폭죽 화살, 바위 충돌|거리: 기름병 던지기",
+			"공격: 명중과 피해|스킬: 폭죽 화살, 효시|내성: 기름 장판", "이 유닛은 쓰지 않음", "이 유닛은 쓰지 않음", "수치: 최대 HP|내성: 독"],
+		CombatUnit.Kind.MAGE: ["스킬: 밀치기|내성: 만능팔|거리: 기름병",
 			"수치: AC, 차례 순서|내성: 회전회오리, 폭죽 화살, 바위 충돌", "이 유닛은 쓰지 않음", "공격: 명중과 피해",
 			"이 유닛은 쓰지 않음", "수치: 최대 HP|내성: 독"],
 	}

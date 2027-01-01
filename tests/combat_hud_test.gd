@@ -375,7 +375,7 @@ func _test_ability_panel_tooltips() -> void:
 	var str_slot: CombatUnitCard.AbilitySlot = slots[CombatUnit.Ability.STRENGTH]
 	_check(str_slot.modifier_label.visible and str_slot.modifier_label.text == "+2"
 		and str_slot.modifier_label.get_theme_color("font_color") == CombatActionRules.GOOD_COLOR
-		and str_slot.tooltip_text == HoverTooltip.layered("힘 d20+2\n주사위: 6~24\n공격: 명중과 피해", "스킬: 밀치기\n내성: 만능팔, 개미지옥\n거리: 기름병 던지기\n절대실패(20면 중 1면): 명중·내성 실패"),
+		and str_slot.tooltip_text == HoverTooltip.layered("힘 d20+2\n주사위: 6~24\n공격: 명중과 피해", "스킬: 밀치기\n내성: 만능팔, 개미지옥\n거리: 기름병\n절대실패(20면 중 1면): 명중·내성 실패"),
 		"장비 가감은 주사위 뒤에 초록 +2, 설명은 나오는 눈과 쓰는 곳: " + str_slot.tooltip_text)
 	_check(str_slot.attack_mark.visible and slots.filter(func(slot: CombatUnitCard.AbilitySlot) -> bool: return slot.attack_mark.visible).size() == 1,
 		"기본 공격에 쓰는 능력치 하나에만 칼 표시")
@@ -390,7 +390,7 @@ func _test_ability_panel_tooltips() -> void:
 	detail_key.physical_keycode = KEY_F
 	detail_key.pressed = true
 	tooltip.call("_input", detail_key)
-	_check("힘 d20+2  [F] 접기\n" in tooltip.shown_text() and tooltip.shown_text().ends_with("\n스킬: 밀치기\n내성: 만능팔, 개미지옥\n거리: 기름병 던지기\n절대실패(20면 중 1면): 명중·내성 실패"),
+	_check("힘 d20+2  [F] 접기\n" in tooltip.shown_text() and tooltip.shown_text().ends_with("\n스킬: 밀치기\n내성: 만능팔, 개미지옥\n거리: 기름병\n절대실패(20면 중 1면): 명중·내성 실패"),
 		"F를 누르면 나머지 쓰임을 펼침: " + tooltip.shown_text())
 	tooltip.call("_input", detail_key)
 	_check("스킬:" not in tooltip.shown_text(), "F를 다시 누르면 접음: " + tooltip.shown_text())
@@ -1289,7 +1289,7 @@ func _test_log_and_status() -> void:
 	actions.apply_status(units[1], units[2], "burn")
 	actions.apply_status(units[0], units[2], "poison")
 	hud.show_unit(units[2])
-	_check("화상2" in hud.status_text() and "독1" in hud.status_text()
+	_check("화상 2/3 · 3턴" in hud.status_text() and "독1" in hud.status_text()
 		and "기절" in hud.status_text(),
 		"기존 상태 정보에 화상/독 중첩 수를 함께 표시")
 	hud.set_stats_expanded(true)
@@ -1574,7 +1574,7 @@ func _test_layout() -> void:
 	await process_frame
 	await process_frame
 	_check(hud.unit_label.text == units[2].get_display_name() and "기절" in hud.status_text()
-		and "화상1" in hud.status_text() and "독1" in hud.status_text()
+		and "화상 1/3 · 3턴" in hud.status_text() and "독1" in hud.status_text()
 		and "과부하" in hud.status_text() and "애기살 12발" in hud.status_text(),
 		"긴 유닛 정보 fixture: 대상의 상태 줄 표시: " + hud.status_text())
 	_check(not (hud.get_node("UnitDetails") as Control).get_global_rect().intersects(
@@ -1837,15 +1837,16 @@ func _test_reaction_closed_by_direct_resolve() -> void:
 func _test_map_tip() -> void:
 	var unit: CombatUnit = CombatUnit.new()
 	unit.is_ally = true
-	for turns: int in [2, 1]:
-		unit.status_effects.append(CombatUnit.StatusEffect.new("burn", unit, turns))
+	unit.burn_stacks = 4
+	unit.burn_limit = CombatActionRules.OIL_BURN_LIMIT
+	unit.burn_turns = 3
 	unit.stone_armored = true
 	unit.shield_points = 7
 	unit.shield_turns = 3
 	unit.battle_cry_bonus = 3
 	unit.battle_cry_turns = 2
 	var tips: Array = CombatStatusClock.status_entries(unit, 0).map(CombatStatusClock.map_tip)
-	_check(tips == ["화상 ×2 · 2턴\n턴 시작 시 중첩당 피해 1d4\n물 칸이나 물 속성에 닿으면 해제", "방어막 7 · 3턴\nHP보다 먼저 피해 흡수",
+	_check(tips == ["화상 4/6 · 3턴\n턴 시작 시 중첩당 피해 1d4\n물 칸이나 물 속성에 닿으면 해제", "방어막 7 · 3턴\nHP보다 먼저 피해 흡수",
 		"돌갑옷 · AC +2\n이동 시 해제", "전투의 함성 · 명중 +3 · 2턴\n모든 명중굴림 +3"], "맵 상태 아이콘 설명: %s" % str(tips))
 	unit.free()
 

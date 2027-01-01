@@ -12,6 +12,8 @@ var skills: Array[String] = []
 var ready_upgrades: Array[String] = []
 ## 보너스를 만든 스킬. 여기 없는 절대성공 보너스는 화면에 적지 않는다.
 var ready_bonuses: Array[String] = []
+## 강화하면 늘어난 뒤의 막당·전투당 횟수. 효과가 횟수뿐인 강화는 여기 적으면 된다(CombatActionRules.full_uses).
+var upgraded_uses: Dictionary[String, int] = {}
 ## 따로 배우지 않고 다른 스킬과 함께 얻는 동작(바위벽 해제).
 var companions: Dictionary[String, String] = {}
 

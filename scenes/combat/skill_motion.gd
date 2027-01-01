@@ -35,12 +35,17 @@ const FOOT: float = 3.0
 var _skill: String
 var _half: Vector2 = Vector2(18.0, 9.0)
 var _cells: Array[Vector2i] = [Vector2i.ZERO, Vector2i(1, 0), Vector2i(2, 0)]
+## 활 후려치기가 상대를 미는 칸 수.
+var _push: int
 var _origin: Vector2
 var _time: float = 0.0
 
 
 func _init(skill: String, actor: CombatUnit = null) -> void:
 	_skill = skill
+	_push = CombatActionRules.bash_distance(actor) if skill == "bow_bash" and actor != null else 1
+	for far: int in range(2, _push + 1):
+		_cells.append(Vector2i(1 + far, 0))
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	if skill == "sweep":
@@ -85,11 +90,12 @@ func _draw() -> void:
 		"bow_bash", "steel_charge":
 			var lunge: float = sin(_progress(now, 0.5, 0.35) * PI) * 0.35
 			var follow: float = _slide(now, 1.0, 0.3) if _skill == "steel_charge" else 0.0
-			_draw_tile(Vector2(2, 0), HIT_COLOR.darkened(0.45), HIT_COLOR)
+			for far: int in range(1, _push + 1):
+				_draw_tile(Vector2(1 + far, 0), HIT_COLOR.darkened(0.45), HIT_COLOR)
 			if _skill == "steel_charge":
 				_draw_tile(Vector2(1, 0), GOOD_COLOR.darkened(0.6), GOOD_COLOR)
 			_draw_piece(Vector2(maxf(lunge, follow), 0), PAWN, ALLY_COLOR)
-			_draw_piece(Vector2(1.0 + _slide(now, 0.68, 0.3), 0), PAWN, ENEMY_COLOR)
+			_draw_piece(Vector2(1.0 + _slide(now, 0.68, 0.3 * _push) * _push, 0), PAWN, ENEMY_COLOR)
 			if now > 0.66 and now < 0.86:
 				_draw_spark(Vector2(0.62, 0))
 		"jump":

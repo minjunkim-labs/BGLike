@@ -5,8 +5,9 @@ extends CombatSkillTree
 
 func _init() -> void:
 	skills = ["aegisal", "firework_arrow", "bow_bash", "trick_arrow", "whistle", "stealth", "oil_throw", "reflex"]
-	ready_upgrades = []
-	ready_bonuses = []
+	ready_upgrades = skills.duplicate()
+	ready_bonuses = ["aegisal", "bow_bash"]
+	upgraded_uses = {"firework_arrow": 2, "whistle": 2, "stealth": 2, "oil_throw": 2, "reflex": 2}
 
 
 func upgrade_text(skill: String, _unit: CombatUnit) -> String:
@@ -14,13 +15,13 @@ func upgrade_text(skill: String, _unit: CombatUnit) -> String:
 		"aegisal":
 			return TranslationServer.tr("한 번에 2발")
 		"firework_arrow":
-			return TranslationServer.tr("막마다 2회")
+			return TranslationServer.tr("막마다 %d회") % upgraded_uses[skill]
 		"bow_bash":
 			return TranslationServer.tr("2칸 밀침")
 		"trick_arrow":
 			return TranslationServer.tr("항상 화염 속성")
 		"whistle", "stealth", "oil_throw", "reflex":
-			return TranslationServer.tr("전투마다 %d회") % 2
+			return TranslationServer.tr("전투마다 %d회") % upgraded_uses[skill]
 	return ""
 
 

@@ -149,8 +149,8 @@ func _test_format_state() -> void:
 		return ground.size() == 6 and ground[5] == (8 if ground[2] == "fog" else 0)),
 		"장판은 여섯 값에 독안개 DC 8·화상 DC 0을 저장")
 	_check(state.units[0].statuses == [["poison", actions.units.find(source), 4, 4]]
-		and state.units[1].statuses == [["burn", actions.units.find(source), 2, 0]],
-		"상태 이상은 부여한 장판의 독 DC 4·화상 DC 0을 저장")
+		and state.units[1].statuses.is_empty() and [state.units[1].burn_stacks, state.units[1].burn_limit, state.units[1].burn_turns] == [1, 3, 3],
+		"독은 시전자와 DC 4로, 화상은 중첩, 상한, 턴으로 저장")
 	_check(state.units[1].armor.stats == {"defense_bonus": 1, "max_hit_points": 3}, "방어 장비는 방어 가산으로 저장")
 	for index: int in range(actions.units.size()):
 		var unit: CombatUnit = actions.units[index]
@@ -207,7 +207,7 @@ func _test_oil_bottle_save() -> void:
 	var party: Array[CombatUnit] = battle.get("party")
 	party[0].potions.assign(["healing_potion", "oil_bottle"])
 	var cell: Vector2i = actions.aim_cells(party[0], "oil_bottle").filter(func(target: Vector2i) -> bool:
-		return actions.oil_sites(target).size() == 5)[0]
+		return actions.oil_sites(target, "oil_bottle").size() == 5)[0]
 	(battle.get("turns") as CombatTurns).current_unit = party[0]
 	party[0].bonus_action_left = 1
 	_check(actions.throw_oil(party[0], cell, "oil_bottle"), "기름병 사용")
