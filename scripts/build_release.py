@@ -4,9 +4,11 @@ import hashlib
 import json
 import os
 from pathlib import Path
+import plistlib
 import re
 import subprocess
 import time
+from xml.parsers.expat import ExpatError
 import zipfile
 
 from license_notices import ENGINE_FILE, engine_notices, project_notices
@@ -42,6 +44,37 @@ def with_project_version(text, version):
     return text
 
 
+def number_version(version):
+    """Return X.Y.Z. Windows and macOS accept only numbers in the version of a program file."""
+    return validate_version(version)[1:].partition("-")[0]
+
+
+def with_preset_versions(text, version):
+    """Return export_presets.cfg text whose Windows and macOS presets set the program file version.
+
+    Godot falls back to 1.0.0 without a warning when these are empty and config/version is not numeric.
+    """
+    number = number_version(version)
+    options = {
+        "Windows Desktop": {"application/file_version": f"{number}.0", "application/product_version": f"{number}.0"},
+        "macOS": {"application/short_version": number, "application/version": number},
+    }
+    newline = "\r\n" if "\r\n" in text else "\n"
+    for name, values in options.items():
+        preset = re.search(rf'^\[preset\.([0-9]+)\]\s+name="{re.escape(name)}"', text, flags=re.MULTILINE)
+        header = f"[preset.{preset.group(1)}.options]" if preset else ""
+        if not header or header not in text:
+            raise ValueError(f"export_presets.cfg has no options for {name}")
+        start = text.index(header) + len(header)
+        following = re.search(r"^\[", text[start:], flags=re.MULTILINE)
+        end = start + following.start() if following else len(text)
+        keys = "|".join(re.escape(key) for key in values)
+        section = re.sub(rf"^(?:{keys})=[^\r\n]*(?:\r?\n|$)", "", text[start:end], flags=re.MULTILINE)
+        lines = "".join(f'{newline}{key}="{value}"' for key, value in values.items())
+        text = text[:start] + lines + section + text[end:]
+    return text
+
+
 def command(argv, cwd):
     """Run a command and fail on non-zero exit or Godot error diagnostics."""
     result = subprocess.run(argv, cwd=cwd, capture_output=True, text=True, timeout=600, check=False)
@@ -60,6 +93,19 @@ def sha256_file(path):
         for chunk in iter(lambda: handle.read(65536), b""):
             digest.update(chunk)
     return digest.hexdigest()
+
+
+def _write_texts(root, texts):
+    """Write every file even when one fails, so a failed restore does not leave the others changed."""
+    failure = None
+    for name, text in texts.items():
+        try:
+            with (root / name).open("w", encoding="utf-8", newline="") as handle:
+                handle.write(text)
+        except OSError as exc:
+            failure = failure or exc
+    if failure:
+        raise failure
 
 
 def _ship_windows_notices(win_dir, notices):
@@ -87,17 +133,23 @@ def _ship_macos_notices(mac_zip, notices):
             raise ValueError("macOS export zip is invalid after adding license notices")
 
 
-def _verify_windows_export(win_dir):
+def _verify_windows_export(win_dir, version):
     exe = win_dir / "BGLike.exe"
     pck = win_dir / "BGLike.pck"
     if not exe.is_file() or not exe.stat().st_size:
         raise ValueError("Windows export did not create a non-empty BGLike.exe")
     if not pck.is_file() or not pck.stat().st_size:
         raise ValueError("Windows export did not create a non-empty BGLike.pck")
+    # Each version resource entry is a UTF-16 name, padding, and the value.
+    data = exe.read_bytes()
+    for key in ("FileVersion", "ProductVersion"):
+        entry = (key + "\0").encode("utf-16-le") + b"(?:\0\0)?" + re.escape(f"{number_version(version)}.0\0".encode("utf-16-le"))
+        if not re.search(entry, data):
+            raise ValueError(f"Windows export has the wrong {key}")
     return [exe, pck]
 
 
-def _verify_macos_export(mac_dir):
+def _verify_macos_export(mac_dir, version):
     mac_zip = mac_dir / "BGLike.zip"
     if not mac_zip.is_file() or not mac_zip.stat().st_size:
         raise ValueError("macOS export did not create a non-empty BGLike.zip")
@@ -105,8 +157,16 @@ def _verify_macos_export(mac_dir):
         with zipfile.ZipFile(mac_zip) as archive:
             if archive.testzip() is not None or not archive.namelist():
                 raise ValueError("macOS export zip is invalid or empty")
+            info = plistlib.loads(archive.read("BGLike.app/Contents/Info.plist"))
     except zipfile.BadZipFile as exc:
         raise ValueError("macOS export zip is corrupt") from exc
+    except (KeyError, ExpatError) as exc:
+        raise ValueError("macOS export has no readable Info.plist") from exc
+    if not isinstance(info, dict):
+        raise ValueError("macOS export has no readable Info.plist")
+    for key in ("CFBundleShortVersionString", "CFBundleVersion"):
+        if info.get(key) != number_version(version):
+            raise ValueError(f"macOS export has the wrong {key}: {info.get(key)}")
     return [mac_zip]
 
 
@@ -147,22 +207,23 @@ def build_release(root, output, version, godot):
     win_dir.mkdir(parents=True, exist_ok=True)
     mac_dir.mkdir(parents=True, exist_ok=True)
 
-    # The title screen shows this version. Restore the file so the checkout stays clean.
-    project_path = root / "project.godot"
-    with project_path.open("r", encoding="utf-8", newline="") as handle:
-        original = handle.read()
-    updated = with_project_version(original, version)
+    # The title screen shows the project version, and the program files carry the preset versions.
+    # Restore both files so the checkout stays clean.
+    originals = {}
+    updates = {}
+    for name, update in (("project.godot", with_project_version), ("export_presets.cfg", with_preset_versions)):
+        with (root / name).open("r", encoding="utf-8", newline="") as handle:
+            originals[name] = handle.read()
+        updates[name] = update(originals[name], version)
     try:
-        with project_path.open("w", encoding="utf-8", newline="") as handle:
-            handle.write(updated)
+        _write_texts(root, updates)
         command([godot, "--headless", "--path", str(root), "--export-release", "Windows Desktop", str(win_dir / "BGLike.exe")], root)
         command([godot, "--headless", "--path", str(root), "--export-release", "macOS", str(mac_dir / "BGLike.zip")], root)
     finally:
-        with project_path.open("w", encoding="utf-8", newline="") as handle:
-            handle.write(original)
+        _write_texts(root, originals)
 
-    windows_files = _verify_windows_export(win_dir)
-    mac_files = _verify_macos_export(mac_dir)
+    windows_files = _verify_windows_export(win_dir, version)
+    mac_files = _verify_macos_export(mac_dir, version)
     windows_files += _ship_windows_notices(win_dir, notices)
     _ship_macos_notices(mac_files[0], notices)
     artifacts = windows_files + mac_files
