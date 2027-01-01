@@ -35,6 +35,7 @@ FEET_ROWS = 6  # expand_unit_base.FEET_ROWS
 EDGE_PUSH = {"fog_spider": 1}  # its attack leg would leave the canvas (expand_unit_base.right_frames)
 MAX_BODY_SHIFT = {"idle": 1, "move": 2, "attack": 6}  # px the mass centre may leave idle/000: breath, step, lunge
 # The warrior's raised sword lies behind its head, so the mass centre leaves the planted feet further than a lunge does.
+# The mother spider stabs with both front legs, which carry the mass centre 6.3 px ahead while its other legs stay planted.
 SWING_BODY_SHIFT = {"warrior": 8, "archer": 6, "mage": 6, "novice_barbarian": 6, "mother_spider": 7}
 RIM_COLOR = (226, 208, 160)
 RIM_UNITS = {"spiderling", "mother_spider", "fog_spider"}

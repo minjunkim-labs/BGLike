@@ -82,9 +82,9 @@ func _test_warrior_swing() -> void:
 	var frames: SpriteFrames = sprite.sprite_frames
 	_check(frames.get_frame_count("attack_right") == 6 and frames.get_frame_count("attack_left") == 6, "전사 공격은 좌우 6장")
 	for unit: CombatUnit in units:
-		var drawn: bool = unit.is_ally or unit.get_art_id() == "novice_barbarian"
+		var drawn: bool = unit.is_ally or unit.get_art_id() in ["novice_barbarian", "mother_spider"]
 		_check((unit.get_node("Sprite") as AnimatedSprite2D).sprite_frames.get_frame_count("attack_right") == (6 if drawn else 2)
-			and unit.has_swing() == drawn, "전사·궁수·풋내기 야만인의 공격만 6장이고 다른 적은 그대로 2장: %s" % unit.get_display_name())
+			and unit.has_swing() == drawn, "전사·궁수·풋내기 야만인·엄마 거미의 공격만 6장이고 다른 적은 그대로 2장: %s" % unit.get_display_name())
 	var seconds: float = 0.0
 	for frame: int in range(6):
 		seconds += frames.get_frame_duration("attack_right", frame) / frames.get_animation_speed("attack_right")
