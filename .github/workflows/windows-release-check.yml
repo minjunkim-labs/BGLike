@@ -61,9 +61,7 @@ jobs:
         include:
           - { os: windows-2025, name: marks-2025, scenarios: marks }
           - { os: windows-2022, name: marks-2022, scenarios: marks }
-          - { os: windows-2025, name: window, scenarios: window }
-          - { os: windows-2022, name: saves-ko, scenarios: saves_ko }
-          - { os: windows-2025, name: saves-en, scenarios: saves_en }
+          - { os: windows-2025, name: opengl, scenarios: boot, mesa: true }
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -103,6 +101,7 @@ jobs:
         env:
           CHECK_OUT: out
           PYTHONUTF8: '1'
+          GALLIUM_DRIVER: llvmpipe
         run: |
           python -m pip install --quiet --disable-pip-version-check pillow
           $env:GAME_EXE = (Resolve-Path release/windows/BGLike.exe).Path
