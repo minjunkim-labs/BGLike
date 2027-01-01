@@ -15,6 +15,7 @@
 # res://scenes/combat/camera.gd
 # res://scenes/combat/checks.gd
 # res://scenes/combat/combat_sounds.gd
+# res://scenes/combat/concentration_panel.gd
 # res://scenes/combat/cover.gd
 # res://scenes/combat/dice.gd
 # res://scenes/combat/dice_group_tray.gd
@@ -275,8 +276,15 @@ msgstr ""
 
 #: scenes/combat/action_rules.gd
 #: scenes/combat/grid.gd
+#: scenes/combat/grounds.gd
 #: scenes/combat/status_clock.gd
 msgid "개미지옥"
+msgstr ""
+
+#: scenes/combat/action_rules.gd
+#: scenes/combat/grounds.gd
+#: scenes/combat/status_clock.gd
+msgid "모래폭풍"
 msgstr ""
 
 #: scenes/combat/action_rules.gd
@@ -288,7 +296,7 @@ msgid "바위 썰매"
 msgstr ""
 
 #: scenes/combat/action_rules.gd
-msgid "돌갑옷"
+msgid "모래갑옷"
 msgstr ""
 
 #: scenes/combat/action_rules.gd
@@ -486,7 +494,26 @@ msgid ""
 "함정 위: 명중굴림 불리\n"
 "함정에서 출발: 이동력 절반(올림), 탈출 판정\n"
 "탈출 실패: 그 턴의 이동력 0\n"
-"지나갈 때: 판정 없음"
+"지나갈 때: 판정 없음\n"
+"나: 영향 없음\n"
+"늘리기: 내 턴마다 마법 슬롯 1로 1턴"
+msgstr ""
+
+#: scenes/combat/action_rules.gd
+msgid ""
+"아군도 맞습니다.\n"
+"피해: 안에서 턴을 시작하면 판정 없이\n"
+"지나갈 때: 피해 없음\n"
+"시야: 막지 않음\n"
+"나: 영향 없음"
+msgstr ""
+
+#: scenes/combat/action_rules.gd
+msgid ""
+"대상의 이동력: 소모하지 않음\n"
+"기회 공격: 받지 않음\n"
+"개미지옥, 기름: 판정 없이 탈출\n"
+"모래갑옷, 집중: 유지"
 msgstr ""
 
 #: scenes/combat/action_rules.gd
@@ -496,14 +523,6 @@ msgid ""
 "막혀서 2칸을 못 밀리면: 내성굴림, 실패하면 기절 1턴\n"
 "물결이 멈추는 곳: 벽, 오브젝트, 높이 차 2 이상\n"
 "보스: 피해만"
-msgstr ""
-
-#: scenes/combat/action_rules.gd
-msgid ""
-"대상의 이동력: 소모하지 않음\n"
-"기회 공격: 받지 않음\n"
-"개미지옥, 기름: 판정 없이 탈출\n"
-"돌갑옷: 유지"
 msgstr ""
 
 #: scenes/combat/action_rules.gd
@@ -532,6 +551,10 @@ msgid "무빙샷"
 msgstr ""
 
 #: scenes/combat/action_rules.gd
+msgid "두 우물"
+msgstr ""
+
+#: scenes/combat/action_rules.gd
 msgid ""
 "AC: 건강 주사위가 클수록 증가\n"
 "중첩: 없음\n"
@@ -550,6 +573,13 @@ msgid ""
 "이동력: 소모하지 않음\n"
 "기회 공격: 받지 않음\n"
 "바로 쓰지 않으면: 소멸"
+msgstr ""
+
+#: scenes/combat/action_rules.gd
+msgid ""
+"집중 1개: 이동 말고 모두 가능\n"
+"집중 2개: 이동, 행동 불가\n"
+"같은 스킬: 2개 불가"
 msgstr ""
 
 #: scenes/combat/action_rules.gd
@@ -594,6 +624,23 @@ msgstr ""
 
 #: scenes/combat/action_rules.gd
 msgid "거리 2배, 17칸 공격"
+msgstr ""
+
+#: scenes/combat/action_rules.gd
+#: scenes/combat/selection.gd
+msgid "집중 중에는 이동할 수 없음"
+msgstr ""
+
+#: scenes/combat/action_rules.gd
+msgid "집중 중에는 쓸 수 없음"
+msgstr ""
+
+#: scenes/combat/action_rules.gd
+msgid "집중을 2개 유지하는 동안 쓸 수 없음"
+msgstr ""
+
+#: scenes/combat/action_rules.gd
+msgid "이미 유지하고 있음"
 msgstr ""
 
 #: scenes/combat/action_rules.gd
@@ -772,10 +819,6 @@ msgid "낙하 피해 %d"
 msgstr ""
 
 #: scenes/combat/actions.gd
-msgid "이동하면 집중이 끝나고 개미지옥이 사라짐"
-msgstr ""
-
-#: scenes/combat/actions.gd
 msgid "개미지옥: 이동력 절반 · 떠날 때 힘 내성 %d 이상"
 msgstr ""
 
@@ -847,7 +890,7 @@ msgid "높이가 2 이상 차이 남"
 msgstr ""
 
 #: scenes/combat/actions.gd
-msgid "이미 돌갑옷이 걸려 있음"
+msgid "이미 모래갑옷이 걸려 있음"
 msgstr ""
 
 #: scenes/combat/actions.gd
@@ -871,7 +914,7 @@ msgid "지금 동작이 끝날 때까지 쓸 수 없음"
 msgstr ""
 
 #: scenes/combat/actions.gd
-msgid "집중 중에는 쓸 수 없음"
+msgid "두 번째 집중: 마법 슬롯 1 필요"
 msgstr ""
 
 #: scenes/combat/actions.gd
@@ -956,13 +999,6 @@ msgid "이동력이 없거나 이미 사용 중"
 msgstr ""
 
 #: scenes/combat/actions.gd
-#: scenes/combat/skill_guide.gd
-#: scenes/combat/tutorial_content.gd
-#: scenes/help_pages.gd
-msgid "이동"
-msgstr ""
-
-#: scenes/combat/actions.gd
 msgid "%s 이동: %d칸, 남은 이동 %d"
 msgid_plural "%s 이동: %d칸, 남은 이동 %d"
 msgstr[0] ""
@@ -997,11 +1033,23 @@ msgid "%s 바위벽: 해제"
 msgstr ""
 
 #: scenes/combat/actions.gd
-msgid "%s 집중 시작: 최대 %d턴 · 마법 슬롯 %d칸 남음"
+msgid "%s 집중 시작: %s %d턴"
 msgstr ""
 
 #: scenes/combat/actions.gd
-msgid "%s 돌갑옷: %s AC +%d · %d회 남음"
+msgid "늘릴 수 없음"
+msgstr ""
+
+#: scenes/combat/actions.gd
+msgid "이번 턴에 이미 늘림"
+msgstr ""
+
+#: scenes/combat/actions.gd
+msgid "%s %s: 1턴 늘림 · 마법 슬롯 %d칸 남음"
+msgstr ""
+
+#: scenes/combat/actions.gd
+msgid "%s 모래갑옷: %s AC +%d · %d회 남음"
 msgstr ""
 
 #: scenes/combat/actions.gd
@@ -1330,6 +1378,8 @@ msgid "내구도 %s"
 msgstr ""
 
 #: scenes/combat/battle.gd
+#: scenes/combat/concentration_panel.gd
+#: scenes/combat/status_clock.gd
 msgid "이동 불가"
 msgstr ""
 
@@ -1366,6 +1416,55 @@ msgstr ""
 #: scenes/combat/battle.tscn
 #: scenes/combat/turn_hud.gd
 msgid "턴 종료"
+msgstr ""
+
+#: scenes/combat/concentration_panel.gd
+#: scenes/combat/status_clock.gd
+msgid "이동, 행동 불가"
+msgstr ""
+
+#: scenes/combat/concentration_panel.gd
+#: scenes/combat/skill_guide.gd
+#: scenes/combat/status_clock.gd
+msgid "집중"
+msgstr ""
+
+#: scenes/combat/concentration_panel.gd
+#: scenes/combat/skill_guide.gd
+#: scenes/combat/status_clock.gd
+msgid "%d턴"
+msgid_plural "%d턴"
+msgstr[0] ""
+msgstr[1] ""
+
+#: scenes/combat/concentration_panel.gd
+msgid "끝내기"
+msgstr ""
+
+#: scenes/combat/concentration_panel.gd
+msgid ""
+"집중 끝내기\n"
+"장판이 바로 사라짐 · 행동 소모 없음"
+msgstr ""
+
+#: scenes/combat/concentration_panel.gd
+msgid "%s1 · 1턴 더"
+msgstr ""
+
+#: scenes/combat/concentration_panel.gd
+msgid ""
+"1턴 늘리기\n"
+"마법 슬롯 1 소모 · 내 턴마다 1회"
+msgstr ""
+
+#: scenes/combat/concentration_panel.gd
+#: scenes/combat/skill_card.gd
+#: scenes/combat/turn_hud.gd
+msgid "지금 사용 불가: %s"
+msgstr ""
+
+#: scenes/combat/concentration_panel.gd
+msgid "한 번 더"
 msgstr ""
 
 #: scenes/combat/cover.gd
@@ -1604,9 +1703,13 @@ msgid ""
 msgstr ""
 
 #: scenes/combat/grounds.gd
-msgid ""
-"개미지옥\n"
-"명중굴림 불리 · 이동력 절반"
+#: scenes/combat/skill_guide.gd
+msgid "명중굴림 불리 · 이동력 절반"
+msgstr ""
+
+#: scenes/combat/grounds.gd
+#: scenes/combat/selection.gd
+msgid "턴 시작 시 피해 %d~%d"
 msgstr ""
 
 #: scenes/combat/grounds.gd
@@ -1632,11 +1735,21 @@ msgid ""
 msgstr ""
 
 #: scenes/combat/grounds.gd
-msgid "%s 개미지옥: %d칸"
+msgid "개미지옥: 깐 마법사에게는 영향 없음"
 msgstr ""
 
 #: scenes/combat/grounds.gd
-msgid "%s 개미지옥 종료"
+msgid ""
+"모래폭풍: 판정 없이 아군과 적 모두\n"
+"지나갈 때는 피해 없음"
+msgstr ""
+
+#: scenes/combat/grounds.gd
+msgid "모래폭풍: 깐 마법사에게는 영향 없음"
+msgstr ""
+
+#: scenes/combat/grounds.gd
+msgid "%s %s: %d칸"
 msgstr ""
 
 #: scenes/combat/grounds.gd
@@ -2454,11 +2567,20 @@ msgid "오브젝트는 자동 명중"
 msgstr ""
 
 #: scenes/combat/selection.gd
+#: scenes/combat/skill_guide.gd
+msgid "두 번째 집중: 마법 슬롯 1"
+msgstr ""
+
+#: scenes/combat/selection.gd
 msgid "중심 칸"
 msgstr ""
 
 #: scenes/combat/selection.gd
 msgid "대상: %s"
+msgstr ""
+
+#: scenes/combat/selection.gd
+msgid "아군도 맞음"
 msgstr ""
 
 #: scenes/combat/selection.gd
@@ -2522,10 +2644,6 @@ msgid "민첩 내성 성공률"
 msgstr ""
 
 #: scenes/combat/selection.gd
-msgid "아군도 맞음"
-msgstr ""
-
-#: scenes/combat/selection.gd
 msgid "나무가 타서 길이 열림"
 msgstr ""
 
@@ -2580,11 +2698,6 @@ msgstr ""
 
 #: scenes/combat/skill_card.gd
 msgid "막마다 %s"
-msgstr ""
-
-#: scenes/combat/skill_card.gd
-#: scenes/combat/turn_hud.gd
-msgid "지금 사용 불가: %s"
 msgstr ""
 
 #: scenes/combat/skill_card.gd
@@ -2672,6 +2785,10 @@ msgid "빠져나오기 힘든 모래 함정을 만듭니다."
 msgstr ""
 
 #: scenes/combat/skill_guide.gd
+msgid "안에서 턴을 시작하면 피해를 주는 모래바람을 부릅니다."
+msgstr ""
+
+#: scenes/combat/skill_guide.gd
 msgid "한 줄 3칸을 공격하고 2칸 밀칩니다."
 msgstr ""
 
@@ -2705,6 +2822,10 @@ msgstr ""
 
 #: scenes/combat/skill_guide.gd
 msgid "원거리 공격 뒤 주변 빈 칸으로 이동합니다."
+msgstr ""
+
+#: scenes/combat/skill_guide.gd
+msgid "집중을 2개까지 유지합니다."
 msgstr ""
 
 #: scenes/combat/skill_guide.gd
@@ -2781,6 +2902,10 @@ msgid "아군도 걸립니다."
 msgstr ""
 
 #: scenes/combat/skill_guide.gd
+msgid "아군도 맞습니다."
+msgstr ""
+
+#: scenes/combat/skill_guide.gd
 msgid "아군과 자신도 맞습니다."
 msgstr ""
 
@@ -2789,16 +2914,7 @@ msgid "아군도 맞고 밀립니다."
 msgstr ""
 
 #: scenes/combat/skill_guide.gd
-msgid "집중하는 동안 행동할 수 없습니다. 이동하면 끝납니다."
-msgstr ""
-
-#: scenes/combat/skill_guide.gd
-#: scenes/combat/status_clock.gd
-msgid "집중"
-msgstr ""
-
-#: scenes/combat/skill_guide.gd
-msgid "행동, 보조 행동, 반응 불가. 이동하거나 기절하면 종료, 피해를 받아도 유지"
+msgid "유지하는 동안 이동 불가. 두 우물이 없거나 2개를 유지하면 행동도 불가. 기절하면 종료, 피해를 받아도 유지"
 msgstr ""
 
 #: scenes/combat/skill_guide.gd
@@ -2851,6 +2967,14 @@ msgstr ""
 
 #: scenes/combat/skill_guide.gd
 msgid "대상이 피하려고 굴림"
+msgstr ""
+
+#: scenes/combat/skill_guide.gd
+msgid "집중: 유지하는 동안 이동 불가"
+msgstr ""
+
+#: scenes/combat/skill_guide.gd
+msgid "집중: 유지하는 동안 이동, 행동 불가"
 msgstr ""
 
 #: scenes/combat/skill_guide.gd
@@ -3042,10 +3166,6 @@ msgid "높이"
 msgstr ""
 
 #: scenes/combat/skill_guide.gd
-msgid "명중굴림 불리 · 이동력 절반"
-msgstr ""
-
-#: scenes/combat/skill_guide.gd
 msgid "탈출"
 msgstr ""
 
@@ -3058,11 +3178,21 @@ msgid "실패하면 기절"
 msgstr ""
 
 #: scenes/combat/skill_guide.gd
+#: scenes/combat/tutorial_content.gd
+#: scenes/help_pages.gd
+msgid "이동"
+msgstr ""
+
+#: scenes/combat/skill_guide.gd
 msgid "걸어서 %d칸 안"
 msgstr ""
 
 #: scenes/combat/skill_guide.gd
 msgid "걸어서 %d칸 안의 빈 칸"
+msgstr ""
+
+#: scenes/combat/skill_guide.gd
+msgid "AC +%d (의지 d4·d6 +1, d8·d10 +2, d12·d20 +3)"
 msgstr ""
 
 #: scenes/combat/skill_guide.gd
@@ -3201,11 +3331,7 @@ msgstr ""
 
 #: scenes/combat/skill_guide.gd
 #: scenes/combat/status_clock.gd
-msgid "%d턴"
-msgstr ""
-
-#: scenes/combat/skill_guide.gd
-msgid "집중 최대 %d턴"
+msgid "집중 %d턴"
 msgstr ""
 
 #: scenes/combat/skill_trees/archer_skill_tree.gd
@@ -3257,22 +3383,6 @@ msgstr ""
 msgid "그 턴에 밀치기 1번"
 msgstr ""
 
-#: scenes/combat/skill_trees/mage_skill_tree.gd
-msgid "모래폭풍"
-msgstr ""
-
-#: scenes/combat/skill_trees/mage_skill_tree.gd
-msgid "안에서 턴을 시작하면 피해를 주는 모래바람을 부릅니다."
-msgstr ""
-
-#: scenes/combat/skill_trees/mage_skill_tree.gd
-msgid "두 우물"
-msgstr ""
-
-#: scenes/combat/skill_trees/mage_skill_tree.gd
-msgid "집중을 2개까지 유지합니다."
-msgstr ""
-
 #: scenes/combat/skill_trees/warrior_skill_tree.gd
 msgid "주변 8칸 모두 공격"
 msgstr ""
@@ -3322,7 +3432,7 @@ msgid "%s 은신 해제"
 msgstr ""
 
 #: scenes/combat/status_clock.gd
-msgid "%d턴 지남"
+msgid "지속 시간 끝"
 msgstr ""
 
 #: scenes/combat/status_clock.gd
@@ -3374,7 +3484,7 @@ msgid "%s 일어남: 이동력 %d"
 msgstr ""
 
 #: scenes/combat/status_clock.gd
-msgid "%s 돌갑옷 해제: 이동"
+msgid "%s 모래갑옷 해제: 이동"
 msgstr ""
 
 #: scenes/combat/status_clock.gd
@@ -3463,6 +3573,28 @@ msgstr ""
 
 #: scenes/combat/status_clock.gd
 msgid ""
+"모래폭풍\n"
+"턴 시작 시 피해 %d~%d"
+msgstr ""
+
+#: scenes/combat/status_clock.gd
+msgid ""
+"판정 없이 아군과 적 모두\n"
+"지나갈 때는 피해 없음"
+msgstr ""
+
+#: scenes/combat/status_clock.gd
+msgid "%d턴 남음"
+msgstr ""
+
+#: scenes/combat/status_clock.gd
+msgid ""
+"기절, 전투 불능 시 모두 종료\n"
+"피해나 강제 이동으로는 끝나지 않음"
+msgstr ""
+
+#: scenes/combat/status_clock.gd
+msgid ""
 "기절\n"
 "행동과 이동 불가\n"
 "이 유닛을 노린 명중굴림 유리"
@@ -3487,23 +3619,6 @@ msgid ""
 "보조 행동과 반응도 불가\n"
 "민첩 내성 불리\n"
 "다음 턴 시작 시 해제"
-msgstr ""
-
-#: scenes/combat/status_clock.gd
-msgid "집중 %d턴"
-msgstr ""
-
-#: scenes/combat/status_clock.gd
-msgid ""
-"집중\n"
-"이동만 가능\n"
-"이동 시 개미지옥 소멸"
-msgstr ""
-
-#: scenes/combat/status_clock.gd
-msgid ""
-"기절, 전투 불능 시에도 소멸\n"
-"피해로는 해제되지 않음"
 msgstr ""
 
 #: scenes/combat/status_clock.gd
@@ -3574,7 +3689,7 @@ msgid ""
 msgstr ""
 
 #: scenes/combat/status_clock.gd
-msgid "돌갑옷 AC +%d"
+msgid "모래갑옷 AC +%d"
 msgstr ""
 
 #: scenes/combat/status_clock.gd
@@ -3583,7 +3698,7 @@ msgstr ""
 
 #: scenes/combat/status_clock.gd
 msgid ""
-"돌갑옷\n"
+"모래갑옷\n"
 "이동 시 해제"
 msgstr ""
 
@@ -3843,9 +3958,17 @@ msgid "●"
 msgstr ""
 
 #: scenes/combat/turn_hud.gd
+msgid "개미지옥 1턴 늘리기"
+msgstr ""
+
+#: scenes/combat/turn_hud.gd
+msgid "두 번째 집중"
+msgstr ""
+
+#: scenes/combat/turn_hud.gd
 msgid ""
 "마법 슬롯 %d/%d\n"
-"개미지옥, 바위 썰매: 1칸 소모\n"
+"1칸 소모: %s\n"
 "전투 시작 시 %d칸 회복"
 msgstr ""
 

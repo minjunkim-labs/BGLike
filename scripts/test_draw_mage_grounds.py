@@ -12,7 +12,7 @@ ROOT = Path(__file__).resolve().parents[1]
 GENERATOR = ROOT / "scenes/combat/art/sources/terrain/draw_mage_grounds.py"
 PALETTE = ROOT / "scenes/combat/art/sources/palettes/master_palette.hex"
 COMMITTED = ROOT / "scenes/combat/art/terrain"
-SIZES = {"antlion_pit.png": (576, 32)}
+SIZES = {"antlion_pit.png": (576, 32), "sandstorm.png": (576, 256)}
 
 
 class DrawMageGroundsTest(unittest.TestCase):

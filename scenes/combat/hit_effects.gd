@@ -170,7 +170,7 @@ func play_ignite(at: Vector2) -> void:
 	_spawn("ignite", at + (UNIT_EFFECT_CENTER - UNIT_EFFECT_ANCHOR) * EFFECT_SCALE, false)
 
 
-## 돌갑옷: 흩어진 돌 조각이 몸으로 모여든다. 바위 파편 그림을 거꾸로 재생한다.
+## 모래갑옷: 흩어진 돌 조각이 몸으로 모여든다. 바위 파편 그림을 거꾸로 재생한다.
 func play_stone_armor(unit: CombatUnit) -> void:
 	var stones: AnimatedSprite2D = AnimatedSprite2D.new()
 	stones.sprite_frames = effect_frames("stone_break")

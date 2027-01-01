@@ -15,6 +15,7 @@
 # res://scenes/combat/camera.gd
 # res://scenes/combat/checks.gd
 # res://scenes/combat/combat_sounds.gd
+# res://scenes/combat/concentration_panel.gd
 # res://scenes/combat/cover.gd
 # res://scenes/combat/dice.gd
 # res://scenes/combat/dice_group_tray.gd
@@ -278,9 +279,16 @@ msgstr "Rock Wall"
 
 #: scenes/combat/action_rules.gd
 #: scenes/combat/grid.gd
+#: scenes/combat/grounds.gd
 #: scenes/combat/status_clock.gd
 msgid "개미지옥"
 msgstr "Antlion Pit"
+
+#: scenes/combat/action_rules.gd
+#: scenes/combat/grounds.gd
+#: scenes/combat/status_clock.gd
+msgid "모래폭풍"
+msgstr "Sandstorm"
 
 #: scenes/combat/action_rules.gd
 msgid "지각 해일"
@@ -291,8 +299,8 @@ msgid "바위 썰매"
 msgstr "Rock Sled"
 
 #: scenes/combat/action_rules.gd
-msgid "돌갑옷"
-msgstr "Stone Armor"
+msgid "모래갑옷"
+msgstr "Sand Armor"
 
 #: scenes/combat/action_rules.gd
 #: scenes/combat/unit_definitions.gd
@@ -561,13 +569,43 @@ msgid ""
 "함정 위: 명중굴림 불리\n"
 "함정에서 출발: 이동력 절반(올림), 탈출 판정\n"
 "탈출 실패: 그 턴의 이동력 0\n"
-"지나갈 때: 판정 없음"
+"지나갈 때: 판정 없음\n"
+"나: 영향 없음\n"
+"늘리기: 내 턴마다 마법 슬롯 1로 1턴"
 msgstr ""
 "Allies are caught too.\n"
 "On the pit: Disadvantage on attack rolls\n"
 "Start on it: Movement halved (rounded up), roll to escape\n"
 "Escape fails: Movement drops to 0 this turn\n"
-"Crossing: No roll"
+"Crossing: No roll\n"
+"You: Not affected\n"
+"Extend: 1 spell slot for 1 turn, once each of your turns"
+
+#: scenes/combat/action_rules.gd
+msgid ""
+"아군도 맞습니다.\n"
+"피해: 안에서 턴을 시작하면 판정 없이\n"
+"지나갈 때: 피해 없음\n"
+"시야: 막지 않음\n"
+"나: 영향 없음"
+msgstr ""
+"Allies are hit too.\n"
+"Damage: Starting a turn inside, no roll\n"
+"Crossing: No damage\n"
+"Sight: Not blocked\n"
+"You: Not affected"
+
+#: scenes/combat/action_rules.gd
+msgid ""
+"대상의 이동력: 소모하지 않음\n"
+"기회 공격: 받지 않음\n"
+"개미지옥, 기름: 판정 없이 탈출\n"
+"모래갑옷, 집중: 유지"
+msgstr ""
+"Movement: Uses none of the target's\n"
+"Opportunity attacks: None\n"
+"Antlion pit, oil: Leaves with no roll\n"
+"Sand Armor, concentration: Stay on"
 
 #: scenes/combat/action_rules.gd
 msgid ""
@@ -582,18 +620,6 @@ msgstr ""
 "Blocked before 2 tiles: Save or be stunned for 1 turn\n"
 "Wave stops at: Walls, objects, height gaps of 2 or more\n"
 "Boss: Deals damage only"
-
-#: scenes/combat/action_rules.gd
-msgid ""
-"대상의 이동력: 소모하지 않음\n"
-"기회 공격: 받지 않음\n"
-"개미지옥, 기름: 판정 없이 탈출\n"
-"돌갑옷: 유지"
-msgstr ""
-"Movement: Uses none of the target's\n"
-"Opportunity attacks: None\n"
-"Antlion pit, oil: Leaves with no roll\n"
-"Stone Armor: Stays on"
 
 #: scenes/combat/action_rules.gd
 msgid ""
@@ -626,6 +652,10 @@ msgid "무빙샷"
 msgstr "Moving Shot"
 
 #: scenes/combat/action_rules.gd
+msgid "두 우물"
+msgstr "Two Wells"
+
+#: scenes/combat/action_rules.gd
 msgid ""
 "AC: 건강 주사위가 클수록 증가\n"
 "중첩: 없음\n"
@@ -654,6 +684,16 @@ msgstr ""
 "Movement: None used\n"
 "Opportunity attacks: None\n"
 "Not used at once: Lost"
+
+#: scenes/combat/action_rules.gd
+msgid ""
+"집중 1개: 이동 말고 모두 가능\n"
+"집중 2개: 이동, 행동 불가\n"
+"같은 스킬: 2개 불가"
+msgstr ""
+"Holding 1: Everything but moving\n"
+"Holding 2: No moving or acting\n"
+"Same skill: Can't be held twice"
 
 #: scenes/combat/action_rules.gd
 msgid "과부하"
@@ -703,6 +743,23 @@ msgstr "sum of 2 damage rolls"
 #: scenes/combat/action_rules.gd
 msgid "거리 2배, 17칸 공격"
 msgstr "Double range, 17 tiles"
+
+#: scenes/combat/action_rules.gd
+#: scenes/combat/selection.gd
+msgid "집중 중에는 이동할 수 없음"
+msgstr "Can't move during concentration"
+
+#: scenes/combat/action_rules.gd
+msgid "집중 중에는 쓸 수 없음"
+msgstr "Can't use during concentration"
+
+#: scenes/combat/action_rules.gd
+msgid "집중을 2개 유지하는 동안 쓸 수 없음"
+msgstr "Can't use while holding 2 concentrations"
+
+#: scenes/combat/action_rules.gd
+msgid "이미 유지하고 있음"
+msgstr "Already holding it"
 
 #: scenes/combat/action_rules.gd
 msgid "행동 1"
@@ -889,10 +946,6 @@ msgid "낙하 피해 %d"
 msgstr "Fall damage %d"
 
 #: scenes/combat/actions.gd
-msgid "이동하면 집중이 끝나고 개미지옥이 사라짐"
-msgstr "Moving ends concentration and removes Antlion Pit"
-
-#: scenes/combat/actions.gd
 msgid "개미지옥: 이동력 절반 · 떠날 때 힘 내성 %d 이상"
 msgstr "Antlion Pit: half movement · Strength save %d+ to leave"
 
@@ -978,8 +1031,8 @@ msgid "높이가 2 이상 차이 남"
 msgstr "Height differs by 2 or more"
 
 #: scenes/combat/actions.gd
-msgid "이미 돌갑옷이 걸려 있음"
-msgstr "Already has Stone Armor"
+msgid "이미 모래갑옷이 걸려 있음"
+msgstr "Already has Sand Armor"
 
 #: scenes/combat/actions.gd
 msgid "사거리 %d~%d칸 밖"
@@ -1002,8 +1055,8 @@ msgid "지금 동작이 끝날 때까지 쓸 수 없음"
 msgstr "Wait for the current action to finish"
 
 #: scenes/combat/actions.gd
-msgid "집중 중에는 쓸 수 없음"
-msgstr "Can't use during concentration"
+msgid "두 번째 집중: 마법 슬롯 1 필요"
+msgstr "Second concentration: Needs 1 spell slot"
 
 #: scenes/combat/actions.gd
 msgid "보유 물약 없음"
@@ -1087,13 +1140,6 @@ msgid "이동력이 없거나 이미 사용 중"
 msgstr "No movement left, or already active"
 
 #: scenes/combat/actions.gd
-#: scenes/combat/skill_guide.gd
-#: scenes/combat/tutorial_content.gd
-#: scenes/help_pages.gd
-msgid "이동"
-msgstr "Move"
-
-#: scenes/combat/actions.gd
 msgid "%s 이동: %d칸, 남은 이동 %d"
 msgid_plural "%s 이동: %d칸, 남은 이동 %d"
 msgstr[0] "%s moves %d tile, %d movement left"
@@ -1128,12 +1174,24 @@ msgid "%s 바위벽: 해제"
 msgstr "%s Rock Wall: dropped"
 
 #: scenes/combat/actions.gd
-msgid "%s 집중 시작: 최대 %d턴 · 마법 슬롯 %d칸 남음"
-msgstr "%s starts concentrating: up to %d turns · spell slots left: %d"
+msgid "%s 집중 시작: %s %d턴"
+msgstr "%s starts concentrating: %s · turns: %d"
 
 #: scenes/combat/actions.gd
-msgid "%s 돌갑옷: %s AC +%d · %d회 남음"
-msgstr "%s Stone Armor: %s AC +%d · uses left: %d"
+msgid "늘릴 수 없음"
+msgstr "Can't be extended"
+
+#: scenes/combat/actions.gd
+msgid "이번 턴에 이미 늘림"
+msgstr "Already extended this turn"
+
+#: scenes/combat/actions.gd
+msgid "%s %s: 1턴 늘림 · 마법 슬롯 %d칸 남음"
+msgstr "%s %s: 1 more turn · spell slots left: %d"
+
+#: scenes/combat/actions.gd
+msgid "%s 모래갑옷: %s AC +%d · %d회 남음"
+msgstr "%s Sand Armor: %s AC +%d · uses left: %d"
 
 #: scenes/combat/actions.gd
 msgid "돌멩이 요정은 동시에 1마리"
@@ -1463,6 +1521,8 @@ msgid "내구도 %s"
 msgstr "Durability %s"
 
 #: scenes/combat/battle.gd
+#: scenes/combat/concentration_panel.gd
+#: scenes/combat/status_clock.gd
 msgid "이동 불가"
 msgstr "Can't move"
 
@@ -1500,6 +1560,59 @@ msgstr "Start Battle"
 #: scenes/combat/turn_hud.gd
 msgid "턴 종료"
 msgstr "End Turn"
+
+#: scenes/combat/concentration_panel.gd
+#: scenes/combat/status_clock.gd
+msgid "이동, 행동 불가"
+msgstr "No moving or acting"
+
+#: scenes/combat/concentration_panel.gd
+#: scenes/combat/skill_guide.gd
+#: scenes/combat/status_clock.gd
+msgid "집중"
+msgstr "Concentration"
+
+#: scenes/combat/concentration_panel.gd
+#: scenes/combat/skill_guide.gd
+#: scenes/combat/status_clock.gd
+msgid "%d턴"
+msgid_plural "%d턴"
+msgstr[0] "%d turn"
+msgstr[1] "%d turns"
+
+#: scenes/combat/concentration_panel.gd
+msgid "끝내기"
+msgstr "End"
+
+#: scenes/combat/concentration_panel.gd
+msgid ""
+"집중 끝내기\n"
+"장판이 바로 사라짐 · 행동 소모 없음"
+msgstr ""
+"End concentration\n"
+"Its area vanishes at once · no action needed"
+
+#: scenes/combat/concentration_panel.gd
+msgid "%s1 · 1턴 더"
+msgstr "%s1 · 1 more turn"
+
+#: scenes/combat/concentration_panel.gd
+msgid ""
+"1턴 늘리기\n"
+"마법 슬롯 1 소모 · 내 턴마다 1회"
+msgstr ""
+"Extend by 1 turn\n"
+"Uses 1 spell slot · once each of your turns"
+
+#: scenes/combat/concentration_panel.gd
+#: scenes/combat/skill_card.gd
+#: scenes/combat/turn_hud.gd
+msgid "지금 사용 불가: %s"
+msgstr "Can't use now: %s"
+
+#: scenes/combat/concentration_panel.gd
+msgid "한 번 더"
+msgstr "Again?"
 
 #: scenes/combat/cover.gd
 msgid "지형에 가려짐"
@@ -1741,12 +1854,14 @@ msgstr ""
 "Fail: Toppled"
 
 #: scenes/combat/grounds.gd
-msgid ""
-"개미지옥\n"
-"명중굴림 불리 · 이동력 절반"
-msgstr ""
-"Antlion Pit\n"
-"Disadvantage on attack rolls · half movement"
+#: scenes/combat/skill_guide.gd
+msgid "명중굴림 불리 · 이동력 절반"
+msgstr "Attack disadvantage · half move"
+
+#: scenes/combat/grounds.gd
+#: scenes/combat/selection.gd
+msgid "턴 시작 시 피해 %d~%d"
+msgstr "Damage %d–%d at turn start"
 
 #: scenes/combat/grounds.gd
 msgid "불 장판: 진입 화상은 칸마다 턴당 1회"
@@ -1773,12 +1888,24 @@ msgstr ""
 "Fail: lose all movement"
 
 #: scenes/combat/grounds.gd
-msgid "%s 개미지옥: %d칸"
-msgstr "%s Antlion Pit · tiles: %d"
+msgid "개미지옥: 깐 마법사에게는 영향 없음"
+msgstr "Antlion Pit: Doesn't affect its mage"
 
 #: scenes/combat/grounds.gd
-msgid "%s 개미지옥 종료"
-msgstr "%s Antlion Pit gone"
+msgid ""
+"모래폭풍: 판정 없이 아군과 적 모두\n"
+"지나갈 때는 피해 없음"
+msgstr ""
+"Sandstorm: Allies and enemies, no roll\n"
+"Crossing it does no damage"
+
+#: scenes/combat/grounds.gd
+msgid "모래폭풍: 깐 마법사에게는 영향 없음"
+msgstr "Sandstorm: Doesn't affect its mage"
+
+#: scenes/combat/grounds.gd
+msgid "%s %s: %d칸"
+msgstr "%s %s · tiles: %d"
 
 #: scenes/combat/grounds.gd
 msgid "개미지옥 탈출 힘 내성굴림"
@@ -2601,12 +2728,21 @@ msgid "오브젝트는 자동 명중"
 msgstr "Objects are always hit"
 
 #: scenes/combat/selection.gd
+#: scenes/combat/skill_guide.gd
+msgid "두 번째 집중: 마법 슬롯 1"
+msgstr "Second concentration: 1 spell slot"
+
+#: scenes/combat/selection.gd
 msgid "중심 칸"
 msgstr "Center tile"
 
 #: scenes/combat/selection.gd
 msgid "대상: %s"
 msgstr "Target: %s"
+
+#: scenes/combat/selection.gd
+msgid "아군도 맞음"
+msgstr "Allies are hit too"
 
 #: scenes/combat/selection.gd
 msgid "아군도 걸림"
@@ -2669,10 +2805,6 @@ msgid "민첩 내성 성공률"
 msgstr "Agility save chance"
 
 #: scenes/combat/selection.gd
-msgid "아군도 맞음"
-msgstr "Allies are hit too"
-
-#: scenes/combat/selection.gd
 msgid "나무가 타서 길이 열림"
 msgstr "The tree burns down and opens a path"
 
@@ -2728,11 +2860,6 @@ msgstr "%s per battle"
 #: scenes/combat/skill_card.gd
 msgid "막마다 %s"
 msgstr "%s per act"
-
-#: scenes/combat/skill_card.gd
-#: scenes/combat/turn_hud.gd
-msgid "지금 사용 불가: %s"
-msgstr "Can't use now: %s"
 
 #: scenes/combat/skill_card.gd
 msgid "용어 뜻 보기"
@@ -2819,6 +2946,10 @@ msgid "빠져나오기 힘든 모래 함정을 만듭니다."
 msgstr "Make a sand trap that slows units."
 
 #: scenes/combat/skill_guide.gd
+msgid "안에서 턴을 시작하면 피해를 주는 모래바람을 부릅니다."
+msgstr "Call a sandstorm that damages whoever starts a turn inside."
+
+#: scenes/combat/skill_guide.gd
 msgid "한 줄 3칸을 공격하고 2칸 밀칩니다."
 msgstr "Hit 3 tiles in a line and push units 2 tiles."
 
@@ -2853,6 +2984,10 @@ msgstr "Your opportunity attacks stop enemies."
 #: scenes/combat/skill_guide.gd
 msgid "원거리 공격 뒤 주변 빈 칸으로 이동합니다."
 msgstr "After a ranged attack, move to an empty surrounding tile."
+
+#: scenes/combat/skill_guide.gd
+msgid "집중을 2개까지 유지합니다."
+msgstr "Keep up to 2 concentrations."
 
 #: scenes/combat/skill_guide.gd
 msgid "HP를 회복합니다."
@@ -2945,6 +3080,10 @@ msgid "아군도 걸립니다."
 msgstr "Allies are caught too."
 
 #: scenes/combat/skill_guide.gd
+msgid "아군도 맞습니다."
+msgstr "Allies are hit too."
+
+#: scenes/combat/skill_guide.gd
 msgid "아군과 자신도 맞습니다."
 msgstr "Allies and you are hit too."
 
@@ -2953,17 +3092,8 @@ msgid "아군도 맞고 밀립니다."
 msgstr "Allies are hit and pushed too."
 
 #: scenes/combat/skill_guide.gd
-msgid "집중하는 동안 행동할 수 없습니다. 이동하면 끝납니다."
-msgstr "You can't act while concentrating. Moving ends it."
-
-#: scenes/combat/skill_guide.gd
-#: scenes/combat/status_clock.gd
-msgid "집중"
-msgstr "Concentration"
-
-#: scenes/combat/skill_guide.gd
-msgid "행동, 보조 행동, 반응 불가. 이동하거나 기절하면 종료, 피해를 받아도 유지"
-msgstr "No actions, bonus actions or reactions. Moving or being stunned ends it. Damage doesn't"
+msgid "유지하는 동안 이동 불가. 두 우물이 없거나 2개를 유지하면 행동도 불가. 기절하면 종료, 피해를 받아도 유지"
+msgstr "You can't move while holding it. Without Two Wells, or while holding 2, you can't act either. Being stunned ends it. Damage doesn't"
 
 #: scenes/combat/skill_guide.gd
 msgid "명중굴림과 내성굴림 불리"
@@ -3016,6 +3146,14 @@ msgstr "An attack roll of this or higher hits"
 #: scenes/combat/skill_guide.gd
 msgid "대상이 피하려고 굴림"
 msgstr "The target rolls to avoid it"
+
+#: scenes/combat/skill_guide.gd
+msgid "집중: 유지하는 동안 이동 불가"
+msgstr "Concentration: No moving"
+
+#: scenes/combat/skill_guide.gd
+msgid "집중: 유지하는 동안 이동, 행동 불가"
+msgstr "Concentration: No moving or acting"
 
 #: scenes/combat/skill_guide.gd
 msgid "주변의 적을 모두 공격합니다."
@@ -3206,10 +3344,6 @@ msgid "높이"
 msgstr "Height"
 
 #: scenes/combat/skill_guide.gd
-msgid "명중굴림 불리 · 이동력 절반"
-msgstr "Attack disadvantage · half move"
-
-#: scenes/combat/skill_guide.gd
 msgid "탈출"
 msgstr "Escape"
 
@@ -3222,12 +3356,22 @@ msgid "실패하면 기절"
 msgstr "stunned on a failure"
 
 #: scenes/combat/skill_guide.gd
+#: scenes/combat/tutorial_content.gd
+#: scenes/help_pages.gd
+msgid "이동"
+msgstr "Move"
+
+#: scenes/combat/skill_guide.gd
 msgid "걸어서 %d칸 안"
 msgstr "Within %d tiles on foot"
 
 #: scenes/combat/skill_guide.gd
 msgid "걸어서 %d칸 안의 빈 칸"
 msgstr "To an empty tile within %d tiles on foot"
+
+#: scenes/combat/skill_guide.gd
+msgid "AC +%d (의지 d4·d6 +1, d8·d10 +2, d12·d20 +3)"
+msgstr "AC +%d (Will d4/d6 +1, d8/d10 +2, d12/d20 +3)"
 
 #: scenes/combat/skill_guide.gd
 msgid "대상이 이동할 때까지"
@@ -3365,12 +3509,8 @@ msgstr "%s %d+"
 
 #: scenes/combat/skill_guide.gd
 #: scenes/combat/status_clock.gd
-msgid "%d턴"
-msgstr "%d turns"
-
-#: scenes/combat/skill_guide.gd
-msgid "집중 최대 %d턴"
-msgstr "Concentration, up to %d turns"
+msgid "집중 %d턴"
+msgstr "Concentration, turns: %d"
 
 #: scenes/combat/skill_trees/archer_skill_tree.gd
 msgid "한 번에 2발"
@@ -3421,22 +3561,6 @@ msgstr "The first one each battle costs no spell slot"
 msgid "그 턴에 밀치기 1번"
 msgstr "1 Shove that turn"
 
-#: scenes/combat/skill_trees/mage_skill_tree.gd
-msgid "모래폭풍"
-msgstr "Sandstorm"
-
-#: scenes/combat/skill_trees/mage_skill_tree.gd
-msgid "안에서 턴을 시작하면 피해를 주는 모래바람을 부릅니다."
-msgstr "Call a sandstorm that damages whoever starts a turn inside."
-
-#: scenes/combat/skill_trees/mage_skill_tree.gd
-msgid "두 우물"
-msgstr "Two Wells"
-
-#: scenes/combat/skill_trees/mage_skill_tree.gd
-msgid "집중을 2개까지 유지합니다."
-msgstr "Keep up to 2 concentrations."
-
 #: scenes/combat/skill_trees/warrior_skill_tree.gd
 msgid "주변 8칸 모두 공격"
 msgstr "All 8 surrounding tiles"
@@ -3486,8 +3610,8 @@ msgid "%s 은신 해제"
 msgstr "%s leaves Stealth"
 
 #: scenes/combat/status_clock.gd
-msgid "%d턴 지남"
-msgstr "%d turns passed"
+msgid "지속 시간 끝"
+msgstr "time's up"
 
 #: scenes/combat/status_clock.gd
 msgid "%s 과부하: 자기 피해 %d · HP %d"
@@ -3538,8 +3662,8 @@ msgid "%s 일어남: 이동력 %d"
 msgstr "%s gets up: %d movement spent"
 
 #: scenes/combat/status_clock.gd
-msgid "%s 돌갑옷 해제: 이동"
-msgstr "%s Stone Armor ended: moved"
+msgid "%s 모래갑옷 해제: 이동"
+msgstr "%s Sand Armor ended: moved"
 
 #: scenes/combat/status_clock.gd
 msgid "%s 성스러운 장막 · 방어막 +%d → 합계 %d"
@@ -3639,6 +3763,34 @@ msgstr ""
 
 #: scenes/combat/status_clock.gd
 msgid ""
+"모래폭풍\n"
+"턴 시작 시 피해 %d~%d"
+msgstr ""
+"Sandstorm\n"
+"Damage %d–%d at turn start"
+
+#: scenes/combat/status_clock.gd
+msgid ""
+"판정 없이 아군과 적 모두\n"
+"지나갈 때는 피해 없음"
+msgstr ""
+"Allies and enemies, no roll\n"
+"Crossing it does no damage"
+
+#: scenes/combat/status_clock.gd
+msgid "%d턴 남음"
+msgstr "turns left: %d"
+
+#: scenes/combat/status_clock.gd
+msgid ""
+"기절, 전투 불능 시 모두 종료\n"
+"피해나 강제 이동으로는 끝나지 않음"
+msgstr ""
+"Being stunned or going down ends all\n"
+"Damage and being pushed don't"
+
+#: scenes/combat/status_clock.gd
+msgid ""
 "기절\n"
 "행동과 이동 불가\n"
 "이 유닛을 노린 명중굴림 유리"
@@ -3676,28 +3828,6 @@ msgstr ""
 "No bonus actions or reactions either\n"
 "Agility saves have disadvantage\n"
 "Ends when its next turn starts"
-
-#: scenes/combat/status_clock.gd
-msgid "집중 %d턴"
-msgstr "Concentration, turns: %d"
-
-#: scenes/combat/status_clock.gd
-msgid ""
-"집중\n"
-"이동만 가능\n"
-"이동 시 개미지옥 소멸"
-msgstr ""
-"Concentration\n"
-"Can only move\n"
-"Moving ends Antlion Pit"
-
-#: scenes/combat/status_clock.gd
-msgid ""
-"기절, 전투 불능 시에도 소멸\n"
-"피해로는 해제되지 않음"
-msgstr ""
-"Being stunned or going down also ends it\n"
-"Taking damage doesn't"
 
 #: scenes/combat/status_clock.gd
 msgid ""
@@ -3786,8 +3916,8 @@ msgstr ""
 "Ends when its next turn starts"
 
 #: scenes/combat/status_clock.gd
-msgid "돌갑옷 AC +%d"
-msgstr "Stone Armor AC +%d"
+msgid "모래갑옷 AC +%d"
+msgstr "Sand Armor AC +%d"
 
 #: scenes/combat/status_clock.gd
 msgid "AC +%d"
@@ -3795,10 +3925,10 @@ msgstr "AC +%d"
 
 #: scenes/combat/status_clock.gd
 msgid ""
-"돌갑옷\n"
+"모래갑옷\n"
 "이동 시 해제"
 msgstr ""
-"Stone Armor\n"
+"Sand Armor\n"
 "Moving ends it"
 
 #: scenes/combat/status_clock.gd
@@ -4086,13 +4216,21 @@ msgid "●"
 msgstr "●"
 
 #: scenes/combat/turn_hud.gd
+msgid "개미지옥 1턴 늘리기"
+msgstr "1 more turn of Antlion Pit"
+
+#: scenes/combat/turn_hud.gd
+msgid "두 번째 집중"
+msgstr "second concentration"
+
+#: scenes/combat/turn_hud.gd
 msgid ""
 "마법 슬롯 %d/%d\n"
-"개미지옥, 바위 썰매: 1칸 소모\n"
+"1칸 소모: %s\n"
 "전투 시작 시 %d칸 회복"
 msgstr ""
 "Spell slots %d/%d\n"
-"Antlion Pit, Rock Sled: 1 each\n"
+"1 each: %s\n"
 "%d back at the start of each battle"
 
 #: scenes/combat/turn_hud.gd
