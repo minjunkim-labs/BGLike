@@ -581,7 +581,7 @@ func _test_advice_follows_the_board() -> void:
 	await _close()
 
 
-## 돌갑옷 대신 돌멩이 요정을 불러도 스킬 단계가 끝난다.
+## 모래갑옷 대신 돌멩이 요정을 불러도 스킬 단계가 끝난다.
 func _test_summoned_fairy() -> void:
 	_reset_settings()
 	await _open(MAGE, WARRIOR)

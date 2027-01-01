@@ -108,7 +108,7 @@ static var SKILL_FIRST: String:
 static var SKILL_AGAIN: String:
 	get:
 		return TranslationServer.tr("고른 스킬을 한 번 더 누르면 사용합니다.")
-## 자신을 눌러 쓰는 스킬(돌갑옷)의 문구. %s는 유닛 이름이다.
+## 자신을 눌러 쓰는 스킬(모래갑옷)의 문구. %s는 유닛 이름이다.
 static var SKILL_ON_SELF: String:
 	get:
 		return TranslationServer.tr("%s를 좌클릭하세요.")

@@ -149,6 +149,11 @@ func _ready() -> void:
 	hud.action_hovered.connect(func(action: String) -> void:
 		if selection.set_hover_action(action):
 			_update_turn_ui())
+	hud.concentration_panel.ended.connect(_run_concentration.bind(CombatSelection.Command.Kind.END_CONCENTRATION))
+	hud.concentration_panel.extended.connect(_run_concentration.bind(CombatSelection.Command.Kind.EXTEND_CONCENTRATION))
+	hud.concentration_panel.hovered.connect(func(skill: String) -> void:
+		if selection.set_hover_concentration(skill):
+			_update_turn_ui())
 	hud.reaction_selected.connect(actions.resolve_reaction)
 	hud.result_confirmed.connect(_confirm_result)
 	hud.start_battle_requested.connect(start_battle)
@@ -899,6 +904,12 @@ func _on_action_selected(action: String) -> void:
 	_update_turn_ui()
 
 
+## 집중 칸의 끝내기와 1턴 더.
+func _run_concentration(skill: String, kind: CombatSelection.Command.Kind) -> void:
+	if _ally_input_open():
+		await _execute_command(turns.current_unit, selection.concentration_command(kind, skill))
+
+
 ## 바닥 아이템 이름과 효시·지각 해일의 겨눈 방향을 마우스가 올라간 칸에 맞춘다.
 func _hover_floor(screen_position: Vector2) -> void:
 	var local_point: Vector2 = map.to_local(get_canvas_transform().affine_inverse() * screen_position)
@@ -1064,12 +1075,12 @@ func _refresh_status_hover() -> void:
 	if _status_hovering:
 		_hover_status_icons(get_viewport().get_mouse_position(), true)
 	# 칸 설명도 지금 마우스 아래와 맞춘다. 아이콘 설명이 뜨거나 사라지면 자리를 비우거나 잇는다. 설명이 떠 있는 동안에는 걸어가는 유닛도 피한다.
-	# 떠 있는 설명도 개미지옥도 없으면 찾지 않는다.
-	if not actions.grid.antlion_cells.is_empty() or not hud.unit_tip_text().is_empty():
+	# 떠 있는 설명도 모래 장판도 없으면 찾지 않는다.
+	if actions.grounds.has_sand() or not hud.unit_tip_text().is_empty():
 		_hover_place()
 
 
-## 유닛이 없는 칸에 마우스를 올리면 그 칸의 사물, 장판, 지형이 하는 일을 띄운다. 유닛이 있으면 개미지옥의 제약만 띄운다(마법사 문서 「개미지옥」 표시).
+## 유닛이 없는 칸에 마우스를 올리면 그 칸의 사물, 장판, 지형이 하는 일을 띄운다. 유닛이 있으면 개미지옥과 모래폭풍의 제약만 띄운다(마법사 문서 「개미지옥」 표시).
 ## 마우스가 멈춘 채 장판이나 유닛이 바뀌어도 맞도록 화면 갱신에서도 부른다. 상태 아이콘 설명이 있으면 그것을 먼저 보인다.
 func _hover_place() -> void:
 	var tips: PackedStringArray = []
@@ -1093,10 +1104,11 @@ func _hover_place() -> void:
 				var rise: float = 24.0 if cell in actions.grid.trees else 14.0 if actions.grid.prop_at(cell) != null else 0.0
 				spot = map.get_global_transform_with_canvas() * Rect2(
 					map.map_to_surface(cell) - top - Vector2(0, rise), top * 2.0 + Vector2(0, rise))
-		elif actions.grid.antlion_hinders(unit):
-			var layers: PackedStringArray = (CombatStatusClock.antlion_entry()["tooltip"] as String).split(HoverTooltip.DETAIL_BREAK)
-			tips = [layers[0]]
-			details = layers.slice(1)
+		else:
+			for entry: Dictionary in actions.grounds.sand_entries(unit):
+				var layers: PackedStringArray = (entry["tooltip"] as String).split(HoverTooltip.DETAIL_BREAK)
+				tips.append(layers[0])
+				details.append_array(layers.slice(1))
 			spot = _body_screen_rect(unit)
 	if tips.is_empty():
 		hud.hide_unit_tip()
@@ -1706,7 +1718,7 @@ func _execute_command(actor: CombatUnit, command: CombatSelection.Command) -> vo
 		CombatSelection.Command.Kind.SELF, CombatSelection.Command.Kind.AIM, CombatSelection.Command.Kind.FACING, CombatSelection.Command.Kind.PROP, CombatSelection.Command.Kind.TARGET:
 			selection.finish_execution()
 			selection.offer_moving_shot(actor, turns.current_unit)
-		CombatSelection.Command.Kind.STAND_UP:
+		CombatSelection.Command.Kind.STAND_UP, CombatSelection.Command.Kind.END_CONCENTRATION, CombatSelection.Command.Kind.EXTEND_CONCENTRATION:
 			pass
 	if executed and actor.is_ally:
 		tutorial.command_done(actor, command)

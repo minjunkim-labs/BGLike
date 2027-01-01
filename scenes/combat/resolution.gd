@@ -327,7 +327,12 @@ func deal_damage(actor: CombatUnit, target: CombatUnit, action: String, halved: 
 		if halved:
 			last_damage = CombatChecks.halve_damage(last_damage)
 	var die_text: String = rolled_die_text(roller, damage_ability)
-	damage(target, last_damage, false, cause_text(actor, action))
+	# 턴 시작에 쓰러지면 damage() 안에서 다음 유닛의 턴이 시작되고, 같은 모래폭풍의 피해가 두 값을 덮어쓴다. 기록과 팝업은 이 대상의 값을 쓴다.
+	var amount: int = last_damage
+	var rolls: Array[int] = last_damage_rolls.duplicate()
+	damage(target, amount, false, cause_text(actor, action))
+	last_damage = amount
+	last_damage_rolls = rolls
 	if action == "arrow_barrage":
 		# 퍼붓기는 발마다 명중 여부와 피해를 한 줄로 기록한다.
 		pass

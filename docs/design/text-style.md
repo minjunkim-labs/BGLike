@@ -169,7 +169,7 @@
 | --- | --- | --- | --- | --- | --- |
 | 화상 | Burn | 독 | Poison | 기절 | Stunned |
 | 넘어짐 | Toppled | 산만함 | Distracted | 은신 | Stealth |
-| 과부하 | Overload | 기절·밀림 면역 | Stun & Push Immune | 돌갑옷 | Stone Armor |
+| 과부하 | Overload | 기절·밀림 면역 | Stun & Push Immune | 모래갑옷 | Sand Armor |
 | 물 칸 | Water Tile | 독 면역 | Poison Immune | | |
 
 ### 유닛
@@ -198,9 +198,9 @@
 | 효시 | Whistling Arrow | 은신 | Stealth |
 | 무빙샷 | Moving Shot | 쐐기돌 | Keystone |
 | 바위벽 | Rock Wall | 지각 해일 | Crust Wave |
-| 개미지옥 | Antlion Pit | | |
-| 바위 썰매 | Rock Sled | 돌갑옷 | Stone Armor |
-| 덩굴 끌기 | Vine Pull | | |
+| 개미지옥 | Antlion Pit | 모래폭풍 | Sandstorm |
+| 바위 썰매 | Rock Sled | 모래갑옷 | Sand Armor |
+| 덩굴 끌기 | Vine Pull | 두 우물 | Two Wells |
 | 밀치기 | Shove | 점프 | Jump |
 | 숨 고르기 | Catch Breath | 물러서며 쏘기 | Fighting Retreat |
 | 새끼 낳기 | Spawn | 만능팔 | Utility Arm |
