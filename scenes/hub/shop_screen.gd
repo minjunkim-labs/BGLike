@@ -1,6 +1,6 @@
 class_name ShopScreen
 extends HubScreen
-## 상점 화면(#1166). 왼쪽은 진열대와 흥정·감정, 오른쪽은 공용 가방이다. 칸이나 주사위를 고르면 아래 칸에 결과와 동작 버튼 하나가 나온다.
+## 상점 화면(#1166). 왼쪽은 진열대와 흥정·감정, 오른쪽은 공용 가방과 아군이 장착한 장비다. 칸이나 주사위를 고르면 아래 칸에 결과와 동작 버튼 하나가 나온다.
 
 const CARD_WIDTH: float = 79.0
 ## 유니크는 이름이 길고 수치가 셋까지 있어 칸이 넓다.
@@ -16,6 +16,9 @@ const DIM_COLOR: Color = Color("9aa3b2")
 const SOLD_TINT: Color = Color("8a939b")
 const SOLD_TEXT_COLOR: Color = Color("6e7787")
 const CARD_HEIGHT: float = 134.0
+const CONFIRMATION_TEXT_WIDTH: float = 336.0
+## 쓰러진 아군의 초상에 곱하는 색. 재련소와 같다.
+const FALLEN_TINT: Color = Color("595959")
 const DEALS: Array[String] = [ShopRules.HAGGLE, ShopRules.APPRAISE]
 
 var shop: ShopRules:
@@ -23,6 +26,10 @@ var shop: ShopRules:
 ## 주사위가 구르는 동안에는 바뀐 값을 아직 보이지 않는다.
 var _rolling: bool = false
 var _die: HubDie
+var sell_dialog: ConfirmationDialog
+var _sell_text: Label
+## 확인 창이 묻고 있는 장비의 아군과 종류.
+var _asked: Array = []
 
 
 ## 물건을 올려 두는 나무판. 가운데 물건의 그림자까지 찍는다.
@@ -44,16 +51,26 @@ class OldPrice extends Label:
 		draw_rect(Rect2(-1, roundf(size.y * 0.5), size.x + 2, 1), get_theme_color("font_color"))
 
 
+func _ready() -> void:
+	_build_dialog()
+	super()
+	tooltip.hidden_when = func() -> bool: return sell_dialog.visible
+
+
 func _title() -> String:
 	return tr("상점")
 
 
 func _first_focus() -> Control:
-	# 산 칸은 고를 수 없다. 다 샀으면 첫 가방 칸이고, 그것도 없으면 `정비로 이동`이다.
+	# 산 칸은 고를 수 없다. 다 샀으면 첫 가방 칸이나 장착한 장비고, 그것도 없으면 `정비로 이동`이다.
 	for index: int in range(shop.stock.size()):
 		if not shop.sold[index] and not shop.stock[index].is_empty():
 			return find_child("Stock%d" % index, true, false) as Control
-	return find_child("Bag0", true, false) as Control
+	for cell_name: String in ["Bag0", "Worn_*"]:
+		var cell: Control = body.find_child(cell_name, true, false) as Control
+		if cell != null:
+			return cell
+	return null
 
 
 func _fill_body() -> void:
@@ -231,21 +248,57 @@ func _bag_column() -> Control:
 	grid.add_theme_constant_override("v_separation", 2)
 	column.add_child(grid)
 	for index: int in range(loot.bag_limit()):
-		var price: Label = UiType.value("")
-		price.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		var cell: Control
+		var price: Label
 		if index < loot.bag.size():
 			cell = item_cell("Bag%d" % index, loot.bag[index])
 			ItemCell.compare_with(cell as Button, loot, loot.bag[index], rules.party)
+			price = _sell_tag(loot.bag[index])
 			price.name = "SellPrice%d" % index
-			price.text = str(_shown_sell_price(loot.bag[index]))
-			_tint_price(price, _shown_sell_price(loot.bag[index]) - shop.base_sell_price(loot.bag[index]))
 		else:
-			cell = Panel.new()
-			cell.custom_minimum_size = Vector2.ONE * ItemCell.SIDE
-			cell.add_theme_stylebox_override("panel", UiFrames.box("slot_inset"))
+			cell = _empty_cell()
+			price = _sell_tag({})
 		grid.add_child(UiType.column([cell, price], 0))
+	column.add_child(_dim(tr("장착 중")))
+	column.add_child(_worn_row())
 	return column
+
+
+## 아군마다 초상과 장착한 무기·방어구. 가방 아래에 따로 두어 가방의 물건과 헷갈려 팔지 않게 한다.
+func _worn_row() -> Control:
+	var row: HBoxContainer = UiType.row([], 4)
+	for ally: int in range(rules.party.size()):
+		var unit: CombatUnit = rules.party[ally]
+		var portrait: TextureRect = ItemComparison.face(unit)
+		portrait.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+		portrait.custom_minimum_size.y = ItemCell.SIDE
+		if unit.hit_points <= 0:
+			portrait.modulate = FALLEN_TINT
+		row.add_child(portrait)
+		for kind: String in ShopRules.WORN_KINDS:
+			var item: Dictionary = shop.worn(ally, kind)
+			var cell: Control = _empty_cell() if item.is_empty() else item_cell(_worn_cell(ally, kind), item)
+			if cell is Button:
+				(cell as Button).icon = ItemCell.icon(rules.loot, item, unit.get_art_id())
+			row.add_child(UiType.column([cell, _sell_tag(item)], 0))
+	return row
+
+
+func _empty_cell() -> Panel:
+	var cell: Panel = Panel.new()
+	cell.custom_minimum_size = Vector2.ONE * ItemCell.SIDE
+	cell.add_theme_stylebox_override("panel", UiFrames.box("slot_inset"))
+	return cell
+
+
+## 칸 아래의 판매가. 빈 칸이면 자리만 차지한다.
+func _sell_tag(item: Dictionary) -> Label:
+	var price: Label = UiType.value("")
+	price.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	if not item.is_empty():
+		price.text = str(_shown_sell_price(item))
+		_tint_price(price, _shown_sell_price(item) - shop.base_sell_price(item))
+	return price
 
 
 func _fill_detail() -> void:
@@ -260,6 +313,11 @@ func _fill_detail() -> void:
 		if shown == "Bag%d" % index:
 			_fill_item(rules.loot.bag[index], _sell_button(index) if picked else make_pick_hint(), "")
 			return
+	for ally: int in range(rules.party.size()):
+		for kind: String in ShopRules.WORN_KINDS:
+			if shown == _worn_cell(ally, kind):
+				_fill_worn(ally, kind, picked)
+				return
 	if not shop.has_dealt():
 		for kind: String in DEALS:
 			for ally: int in range(rules.party.size()):
@@ -273,6 +331,36 @@ func _fill_detail() -> void:
 func _fill_item(item: Dictionary, action: Control, blocker: String) -> void:
 	_place_detail(UiType.icon(ItemCell.icon(rules.loot, item), CombatActionRules.ICON_SIZE),
 		ItemComparison.summary(rules.loot, item, rules.party, fold), action, blocker)
+
+
+## 장착한 장비. 얼굴로 누가 장착했는지, 수치마다 팔면 그 아군이 잃는 만큼을 `▼`로 보인다. 견줄 다른 장비가 없어 가방의 물건과 표가 다르다.
+func _fill_worn(ally: int, kind: String, picked: bool) -> void:
+	var unit: CombatUnit = rules.party[ally]
+	var item: Dictionary = shop.worn(ally, kind)
+	var grid: GridContainer = GridContainer.new()
+	grid.name = "Losses"
+	grid.columns = 4
+	grid.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	grid.add_theme_constant_override("h_separation", 4)
+	grid.add_theme_constant_override("v_separation", 0)
+	# 빈 자리를 지금 장비와 견주면 수치마다 잃는 만큼이 나온다.
+	var losses: Dictionary[String, ItemComparison.Row] = {}
+	for row: ItemComparison.Row in ItemComparison.rows_against({}, [item]):
+		losses[row.stat] = row
+	for row: ItemComparison.Row in ItemComparison.rows_against(item):
+		var lost: Label = UiType.value("")
+		if losses.has(row.stat):
+			lost.text = losses[row.stat].changes[0]
+			lost.add_theme_color_override("font_color", losses[row.stat].tones[0])
+		for part: Control in [UiType.icon(load(CombatLoot.stat_icon_path(row.stat)) as Texture2D, 12),
+				_dim(CombatLoot.stat_label(row.stat)), UiType.value(row.value), lost]:
+			grid.add_child(part)
+	var facts: VBoxContainer = UiType.column([UiType.row([ItemComparison.name_label(rules.loot, item), ItemComparison.face(unit),
+		_dim(tr("장착 중"))], 6), grid], 0)
+	var info: HBoxContainer = UiType.row([facts, ItemComparison.effect_block(rules.loot, item, [], fold)], 10)
+	info.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_place_detail(UiType.icon(ItemCell.icon(rules.loot, item, unit.get_art_id()), CombatActionRules.ICON_SIZE), info,
+		_sell_worn_button(ally, kind) if picked else make_pick_hint(), "")
 
 
 ## 흥정이나 감정의 결과마다 확률과 바뀌는 값. 굴리기 전에 모두 보인다.
@@ -343,6 +431,62 @@ func _sell_button(index: int) -> Button:
 	return button
 
 
+## 지금 쓰는 장비를 잃는 일이라 위험 버튼이고, 확인 창을 거친다.
+func _sell_worn_button(ally: int, kind: String) -> Button:
+	var button: Button = _trade_button(tr("판매 %d") % shop.sell_price(shop.worn(ally, kind)), "Sell")
+	UiFrames.paint_button(button, "button_danger", 6)
+	button.pressed.connect(func() -> void:
+		if not locked:
+			_ask_sell_worn(ally, kind))
+	return button
+
+
+func _ask_sell_worn(ally: int, kind: String) -> void:
+	var item: Dictionary = shop.worn(ally, kind)
+	_asked = [ally, kind]
+	_sell_text.text = tr("%s: %s\n판매하면 %d골드를 얻습니다. 되돌릴 수 없습니다.") % [
+		rules.party[ally].get_short_name(), rules.loot.name_of(item), shop.sell_price(item)]
+	_sell_text.size.x = CONFIRMATION_TEXT_WIDTH
+	sell_dialog.exclusive = true
+	sell_dialog.popup_centered(Vector2i(360, 100))
+	# 연속 Enter로 쓰는 장비를 잃지 않게 돌아가기를 먼저 고른다.
+	sell_dialog.get_cancel_button().grab_focus()
+
+
+func confirm_sell_worn() -> void:
+	if not sell_dialog.visible:
+		return
+	_hide_dialog()
+	if shop.sell_worn(_asked[0], _asked[1]):
+		_after_trade("")
+
+
+func _hide_dialog() -> void:
+	sell_dialog.exclusive = false
+	sell_dialog.hide()
+
+
+func _build_dialog() -> void:
+	sell_dialog = ConfirmationDialog.new()
+	sell_dialog.name = "SellDialog"
+	sell_dialog.theme = UI_THEME
+	sell_dialog.title = tr("장착 중인 장비 판매")
+	sell_dialog.ok_button_text = tr("판매")
+	sell_dialog.cancel_button_text = tr("돌아가기")
+	sell_dialog.dialog_hide_on_ok = false
+	sell_dialog.confirmed.connect(confirm_sell_worn)
+	sell_dialog.canceled.connect(_hide_dialog)
+	sell_dialog.get_label().hide()
+	_sell_text = UiType.body("")
+	_sell_text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_sell_text.custom_minimum_size.x = CONFIRMATION_TEXT_WIDTH
+	sell_dialog.add_child(_sell_text)
+	UiFrames.paint_button(sell_dialog.get_ok_button(), "button_danger", 6)
+	UiText.prepare_dialog(sell_dialog)
+	add_child(sell_dialog)
+	UiText.shade_behind(sell_dialog)
+
+
 func _trade_button(text: String, node_name: String) -> Button:
 	var button: Button = make_button(text, node_name)
 	button.icon = CombatUnit.stat_icon("gold")
@@ -410,6 +554,10 @@ func _price(amount: int, usual: int, node_name: String, affordable: bool) -> HBo
 func _tint_price(label: Label, gain: int) -> void:
 	if gain != 0:
 		label.add_theme_color_override("font_color", UiType.GOOD_COLOR if gain > 0 else UiType.BAD_COLOR)
+
+
+func _worn_cell(ally: int, kind: String) -> String:
+	return "Worn_%s_%d" % [kind, ally]
 
 
 func _deal_cell(kind: String, ally: int) -> String:

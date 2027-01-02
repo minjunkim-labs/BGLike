@@ -2131,6 +2131,7 @@ msgstr "Finish"
 
 #: scenes/combat/preparation.gd
 #: scenes/hub/forge_screen.gd
+#: scenes/hub/shop_screen.gd
 msgid "돌아가기"
 msgstr "Go Back"
 
@@ -5136,6 +5137,7 @@ msgid "장비 선택"
 msgstr "Pick Gear"
 
 #: scenes/hub/forge_screen.gd
+#: scenes/hub/shop_screen.gd
 msgid "장착 중"
 msgstr "Equipped"
 
@@ -5474,6 +5476,22 @@ msgstr "%d gold short"
 #: scenes/hub/shop_screen.gd
 msgid "판매 %d"
 msgstr "Sell %d"
+
+#: scenes/hub/shop_screen.gd
+msgid ""
+"%s: %s\n"
+"판매하면 %d골드를 얻습니다. 되돌릴 수 없습니다."
+msgstr ""
+"%s: %s\n"
+"Sell it for %d gold. This can't be undone."
+
+#: scenes/hub/shop_screen.gd
+msgid "장착 중인 장비 판매"
+msgstr "Sell equipped gear"
+
+#: scenes/hub/shop_screen.gd
+msgid "판매"
+msgstr "Sell"
 
 #: scenes/hub/shop_screen.gd
 msgid "흥정"

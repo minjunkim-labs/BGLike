@@ -1967,6 +1967,7 @@ msgstr ""
 
 #: scenes/combat/preparation.gd
 #: scenes/hub/forge_screen.gd
+#: scenes/hub/shop_screen.gd
 msgid "돌아가기"
 msgstr ""
 
@@ -4835,6 +4836,7 @@ msgid "장비 선택"
 msgstr ""
 
 #: scenes/hub/forge_screen.gd
+#: scenes/hub/shop_screen.gd
 msgid "장착 중"
 msgstr ""
 
@@ -5160,6 +5162,20 @@ msgstr ""
 
 #: scenes/hub/shop_screen.gd
 msgid "판매 %d"
+msgstr ""
+
+#: scenes/hub/shop_screen.gd
+msgid ""
+"%s: %s\n"
+"판매하면 %d골드를 얻습니다. 되돌릴 수 없습니다."
+msgstr ""
+
+#: scenes/hub/shop_screen.gd
+msgid "장착 중인 장비 판매"
+msgstr ""
+
+#: scenes/hub/shop_screen.gd
+msgid "판매"
 msgstr ""
 
 #: scenes/hub/shop_screen.gd

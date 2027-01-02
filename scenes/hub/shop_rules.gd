@@ -16,6 +16,8 @@ const SELL_PERCENT: int = 50
 ## 절대실패와 절대성공이 바꾸는 값의 크기(%). 나머지 눈은 (눈 - 1)%다.
 const FAILURE_PERCENT: int = 20
 const CRITICAL_PERCENT: int = 25
+## 아군이 장착하는 자리의 순서.
+const WORN_KINDS: Array[String] = ["weapon", "armor"]
 ## 흥정은 구매가를, 감정은 판매가를 바꾼다. 한 방문에 둘 중 하나만 한 번 한다.
 const HAGGLE: String = "haggle"
 const APPRAISE: String = "appraise"
@@ -167,7 +169,28 @@ func buy(index: int) -> bool:
 	return true
 
 
-## 가방의 아이템만 판다. 착용 중인 장비와 아직 받지 않은 보상은 팔 수 없다.
+## 아군이 장착한 장비. kind는 "weapon"이나 "armor"다. 없으면 빈 Dictionary다.
+func worn(ally: int, kind: String) -> Dictionary:
+	if ally < 0 or ally >= party.size() or kind not in WORN_KINDS:
+		return {}
+	return party[ally].weapon if kind == "weapon" else party[ally].armor
+
+
+## 장착한 장비를 바로 판다. 그 자리는 비고, 유닛의 설정자를 지나 잃은 HP를 지킨다.
+func sell_worn(ally: int, kind: String) -> bool:
+	var item: Dictionary = worn(ally, kind)
+	if item.is_empty():
+		return false
+	loot.earn_gold(sell_price(item))
+	if kind == "weapon":
+		party[ally].weapon = {}
+	else:
+		party[ally].armor = {}
+	committed.emit()
+	return true
+
+
+## 가방의 아이템을 판다. 아직 받지 않은 보상은 팔 수 없다.
 func sell(index: int) -> bool:
 	if index < 0 or index >= loot.bag.size():
 		return false

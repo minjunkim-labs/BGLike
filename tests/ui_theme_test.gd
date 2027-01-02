@@ -662,7 +662,9 @@ func _check_shop(battle: Node, loot: CombatLoot) -> void:
 		shop.shop.stock.assign([loot.make_item("shortbow", {"attack_bonus": 1, "damage_bonus": 1}),
 			loot.make_item("trial_armor", {"defense_bonus": 1, "max_hit_points": 2}),
 			loot.make_item("honor_recovery", {"attack_bonus": 1, "damage_bonus": 1, "heal_die": 6}), loot.make_item("oil_bottle")])
-		for cell: String in ["", "Stock0", "Stock2", "Stock3", "Bag0", "Bag1", "Bag2", "Haggle1", "dealt"]:
+		var worn: Dictionary = shop.rules.party[0].weapon
+		shop.rules.party[0].weapon = loot.make_item("honor_recovery", {"attack_bonus": 1, "damage_bonus": 1, "heal_die": 6})
+		for cell: String in ["", "Stock0", "Stock2", "Stock3", "Bag0", "Bag1", "Bag2", "Worn_weapon_0", "Haggle1", "dealt"]:
 			if cell == "dealt":
 				shop.shop.deal = ShopRules.APPRAISE
 				shop.shop.deal_ally = 1
@@ -677,6 +679,7 @@ func _check_shop(battle: Node, loot: CombatLoot) -> void:
 				_audit_text(shop, size, "%s 상점 %s" % [language, cell])
 				_check(Rect2(Vector2.ZERO, shop.size).encloses(shop.leave_button.get_global_rect()) and shop.body.get_global_rect().end.x <= shop.size.x,
 					"%s %s 상점 %s: 나가기와 본문이 화면 안" % [size, language, cell])
+		shop.rules.party[0].weapon = worn
 		await _check_shop_uniques(shop, loot, language)
 		battle.call("_leave_hub")
 		(battle.get("preparation") as CombatPreparation).hide()
@@ -742,6 +745,17 @@ func _check_shop_uniques(shop: ShopScreen, loot: CombatLoot, language: String) -
 		await process_frame
 		await process_frame
 		_check_shop_fit(shop, "%s 상점, 재련한 %s 팔기" % [language, id])
+	# 장착한 장비도 잃는 수치까지 모두 보인다.
+	for id: String in loot.item_ids("weapon") + loot.item_ids("armor"):
+		var kind: String = loot.definition(id)["kind"]
+		allies[0].set(kind, HubItems.refined(loot, id))
+		shop.rules.party = [allies[0], allies[1]] as Array[CombatUnit]
+		shop.selected = ""
+		shop.refresh()
+		shop.choose("Worn_%s_0" % kind)
+		await process_frame
+		await process_frame
+		_check_shop_fit(shop, "%s 상점, 장착한 %s 팔기" % [language, id])
 	shop.rules.party = party
 	loot.bag.assign(bag)
 	loot.gold = gold
