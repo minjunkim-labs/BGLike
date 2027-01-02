@@ -5356,7 +5356,7 @@ msgstr "Leaving loses all shells"
 
 #: scenes/hub/shell_club_screen.gd
 msgid "나올 숫자 베팅"
-msgstr "Bet on a roll"
+msgstr "Bet on a Roll"
 
 #: scenes/hub/shell_club_screen.gd
 msgid "베팅 취소"

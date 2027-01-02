@@ -272,8 +272,8 @@ func _die_cell(index: int) -> Button:
 	var die: HubDie = HubDie.new(sides, unit.get_absolute_faces(CombatUnit.Ability.FINESSE))
 	_dice[index] = die
 	# 주사위마다 가장 낮은 숫자가 달라 종류만으로는 어느 칸에 걸지 알 수 없다.
-	var values: Array[int] = ShellClubRules.normal_values(unit)
-	var kind: HBoxContainer = UiType.row([_dim("d%d" % sides), UiType.body("%d~%d" % [values[0], values[-1]])], 4)
+	var values: Vector2i = ShellClubRules.value_range(sides, die.absolutes)
+	var kind: HBoxContainer = UiType.row([_dim("d%d" % sides), UiType.body("%d~%d" % [values.x, values.y])], 4)
 	kind.alignment = BoxContainer.ALIGNMENT_CENTER
 	var left: VBoxContainer = UiType.column([UiType.icon(CombatUnit.portrait_texture(unit.get_art_id()), 32), kind], 0)
 	left.alignment = BoxContainer.ALIGNMENT_CENTER
@@ -415,7 +415,7 @@ func _fill_detail() -> void:
 	elif _result != null:
 		_fill_result()
 	elif not board.locked:
-		# 구르는 동안에는 안내의 적중·빗나감이 결과로 읽히지 않게 비워 둔다.
+		# 구르는 동안에는 안내가 결과로 읽히지 않게 비워 둔다.
 		_fill_guide()
 
 
@@ -563,16 +563,19 @@ func _fill_spot(spot: Vector2i) -> void:
 		pays.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		pays.columns = 1 + spot.x % 2
 		pays.add_theme_constant_override("h_separation", 20)
-		for face: int in ShellClubRules.faces_at(spot):
+		var faces: Array[int] = ShellClubRules.faces_at(spot)
+		for face: int in faces:
 			var number: Label = UiType.value(tr("주사위 %d") % face)
-			var open: bool = board.is_reachable(face)
+			# 모서리의 배당은 반올림해 0이 되기도 한다. 나오는 숫자여도 받을 것이 없으면 흐리다.
+			var open: bool = board.is_reachable(face) and ShellClubRules.payout(spot, face) > 0
 			number.add_theme_color_override("font_color", UiType.VALUE_COLOR if open else UiType.DIM_COLOR)
 			pays.add_child(UiType.row([number, UiType.Glyph.new("then", UiType.DIM_COLOR),
 				_shell_count("×%d" % ShellClubRules.payout(spot, face), UiType.LIT_COLOR if open else UiType.DIM_COLOR)], 4))
 		info = UiType.column([pays])
 		if club.hit_chance(spot) <= 0.0:
-			# 규칙은 걸기를 막지 않는다. 맞힐 수 없다는 것만 알린다.
 			chance.add_theme_color_override("font_color", UiType.BAD_COLOR)
+		if not faces.any(board.is_reachable):
+			# 규칙은 걸기를 막지 않는다. 맞힐 수 없다는 것만 알린다.
 			info.add_child(make_blocker(tr("지금 주사위로는 나오지 않는 숫자")))
 	elif club.jackpot.is_empty():
 		info = UiType.column([_dim(tr("유니크 없음"))])

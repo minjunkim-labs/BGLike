@@ -24,7 +24,7 @@ func _check(condition: bool, message: String) -> void:
 func _run() -> void:
 	_test_board()
 	_test_jackpot_edges()
-	_test_normal_values()
+	_test_value_range()
 	_test_expected_values()
 	_test_opening()
 	_test_uniques()
@@ -135,16 +135,13 @@ func _test_jackpot_edges() -> void:
 	_check(club.stake(Vector2i(5, 8)) and club.stake(Vector2i(4, 9)) and club.stake(Vector2i(3, 10)), "한 칸 떨어진 선에는 올림")
 
 
+## 주사위 칸에 적는 숫자의 범위. 종류마다 가장 낮은 숫자가 다르고, 절대성공 면이 늘면 높은 숫자부터 빠진다(기획서의 주사위 면).
+func _test_value_range() -> void:
+	for row: Array in [[4, 0, 1, 3], [6, 0, 2, 6], [8, 0, 3, 9], [10, 0, 4, 12], [12, 0, 5, 15], [20, 0, 6, 24], [20, 1, 6, 23], [20, 3, 6, 21]]:
+		_check(ShellClubRules.value_range(row[0], row[1]) == Vector2i(row[2], row[3]), "d%d, 절대성공 %d면: %d~%d" % row)
+
+
 ## 기획서의 기대값. 칸 하나에 걸었을 때이고, 선과 모서리는 손으로 셌다.
-## 주사위 칸에 적는 숫자의 범위. 종류마다 가장 낮은 숫자가 다르고, 절대성공 면이 늘면 높은 숫자부터 빠진다.
-func _test_normal_values() -> void:
-	var unit: CombatUnit = CombatUnit.new_ally(CombatUnit.Kind.WARRIOR)
-	for row: Array in [[0, 1, 3], [1, 1, 2]]:
-		unit.absolute_faces[CombatUnit.Ability.FINESSE] = row[0]
-		_check(ShellClubRules.normal_values(unit) == Array(range(row[1], row[2] + 1), TYPE_INT, &"", null), "d4, 절대성공 %d면: %s" % [row[0], ShellClubRules.normal_values(unit)])
-	unit.free()
-
-
 func _test_expected_values() -> void:
 	var expected: Dictionary[Array, Array] = {[4, 0]: [0.5, 0.5, 0.25], [6, 0]: [0.5, 0.667, 0.333], [8, 0]: [0.625, 0.625, 0.5],
 		[10, 0]: [0.7, 0.7, 0.6], [12, 0]: [0.75, 0.75, 0.667], [20, 1]: [1.1, 1.05, 0.95]}
