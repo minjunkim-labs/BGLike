@@ -881,7 +881,7 @@ func _can_still_attack(unit: CombatUnit) -> bool:
 		return false
 	var attack_range: int = CombatActionRules.range_bounds(unit, skill).y
 	var holding: bool = not unit.concentrations().is_empty()
-	var in_place: bool = holding or actions.can_stand_up(unit)
+	var in_place: bool = (holding and not unit.fallen) or actions.can_stand_up(unit)
 	var reach: Array[Vector2i] = []
 	if not holding:
 		reach = actions.attack_reach_cells(unit, skill)

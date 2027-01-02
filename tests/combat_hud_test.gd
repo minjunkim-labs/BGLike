@@ -1243,7 +1243,7 @@ func _test_log_and_status() -> void:
 	unfold.physical_keycode = KEY_F
 	unfold.pressed = true
 	hud_tooltip._input(unfold)
-	_check(hud_tooltip.shown_text().ends_with("화상 1중첩\n불 장판: 진입 화상은 칸마다 턴당 1회"), "F를 누르면 자세한 규칙을 펼침: " + hud_tooltip.shown_text())
+	_check(hud_tooltip.shown_text().ends_with("화상 1중첩\n불 장판: 진입 화상은 칸마다 턴당 1회\n남은 턴: 깐 유닛의 턴이 올 때마다 1 감소"), "F를 누르면 자세한 규칙을 펼침: " + hud_tooltip.shown_text())
 	hud_tooltip._update()
 	_check_tip_beside(battle, hud, "자세히 펼친 칸")
 	hud_tooltip._input(unfold)
