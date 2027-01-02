@@ -114,9 +114,9 @@ func _test_catalog_and_validation(loot: CombatLoot) -> void:
 	_check(loot.bag_limit() == 12 and loot.potion_limit() == 3
 		and is_equal_approx(loot.extra_drop_chance(), 0.35), "카탈로그 한도와 추가 드랍 확률을 메서드로 조회한다")
 	_check(loot.item_ids() == ["trial_weapon", "trial_armor", "healing_potion", "mana_potion", "oil_bottle", "poison_fog_bottle", "water_bottle",
-			"nolbu_granary", "honor_recovery", "bracken_armor", "shortbow", "wind_bow", "oji_bow", "wanderer_armor",
+			"nolbu_granary", "honor_recovery", "bracken_armor", "shortbow", "stone_staff", "wind_bow", "oji_bow", "wanderer_armor",
 			"groundwater_guide", "obsidian_robe", "ninth_life"]
-		and loot.item_ids("weapon") == ["trial_weapon", "honor_recovery", "shortbow", "wind_bow", "oji_bow", "groundwater_guide"]
+		and loot.item_ids("weapon") == ["trial_weapon", "honor_recovery", "shortbow", "stone_staff", "wind_bow", "oji_bow", "groundwater_guide"]
 		and loot.item_ids("armor") == ["trial_armor", "nolbu_granary", "bracken_armor", "wanderer_armor", "obsidian_robe", "ninth_life"]
 		and loot.item_ids("potion") == ["healing_potion", "mana_potion", "oil_bottle", "poison_fog_bottle", "water_bottle"], "종류별 아이템 id 목록을 조회한다")
 	var def_copy: Dictionary = loot.definition("trial_weapon")
@@ -662,7 +662,7 @@ func _test_weapon_hit_points(loot: CombatLoot) -> void:
 
 func _test_icons(loot: CombatLoot) -> void:
 	var expected: Dictionary = {
-		"trial_weapon": "sword", "shortbow": "bow", "wind_bow": "wind_bow",
+		"trial_weapon": "sword", "shortbow": "bow", "stone_staff": "stone_staff", "wind_bow": "wind_bow",
 		"oji_bow": "oji_bow", "wanderer_armor": "wanderer_armor", "trial_armor": "armor", "healing_potion": "potion", "oil_bottle": "oil_bottle",
 		"mana_potion": "mana_potion", "poison_fog_bottle": "poison_fog_bottle", "water_bottle": "water_bottle",
 		"nolbu_granary": "nolbu_granary", "honor_recovery": "honor_recovery", "bracken_armor": "bracken_armor", "ninth_life": "ninth_life",
@@ -776,7 +776,7 @@ func _test_act_values(loot: CombatLoot, dice: CombatDice) -> void:
 		var definition: Dictionary = loot.definition(id)
 		weights[id] = int(definition["weight"])
 	_check(weights == {
-			"trial_weapon": 2, "shortbow": 2, "wind_bow": 1,
+			"trial_weapon": 2, "shortbow": 2, "stone_staff": 2, "wind_bow": 1,
 			"oji_bow": 1, "wanderer_armor": 1, "trial_armor": 2, "healing_potion": 4, "mana_potion": 1, "oil_bottle": 1,
 			"poison_fog_bottle": 1, "water_bottle": 1,
 			"nolbu_granary": 1, "honor_recovery": 1, "bracken_armor": 1, "ninth_life": 1,
@@ -2007,7 +2007,7 @@ func _test_accidental_advance() -> void:
 	await process_frame
 
 
-## 파티 직업별 드랍 풀: 유니크는 어느 파티에도 없고, 무기는 파티가 낄 수 있는 일반 무기만(#1169), 마나 물약은 마법사가 있을 때만 나온다(#1229).
+## 파티 직업별 드랍 풀: 유니크는 어느 파티에도 없고, 무기는 파티의 직업이 쓰는 일반 무기만(#1169), 마나 물약은 마법사가 있을 때만 나온다(#1229).
 func _test_drop_pool_party_filter(loot: CombatLoot) -> void:
 	var warrior: CombatUnit = CombatUnit.new()
 	warrior.kind = CombatUnit.Kind.WARRIOR
@@ -2016,8 +2016,8 @@ func _test_drop_pool_party_filter(loot: CombatLoot) -> void:
 	var mage: CombatUnit = CombatUnit.new()
 	mage.kind = CombatUnit.Kind.MAGE
 	var others: Array[String] = ["trial_armor", "healing_potion", "oil_bottle", "poison_fog_bottle", "water_bottle"]
-	for case: Array in [[[warrior, archer], ["trial_weapon", "shortbow"]], [[warrior, mage], ["trial_weapon", "shortbow"]],
-			[[archer, mage], ["shortbow"]], [[warrior, warrior], ["trial_weapon"]], [[], ["trial_weapon", "shortbow"]]]:
+	for case: Array in [[[warrior, archer], ["trial_weapon", "shortbow"]], [[warrior, mage], ["trial_weapon", "stone_staff"]],
+			[[archer, mage], ["shortbow", "stone_staff"]], [[warrior, warrior], ["trial_weapon"]], [[], ["trial_weapon", "shortbow", "stone_staff"]]]:
 		var party: Array[CombatUnit] = []
 		party.assign(case[0])
 		var expected: Array[String] = others.duplicate()
@@ -2055,7 +2055,7 @@ func _test_drop_roll(loot: CombatLoot) -> void:
 	# 유니크 관문이 없으므로 첫 굴림이 곧 카테고리 표다. 확률 준비값을 주지 않아 chance()를 부르면 부족으로 보고된다.
 	_check(loot.roll_item(ScriptedDice.new([1, 1, 1, 2], [56, 2, 2, 3]), 1, both).get("id") == "trial_weapon", "첫 굴림은 카테고리")
 	_check(loot.roll_item(ScriptedDice.new([45], [56]), 2, both).get("id") == "oil_bottle", "표 번호 45는 기름병")
-	_check(loot.roll_item(ScriptedDice.new([1, 2], [64, 2]).then_seeded(), 2, empty).get("id") == "shortbow", "빈 파티의 일반 무기는 두 무기 중 균등")
+	_check(loot.roll_item(ScriptedDice.new([1, 3], [64, 3]).then_seeded(), 2, empty).get("id") == "stone_staff", "빈 파티의 일반 무기는 세 무기 중 균등")
 	_check(loot.roll_item(ScriptedDice.new([1, 1], [56, 2]).then_seeded(), 2, both).get("id") == "trial_weapon", "전사+궁수 무기 1번은 철검")
 	_check(loot.roll_item(ScriptedDice.new([1, 2], [56, 2]).then_seeded(), 2, both).get("id") == "shortbow", "전사+궁수 무기 2번은 단궁")
 	_check(loot.roll_item(ScriptedDice.new([1, 1], [56, 1]).then_seeded(), 2, warriors).get("id") == "trial_weapon", "전사만 있으면 철검")
@@ -2063,17 +2063,19 @@ func _test_drop_roll(loot: CombatLoot) -> void:
 	var only_unique: CombatLoot = CombatLoot.new({"bag_limit": 12, "potion_limit": 3, "extra_drop_chance": 0.0,
 		"items": [loot.definition("oji_bow")]})
 	_check(only_unique.roll_item(ScriptedDice.new([]), 2, archers).is_empty(), "유니크뿐인 카탈로그는 아무것도 떨구지 않음")
-	_test_drop_distribution(loot, both, 4.0 / 7.0)
+	_test_drop_distribution(loot, both, 4.0 / 7.0, ["trial_weapon", "shortbow"])
 	var mage: CombatUnit = CombatUnit.new()
 	mage.kind = CombatUnit.Kind.MAGE
-	_test_drop_distribution(loot, [warrior, mage], 4.0 / 8.0)
+	_test_drop_distribution(loot, [warrior, mage], 4.0 / 8.0, ["trial_weapon", "stone_staff"])
+	_test_drop_distribution(loot, [archer, mage], 4.0 / 8.0, ["shortbow", "stone_staff"])
 	mage.free()
 	warrior.free()
 	archer.free()
 
 
 ## 장비와 물약은 물약의 종류 수와 상관없이 반반이고, 물약끼리는 4:1:1:1(:1)이다. healing은 물약 가운데 회복 물약의 몫이다.
-func _test_drop_distribution(loot: CombatLoot, party: Array[CombatUnit], healing: float) -> void:
+## pair는 파티의 두 직업이 쓰는 일반 무기다.
+func _test_drop_distribution(loot: CombatLoot, party: Array[CombatUnit], healing: float, pair_ids: Array[String]) -> void:
 	const ROLLS: int = 20000
 	var dice: CombatDice = CombatDice.new()
 	dice.seed = 703
@@ -2081,12 +2083,12 @@ func _test_drop_distribution(loot: CombatLoot, party: Array[CombatUnit], healing
 	for _i: int in range(ROLLS):
 		var id: String = str(loot.roll_item(dice, 2, party)["id"])
 		counts[id] = int(counts.get(id, 0)) + 1
-	var weapons: int = int(counts.get("trial_weapon", 0)) + int(counts.get("shortbow", 0))
+	var weapons: int = int(counts.get(pair_ids[0], 0)) + int(counts.get(pair_ids[1], 0))
 	for pair: Array in [["무기", weapons, 0.25], ["방어구", int(counts.get("trial_armor", 0)), 0.25],
 			["회복 물약", int(counts.get("healing_potion", 0)), healing / 2.0]]\
 			+ CombatActionRules.THROWN_BOTTLES.map(func(id: String) -> Array: return [id, int(counts.get(id, 0)), healing / 8.0]):
 		_check(absf(float(pair[1]) / ROLLS - float(pair[2])) < 0.02, "카테고리 비율 %s: %d/%d" % [pair[0], pair[1], ROLLS])
-	_check(absf(float(counts.get("trial_weapon", 0)) / weapons - 0.5) < 0.05, "철검 대 단궁은 약 1:1")
+	_check(absf(float(counts.get(pair_ids[0], 0)) / weapons - 0.5) < 0.05, "두 직업의 일반 무기는 약 1:1: %s" % [pair_ids])
 
 
 ## 이번 런에 얻은 유니크의 기록(#1169): 가방에 넣을 때 남고, 가방에서 사라져도 후보로 돌아오지 않는다.
@@ -2129,7 +2131,8 @@ func _test_wear_check() -> void:
 	var mage: CombatUnit = units[2]
 	# 문서의 표: 장비마다 보는 능력치. 아홉 번째 목숨은 조건이 없다.
 	for case: Array in [["trial_weapon", warrior, CombatUnit.Ability.STRENGTH], ["shortbow", archer, CombatUnit.Ability.FINESSE],
-			["shortbow", mage, CombatUnit.Ability.INTELLIGENCE], ["trial_armor", mage, CombatUnit.Ability.HEALTH],
+			["shortbow", mage, CombatUnit.Ability.FINESSE], ["stone_staff", mage, CombatUnit.Ability.INTELLIGENCE],
+			["stone_staff", archer, CombatUnit.Ability.INTELLIGENCE], ["trial_armor", mage, CombatUnit.Ability.HEALTH],
 			["honor_recovery", warrior, CombatUnit.Ability.STRENGTH], ["oji_bow", archer, CombatUnit.Ability.FINESSE],
 			["wind_bow", archer, CombatUnit.Ability.FINESSE], ["groundwater_guide", mage, CombatUnit.Ability.INTELLIGENCE],
 			["obsidian_robe", mage, CombatUnit.Ability.INTELLIGENCE], ["nolbu_granary", warrior, CombatUnit.Ability.HEALTH],

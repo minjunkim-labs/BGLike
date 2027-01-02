@@ -1014,6 +1014,41 @@
       "dot": 10.5,
       "icons": [
         {
+          "name": "돌 지팡이",
+          "files": [
+            "items/stone_staff.png"
+          ],
+          "brief": "A forked wooden staff that holds a round grey stone, with a gold band under the fork. Drawn by hand on 2027-01-02 after the staff of this sheet.",
+          "materials": ["leather", "warmstone", "gold"],
+          "cell": 1,
+          "drawn": [
+            "........................",
+            ".................cc.....",
+            "................cccee...",
+            "...............ccceeee..",
+            "..........pl..cccceeeEE.",
+            "..........plb.ccceeeEEE.",
+            "..........plb.eecceEEED.",
+            "..........plbbEeeeEEEDD.",
+            "..........plbbBEeEEEDD..",
+            "...........plbbBEEED.bb.",
+            "...........pllbbBBBbbbB.",
+            "............pllbbbbbbB..",
+            "............yglbbbBBB...",
+            "...........yggGBBB......",
+            "...........ggGG.........",
+            "..........plGG..........",
+            ".........plb............",
+            "........plb.............",
+            ".......plb..............",
+            "......plb...............",
+            ".....plbB...............",
+            "....plbB................",
+            "....lbB.................",
+            "........................"
+          ]
+        },
+        {
           "name": "괴력의 사내, 큰 칸",
           "files": [
             "skills/brawn.png"
