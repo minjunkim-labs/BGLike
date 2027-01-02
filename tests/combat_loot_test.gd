@@ -2129,7 +2129,7 @@ func _test_wear_check() -> void:
 	var mage: CombatUnit = units[2]
 	# 문서의 표: 장비마다 보는 능력치. 아홉 번째 목숨은 조건이 없다.
 	for case: Array in [["trial_weapon", warrior, CombatUnit.Ability.STRENGTH], ["shortbow", archer, CombatUnit.Ability.FINESSE],
-			["shortbow", mage, CombatUnit.Ability.INTELLIGENCE], ["trial_armor", mage, CombatUnit.Ability.HEALTH],
+			["shortbow", mage, CombatUnit.Ability.FINESSE], ["trial_armor", mage, CombatUnit.Ability.HEALTH],
 			["honor_recovery", warrior, CombatUnit.Ability.STRENGTH], ["oji_bow", archer, CombatUnit.Ability.FINESSE],
 			["wind_bow", archer, CombatUnit.Ability.FINESSE], ["groundwater_guide", mage, CombatUnit.Ability.INTELLIGENCE],
 			["obsidian_robe", mage, CombatUnit.Ability.INTELLIGENCE], ["nolbu_granary", warrior, CombatUnit.Ability.HEALTH],
@@ -2162,6 +2162,12 @@ func _test_wear_check() -> void:
 		and loot.equip_requirement_blocker(mage, bracken).is_empty(), "의지 d8인 마법사는 고사리 갑주를 끼지만, 거점은 전사가 있어야 내놓음")
 	var honor: Dictionary = loot.make_item("honor_recovery", {"attack_bonus": 1, "damage_bonus": 1, "heal_die": 4})
 	_check(loot.wear_check(archer, honor).wrong_range == "melee" and loot.equip_requirement_blocker(archer, honor, true) == "착용 조건: 근접 무기", "거리 유형이 먼저")
+	# 단궁은 마법사의 지능이 아니라 솜씨를 본다. 지능 d8이어도 솜씨가 d6이면 +3을 끼지 못한다.
+	var bow: Dictionary = loot.make_item("shortbow", {"attack_bonus": 3, "damage_bonus": 4}, 2)
+	_check(mage.get_ability_sides(CombatUnit.Ability.INTELLIGENCE) == 8 and not loot.can_equip(mage, bow) and loot.suits(mage, bow)
+		and loot.equip_requirement_blocker(mage, bow, true) == "착용 조건: 솜씨 d8 (지금 d6)", "마법사의 단궁은 지능이 커도 솜씨가 모자라면 못 낌")
+	mage.growth.earn()
+	_check(mage.upgrade_die(CombatUnit.Ability.FINESSE) and loot.can_equip(mage, bow), "솜씨를 d8로 키운 마법사는 2막 단궁을 낌")
 	# 아무도 아직 끼지 못하는 장비도 드랍과 거점에 나온다.
 	var pair: Array[CombatUnit] = [archer, mage]
 	var seen: Array[Dictionary] = loot.roll_rewards(60, ScriptedDice.new([]).then_seeded(), 3, pair)
