@@ -435,9 +435,12 @@ func _test_double_press() -> void:
 	_button("Ally0").pressed.emit()
 	_button("Ally0").pressed.emit()
 	_check(party[0].potions.size() == 1, "연달아 누르면 하나만 받음: %d" % party[0].potions.size())
-	await create_timer(CombatPreparation.SPEND_GUARD_MSEC / 1000.0 + 0.05).timeout
+	# 화면을 막 연 프레임은 길어서 create_timer가 먼저 끝날 수 있다. 실제 시각으로 기다린다.
+	var until: int = Time.get_ticks_msec() + CombatPreparation.SPEND_GUARD_MSEC + 20
+	while Time.get_ticks_msec() < until:
+		await process_frame
 	_button("Ally0").pressed.emit()
-	_check(party[0].potions.size() == 2, "잠깐 뒤에 누르면 다음 것도 받음")
+	_check(party[0].potions.size() == 2, "잠깐 뒤에 누르면 다음 것도 받음: %d" % party[0].potions.size())
 
 
 ## 펼친 설명에 걸친 능력치와 스킬은 반만 남지 않고, 안 걸친 것은 그대로 보인다.
