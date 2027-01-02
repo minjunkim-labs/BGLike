@@ -5497,6 +5497,7 @@ msgid "종료"
 msgstr "Quit"
 
 #: scenes/main.tscn
+#: scenes/title.gd
 msgid ""
 "저장 파일을 읽을 수 없어\n"
 "게임을 이어서 할 수 없습니다."
@@ -5627,6 +5628,10 @@ msgid "계속"
 msgstr "Resume"
 
 #: scenes/save/game_save.gd
+msgid "더 최신 버전의 저장"
+msgstr "A save from a newer version"
+
+#: scenes/save/game_save.gd
 msgid "저장을 읽을 수 없음"
 msgstr "Save can't be read"
 
@@ -5709,6 +5714,22 @@ msgstr ""
 #: scenes/title.gd
 msgid "이어하기 (%d막 %d스테이지)"
 msgstr "Continue (Act %d, Stage %d)"
+
+#: scenes/title.gd
+msgid ""
+"이전 버전의 저장이라\n"
+"이어할 수 없습니다."
+msgstr ""
+"Saves from an older version\n"
+"can't be continued."
+
+#: scenes/title.gd
+msgid ""
+"더 최신 버전의 저장이라\n"
+"이어할 수 없습니다."
+msgstr ""
+"Saves from a newer version\n"
+"can't be continued here."
 
 #: scenes/ui/gold_amount.gd
 msgid ""

@@ -71,11 +71,19 @@ func _test_version_mismatch() -> void:
 		_write_raw(GameSave.path, bytes)
 		_check(GameSave.has_save() and GameSave.read().is_empty(), "형식 버전 %d은 읽지 않음" % version)
 		_check(FileAccess.get_file_as_bytes(GameSave.path) == bytes, "읽을 수 없는 형식 버전 %d의 파일을 보존" % version)
-	_check(GameSave.summary_text({}) == "저장을 읽을 수 없음", "읽을 수 없는 저장의 요약")
+		_check(GameSave.is_outdated() == (version in range(1, GameSave.FORMAT_VERSION))
+			and GameSave.is_from_newer_game() == (version > GameSave.FORMAT_VERSION), "형식 버전 %d이 옛것인지 새것인지" % version)
+	_check(GameSave.summary_text({}) == "더 최신 버전의 저장", "더 최신 버전의 저장 요약")
+	bytes.encode_u32(4, GameSave.FORMAT_VERSION)
+	_write_raw(GameSave.path, bytes)
+	_check(not GameSave.is_outdated() and not GameSave.is_from_newer_game(), "지금 형식은 옛것도 새것도 아님")
 	GameSave.delete()
+	_check(not GameSave.is_outdated() and not GameSave.is_from_newer_game(), "저장이 없으면 옛것도 새것도 아님")
 
 
 func _test_corrupt_files() -> void:
+	_write_raw(GameSave.path, "BGLS".to_ascii_buffer())
+	_check(not GameSave.is_outdated() and GameSave.summary_text({}) == "저장을 읽을 수 없음", "머리가 잘린 저장은 옛 저장이 아니라 깨진 저장")
 	GameSave.write(1, 1, _sections())
 	var good: PackedByteArray = FileAccess.get_file_as_bytes(GameSave.path)
 	var header: PackedByteArray = good.slice(0, GameSave.HEADER_SIZE)

@@ -101,6 +101,7 @@ func _update_texts() -> void:
 	overwrite.ok_button_text = tr("새 게임")
 	overwrite.cancel_button_text = tr("취소")
 	_name_continue()
+	_name_notice()
 
 
 func _notification(what: int) -> void:
@@ -114,8 +115,9 @@ func has_save() -> bool:
 
 
 ## 저장이 있으면 덮어쓰기를 먼저 묻는다. 창에 그 저장의 막·스테이지를 보인다 (#209 9번).
+## 이전 버전의 저장은 이 버전에서 이어할 수 없어 묻지 않는다. 물으면 새 게임을 누를 때마다 오류처럼 보인다.
 func _ask_new_game() -> void:
-	if not GameSave.has_save():
+	if not GameSave.has_save() or GameSave.is_outdated():
 		_choose_party()
 		return
 	overwrite.dialog_text = tr("%s\n이 저장을 지우고 새 게임을 시작하시겠습니까?") % GameSave.summary_text(GameSave.read())
@@ -230,10 +232,11 @@ func start_debug_stage(index: int, party: Array[CombatUnit.Kind], facility: Stri
 	_enter_game(_new_run.bind(index, party, true, facility), false)
 
 
-## 파일은 있는데 이어할 수 없으면 그 이유를 한 줄로 보인다. 새 게임은 덮어쓰기를 묻는다.
+## 파일은 있는데 이어할 수 없으면 그 이유를 짧게 보인다.
 func _show_continue(can_continue: bool) -> void:
 	continue_button.visible = can_continue
 	_name_continue()
+	_name_notice()
 	notice.visible = GameSave.has_save() and not can_continue
 
 
@@ -242,6 +245,16 @@ func _name_continue() -> void:
 	var save: Dictionary = GameSave.read() if continue_button.visible else {}
 	if not save.is_empty():
 		continue_button.text = tr("이어하기 (%d막 %d스테이지)") % [save.act, save.stage]
+
+
+## 이어하기가 없는 까닭. 게임을 바꿔서 그런 것과 파일이 깨진 것을 나눠 적는다.
+func _name_notice() -> void:
+	if GameSave.is_outdated():
+		notice.text = tr("이전 버전의 저장이라\n이어할 수 없습니다.")
+	elif GameSave.is_from_newer_game():
+		notice.text = tr("더 최신 버전의 저장이라\n이어할 수 없습니다.")
+	else:
+		notice.text = tr("저장 파일을 읽을 수 없어\n게임을 이어서 할 수 없습니다.")
 
 
 func show_settings(open: bool) -> void:
