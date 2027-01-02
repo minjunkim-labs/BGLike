@@ -18,13 +18,13 @@ static func has_save() -> bool:
 	return FileAccess.file_exists(path)
 
 
-## 저장이 이 게임보다 옛 형식인지. 이어할 길이 없으므로 타이틀은 깨진 저장과 달리 덮어쓰기를 묻지 않는다.
+## 저장이 이 게임보다 옛 형식인지. 이 버전에서는 이어할 수 없으므로 타이틀은 깨진 저장과 달리 덮어쓰기를 묻지 않는다.
 static func is_outdated() -> bool:
 	var version: int = _format_version()
 	return version > 0 and version < FORMAT_VERSION
 
 
-## 저장이 이 게임보다 새 형식인지. 새 게임 판으로 켜면 이어할 수 있는 저장이라 지우기 전에 묻는다.
+## 저장이 이 게임보다 새 형식인지. 그 버전으로 켜면 이어할 수 있는 저장이라 지우기 전에 묻는다.
 static func is_from_newer_game() -> bool:
 	return _format_version() > FORMAT_VERSION
 
@@ -76,7 +76,7 @@ static func delete() -> Error:
 	return OK
 
 
-## 덮어쓰기 확인 창과 이어하기에 보일 한 줄. read()의 결과를 받는다.
+## 덮어쓰기 확인 창과 이어하기에 보일 한 줄. read()의 결과를 받고, 비었으면 지금 파일이 왜 읽히지 않는지를 적는다.
 static func summary_text(save: Dictionary) -> String:
 	if save.is_empty():
 		return TranslationServer.tr("더 최신 버전의 저장") if is_from_newer_game() else TranslationServer.tr("저장을 읽을 수 없음")

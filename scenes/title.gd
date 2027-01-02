@@ -115,7 +115,7 @@ func has_save() -> bool:
 
 
 ## 저장이 있으면 덮어쓰기를 먼저 묻는다. 창에 그 저장의 막·스테이지를 보인다 (#209 9번).
-## 이전 버전의 저장은 이어할 길이 없어 묻지 않는다. 물으면 새 게임을 누를 때마다 오류처럼 보인다.
+## 이전 버전의 저장은 이 버전에서 이어할 수 없어 묻지 않는다. 물으면 새 게임을 누를 때마다 오류처럼 보인다.
 func _ask_new_game() -> void:
 	if not GameSave.has_save() or GameSave.is_outdated():
 		_choose_party()
