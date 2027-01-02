@@ -372,6 +372,9 @@ func _test_opened_skill() -> void:
 	_check(words.value > 0.0, "Page Down이 왼쪽 칸도 넘김")
 	var full: Vector2 = prep.size
 	prep.size.x = 853.0
+	# 넓은 창에서 접었다가 다시 펼쳐 규칙이 그 폭에 맞춰진 뒤에 좁힌다.
+	prep._input(key)
+	prep._input(key)
 	await process_frame
 	await process_frame
 	prep.size.x = 640.0
