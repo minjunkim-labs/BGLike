@@ -17,15 +17,20 @@ const EMPTY_BOTTLE: Texture2D = preload("res://scenes/combat/art/icons/items/bot
 const EMPTY_ICON_TINT: Color = Color(Color("596680"), 0.45)
 ## 캐릭터 패널의 폭과, 그 안에서 글자 줄과 장비 칸이 시작하는 x(논리 px).
 const UNIT_WIDTH: float = 297.0
-const MAIN_HEIGHT: float = 172.0
+## 위 두 패널의 높이. 가장 낮은 창에서는 가방 칸 세 줄만큼이고, 창이 높으면 스킬 트리가 다 보일 때까지 는다. 나머지는 아래 설명 칸이 쓴다.
+const MAIN_HEIGHT: float = 122.0
+const TALL_MAIN_HEIGHT: float = CombatSkillTreeView.TREE_SIZE.y + 6.0
+const LOWEST_SCREEN: float = 360.0
 const CARD_TEXT_X: float = 80.0
 const CARD_SLOT_X: float = 211.0
-const ABILITY_SIZE: Vector2 = Vector2(92.0, 41.0)
-## 강화할 수 있다는 ▲가 이름 옆에 설 수 있는 가장 넓은 이름.
-const ABILITY_NAME_ROOM: float = 38.0
-const LONG_NAME_LEFT: float = 32.0
+## 여섯 능력치가 한 줄에 선다.
+const ABILITY_SIZE: Vector2 = Vector2(46.0, 42.0)
+const ABILITY_STEP: float = 47.0
+## 주사위 옆에 설 수 있는 가장 넓은 이름. 하나라도 넘으면(영어) 여섯 모두 앞 세 글자로 줄인다.
+const ABILITY_NAME_ROOM: float = 20.0
+## 가방 패널에서 보상과 가방의 이름이 서는 왼쪽 칸의 폭.
+const SHELF_LABEL_WIDTH: float = 62.0
 const HEALTH_BAR_WIDTH: float = 120.0
-const DETAIL_HEIGHT: float = 90.0
 const PANEL_PADDING: int = 6
 ## 되돌릴 수 없는 강화를 두 번 누르지 않게, 쓴 뒤 이만큼은 다시 쓰지 않는다(ms).
 const SPEND_GUARD_MSEC: int = 350
@@ -123,17 +128,13 @@ var _cells: ButtonGroup
 var gold_earned: int = 0
 ## 두 열의 맨 아래 줄 칸(가방 칸, 가방이 비면 보상 칸, 마지막 캐릭터의 물약 칸). 방향키 아래로 상세 패널의 동작 버튼에 간다(#272).
 var _exits: Array[Button] = []
-## 칸과 버튼의 설명. 호버와 키보드·컨트롤러 포커스에 스킬 바와 같은 모양·시점으로 띄운다(#274).
+## 버튼의 설명. 호버와 키보드·컨트롤러 포커스에 스킬 바와 같은 모양·시점으로 띄운다(#274). 아이템, 능력치, 스킬은 눌러야 아래 칸에 나온다.
 var _tooltip: HoverTooltip = HoverTooltip.new()
 var _drag_targets: Array[Control] = []
-## 마우스나 포커스가 놓인 아이템 칸. 비었으면 고른 칸을 대신 쓴다. 이 아이템을 받을 수 있는 캐릭터의 카드와 칸을 초록 테두리로 알린다.
+## 마우스나 포커스가 놓인 칸. 비었으면 고른 칸을 대신 쓴다. 이 아이템을 받을 수 있는 캐릭터의 카드와 칸을 초록 테두리로 알린다. 설명 칸은 바꾸지 않는다.
 var _pointed: Control
-## _pointed를 마우스로 가리켰는지. 키보드로 옮기는 동안에는 고른 것의 버튼이 사라지지 않게 설명 칸을 고른 것에 둔다.
-var _hovering: bool = false
-## 마지막으로 가리킨 아이템의 자리([종류, 번호, 물약 칸]). 마우스가 떠나도 설명 칸이 비지 않게 한다.
-var _last_pointed: Array = []
-## 설명 칸에 지금 보이는 자리. 없으면 비어 있다.
-var _shown_slot: Array = []
+## 지금 고른 칸이 플레이어가 누른 것이 아니라 화면이 먼저 골라 둔 것인지. 이때는 받을 수 있는 곳을 밝히지 않는다.
+var _auto_picked: bool = false
 ## 설명 칸에서 효과의 조건을 펼쳤는지.
 var _fold: ItemComparison.Detail = ItemComparison.Detail.FOLDED
 ## 지금 보는 캐릭터의 번호와, 오른쪽에 스킬 트리를 보이는지.
@@ -142,8 +143,6 @@ var _skills_open: bool = false
 ## 한 픽셀이 되지 못해 다음 프레임으로 넘긴 스크롤.
 var _scroll_rest: float = 0.0
 var _last_spent: int = -SPEND_GUARD_MSEC
-## 런 트랙이 3막 전체를 보이는지. 꺼지면 다음에 갈 막만 보인다.
-var _whole_run: bool = true
 
 
 func _ready() -> void:
@@ -168,10 +167,10 @@ func _ready() -> void:
 	top.add_child(title_label)
 	run_track.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	top.add_child(run_track)
-	# 다시 켜는 버튼이 함께 보여도 화면을 넓히지 않게, 긴 안내는 줄을 바꾼다. 한국어는 제목 높이 안의 두 줄이고, 영어는 드물게 세 줄이다.
-	hint_label = _label(top, "", DIM_COLOR)
-	hint_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	hint_label.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	var top_gap: Control = Control.new()
+	top_gap.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	top_gap.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	top.add_child(top_gap)
 	enable_button = add_button(top, tr("정비를 마칠 때 다시 묻기"), "EnableConfirmation")
 	enable_button.pressed.connect(func() -> void:
 		state.enable_finish_confirmation()
@@ -183,21 +182,25 @@ func _ready() -> void:
 	menu_button.pressed.connect(menu_requested.emit)
 	# 탭과 그 아래 패널은 한 덩어리로 보이게 붙인다.
 	var middle: VBoxContainer = VBoxContainer.new()
-	middle.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	middle.add_theme_constant_override("separation", 0)
 	layout.add_child(middle)
 	tabs = HBoxContainer.new()
 	tabs.add_theme_constant_override("separation", 4)
 	middle.add_child(tabs)
 	var main: HBoxContainer = HBoxContainer.new()
-	main.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	main.custom_minimum_size.y = MAIN_HEIGHT
+	var fit_main: Callable = func() -> void: main.custom_minimum_size.y = clampf(MAIN_HEIGHT + size.y - LOWEST_SCREEN, MAIN_HEIGHT, TALL_MAIN_HEIGHT)
+	fit_main.call()
+	resized.connect(fit_main)
 	main.add_theme_constant_override("separation", 7)
 	middle.add_child(main)
 	unit_panel = _panel(main, LINE_COLOR, 0)
 	unit_panel.name = "UnitPanel"
 	unit_panel.custom_minimum_size.x = UNIT_WIDTH
 	var items: PanelContainer = _panel(main, LINE_COLOR)
+	# 가장 낮은 창에서도 보상 한 줄과 가방 두 줄이 스크롤 없이 들게 위아래 여백을 줄인다.
+	var items_style: StyleBox = items.get_theme_stylebox("panel")
+	items_style.content_margin_top = 3.0
+	items_style.content_margin_bottom = 3.0
 	items.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	var scroll: ScrollContainer = ScrollContainer.new()
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
@@ -207,17 +210,14 @@ func _ready() -> void:
 	content.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	content.add_theme_constant_override("separation", 4)
 	scroll.add_child(content)
-	# 고른 것이 없으면 자리만 남기고 칸을 숨긴다.
-	var detail_slot: MarginContainer = MarginContainer.new()
-	detail_slot.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	detail_slot.custom_minimum_size.y = DETAIL_HEIGHT
-	layout.add_child(detail_slot)
-	detail_panel = _panel(detail_slot, LINE_COLOR)
+	# 높이는 창만 정한다. 무엇을 고르거나 끌어도 위의 칸이 밀리지 않는다.
+	detail_panel = _panel(layout, LINE_COLOR)
+	detail_panel.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	detail = VBoxContainer.new()
 	detail.add_theme_constant_override("separation", 2)
 	detail.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	detail.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	# 낮은 화면에서 긴 글(영어)이 진행 버튼을 밀어내지 않게, 남는 높이를 넘으면 스크롤한다(#900).
+	# 긴 글(영어)이 진행 버튼을 밀어내지 않게, 높이를 넘으면 스크롤한다(#900).
 	var detail_scroll: ScrollContainer = ScrollContainer.new()
 	detail_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	detail_scroll.follow_focus = true
@@ -247,17 +247,19 @@ func _ready() -> void:
 	continue_button.custom_minimum_size = Vector2(132, 26)
 	continue_button.pressed.connect(advance)
 	bottom.add_child(continue_button)
-	# 화면이 낮으면 상세의 예약 여백부터 줄인다. 긴 내용은 아래 여백까지 쓰고, 그래도 넘치면 스크롤한다.
-	var fit_detail: Callable = func() -> void:
-		var others: float = layout.get_combined_minimum_size().y - detail_slot.get_combined_minimum_size().y
-		var room: float = maxf(size.y - margin.get_theme_constant("margin_top") - others, 0.0)
-		var reserved: float = clampf(room - margin.get_theme_constant("margin_bottom"), 0.0, DETAIL_HEIGHT)
-		var content_height: float = detail.get_combined_minimum_size().y + detail_panel.get_theme_stylebox("panel").get_minimum_size().y
-		detail_slot.custom_minimum_size.y = minf(maxf(content_height, reserved), room)
-	resized.connect(fit_detail)
 	resized.connect(_refresh_run_track)
-	layout.minimum_size_changed.connect(fit_detail)
-	detail.minimum_size_changed.connect(fit_detail)
+	# 끄는 동안의 안내. 위 줄에 두면 줄이 늘어 화면 전체가 밀리므로(2027-01-02), 아래 줄의 안내 자리에 겹쳐 한 줄로 띄운다.
+	hint_label = _label(self, "", TEXT_COLOR, false)
+	hint_label.name = "DragHint"
+	hint_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	hint_label.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE)
+	hint_label.offset_left = SCREEN_MARGIN
+	hint_label.offset_right = -SCREEN_MARGIN - continue_button.custom_minimum_size.x - 8.0
+	hint_label.offset_top = -SCREEN_MARGIN - continue_button.custom_minimum_size.y
+	hint_label.offset_bottom = -SCREEN_MARGIN
+	hint_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	hint_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	hint_label.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	discard_dialog = ConfirmationDialog.new()
 	discard_dialog.name = "Discard"
 	discard_dialog.theme = UI_THEME
@@ -300,7 +302,6 @@ func open_rewards(
 	gold_earned = earned
 	_shown_ally = 0
 	_skills_open = false
-	_last_pointed = []
 	_fold = ItemComparison.Detail.FOLDED
 	show()
 	refresh()
@@ -443,8 +444,10 @@ func refresh() -> void:
 	changed.emit()
 
 
-## 지금 상태로 모두 다시 그린다. 고른 칸은 그대로 둔다.
+## 지금 상태로 모두 다시 그린다. 고른 칸은 그대로 두고, 없으면 먼저 볼 칸을 골라 설명 칸이 비지 않게 한다.
 func _render() -> void:
+	if not state.has_selection():
+		_pick_first()
 	_drag_targets.clear()
 	_pointed = null
 	for parent: Node in [tabs, unit_panel, content]:
@@ -453,7 +456,6 @@ func _render() -> void:
 	_exits.clear()
 	_shown_ally = clampi(_shown_ally, 0, maxi(party.size() - 1, 0))
 	title_label.text = tr("정비")
-	hint_label.text = ""
 	continue_button.text = (tr("전투 준비") if before_battle
 		else tr("3막 졸업") if final_stage else tr("거점으로") if hub_next else tr("다음 막 시작") if last_in_act
 		else tr("다음 스테이지"))
@@ -483,12 +485,12 @@ func _link_side_focus() -> void:
 	var cells: Array[Node] = content.find_children("*", "Button", true, false)
 	if cells.is_empty():
 		return
-	for node_name: String in ["Armor%d" % _shown_ally, "Ability_finesse", "Ability_health"]:
+	for node_name: String in ["Armor%d" % _shown_ally, "Ability_health"]:
 		var edge: Control = unit_panel.find_child(node_name, true, false) as Control
 		edge.focus_neighbor_right = edge.get_path_to(cells[0])
 	if _skills_open:
-		# 트리의 줄마다 왼쪽 끝에서 같은 높이의 장비와 능력치로 나간다.
-		for row: Array in [["Skill0", "Armor%d" % _shown_ally], ["Skill2", "Ability_finesse"], ["Skill4", "Ability_health"]]:
+		# 트리의 줄마다 왼쪽 끝에서 옆의 장비와 능력치로 나간다.
+		for row: Array in [["Skill0", "Armor%d" % _shown_ally], ["Skill2", "Ability_health"], ["Skill4", "Ability_health"]]:
 			var skill: Control = content.find_child(row[0], true, false) as Control
 			skill.focus_neighbor_left = skill.get_path_to(unit_panel.find_child(row[1], true, false))
 
@@ -518,7 +520,6 @@ func show_ally(index: int) -> void:
 	if state.selected_kind in ["weapon", "armor", "potion", "skill"]:
 		state.clear_selection()
 	_shown_ally = index
-	_last_pointed = []
 	_render()
 	(tabs.get_child(index) as Control).grab_focus()
 
@@ -530,7 +531,7 @@ func show_skills(open: bool) -> void:
 	if state.selected_kind in (["reward", "bag"] if open else ["skill"]):
 		state.clear_selection()
 	_skills_open = open
-	_last_pointed = []
+	(content.get_parent() as ScrollContainer).scroll_vertical = 0
 	_render()
 	(find_child("SkillTab" if open else "BagTab", true, false) as Control).grab_focus()
 
@@ -606,21 +607,30 @@ func _tab(node_name: String, width: float, parts: Array[Control], open: bool) ->
 	return tab
 
 
+## 보상과 가방을 줄마다 세운다. 이름과 수는 왼쪽 칸에, 아이템은 오른쪽에 두어 세 줄이 한눈에 든다.
 func _render_bag() -> void:
-	var reward_grid: GridContainer
+	var gold: GoldAmount = GoldAmount.new()
+	gold.name = "Gold"
+	_tooltip.attach(gold)
+	gold.show_amount(loot.gold)
+	var bag_parts: Array[Control] = [UiType.row([_dim(tr("가방")), UiType.value("%d/%d" % [loot.bag.size(), loot.bag_limit()])]), gold]
 	if not rewards.is_empty():
-		var reward_heading: HBoxContainer = _heading(tr_n("받지 않은 보상 %d개", "받지 않은 보상 %d개", rewards.size()) % rewards.size())
+		var waiting: Label = UiType.body(tr("보상"))
+		waiting.add_theme_color_override("font_color", GOLD_COLOR)
+		var reward_grid: GridContainer = _shelf([UiType.row([waiting, UiType.value(str(rewards.size()))])])
+		for index: int in range(rewards.size()):
+			var reward: Button = _cell(reward_grid, rewards[index], "", "Item%d" % index, true)
+			_drag_slot(reward, "reward", index)
+			reward.pressed.connect(func() -> void: select_cell("reward", index))
+			if loot.bag.is_empty() and index + reward_grid.columns >= rewards.size():
+				_exits.append(reward)
 		if gold_earned > 0:
-			_gold(reward_heading, "GoldEarned").show_gain(gold_earned)
-		reward_grid = _grid(content, 7)
-	for index: int in range(rewards.size()):
-		var reward: Button = _cell(reward_grid, rewards[index], "", "Item%d" % index, true)
-		_drag_slot(reward, "reward", index)
-		reward.pressed.connect(func() -> void: select_cell("reward", index))
-		if loot.bag.is_empty() and index + reward_grid.columns >= rewards.size():
-			_exits.append(reward)
-	_gold(_heading(tr("가방 %d/%d") % [loot.bag.size(), loot.bag_limit()]), "Gold").show_amount(loot.gold)
-	var bag_grid: GridContainer = _grid(content, 6)
+			var earned: GoldAmount = GoldAmount.new()
+			earned.name = "GoldEarned"
+			_tooltip.attach(earned)
+			earned.show_gain(gold_earned)
+			bag_parts.append(earned)
+	var bag_grid: GridContainer = _shelf(bag_parts)
 	for index: int in range(loot.bag_limit()):
 		if index < loot.bag.size():
 			var bag_cell: Button = _cell(bag_grid, loot.bag[index], "", "BagItem%d" % index)
@@ -635,6 +645,15 @@ func _render_bag() -> void:
 			bag_grid.add_child(empty)
 			empty.name = "EmptyBag%d" % index
 			_drag_slot(empty, "empty_bag", index)
+
+
+## 왼쪽에 이름과 수, 오른쪽에 여섯 칸씩 서는 한 묶음.
+func _shelf(labels: Array[Control]) -> GridContainer:
+	var heading: VBoxContainer = UiType.column(labels, 1)
+	heading.custom_minimum_size.x = SHELF_LABEL_WIDTH
+	var shelf: HBoxContainer = UiType.row([heading], 4)
+	content.add_child(shelf)
+	return _grid(shelf, 6)
 
 
 func _render_skills() -> void:
@@ -705,10 +724,9 @@ func _render_unit(index: int) -> void:
 	_render_potions(area, unit, index)
 	for ability: int in range(CombatUnit.ABILITY_IDS.size()):
 		var button: Button = _ability_button(unit, ability as CombatUnit.Ability)
-		button.position = Vector2(7.0 + (ability % 3) * 95.0, 79.0 + (ability / 3) * 45.0)
+		button.position = Vector2(7.0 + ability * ABILITY_STEP, 75.0)
 		area.add_child(button)
-		if ability >= 3:
-			_exits.append(button)
+		_exits.append(button)
 
 
 func _health_bar(unit: CombatUnit) -> ProgressBar:
@@ -762,38 +780,44 @@ func _ability_button(unit: CombatUnit, ability: CombatUnit.Ability) -> Button:
 	button.toggle_mode = true
 	button.button_group = _cells
 	for style: String in ["pressed", "hover_pressed"]:
-		button.add_theme_stylebox_override(style, UiFrames.box("button_hover"))
-	var name_width: float = 0.0
-	for other: CombatUnit.Ability in CombatUnit.Ability.values():
-		name_width = maxf(name_width, UI_THEME.default_font.get_string_size(CombatUnit.ability_name(other), HORIZONTAL_ALIGNMENT_LEFT, -1, 12).x)
+		button.add_theme_stylebox_override(style, UiFrames.box("slot_selected"))
 	var picture: TextureRect = UiType.icon(CombatUnit.ability_icon(ability), 24.0)
-	picture.position = Vector2(4 if name_width > ABILITY_SIZE.x - 40.0 else 7, 8)
+	picture.position = Vector2(4, 3)
 	button.add_child(picture)
-	var name_label: Label = UiType.body(CombatUnit.ability_name(ability))
+	var name_label: Label = UiType.note(CombatUnit.ability_name(ability))
 	name_label.name = "Name"
 	name_label.add_theme_color_override("font_color", CombatUnit.ability_text_color(ability))
-	name_label.position = Vector2(37, 4)
-	if name_width > ABILITY_SIZE.x - 40.0:
-		# 영어처럼 긴 이름이 하나라도 있으면 여섯을 모두 작은 글자로 맞춘다.
-		name_label.theme_type_variation = &"NoteLabel"
-		name_label.position = Vector2(LONG_NAME_LEFT, 6)
 	button.add_child(name_label)
-	var die: HBoxContainer = UiType.row([UiType.value("d%d" % unit.get_ability_sides(ability))], 2)
+	var note_font: Font = UI_THEME.get_font("font", "NoteLabel")
+	for other: CombatUnit.Ability in CombatUnit.Ability.values():
+		if note_font.get_string_size(CombatUnit.ability_name(other), HORIZONTAL_ALIGNMENT_LEFT, -1, 10).x > ABILITY_NAME_ROOM:
+			name_label.text = CombatUnit.ability_name(ability).left(3)
+			button.tooltip_text = CombatUnit.ability_name(ability)
+			_tooltip.attach(button)
+			break
+	name_label.position = Vector2(3, 26)
+	var die: Label = UiType.value("d%d" % unit.get_ability_sides(ability))
 	die.name = "Die"
-	die.position = Vector2(name_label.position.x, 19)
+	die.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	button.add_child(die)
+	die.position.y = 25.0
+	die.size.x = ABILITY_SIZE.x - 3.0
+	# 그림 오른쪽에 위에서부터 강화할 수 있다는 ▲, 절대성공의 별, 장비가 더한 값을 세운다.
+	var marks: VBoxContainer = UiType.column([], 1)
+	marks.name = "Marks"
+	marks.position = Vector2(31, 5)
+	if unit.growth.can_upgrade_die(ability):
+		var mark: UiType.Glyph = UiType.Glyph.new("up", UiType.GOOD_COLOR)
+		mark.name = "Upgradable"
+		marks.add_child(mark)
 	for face: int in range(unit.get_absolute_faces(ability)):
-		die.add_child(UiType.Glyph.new("star", UiType.LIT_COLOR))
+		marks.add_child(UiType.Glyph.new("star", UiType.LIT_COLOR))
 	var modifier: int = unit.get_ability_modifier(ability)
 	if modifier != 0:
 		var change: Label = UiType.note("%+d" % modifier)
 		change.add_theme_color_override("font_color", CombatActionRules.GOOD_COLOR if modifier > 0 else CombatActionRules.BAD_COLOR)
-		die.add_child(change)
-	button.add_child(die)
-	if unit.growth.can_upgrade_die(ability):
-		var mark: UiType.Glyph = UiType.Glyph.new("up", UiType.GOOD_COLOR)
-		mark.name = "Upgradable"
-		mark.position = Vector2(77, 22 if name_width > ABILITY_NAME_ROOM else 6)
-		button.add_child(mark)
+		marks.add_child(change)
+	button.add_child(marks)
 	_watch_pointer(button, "ability", ability)
 	# 능력치 버튼 위에 놓아도 이 캐릭터가 받는다.
 	button.set_drag_forwarding(func(_point: Vector2) -> Variant: return null,
@@ -845,37 +869,34 @@ func _card_stat(icon: String, title: String, value: String) -> HBoxContainer:
 
 func select_cell(kind: String, index: int, slot: int = -1) -> void:
 	if state.select_item(kind, index, slot):
-		_hovering = false
+		_auto_picked = false
+		_fold = ItemComparison.Detail.FOLDED
 		_render_detail()
 		_mark_receivers()
 
 
-## 설명 칸에 보일 자리. 가리킨 것, 고른 칸, 마지막으로 가리킨 것, 그 탭의 첫 칸의 순서다. 보일 것이 없으면 비어 있다.
-func _slot_to_show() -> Array:
-	var pointed: Array = _slot_of(_pointed)
-	if (_hovering or not state.has_selection()) and _has_content(pointed):
-		return pointed
-	if state.has_selection():
-		return [state.selected_kind, state.selected_index, state.selected_slot]
+## 아무것도 고르지 않았을 때 먼저 골라 둘 칸. 스킬 탭은 포인트를 쓸 수 있는 첫 스킬, 가방 탭은 첫 보상, 가방의 첫 아이템, 낀 장비의 순서다.
+func _pick_first() -> void:
 	var slots: Array[Array] = []
-	if not _last_pointed.is_empty():
-		slots.append(_last_pointed)
 	if _skills_open:
-		slots.append(["skill", _first_open_skill(), -1])
-	else:
-		slots.append_array([["reward", 0, -1], ["bag", 0, -1]])
-	slots.append_array([["weapon", _shown_ally, -1], ["armor", _shown_ally, -1], ["ability", shown_unit().get_attack_ability(), -1]])
-	return slots[slots.find_custom(_has_content)]
-
-
-func _has_content(slot: Array) -> bool:
-	return not slot.is_empty() and (slot[0] in ["ability", "skill"] or not state.item_at(slot[0], slot[1], slot[2]).is_empty())
+		slots.append(["skill", _first_open_skill()])
+	slots.append_array([["reward", 0], ["bag", 0], ["weapon", _shown_ally], ["armor", _shown_ally], ["ability", shown_unit().get_attack_ability()]])
+	var first: Array = slots[slots.find_custom(func(slot: Array) -> bool:
+		return slot[0] in ["ability", "skill"] or not state.item_at(slot[0], slot[1]).is_empty())]
+	state.select_item(first[0], first[1])
+	_auto_picked = true
+	_fold = ItemComparison.Detail.FOLDED
 
 
 ## 스킬 탭을 열었을 때 먼저 보일 칸. 포인트를 쓸 수 있는 첫 스킬이고, 없으면 맨 위다.
 func _first_open_skill() -> int:
 	var growth: CombatGrowth = shown_unit().growth
 	return maxi(growth.tree().skills.find_custom(growth.can_spend_on), 0)
+
+
+## 설명 칸 안쪽의 폭.
+func detail_width() -> float:
+	return size.x - (SCREEN_MARGIN + PANEL_PADDING) * 2.0
 
 
 func _slot_of(control: Control) -> Array:
@@ -885,7 +906,7 @@ func _slot_of(control: Control) -> Array:
 
 
 func _input(event: InputEvent) -> void:
-	if not is_visible_in_tree() or discard_dialog.visible or not HoverTooltip.is_detail_key(event) or (detail.find_child(ItemComparison.FOLD, true, false) == null and _shown_slot[0] != "skill"):
+	if not is_visible_in_tree() or discard_dialog.visible or not HoverTooltip.is_detail_key(event) or (detail.find_child(ItemComparison.FOLD, true, false) == null and state.selected_kind != "skill"):
 		return
 	_fold = ItemComparison.Detail.OPEN if _fold == ItemComparison.Detail.FOLDED else ItemComparison.Detail.FOLDED
 	var focused: Control = get_viewport().gui_get_focus_owner()
@@ -901,14 +922,12 @@ func _input(event: InputEvent) -> void:
 func _render_detail() -> void:
 	(detail.get_parent() as ScrollContainer).scroll_vertical = 0
 	_clear(detail)
-	_shown_slot = _slot_to_show()
-	var picked: bool = _shown_slot == [state.selected_kind, state.selected_index, state.selected_slot]
 	detail_panel.add_theme_stylebox_override("panel",
-		_themed_panel_style("HudAccentFrame" if picked else "HudPanel", PANEL_PADDING))
-	var kind: String = _shown_slot[0]
-	var index: int = _shown_slot[1]
-	var slot: int = _shown_slot[2]
-	var view: CombatPreparationDetail = CombatPreparationDetail.new(self, picked, _fold == ItemComparison.Detail.OPEN)
+		_themed_panel_style("HudPanel" if _auto_picked else "HudAccentFrame", PANEL_PADDING))
+	var kind: String = state.selected_kind
+	var index: int = state.selected_index
+	var slot: int = state.selected_slot
+	var view: CombatPreparationDetail = CombatPreparationDetail.new(self, _fold == ItemComparison.Detail.OPEN)
 	match kind:
 		"ability":
 			view.show_ability(index as CombatUnit.Ability)
@@ -938,34 +957,15 @@ func _link_detail_focus(buttons: Array[Button]) -> void:
 		button.focus_neighbor_bottom = button.get_path_to(continue_button)
 
 
-## 다음에 갈 곳까지 온 길. 3막 전체를 보이고, 옆의 안내가 두 줄에 들지 않거나 버튼까지 자리가 모자라면(주로 영어) 다음에 갈 막만 보인다.
+## 다음에 갈 곳까지 온 길. 3막 전체를 보이고, 옆의 버튼까지 자리가 모자라면(주로 영어) 다음에 갈 막만 보인다.
 func _refresh_run_track() -> void:
 	var now: int = _next_stage_index()
 	var whole: Array[int] = []
 	whole.assign(range(1, CombatRunTrack.ACT_COUNT + 1))
 	run_track.show_acts(whole, now)
-	_whole_run = _header_fits()
-	if not _whole_run:
-		run_track.show_acts([CombatRunTrack.named_act(whole, now)], now)
-
-
-func _header_fits() -> bool:
-	if size.x <= 0.0:
-		return true
 	var header: Control = run_track.get_parent() as Control
-	var room: float = size.x - SCREEN_MARGIN * 2.0 - header.get_combined_minimum_size().x
-	if hint_label.text.is_empty():
-		return room >= 0.0
-	# 폭이 0이면 TextParagraph가 줄을 바꾸지 않는다.
-	if room < 1.0:
-		return false
-	# 안내 Label과 같은 언어와 줄바꿈 규칙으로 줄 수를 센다.
-	var paragraph: TextParagraph = TextParagraph.new()
-	paragraph.width = room
-	paragraph.break_flags = TextServer.BREAK_MANDATORY | TextServer.BREAK_WORD_BOUND | TextServer.BREAK_ADAPTIVE
-	paragraph.add_string(hint_label.text, hint_label.get_theme_font("font"), hint_label.get_theme_font_size("font_size"),
-		hint_label.language)
-	return paragraph.get_line_count() <= 2
+	if size.x > 0.0 and header.get_combined_minimum_size().x > size.x - SCREEN_MARGIN * 2.0:
+		run_track.show_acts([CombatRunTrack.named_act(whole, now)], now)
 
 
 ## 다음에 갈 스테이지(1막 첫 스테이지가 0). 이 화면은 이긴 뒤에 열리므로 진행이 가리키는 곳의 다음이다.
@@ -1032,14 +1032,13 @@ func _process(delta: float) -> void:
 	if not data is Dictionary or data.get("owner") != get_instance_id():
 		return
 	_show_drag_hint(data as Dictionary)
-	# 끄는 동안에는 줄이기만 한다. 칸을 지날 때마다 넓혔다 좁히면 어지럽다. 놓으면 다시 넓힌다.
-	if _whole_run and not _header_fits():
-		_refresh_run_track()
 
 
 ## 넘친 설명은 호버 설명처럼 Page Up·Page Down이나 오른쪽 스틱으로도 넘긴다.
 func _scroll_detail(delta: float) -> void:
-	var scroll: ScrollContainer = detail.find_child("SkillWords", true, false) as ScrollContainer
+	var scroll: ScrollContainer = detail.find_child("SkillRules", true, false) as ScrollContainer
+	if scroll == null:
+		scroll = detail.find_child("SkillWords", true, false) as ScrollContainer
 	if scroll == null:
 		scroll = detail.get_parent() as ScrollContainer
 	_scroll_rest += Input.get_axis(&"description_up", &"description_down") * HoverTooltip.SCROLL_SPEED * delta / Engine.time_scale
@@ -1114,24 +1113,18 @@ func _drag_slot(control: Control, kind: String, index: int, slot: int = -1) -> v
 		func(_point: Vector2, data: Variant) -> void: _drop_item(data, kind, index))
 
 
-## 마우스나 포커스가 닿으면 아래 칸에 그 설명을 보인다.
+## 누르면 고르는 칸. 마우스나 포커스가 닿으면 그 아이템을 받을 수 있는 곳만 밝힌다.
 func _watch_pointer(control: Button, kind: String, index: int, slot: int = -1) -> void:
 	control.set_meta("drop_kind", kind)
 	control.set_meta("drop_index", index)
 	control.set_meta("slot", slot)
 	if control not in _drag_targets:
 		_drag_targets.append(control)
-	var point: Callable = func() -> void:
-		_hovering = true
-		_point_at(control)
-	var focus: Callable = func() -> void:
-		_hovering = false
-		_point_at(control)
-	# 화면이 통째로 지워질 때도 포커스가 빠진다. 그 사이에 아래 칸을 다시 그리면 지우던 트리가 바뀌므로 미룬다.
+	# 화면이 통째로 지워질 때도 포커스가 빠진다. 그 사이에 지우던 트리를 건드리지 않게 미룬다.
 	var leave: Callable = func() -> void: _left.call_deferred(control.get_instance_id(), false)
 	var unhover: Callable = func() -> void: _left.call_deferred(control.get_instance_id(), true)
-	control.mouse_entered.connect(point)
-	control.focus_entered.connect(focus)
+	control.mouse_entered.connect(_point_at.bind(control))
+	control.focus_entered.connect(_point_at.bind(control))
 	control.mouse_exited.connect(unhover)
 	control.focus_exited.connect(leave)
 
@@ -1140,31 +1133,13 @@ func _watch_pointer(control: Button, kind: String, index: int, slot: int = -1) -
 func _left(control_id: int, by_mouse: bool) -> void:
 	if not is_inside_tree() or is_queued_for_deletion() or not is_instance_valid(_pointed) or _pointed.get_instance_id() != control_id:
 		return
-	if not by_mouse:
-		_point_at(null)
-		return
-	_hovering = false
-	var focused: Control = get_viewport().gui_get_focus_owner()
+	var focused: Control = get_viewport().gui_get_focus_owner() if by_mouse else null
 	_point_at(focused if focused is Button and focused in _drag_targets and focused.has_meta("slot") else null)
 
 
 func _point_at(control: Control) -> void:
 	_pointed = control
 	_mark_receivers()
-	if not is_inside_tree():
-		return
-	var pointed: Array = _slot_of(control)
-	if _has_content(pointed):
-		_last_pointed = pointed
-	if get_viewport().gui_is_dragging() or _slot_to_show() == _shown_slot:
-		return
-	_fold = ItemComparison.Detail.FOLDED
-	var focused: Control = get_viewport().gui_get_focus_owner()
-	var acting: bool = focused != null and detail.is_ancestor_of(focused)
-	_render_detail()
-	# 설명 칸의 버튼이 사라지므로 포커스는 고른 칸에 둔다.
-	if acting and _cells.get_pressed_button() != null:
-		_cells.get_pressed_button().grab_focus()
 
 
 ## 끌기 전에도 누가 받을 수 있는지 보이게, 가리키거나 고른 아이템을 끌 때와 같은 초록 테두리를 캐릭터 카드와 그 칸에 두른다.
@@ -1176,7 +1151,7 @@ func _mark_receivers() -> void:
 	if is_instance_valid(_pointed):
 		payload = state.create_drag_payload(get_instance_id(), _pointed.get_meta("drop_kind"), _pointed.get_meta("drop_index"),
 			_pointed.get_meta("slot"))
-	if payload == null and state.has_selection():
+	if payload == null and not _auto_picked:
 		payload = state.create_drag_payload(get_instance_id(), state.selected_kind, state.selected_index, state.selected_slot)
 	var worn_as: String = loot.kind_of(payload.item) if payload != null and payload.kind == "reward" else ""
 	for control: Control in _drag_targets:
@@ -1241,10 +1216,13 @@ func _notification(what: int) -> void:
 	if what not in [NOTIFICATION_DRAG_BEGIN, NOTIFICATION_DRAG_END] or not is_inside_tree():
 		return
 	if what == NOTIFICATION_DRAG_BEGIN:
-		hint_label.set_meta("before_drag", hint_label.text)
-	elif hint_label.has_meta("before_drag"):
-		hint_label.text = hint_label.get_meta("before_drag")
-		_refresh_run_track()
+		# 아래 줄의 다른 안내는 끄는 동안만 자리를 내준다.
+		for notice: Label in [lost_notice, bag_notice, potion_notice]:
+			notice.modulate.a = 0.0
+	else:
+		for notice: Label in [lost_notice, bag_notice, potion_notice]:
+			notice.modulate.a = 1.0
+		hint_label.text = ""
 	for control: Control in _drag_targets:
 		_mark(control, what == NOTIFICATION_DRAG_BEGIN
 			and can_drop_item(get_viewport().gui_get_drag_data(), control.get_meta("drop_kind"), control.get_meta("drop_index")))
@@ -1279,22 +1257,6 @@ func _cell(parent: Node, item: Dictionary, unit_id: String, node_name: String, i
 			cell.add_theme_stylebox_override(style, picked)
 	parent.add_child(cell)
 	return cell
-
-
-## 오른쪽 패널의 소제목 줄. 오른쪽 끝에 골드를 둘 수 있다.
-func _heading(text: String) -> HBoxContainer:
-	var row: HBoxContainer = HBoxContainer.new()
-	content.add_child(row)
-	UiType.as_subject(_label(row, text))
-	return row
-
-
-func _gold(row: HBoxContainer, node_name: String) -> GoldAmount:
-	var gold: GoldAmount = GoldAmount.new()
-	gold.name = node_name
-	row.add_child(gold)
-	_tooltip.attach(gold)
-	return gold
 
 
 func _grid(parent: Node, columns: int) -> GridContainer:

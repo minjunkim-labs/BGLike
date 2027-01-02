@@ -33,6 +33,10 @@ func _run() -> void:
 	await _test_leftovers()
 	await _test_reopen()
 	await _test_detail_keys()
+	await _test_click_to_show()
+	await _test_skill_states()
+	await _test_upgrade_preview()
+	await _test_nothing_moves()
 	await _test_layout()
 	print("Growth screen: %d checks, %d failures" % [checks, failures])
 	quit(0 if failures == 0 else 1)
@@ -127,7 +131,7 @@ func _test_absolute_faces() -> void:
 	_check(_button("UpgradeDie0") != null and _button("UpgradeDie1") != null and _button("UpgradeDie1").text == "절대성공 추가", "d12에서는 두 갈래를 나란히 보임")
 	await _press("UpgradeDie1")
 	_check(unit.get_ability_sides(CombatUnit.Ability.STRENGTH) == 12 and unit.get_absolute_faces(CombatUnit.Ability.STRENGTH) == 1
-		and _button("Ability_strength").find_child("Die", true, false).find_children("*", "Control", true, false).filter(func(part: Node) -> bool: return part is UiType.Glyph).size() == 1,
+		and _button("Ability_strength").find_child("Marks", true, false).find_children("*", "Control", true, false).filter(func(part: Node) -> bool: return part is UiType.Glyph and part.name != "Upgradable").size() == 1,
 		"절대성공을 고르면 d12에 별이 하나 붙음")
 	_check(_button("UpgradeDie0") != null and _button("UpgradeDie1") == null, "한 갈래를 고른 d12는 d20으로만 감")
 
@@ -257,7 +261,7 @@ func _test_detail_keys() -> void:
 	_open([MAGE, WARRIOR], 3)
 	await _press("SkillTab")
 	await _press("Skill2")
-	_check(prep.detail.find_children("Warning*", "Label", true, false).size() == 2, "개미지옥의 아군 피해와 집중 경고를 버튼 위에 모두 보임")
+	_check(prep.detail.find_children("Warning*", "Label", true, false).size() == 2, "개미지옥의 아군 피해와 집중 경고를 버튼과 같은 칸에 모두 보임")
 	_button("SpendPoint").grab_focus()
 	var key: InputEventKey = InputEventKey.new()
 	key.physical_keycode = KEY_F
@@ -266,7 +270,7 @@ func _test_detail_keys() -> void:
 	await process_frame
 	await process_frame
 	_check(_button("SpendPoint").has_focus(), "F로 펼친 뒤에도 배우기 버튼에 포커스")
-	var scroll: ScrollContainer = prep.detail.find_child("SkillWords", true, false) as ScrollContainer
+	var scroll: ScrollContainer = prep.detail.find_child("SkillRules", true, false) as ScrollContainer
 	Input.action_press(&"description_down")
 	await create_timer(0.4).timeout
 	Input.action_release(&"description_down")
@@ -279,6 +283,89 @@ func _test_detail_keys() -> void:
 		root.push_input(pan, true)
 		await process_frame
 	_check(scroll.scroll_vertical >= 4, "트랙패드로 천천히 넘겨도 움직임: %s" % scroll.scroll_vertical)
+
+
+## 아래 설명은 마우스를 올리거나 포커스를 옮겨서가 아니라 눌러야 바뀐다(2027-01-02 피드백 6).
+func _test_click_to_show() -> void:
+	_open([WARRIOR, MAGE], 1, [loot.make_item("trial_armor", {"defense_bonus": 1}), loot.make_item("healing_potion")] as Array[Dictionary])
+	party[0].armor = loot.make_item("trial_armor", {"defense_bonus": 1})
+	await process_frame
+	for node_name: String in ["Item1", "Ability_health"]:
+		var before: String = _words(prep.detail)
+		_button(node_name).mouse_entered.emit()
+		_button(node_name).grab_focus()
+		await process_frame
+		_check(_words(prep.detail) == before, "%s: 올리거나 포커스를 두기만 하면 설명이 그대로" % node_name)
+		await _press(node_name)
+		_check(_words(prep.detail) != before, "%s: 누르면 설명이 바뀜" % node_name)
+	await _press("Item1")
+	_check(not "방어" in _words(prep.detail.find_child("Stats", true, false)), "물약의 수치에 낀 방어구의 수치가 섞이지 않음")
+	await _press("SkillTab")
+	var shown: String = _words(prep.detail)
+	_button("Skill3").mouse_entered.emit()
+	await process_frame
+	_check(_words(prep.detail) == shown, "스킬도 올리기만 하면 설명이 그대로")
+	await _press("Skill3")
+	_check(_words(prep.detail) != shown, "스킬도 누르면 설명이 바뀜")
+	_check(prep.find_children("*", "", true, false).all(func(node: Node) -> bool:
+		return node is not UiType.Glyph or (node as UiType.Glyph).rows != UiType.GLYPHS["mouse_left"]), "좌클릭 그림이 없음")
+
+
+## 배운 스킬은 제 색의 볼록한 칸, 찍을 수 있는 스킬은 초록 테두리, 찍지 못하는 스킬은 어두운 칸이다(2027-01-02 피드백 7).
+func _test_skill_states() -> void:
+	_open([WARRIOR, MAGE], 1)
+	await _press("SkillTab")
+	for spent: bool in [false, true]:
+		if spent:
+			await _press("Skill0")
+			await _press("SpendPoint")
+		var growth: CombatGrowth = party[0].growth
+		for index: int in range(growth.tree().skills.size()):
+			var skill: String = growth.tree().skills[index]
+			var frame: String = ("slot_gold" if growth.is_upgraded(skill) else "slot_ready" if growth.can_spend_on(skill)
+				else "slot_raised" if growth.knows(skill) else "slot_idle")
+			_check(_button("Skill%d" % index).get_theme_stylebox("normal") == UiFrames.box(frame), "%s: 칸의 틀 %s" % [skill, frame])
+			_check((_button("Skill%d" % index).get_theme_color("icon_normal_color") == Color.WHITE) == growth.knows(skill), "%s: 배운 스킬만 제 색" % skill)
+
+
+## 강화한 뒤의 주사위와 값은 버튼에 올리거나 포커스를 두기 전에는 색이 없다(2027-01-02 피드백 8).
+func _test_upgrade_preview() -> void:
+	_open([WARRIOR, MAGE])
+	await _press("Ability_strength")
+	var choice: Control = prep.detail.find_child("Choice0", true, false) as Control
+	var die: TextureRect = choice.find_children("*", "TextureRect", true, false)[0] as TextureRect
+	var value: Label = choice.find_children("*", "Label", true, false).filter(func(label: Label) -> bool: return "~" in label.text)[0]
+	_check(die.material == CombatPreparationDetail.GRAY and value.get_theme_color("font_color") == UiType.DIM_COLOR, "올리기 전에는 흑백")
+	_button("UpgradeDie0").grab_focus()
+	_check(die.material == UiType.PIXEL_ART and value.get_theme_color("font_color") == ItemComparison.BETTER_COLOR, "강화 버튼에 닿으면 색이 들어옴")
+	prep.continue_button.grab_focus()
+	_check(die.material == CombatPreparationDetail.GRAY, "떠나면 다시 흑백")
+
+
+## 아이템을 끄는 동안, 놓은 뒤, 무엇을 골라도 화면의 칸이 움직이지 않는다(2027-01-02 피드백 1).
+func _test_nothing_moves() -> void:
+	var kept: String = TranslationServer.get_locale()
+	for locale: String in ["ko", "en"]:
+		TranslationServer.set_locale(locale)
+		_open([ARCHER, MAGE], 1, [loot.make_item("trial_armor", {"defense_bonus": 2, "max_hit_points": 5}), loot.make_item("healing_potion")] as Array[Dictionary])
+		party[0].armor = loot.make_item("trial_armor", {"defense_bonus": 1})
+		prep.refresh()
+		await process_frame
+		await process_frame
+		var places: Callable = func() -> Array: return [prep.run_track, prep.tabs, prep.unit_panel, prep.content.get_parent(), prep.detail_panel,
+			prep.continue_button].map(func(area: Control) -> Rect2: return area.get_global_rect())
+		var still: Array = places.call()
+		prep.force_drag(prep.state.create_drag_payload(prep.get_instance_id(), "reward", 0), null)
+		await process_frame
+		await process_frame
+		_check(not prep.hint_label.text.is_empty() and places.call() == still, "%s: 끄는 동안 그대로: %s %s" % [locale, still, places.call()])
+		root.gui_cancel_drag()
+		await process_frame
+		_check(prep.hint_label.text.is_empty() and places.call() == still, "%s: 놓은 뒤에도 그대로" % locale)
+		for node_name: String in ["Item0", "Item1", "Weapon0", "Armor0", "Ability_agility"]:
+			await _press(node_name)
+			_check(places.call() == still, "%s: %s을 골라도 그대로" % [locale, node_name])
+	TranslationServer.set_locale(kept)
 
 
 ## 한국어와 영어 모두 어느 능력치나 스킬을 골라도 화면이 밀리지 않고 버튼이 다 보인다.

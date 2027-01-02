@@ -1,14 +1,16 @@
 class_name CombatSkillTreeView
 extends Control
 ## 정비 화면의 스킬 트리. 스킬마다 칸 하나이고 줄로 순서를 잇는다. 배운 길은 금색, 지금 포인트를 쓸 수 있는 칸에는 초록 ▲가 붙는다.
-## 배운 스킬은 밝게, 배울 수 있는 스킬은 조금 흐리게, 잠겼거나 준비 중인 스킬은 더 흐리게 보인다.
+## 상태는 셋이다. 배운 스킬은 제 색, 지금 배우거나 강화할 수 있는 스킬은 초록 테두리, 지금 찍지 못하는 스킬은 어둡다(2027-01-02).
+## 앞의 둘은 볼록한 칸이라 눌린 버튼이나 꺼진 버튼으로 보이지 않는다.
 
 const SLOT_SIDE: float = 28.0
 ## NEEDS 순서의 칸 가운데 x와 칸 위 y(논리 px). 세 직업의 모양이 같다.
-const COLUMNS: Array[float] = [77.0, 230.0, 77.0, 230.0, 37.0, 117.0, 190.0, 270.0]
-const ROWS: Array[float] = [1.0, 1.0, 58.0, 58.0, 115.0, 115.0, 115.0, 115.0]
-const TREE_SIZE: Vector2 = Vector2(310.0, 160.0)
-## 이름 한 칸의 폭. 이웃한 맨 아래 칸의 이름과 겹치지 않는다.
+const COLUMNS: Array[float] = [75.0, 226.0, 75.0, 226.0, 37.0, 113.0, 188.0, 264.0]
+const ROWS: Array[float] = [1.0, 1.0, 53.0, 53.0, 105.0, 105.0, 105.0, 105.0]
+## 옆에 스크롤 막대가 서도 드는 폭이다.
+const TREE_SIZE: Vector2 = Vector2(302.0, 151.0)
+## 이름 한 칸의 폭. 맨 아래 칸의 간격보다 3 넓지만 이웃한 두 이름이 함께 이만큼 길지는 않다.
 const NAME_WIDTH: float = 79.0
 const WIDE_NAME_WIDTH: float = 140.0
 const LINE_COLOR: Color = Color("525e75")
@@ -52,7 +54,7 @@ func _add_skill(index: int, tooltip: HoverTooltip, group: ButtonGroup) -> void:
 	var skill: String = _growth.tree().skills[index]
 	var known: bool = _growth.knows(skill)
 	var upgraded: bool = _growth.is_upgraded(skill)
-	var open: bool = known or _growth.learn_blocker(skill) not in [CombatGrowth.Blocker.COMING, CombatGrowth.Blocker.PARENT]
+	var spendable: bool = _growth.can_spend_on(skill)
 	var cell: Button = HoverTooltip.HoverButton.new()
 	cell.name = "Skill%d" % index
 	cell.position = Vector2(COLUMNS[index] - SLOT_SIDE / 2.0, ROWS[index])
@@ -63,12 +65,13 @@ func _add_skill(index: int, tooltip: HoverTooltip, group: ButtonGroup) -> void:
 	cell.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	cell.add_theme_constant_override("icon_max_width", CombatActionRules.ICON_SIZE)
 	cell.material = UiType.PIXEL_ART
-	ItemCell.tint(cell, Color.WHITE if known else OPEN_TINT if open else LOCKED_TINT)
-	var frame: String = "slot_gold" if upgraded else "slot" if open else "slot_idle"
-	for state: String in ["normal", "disabled", "pressed"]:
+	ItemCell.tint(cell, Color.WHITE if known else OPEN_TINT if spendable else LOCKED_TINT)
+	var frame: String = "slot_gold" if upgraded else "slot_ready" if spendable else "slot_raised" if known else "slot_idle"
+	for state: String in ["normal", "disabled"]:
 		cell.add_theme_stylebox_override(state, UiFrames.box(frame))
-	for state: String in ["hover", "hover_pressed"]:
-		cell.add_theme_stylebox_override(state, UiFrames.box("slot_gold_hover" if upgraded else "slot_hover"))
+	cell.add_theme_stylebox_override("hover", UiFrames.box("slot_hover" if frame == "slot_idle" else frame + "_hover"))
+	for state: String in ["pressed", "hover_pressed"]:
+		cell.add_theme_stylebox_override(state, UiFrames.box("slot_selected"))
 	cell.add_theme_stylebox_override("focus", UiFrames.box("focus"))
 	tooltip.attach(cell)
 	if upgraded:
@@ -80,14 +83,14 @@ func _add_skill(index: int, tooltip: HoverTooltip, group: ButtonGroup) -> void:
 	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	label.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	label.add_theme_color_override("font_color", UiType.LIT_COLOR if upgraded else UiType.TEXT_COLOR if known
-		else UiType.DIM_COLOR if open else LOCKED_NAME_COLOR)
+		else UiType.DIM_COLOR if spendable else LOCKED_NAME_COLOR)
 	var width: float = NAME_WIDTH if index >= 4 else WIDE_NAME_WIDTH
 	if CombatSkillCard.UI_THEME.default_font.get_string_size(label.text, HORIZONTAL_ALIGNMENT_LEFT, -1, 12).x > width:
 		label.theme_type_variation = &"NoteLabel"
 	add_child(label)
 	label.size.x = width
 	label.position = Vector2(COLUMNS[index] - width / 2.0, ROWS[index] + SLOT_SIDE + 3.0).round()
-	if _growth.can_spend_on(skill):
+	if spendable:
 		var mark: UiType.Glyph = UiType.Glyph.new("up", UiType.GOOD_COLOR)
 		mark.name = "Spend%d" % index
 		mark.position = cell.position + Vector2(SLOT_SIDE + 5.0, 5.0)
