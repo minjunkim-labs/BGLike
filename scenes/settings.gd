@@ -1,6 +1,6 @@
 class_name SettingsScreen
 extends ColorRect
-## 설정 화면: 마스터·배경음·효과음 음량, 창 모드, 화면 맞춤, 화면 흔들림(#982), 턴 종료 확인, 언어(#900). 바꾸는 즉시 설정 파일에 쓰고 적용한다 (#285).
+## 설정 화면: 마스터·배경음·효과음 음량, 창 모드, 화면 맞춤, 화면 흔들림(#982), 턴 종료 확인, 튜토리얼, 언어(#900). 바꾸는 즉시 설정 파일에 쓰고 적용한다 (#285).
 ## 타이틀과 일시정지 메뉴가 같은 장면을 자식으로 두고 open()으로 연다. 닫히면 closed를 보낸다.
 
 signal closed
@@ -18,6 +18,7 @@ signal closed
 @onready var fill_box: CheckBox = %FillScreen
 @onready var shake_box: CheckBox = %ScreenShake
 @onready var end_turn_box: CheckBox = %EndTurnCheck
+@onready var tutorial_box: CheckBox = %Tutorial
 @onready var language_name: Label = %LanguageName
 @onready var language_button: Button = %Language
 @onready var back_button: Button = %Back
@@ -35,6 +36,7 @@ func _ready() -> void:
 	fill_box.toggled.connect(_on_fill_toggled)
 	shake_box.toggled.connect(_on_shake_toggled)
 	end_turn_box.toggled.connect(GameSettings.set_end_turn_check)
+	tutorial_box.toggled.connect(GameSettings.set_tutorial)
 	language_button.pressed.connect(_on_language_pressed)
 	back_button.pressed.connect(close)
 
@@ -49,6 +51,7 @@ func open() -> void:
 	fill_box.set_pressed_no_signal(get_window().content_scale_stretch == Window.CONTENT_SCALE_STRETCH_FRACTIONAL)
 	shake_box.set_pressed_no_signal(GameSettings.shake_enabled)
 	end_turn_box.set_pressed_no_signal(GameSettings.end_turn_check_enabled)
+	tutorial_box.set_pressed_no_signal(GameSettings.tutorial_enabled)
 	_show_language()
 	show()
 	volume_slider.grab_focus()
@@ -108,7 +111,7 @@ func _on_language_pressed() -> void:
 	GameSettings.apply_language(next)
 
 
-## 고를 언어가 하나뿐이면 칸을 숨기고 포커스가 턴 종료 확인에서 `뒤로`로 바로 간다.
+## 고를 언어가 하나뿐이면 칸을 숨기고 포커스가 튜토리얼에서 `뒤로`로 바로 간다.
 func _show_language() -> void:
 	var shown: bool = GameSettings.languages().size() > 1
 	language_name.visible = shown
@@ -120,9 +123,9 @@ func _show_language() -> void:
 	language_button.focus_mode = Control.FOCUS_ALL if can_change_language else Control.FOCUS_NONE
 	var reachable: bool = shown and can_change_language
 	var below: Control = language_button if reachable else back_button
-	var above: Control = language_button if reachable else end_turn_box
-	end_turn_box.focus_neighbor_bottom = end_turn_box.get_path_to(below)
-	end_turn_box.focus_next = end_turn_box.focus_neighbor_bottom
+	var above: Control = language_button if reachable else tutorial_box
+	tutorial_box.focus_neighbor_bottom = tutorial_box.get_path_to(below)
+	tutorial_box.focus_next = tutorial_box.focus_neighbor_bottom
 	back_button.focus_neighbor_top = back_button.get_path_to(above)
 	back_button.focus_previous = back_button.focus_neighbor_top
 

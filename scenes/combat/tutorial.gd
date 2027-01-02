@@ -6,12 +6,14 @@ extends Node
 
 ## `건너뛰기`를 눌러 단계를 모두 끝냈다. 전투 화면이 다시 그려 비쳐 보이던 건물을 되돌린다.
 signal skipped
+## 조작할 수 있는 동안 설정에서 튜토리얼을 끄거나 켰다. 전투 화면이 카메라와 비쳐 보이던 건물까지 다시 맞춘다.
+signal switched
 
 const NO_CELL: Vector2i = Vector2i(-1, -1)
-## 카메라가 행동 유닛을 두지 않을 위쪽 높이(논리 px). 두 줄짜리 단계 안내 창의 아래 끝 112에 HP 바가 들 자리를 더했다.
-const COVERED_TOP: float = 120.0
-## 두 줄짜리 한 줄 안내 창은 윗줄이 없어 아래 끝이 92다.
-const HINT_COVERED_TOP: float = 100.0
+## 카메라가 행동 유닛을 두지 않을 위쪽 높이(논리 px). 단계 안내 창의 아래 끝 96에 HP 바가 들 자리를 더했다.
+const COVERED_TOP: float = 104.0
+## 한 줄 안내 창은 윗줄이 없어 아래 끝이 76이다.
+const HINT_COVERED_TOP: float = 84.0
 ## CombatTurnHud.RESOURCE_COLORS에서 보조 행동의 순서. 연습 스킬은 모두 보조 행동이다.
 const BONUS_RESOURCE: int = 1
 
@@ -29,20 +31,28 @@ var _staging: Callable
 
 var _first_stage: bool = false
 var _seen: Dictionary[String, bool] = {}
+## 마지막으로 읽은 `GameSettings.tutorial_revision`.
+var _revision: int = 0
+## 단계를 건너뛰어, 다음 아군 턴에 끄는 곳을 알릴 차례인지.
+var _tell_switch: bool = false
+## 이번 전투에서 단계를 직접 끝까지 해, 이제 스스로 싸울 차례임을 알릴지.
+var _tell_free: bool = false
 ## 지금 보이는 단계. 없으면 빈 문자열이다.
 var _step: String = ""
-## 마지막으로 단계를 보인 유닛 턴. 그 턴에는 `second_ally` 안내가 필요 없다.
-var _guided_turn: String = ""
-## 1라운드에 턴을 마친 아군을 보았는지. 그 아군이 쓰러지거나 순서가 바뀌면 턴 순서에서 사라지므로 따로 적는다.
-var _ally_turn_ended: bool = false
 ## 유닛 턴마다 고른 한 줄 안내의 이름. 키는 라운드와 유닛이다. 한 턴에 하나만 보이고 그 턴이 끝날 때까지 남는다.
 var _turn_hints: Dictionary[String, String] = {}
+## 이번 전투에서 한 줄로 알린, 해 보지 않은 단계. 1-1에서는 본 것으로 적지 않아 지고 다시 하면 단계부터 보인다.
+var _told_steps: Dictionary[String, bool] = {}
 var _reacting: bool = false
+## 이번 턴의 이동으로 이동 단계를 끝낸 유닛. 그 이동을 취소하면 다시 안내한다.
+var _move_learner: CombatUnit = null
 ## 주사위가 떠 있어 한 줄 안내를 미뤘다. 사라지면 다시 고른다.
 var _waits_for_dice: bool = false
 ## 미리보기에서 읽은 조건.
 var _path_warned: bool = false
 var _roll_biased: bool = false
+## 지금 겨눈 공격에 유리도 불리도 없는지. 앞서 띄운 불리 안내가 눈앞의 명중률과 어긋나지 않게 감출 때 읽는다.
+var _roll_plain: bool = false
 ## 불리한 까닭이 바로 옆의 적인지. 유리·불리 안내를 고를 때 읽는다.
 var _roll_near_enemy: bool = false
 ## 이동 단계에서 권할 칸을 권하는 순서로 늘어놓은 것과 그때의 전장 상태. 갈 수 있는 칸을 모두 훑는 계산이라 상태가 바뀔 때만 다시 고른다.
@@ -68,11 +78,12 @@ func bind(turns: CombatTurns, actions: CombatActions, selection: CombatSelection
 	overlay.skip_requested.connect(skip)
 	hud.aim_tag.obstacles = _aim_tag_obstacles
 	hud.prop_tag.obstacles = _aim_tag_obstacles
+	hud.unit_tip_obstacles = _aim_tag_obstacles
 	# 안내 창은 주사위가 떠 있는 동안 숨으므로(_refresh, _process) 고정 패널만 피한다.
 	dice_view.obstacles = hud.panel_rects
 
 
-## 명중률 이름표가 피할 자리. 고정 패널에 안내 창을 더한다.
+## 명중률 이름표와 맵 설명이 피할 자리. 고정 패널에 안내 창을 더한다.
 func _aim_tag_obstacles() -> Array[Rect2]:
 	var panels: Array[Rect2] = _hud.panel_rects()
 	if overlay.panel.is_visible_in_tree():
@@ -80,41 +91,39 @@ func _aim_tag_obstacles() -> Array[Rect2]:
 	return panels
 
 
-## `튜토리얼 다시 보기`를 눌러 두었으면 본 것을 지운다. 1-1을 새로 시작할 때 `begin_stage`보다 먼저 부른다.
-## 이어하기는 늦은 라운드일 수 있어 예약을 쓰지 않는다.
-func apply_replay() -> void:
-	if GameSettings.tutorial_replay() and GameSave.autosave:
-		GameSettings.reset_tutorial()
-
-
 ## 새 스테이지나 이어하기로 전투를 열 때 부른다.
 func begin_stage(first_stage: bool) -> void:
 	_first_stage = first_stage
+	_read_seen()
+	_tell_switch = false
+	_tell_free = false
+	_step = ""
+	_turn_hints.clear()
+	_told_steps.clear()
+	_advice_key = []
+	_reacting = false
+	_move_learner = null
+	overlay.hide_all()
+
+
+func _read_seen() -> void:
+	_revision = GameSettings.tutorial_revision
 	_seen.clear()
 	for id: String in GameSettings.tutorial_seen():
 		_seen[id] = true
-	_step = ""
-	_guided_turn = ""
-	_ally_turn_ended = false
-	_turn_hints.clear()
-	_advice_key = []
-	_reacting = false
-	overlay.hide_all()
 
 
 func current_step() -> String:
 	return _step
 
 
+## 튜토리얼을 껐으면 모두 본 것으로 친다. 끈 동안 한 일은 적지 않는다.
 func is_seen(id: String) -> bool:
-	return _seen.has(id)
+	return not GameSettings.tutorial_enabled or _seen.has(id)
 
 
 ## 화면 갱신(`_update_turn_ui`)마다 지금 보일 안내를 다시 고른다.
 func sync(preview: CombatSelection.Preview) -> void:
-	if _turns.round_number == 1 and _actions.units.any(func(unit: CombatUnit) -> bool:
-			return unit.is_ally and _turns.is_turn_finished(unit)):
-		_ally_turn_ended = true
 	_path_warned = not preview.warning_cells.is_empty()
 	_read_roll(preview)
 	_refresh()
@@ -127,8 +136,7 @@ func covered_top() -> float:
 		return 0.0
 	if _first_stage and _turns.round_number <= TutorialContent.LAST_ROUND and not TutorialContent.STEPS.all(is_seen):
 		return COVERED_TOP
-	# 겨누는 도중에 뜨는 안내는 화면을 움직이면 누르려던 칸이 달아나므로 뺀다.
-	return HINT_COVERED_TOP if _due_hint(actor) in [TutorialContent.THREAT, TutorialContent.SKILL_INFO] else 0.0
+	return HINT_COVERED_TOP if _due_hint(actor) in TutorialContent.TURN_START_HINTS else 0.0
 
 
 ## `전투 시작`을 눌렀다.
@@ -140,6 +148,8 @@ func battle_started() -> void:
 func command_done(actor: CombatUnit, command: CombatSelection.Command) -> void:
 	match command.kind:
 		CombatSelection.Command.Kind.MOVE, CombatSelection.Command.Kind.JUMP, CombatSelection.Command.Kind.MOVING_SHOT:
+			if not is_seen(TutorialContent.MOVE):
+				_move_learner = actor
 			_finish_step(TutorialContent.MOVE)
 		CombatSelection.Command.Kind.STAND_UP:
 			pass
@@ -148,24 +158,37 @@ func command_done(actor: CombatUnit, command: CombatSelection.Command) -> void:
 			_finish_step(TutorialContent.ATTACK if basic else TutorialContent.SKILL)
 
 
+## 이동을 취소했다. 이동 단계를 끝낸 이동까지 모두 취소해 제자리면 그 단계부터 다시 안내한다.
+func move_undone(actor: CombatUnit) -> void:
+	if actor == _move_learner and _first_stage and actor.movement_left == actor.get_movement():
+		_move_learner = null
+		_seen.erase(TutorialContent.MOVE)
+
+
 ## 아군이 `턴 종료`를 누를 때, 턴이 넘어가기 전에 부른다.
 func turn_ending() -> void:
+	_move_learner = null
 	_finish_step(TutorialContent.END_TURN)
 
 
-## 1-1을 이기면 남은 단계도 끝난 것으로 보고, 다음 1-1부터 지금 배치로 연다(#900). 지면 못 끝낸 단계를 다시 할 때 보인다.
+## 1-1을 이기면 다음 1-1부터 지금 배치로 연다(#900). 해 보지 않은 이동·공격·스킬은 다음 전투에서 한 줄로 알리고(`_is_missed`), 나머지 단계는 끝낸다.
 func battle_won() -> void:
 	if _first_stage:
 		for step: String in TutorialContent.STEPS:
-			_finish_step(step)
+			if step not in TutorialContent.HINT_ORDER:
+				_finish_step(step)
+		_tell_free = false
 		if GameSave.autosave:
 			GameSettings.mark_first_stage_won()
 
 
 func skip() -> void:
+	_move_learner = null
 	for step: String in TutorialContent.STEPS:
 		_finish_step(step)
-	_mark(TutorialContent.SECOND_ALLY)
+	_tell_free = false
+	# 남은 안내까지 끄고 싶은 사람에게 끄는 곳을 알린다. 전투 준비 화면에서 건너뛰었으면 첫 아군 턴에 보인다.
+	_tell_switch = true
 	skipped.emit()
 
 
@@ -185,26 +208,11 @@ func reaction_closed() -> void:
 		_refresh()
 
 
-## 플레이어가 위협 범위를 스스로 켰다. 안내가 더 필요 없다.
-func threat_used() -> void:
-	_mark(TutorialContent.THREAT)
-	for key: String in _turn_hints.keys():
-		if _turn_hints[key] == TutorialContent.THREAT:
-			_turn_hints[key] = ""
-	_refresh()
-
-
-## 첫 정비 화면의 안내 문구. 이미 봤으면 빈 문자열이다.
-func take_preparation_hint() -> String:
-	if is_seen(TutorialContent.PREPARATION):
-		return ""
-	_mark(TutorialContent.PREPARATION)
-	return TutorialContent.HINTS[TutorialContent.PREPARATION]
-
-
 func _finish_step(step: String) -> void:
+	var had_steps: bool = not TutorialContent.STEPS.all(is_seen)
+	_mark(step)
 	if _first_stage:
-		_mark(step)
+		_tell_free = _tell_free or had_steps and TutorialContent.STEPS.all(is_seen)
 
 
 func _mark(id: String) -> void:
@@ -234,7 +242,6 @@ func _refresh() -> void:
 		return
 	_step = _pick_step(actor)
 	if not _step.is_empty():
-		_guided_turn = _turn_key(actor)
 		if _dice_view.visible:
 			# 방금 굴린 결과를 읽을 때까지 안내 창이 덮지 않는다. 사라지면 `_process`가 다시 보인다.
 			overlay.hide_all()
@@ -250,14 +257,24 @@ func _refresh() -> void:
 		_waits_for_dice = true
 		return
 	var hint: String = _pick_hint(actor)
-	if hint.is_empty():
+	if hint.is_empty() or (hint == TutorialContent.ROLL_MODE and _roll_plain):
 		overlay.hide_all()
 	else:
-		overlay.show_hint(_hint_text(hint, actor), TutorialOverlay.PANEL_TOP, _hint_marks(hint, actor))
+		overlay.show_hint(TutorialContent.ROLL_NEAR if hint == TutorialContent.ROLL_MODE and _roll_near_enemy else TutorialContent.HINTS[hint])
 
 
 ## 카메라와 버튼이 움직여도 밝은 구멍과 테두리가 따라간다.
 func _process(_delta: float) -> void:
+	if _revision != GameSettings.tutorial_revision:
+		# 일시정지 메뉴의 설정이나 도움말에서 튜토리얼을 끄거나 다시 켰다.
+		_read_seen()
+		_turn_hints.clear()
+		_tell_switch = false
+		if _input_open.call():
+			switched.emit()
+		else:
+			_refresh()
+		return
 	if _step.is_empty():
 		if _dice_view.visible:
 			_waits_for_dice = _waits_for_dice or overlay.panel.visible
@@ -265,10 +282,6 @@ func _process(_delta: float) -> void:
 			return
 		if _waits_for_dice:
 			_refresh()
-			return
-		var hint: String = _turn_hints.get(_turn_key(_turns.current_unit), "") if _turns.current_unit != null else ""
-		if overlay.panel.visible and not _reacting and not hint.is_empty():
-			overlay.set_spots(_hint_marks(hint, _turns.current_unit))
 		return
 	if _step == TutorialContent.GOAL:
 		if _shows_goal():
@@ -314,8 +327,8 @@ func _turn_chips(actor: CombatUnit) -> Array[TutorialOverlay.Chip]:
 ## 누를 곳을 밝히고 그 칸을 가리는 앞쪽 장식을 비쳐 보이게 한다.
 func _light_spots(actor: CombatUnit) -> void:
 	overlay.set_spots(_step_spots(actor))
-	if _step == TutorialContent.MOVE and _selection.preview_path.is_empty() and not _picks_landing():
-		overlay.set_message(TutorialContent.MOVE_ANYWHERE if overlay.spots().is_empty() else _move_text(actor))
+	if _step == TutorialContent.MOVE and _selection.preview_path.is_empty() and not _picks_landing() and not _other_action_chosen(actor):
+		overlay.set_message(TutorialContent.MOVE_ANYWHERE if overlay.spots().is_empty() else TutorialContent.MOVE_FIRST)
 	elif _step == TutorialContent.ATTACK:
 		# 화면을 옮기면 보이는 상대가 거미에서 상자로 바뀔 수 있다. 문구도 밝힌 상대를 따라간다.
 		overlay.set_message(_step_text(actor))
@@ -334,6 +347,9 @@ func _light_spots(actor: CombatUnit) -> void:
 func _pick_step(actor: CombatUnit) -> String:
 	if not _first_stage or _turns.round_number > TutorialContent.LAST_ROUND:
 		return ""
+	# 안내보다 먼저 적을 겨눴으면 그 공격을 이어서 알린다. 이동은 그다음에 알린다.
+	if not is_seen(TutorialContent.ATTACK) and _picked_target(actor) != null and _can_do(TutorialContent.ATTACK, actor):
+		return TutorialContent.ATTACK
 	for step: String in TutorialContent.STEPS:
 		if step != TutorialContent.GOAL and not is_seen(step) and _can_do(step, actor):
 			return step
@@ -357,7 +373,7 @@ func _practice_skill(actor: CombatUnit) -> String:
 	return TutorialContent.PRACTICE_SKILLS.get(actor.kind, "")
 
 
-## 버튼을 고른 뒤 자신의 칸을 눌러야 하는 스킬인지(돌갑옷).
+## 버튼을 고른 뒤 자신의 칸을 눌러야 하는 스킬인지(모래갑옷).
 func _aims_self(skill: String) -> bool:
 	return CombatActionRules.target_mode(skill) == CombatActionRules.TargetMode.AIM_CELL
 
@@ -441,7 +457,7 @@ func _advised_cells(actor: CombatUnit) -> Array[Vector2i]:
 	var scores: Dictionary[Vector2i, int] = {}
 	var costs: Dictionary[Vector2i, int] = _actions.reachable_cells(actor)
 	for cell: Vector2i in costs:
-		if cell in _actions.grid.water_cells or not _actions.move_reactors(actor, _actions.grid.path_to(actor, cell)).is_empty():
+		if _actions.grid.is_water(cell) or not _actions.move_reactors(actor, _actions.grid.path_to(actor, cell)).is_empty():
 			continue
 		# 한 칸은 이동했다는 느낌이 약하고 멀면 길이 복잡하다. 두 칸쯤이 알아보기 쉽다.
 		var score: int = -absi(costs[cell] - 2) * 10
@@ -483,18 +499,12 @@ func _nearest_enemy_distance(cell: Vector2i) -> int:
 	return nearest
 
 
-## 지금 단계의 조작이 아닌 다른 동작을 골라 두었는지.
+## 지금 단계의 조작이 아닌 다른 동작을 골라 두었는지. 이동 단계에서는 적을 겨눈 것도 그렇다.
 func _other_action_chosen(actor: CombatUnit) -> bool:
+	if _step == TutorialContent.MOVE and _picked_target(actor) != null:
+		return true
 	return _selection.action_explicit and not (_is_basic_selected(actor)
 		or (_step == TutorialContent.SKILL and _selection.selected_action == _practice_skill(actor)))
-
-
-## 권하는 칸과 그 칸으로 가는 까닭.
-func _move_text(actor: CombatUnit) -> String:
-	var cell: Vector2i = _advised_cell(actor)
-	if _practice_enemy(actor, cell) != null:
-		return TutorialContent.MOVE_TO_ENEMY
-	return TutorialContent.MOVE_TO_CRATE if _practice_prop(actor, cell) != null else TutorialContent.MOVE_FIRST
 
 
 ## 점프나 무빙샷의 착지 칸을 고르는 중인지. 착지는 좌클릭으로 정하므로, 걷기의 우클릭 안내를 따르면 고른 도약이 풀린다.
@@ -502,19 +512,39 @@ func _picks_landing() -> bool:
 	return _selection.selected_action in ["jump", "moving_shot"]
 
 
+## 안내와 다른 동작을 골랐을 때 그 동작을 쓰는 법. 단계는 무엇을 쓰든 끝나므로 되돌아오라고 하지 않는다.
+func _chosen_action_text(actor: CombatUnit) -> String:
+	if _picked_target(actor) != null:
+		return TutorialContent.ATTACK_AGAIN
+	if _selection.preview_target != null or _selection.preview_prop != null or _selection.preview_cell != NO_CELL \
+			or not _selection.preview_path.is_empty():
+		return TutorialContent.SKILL_ON_SELF_AGAIN
+	match CombatActionRules.target_mode(_selection.selected_action):
+		CombatActionRules.TargetMode.SELF, CombatActionRules.TargetMode.NONE:
+			return TutorialContent.SKILL_AGAIN
+		CombatActionRules.TargetMode.TARGET_UNIT:
+			var action: String = _selection.selected_action
+			return (TutorialContent.AIM_UNIT if _actions.units.any(func(unit: CombatUnit) -> bool: return _actions.can_target(actor, unit, action))
+				else TutorialContent.NO_TARGET)
+	return TutorialContent.AIM_CELL
+
+
 func _step_text(actor: CombatUnit) -> String:
-	if _step in [TutorialContent.ATTACK, TutorialContent.SKILL] and _other_action_chosen(actor):
-		return TutorialContent.OTHER_ACTION
+	if _step in [TutorialContent.MOVE, TutorialContent.ATTACK, TutorialContent.SKILL] and _other_action_chosen(actor):
+		return _chosen_action_text(actor)
 	match _step:
 		TutorialContent.MOVE:
 			if _picks_landing():
-				return TutorialContent.OTHER_ACTION
-			return _move_text(actor) if _selection.preview_path.is_empty() else TutorialContent.MOVE_AGAIN % actor.get_movement()
+				return _chosen_action_text(actor)
+			return TutorialContent.MOVE_FIRST if _selection.preview_path.is_empty() else TutorialContent.MOVE_AGAIN
 		TutorialContent.ATTACK:
-			var picked: bool = _picked_target(actor) != null
-			if _attack_target(actor) is CombatUnit:
-				return TutorialContent.ENEMY_AGAIN if picked else TutorialContent.ENEMY_FIRST
-			return TutorialContent.CRATE_AGAIN if picked else TutorialContent.CRATE_FIRST
+			if _picked_target(actor) != null:
+				var aimed: CombatUnit = _picked_target(actor) as CombatUnit
+				if aimed == null:
+					return TutorialContent.ATTACK_AGAIN
+				var ability: CombatUnit.Ability = CombatActionRules.hit_ability(actor, CombatActionRules.basic_attack(actor))
+				return TutorialContent.ATTACK_ROLL % [actor.get_ability_sides(ability), aimed.get_armor_class()]
+			return TutorialContent.ENEMY_FIRST if _attack_target(actor) is CombatUnit else TutorialContent.CRATE_FIRST
 		TutorialContent.SKILL:
 			var skill: String = _practice_skill(actor)
 			if _selection.selected_action != skill:
@@ -656,7 +686,10 @@ func _turn_key(actor: CombatUnit) -> String:
 func _pick_hint(actor: CombatUnit) -> String:
 	var id: String = _due_hint(actor)
 	if not id.is_empty():
-		_mark(id)
+		if id in TutorialContent.STEPS:
+			_told_steps[id] = true
+		if not (_first_stage and id in TutorialContent.STEPS):
+			_mark(id)
 		_turn_hints[_turn_key(actor)] = id
 	return id
 
@@ -672,64 +705,80 @@ func _due_hint(actor: CombatUnit) -> String:
 	return ""
 
 
-func _hint_text(id: String, actor: CombatUnit) -> String:
-	match id:
-		TutorialContent.SECOND_ALLY:
-			return TutorialContent.HINTS[id] % actor.get_short_name()
-		TutorialContent.ROLL_MODE:
-			return TutorialContent.ROLL_NEAR if _roll_near_enemy else TutorialContent.HINTS[id]
-	return TutorialContent.HINTS[id]
-
-
-## 한 줄 안내가 말하는 곳. 어둡게 하지 않고 금색 테두리만 두른다.
-func _hint_marks(id: String, actor: CombatUnit) -> Array[TutorialOverlay.Spot]:
-	var marks: Array[TutorialOverlay.Spot] = []
-	match id:
-		TutorialContent.SECOND_ALLY:
-			var strip: TutorialOverlay.Spot = TutorialOverlay.Spot.new()
-			for group: Node in _hud.order_bar.get_children():
-				var area: Rect2 = (group as Control).get_global_rect()
-				strip.rect = area if strip.rect.size == Vector2.ZERO else strip.rect.merge(area)
-			strip.rect = strip.rect.intersection((_hud.get_node("OrderScroll") as Control).get_global_rect()).grow(1.0)
-			marks.append(strip)
-		TutorialContent.THREAT:
-			marks.append(_control_spot(_hud.threat_button))
-		TutorialContent.SKILL_INFO:
-			var skill: String = _practice_skill(actor)
-			if not skill.is_empty() and _hud.action_button(skill).visible:
-				marks.append(_skill_spot(skill))
-	for mark: TutorialOverlay.Spot in marks:
-		mark.pressed_here = true
-		mark.arrow = id == TutorialContent.SKILL_INFO
-	return marks
-
-
-## 고른 공격의 미리보기에 유리나 불리가 보이는지와 그 까닭. 쐐기돌은 칸을 겨누지만 미리보기에 유리·불리를 보인다.
+## 고른 공격의 미리보기에 유리나 불리가 보이는지와 그 까닭. 쐐기돌·재주 화살·휩쓸기는 칸을 겨누지만 맞을 유닛 옆에 유리·불리를 보인다.
 func _read_roll(preview: CombatSelection.Preview) -> void:
 	var attack: CombatChecks.AttackPreview = preview.attack_preview if preview.preview_target != null else null
 	var actor: CombatUnit = _turns.current_unit
+	for shown: CombatChecks.AttackPreview in preview.chances.values():
+		if attack == null or attack.mode == CombatChecks.RollMode.NORMAL:
+			attack = shown
 	if attack == null and actor != null and actor.is_ally:
 		var aimed: CombatUnit = _picked_target(actor) as CombatUnit
 		if aimed != null:
 			attack = _actions.grid.attack_preview(actor, aimed, CombatActionRules.basic_attack(actor))
 	_roll_biased = attack != null and attack.blocked_reason.is_empty() and attack.mode != CombatChecks.RollMode.NORMAL
+	_roll_plain = attack != null and not attack.is_blocked() and attack.mode == CombatChecks.RollMode.NORMAL
 	if _roll_biased:
 		# 그 턴에 미리보기를 거두어도 안내 문구가 바뀌지 않게, 유리·불리가 보일 때만 새로 읽는다.
-		_roll_near_enemy = attack.mode == CombatChecks.RollMode.DISADVANTAGE and tr("옆에 적") in attack.reasons
+		_roll_near_enemy = attack.mode == CombatChecks.RollMode.DISADVANTAGE and tr("주변 적") in attack.reasons
 
 
 func _hint_applies(id: String, actor: CombatUnit) -> bool:
+	if id in TutorialContent.STEPS:
+		return (_is_missed() and not _told_steps.has(id) and _can_do(id, actor)
+			and (id != TutorialContent.ATTACK or _practice_enemy(actor, actor.cell) != null))
 	match id:
+		TutorialContent.SWITCH:
+			return _tell_switch
+		TutorialContent.FREE:
+			# 건너뛰었으면 SWITCH가 대신 뜬다.
+			return _tell_free
 		TutorialContent.OPPORTUNITY:
 			return _path_warned
 		TutorialContent.ROLL_MODE:
 			return _roll_biased
-		TutorialContent.SECOND_ALLY:
-			return (_first_stage and _turns.round_number == 1 and _ally_turn_ended
-				and _guided_turn != _turn_key(actor))
-		TutorialContent.SKILL_INFO:
-			return _turns.round_number >= TutorialContent.SKILL_INFO_ROUND
-		TutorialContent.THREAT:
-			# 1-1의 거미는 한 턴에 거의 모든 칸에 닿아 볼 것이 없다. 물러설 자리가 있는 1-2부터 보인다.
-			return not _first_stage
+		TutorialContent.DOWNED:
+			return _actions.units.any(func(unit: CombatUnit) -> bool: return unit.is_ally and not unit.is_summon() and unit.hit_points <= 0)
+		TutorialContent.PIT:
+			return _knows_basics() and _can_push_into_pit(actor)
+		TutorialContent.ROCK:
+			return _knows_basics() and _can_hit_rock(actor)
 	return false
+
+
+## 따라 하기 단계를 보이는 때가 지났는지. 그때까지 해 보지 않은 조작은 화면을 어둡게 하지 않고 한 줄로만 한 번 알린다.
+func _is_missed() -> bool:
+	return not _first_stage or _turns.round_number > TutorialContent.LAST_ROUND
+
+
+## 이번 턴에 갈 수 있는 칸에서 적을 낭떠러지로 밀 수 있는지.
+func _can_push_into_pit(actor: CombatUnit) -> bool:
+	var grid: CombatGrid = _actions.grid
+	if grid.pits.is_empty() or actor == null or not _actions.can_use(actor, "shove"):
+		return false
+	var stands: Array[Vector2i] = _stands(actor)
+	return _actions.units.any(func(unit: CombatUnit) -> bool:
+		return (not unit.is_ally and unit.hit_points > 0 and not unit.stealthed and not unit.is_push_immune()
+			and stands.any(func(from: Vector2i) -> bool:
+				return (grid.are_surrounding(from, unit.cell) and grid.pits.has(grid.push_destination(from, unit.cell))
+					and not grid.is_corner_blocked(unit.cell, grid.push_destination(from, unit.cell))))))
+
+
+## 이번 턴에 갈 수 있는 칸에서 바위를 공격할 수 있는지.
+func _can_hit_rock(actor: CombatUnit) -> bool:
+	if actor == null or actor.action_left <= 0:
+		return false
+	var rocks: Array = _actions.get_props().filter(func(prop: CombatGrid.Prop) -> bool: return prop.kind == TutorialContent.ROCK)
+	return not rocks.is_empty() and _stands(actor).any(func(from: Vector2i) -> bool:
+		return rocks.any(func(rock: CombatGrid.Prop) -> bool: return _can_hit_prop(actor, rock, from)))
+
+
+func _stands(actor: CombatUnit) -> Array[Vector2i]:
+	var stands: Array[Vector2i] = [actor.cell]
+	stands.append_array(_actions.reachable_cells(actor).keys())
+	return stands
+
+
+## 1-1의 첫 라운드는 이동과 공격을 익히는 데 쓴다. 맵의 다른 것은 그다음에 알린다.
+func _knows_basics() -> bool:
+	return not _first_stage or _turns.round_number >= TutorialContent.MAP_HINT_ROUND

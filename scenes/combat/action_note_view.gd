@@ -48,7 +48,7 @@ func show_note(note: CombatActionNote) -> void:
 func _title_row(note: CombatActionNote) -> HBoxContainer:
 	var items: Array[Control] = []
 	if not note.action.is_empty():
-		items.append(UiType.icon(CombatActionRules.icon_of(note.action), ICON_SIZE))
+		items.append(UiType.icon(CombatActionRules.icon_of(note.action, note.actor), ICON_SIZE))
 	items.append(UiType.wrapped(UiType.subject(note.title)))
 	return UiType.row(items, 4)
 

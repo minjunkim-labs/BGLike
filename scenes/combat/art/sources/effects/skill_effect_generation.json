@@ -3,7 +3,7 @@
   "generator": {
     "tool": "draw_skill_effects.py",
     "mode": "pixels placed by code; no generative model, no input image, no external effect pack. pixelfx (MIT) was compared and not used (docs/design/pixel-art.md, 스킬 효과 절)",
-    "date": "2026-11-18; redrawn 2026-12-22 (#967)",
+    "date": "2026-11-18; redrawn 2026-12-22 (#967); sweep_wide_* added 2026-12-31 (#1224)",
     "command": "python3 scenes/combat/art/sources/effects/draw_skill_effects.py scenes/combat/art/effects"
   },
   "spec": {
@@ -226,6 +226,80 @@
         [255, 229, 154]
       ],
       "placement": "Used when the facing cell is above the caster on screen. flip_h for left."
+    },
+    "sweep_wide_front": {
+      "canvas": [288, 144],
+      "frames": [
+        {
+          "file": "sweep_wide_front/000.png",
+          "brief": "The blade trail starts at the left with a pointed head."
+        },
+        {
+          "file": "sweep_wide_front/001.png",
+          "brief": "The trail reaches four fifths of the arc."
+        },
+        {
+          "file": "sweep_wide_front/002.png",
+          "brief": "Full crescent, sparks leave the outer edge."
+        },
+        {
+          "file": "sweep_wide_front/003.png",
+          "brief": "The tail catches up and the trail thins."
+        },
+        {
+          "file": "sweep_wide_front/004.png",
+          "brief": "Right half only, thin."
+        },
+        {
+          "file": "sweep_wide_front/005.png",
+          "brief": "Last sliver at the right with scattered sparks."
+        }
+      ],
+      "palette": [
+        [9, 11, 14],
+        [160, 106, 48],
+        [229, 169, 82],
+        [242, 233, 216],
+        [255, 229, 154]
+      ],
+      "placement": "Centered on the caster's feet; used when the facing cell is below the caster on screen. flip_h for left."
+    },
+    "sweep_wide_back": {
+      "canvas": [288, 144],
+      "frames": [
+        {
+          "file": "sweep_wide_back/000.png",
+          "brief": "The blade trail starts at the left with a pointed head. Mirrored top to bottom."
+        },
+        {
+          "file": "sweep_wide_back/001.png",
+          "brief": "The trail reaches four fifths of the arc. Mirrored top to bottom."
+        },
+        {
+          "file": "sweep_wide_back/002.png",
+          "brief": "Full crescent, sparks leave the outer edge. Mirrored top to bottom."
+        },
+        {
+          "file": "sweep_wide_back/003.png",
+          "brief": "The tail catches up and the trail thins. Mirrored top to bottom."
+        },
+        {
+          "file": "sweep_wide_back/004.png",
+          "brief": "Right half only, thin. Mirrored top to bottom."
+        },
+        {
+          "file": "sweep_wide_back/005.png",
+          "brief": "Last sliver at the right with scattered sparks. Mirrored top to bottom."
+        }
+      ],
+      "palette": [
+        [9, 11, 14],
+        [160, 106, 48],
+        [229, 169, 82],
+        [242, 233, 216],
+        [255, 229, 154]
+      ],
+      "placement": "The same trail at more than twice the size for an absolute success. Used when the facing cell is above the caster on screen. flip_h for left."
     }
   },
   "glows": {
@@ -298,6 +372,32 @@
         "sweep_back_glow/005.png"
       ],
       "canvas": [128, 64],
+      "brief": "Gold light that follows the trail."
+    },
+    "sweep_wide_front_glow": {
+      "colour": [229, 169, 82],
+      "frames": [
+        "sweep_wide_front_glow/000.png",
+        "sweep_wide_front_glow/001.png",
+        "sweep_wide_front_glow/002.png",
+        "sweep_wide_front_glow/003.png",
+        "sweep_wide_front_glow/004.png",
+        "sweep_wide_front_glow/005.png"
+      ],
+      "canvas": [288, 144],
+      "brief": "Gold light that follows the trail."
+    },
+    "sweep_wide_back_glow": {
+      "colour": [229, 169, 82],
+      "frames": [
+        "sweep_wide_back_glow/000.png",
+        "sweep_wide_back_glow/001.png",
+        "sweep_wide_back_glow/002.png",
+        "sweep_wide_back_glow/003.png",
+        "sweep_wide_back_glow/004.png",
+        "sweep_wide_back_glow/005.png"
+      ],
+      "canvas": [288, 144],
       "brief": "Gold light that follows the trail."
     }
   }

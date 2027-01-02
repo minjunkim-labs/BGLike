@@ -321,7 +321,7 @@ func _test_spiderling_placement_and_turns() -> void:
 	for index: int in range(units.size()):
 		var unit: CombatUnit = units[index]
 		_check(unit.initiative_roll == rolls[index] and unit.get_initiative() == rolls[index],
-			"1막 1스테이지는 주사위 레벨과 장비 민첩 가감이 모두 0이라 각 유닛의 원래 눈과 이니셔티브가 지정한 눈과 같다")
+			"1막 1스테이지는 장비 민첩 가감이 0이라 각 유닛의 원래 눈과 이니셔티브가 지정한 눈과 같다")
 	var actions: CombatActions = battle.get("actions") as CombatActions
 	for index: int in range(2, 8):
 		_check(turns.current_unit == units[index] and units[index].action_left == 1,
@@ -430,7 +430,7 @@ func _test_mother_stages() -> void:
 			"실제 AI가 만든 새끼를 장면·점유 칸·대기 중 턴에 함께 연결")
 		var portraits: Dictionary = (battle.get_node("UI/TurnHud") as CombatTurnHud).get("_portraits")
 		var tooltip: String = (portraits[child] as Button).tooltip_text
-		_check(tooltip == child.get_display_name() + "\n상태: 독 면역", "생성한 새끼의 초상은 가짜 주사위 없이 이름과 특성만 보인다: " + tooltip)
+		_check(tooltip.is_empty() and (portraits[child] as Button).accessibility_name == child.get_display_name(), "생성한 새끼의 초상도 이름 상자 없이 접근성 이름만 가진다: " + tooltip)
 		var loot: CombatLoot = battle.get("loot") as CombatLoot
 		# 검사용으로 드랍 풀을 물약 하나로 좁힌다. 카탈로그 조회는 그대로 둔다.
 		loot._data["extra_drop_chance"] = 1.0
@@ -590,11 +590,29 @@ func _test_enemy_turn_speed() -> void:
 		turns.end_turn()
 	var stuck: CombatUnit = turns.current_unit
 	stuck.movement_left = 0
-	# 대기 타이머를 기다리지 않으면 호출이 반환될 때 이미 턴이 끝나 있다.
-	battle.call("_play_enemy_turn", stuck)
+	# 아무것도 하지 못한 적도 누구의 차례였고 왜 쉬었는지 볼 만큼 머문다.
+	var hud: CombatTurnHud = battle.get_node("UI/TurnHud") as CombatTurnHud
+	var presentation: CombatPresentation = battle.get("presentation") as CombatPresentation
+	await _check_idle_turn(battle, stuck, "이동 불가", func() -> void: battle.call("_play_enemy_turn", stuck))
 	_check(not stuck.is_ally and stuck.kind == CombatUnit.Kind.SPIDERLING
-		and not battle.get("_enemy_turn_running") and turns.current_unit != stuck,
-		"갈 곳이 막혀 이동도 공격도 하지 않은 새끼 거미 턴은 기다리지 않음")
+		and not battle.get("_enemy_turn_running") and turns.current_unit != stuck, "까닭을 보인 뒤 차례를 넘김")
+	# 기절해 건너뛴 턴도 그 유닛을 비추고 까닭을 보인 다음 넘어간다.
+	var stunned: CombatUnit = turns.current_unit
+	stunned.is_stunned = true
+	battle.call("_on_turn_skipped", stunned)
+	await _check_idle_turn(battle, stunned, "기절", func() -> void:
+		battle.call("_show_skipped_turns")
+		_check(battle.call("_acting_unit") == stunned and (battle.get("actions") as CombatActions).busy, "건너뛴 턴을 보이는 동안 다른 유닛은 움직이지 않음"))
+	_check(battle.get("_skip_shown") == null and not (battle.get("actions") as CombatActions).busy, "건너뛴 턴을 보인 뒤 입력이 풀림")
+	_check(not hud.note_tag.visible and presentation.feedback_popups().is_empty(), "까닭은 다 보인 뒤 사라지고 피해 팝업은 쓰지 않음")
+	# 표가 떠 있는 동안 유닛이 지워지면 표도 스스로 사라진다.
+	var gone: CombatUnit = (load("res://scenes/combat/unit.tscn") as PackedScene).instantiate() as CombatUnit
+	stunned.get_parent().add_child(gone)
+	hud.note_tag.show_note(gone, "대기")
+	_check(hud.note_tag.visible, "까닭 표를 띄움")
+	gone.free()
+	await process_frame
+	_check(not hud.note_tag.visible, "유닛이 없어지면 까닭 표도 사라짐")
 	main.queue_free()
 	await process_frame
 	var normal: Dictionary = await _play_three_one_rounds(false)
@@ -607,6 +625,28 @@ func _test_enemy_turn_speed() -> void:
 	_check(fast.msec * 4 < normal.msec * 3, "Space를 누르고 있으면 3-1 적 턴 시간이 4분의 3 아래로 줄어듦")
 	_check(fast.reaction_waits, "반응 확인 창이 열리면 가속을 멈추고 새로 누른 Space로도 선택하지 않음")
 	_check(fast.get("released", false), "적 턴 중 Space를 떼면 보통 속도로 돌아옴")
+
+
+## play로 연 쉰 턴이 까닭을 머리 위와 기록에 보이고, 읽을 시간(기본 초를 전체 속도로 바꾼 값)이 지난 뒤 끝나는지 본다.
+func _check_idle_turn(battle: Node2D, unit: CombatUnit, reason: String, play: Callable) -> void:
+	var hud: CombatTurnHud = battle.get_node("UI/TurnHud") as CombatTurnHud
+	# 기본 1.05초를 전체 속도 0.7로 나눈 1.5초.
+	var least: float = 1.5
+	# 장면을 연 긴 첫 프레임이 대기 시간에서 빠지지 않게 화면이 고르게 돌기 시작한 뒤 잰다.
+	for _frame: int in 5:
+		await process_frame
+	var started: int = Time.get_ticks_msec()
+	play.call()
+	var shown: bool = false
+	while battle.get("_enemy_turn_running") or battle.get("_skip_shown") != null:
+		shown = shown or (hud.note_tag.visible and hud.note_tag.shown_text() == reason)
+		if Time.get_ticks_msec() - started > 10000:
+			break
+		await process_frame
+	var seconds: float = (Time.get_ticks_msec() - started) / 1000.0
+	_check(shown, "쉰 까닭을 유닛 위에 띄움: " + reason)
+	_check(seconds >= least - 0.05 and seconds < 10.0, "쉰 턴도 읽을 시간만큼 머묾: %s %.2f초" % [reason, seconds])
+	_check("%s 턴 넘김: %s" % [unit.get_display_name(), reason] in "\n".join(PackedStringArray(hud.log_lines())), "쉰 까닭을 기록에 남김: " + reason)
 
 
 ## 아군이 먼저, 적은 배치 순서로 행동하는 3-1을 준비한다.
@@ -897,7 +937,6 @@ func _test_act_progress() -> void:
 		"승리 기록은 스테이지마다 드랍을 한 번만 굴림")
 	progress.begin_stage()
 	_check(progress.rewards.is_empty(), "다음 스테이지 시작에서 드랍 비움")
-	_test_party_level_rules()
 	_test_stage_gold()
 
 
@@ -922,32 +961,6 @@ func _test_stage_gold() -> void:
 	progress.begin_stage()
 	progress.record_victory(loot, 0, dice)
 	_check(loot.gold == CombatLoot.CURRENCY_LIMIT, "저장이 받아들이는 상한을 넘겨 받지 않음")
-
-
-## 파티 주사위 레벨(#477): 막의 마지막 스테이지를 이길 때만 +1.
-func _test_party_level_rules() -> void:
-	var progress: CombatActProgress = CombatActProgress.new(9)
-	var loot: CombatLoot = CombatLoot.new()
-	var dice: CombatDice = CombatDice.new()
-	dice.seed = 11
-	_check(progress.level == 0, "새 게임은 레벨 0")
-	progress.begin_stage()
-	progress.record_victory(loot, 1, dice)
-	_check(progress.level == 0, "막의 첫 스테이지 승리는 레벨을 올리지 않음")
-	progress.stage_index = 2
-	progress.begin_stage()
-	progress.record_victory(loot, 1, dice)
-	progress.record_victory(loot, 1, dice)
-	_check(progress.level == 1, "1막 마지막 스테이지 승리로 +1, 같은 승리를 다시 기록해도 한 번")
-	progress.stage_index = 5
-	progress.begin_stage()
-	progress.record_victory(loot, 1, dice)
-	_check(progress.level == 2, "2막 마지막 스테이지 승리로 2")
-	var saved: Dictionary = progress.save_state()
-	_check(saved.level == 2, "저장 본문에 파티 레벨")
-	var loaded: CombatActProgress = CombatActProgress.new(9)
-	loaded.load_state(saved)
-	_check(loaded.level == 2, "저장한 레벨을 복원")
 
 
 func _win(battle: Node2D) -> void:
@@ -1064,17 +1077,13 @@ func _test_act_change(battle: Node2D) -> void:
 	_check(hud.progress_label.text == "1막 · 3스테이지", "1-2에서1-3 진행")
 	_check((battle.get_node("Map") as TileMapLayer).get_used_cells().size() == 196,
 		"다음 스테이지 데이터가 이전 맵 크기를 덮어씀")
-	var level_party: Array[CombatUnit] = battle.get("party")
-	_check(battle.progress.level == 0 and level_party[0].dice_level == 0 and level_party[0].get_max_hit_points() == 11,
-		"1막 클리어 전 파티 레벨 0, 전사 최대 HP 11")
-	level_party[0].hit_points = 7
+	var party_before: Array[CombatUnit] = battle.get("party")
+	var max_hit_points: int = party_before[0].get_max_hit_points()
+	party_before[0].hit_points = 7
 	_win(battle)
-	_check(battle.progress.level == 1 and level_party.all(func(unit: CombatUnit) -> bool: return unit.dice_level == 1),
-		"1막 마지막 스테이지 승리 직후 파티 레벨 1이 모든 아군에 적용")
-	_check(level_party[0].get_max_hit_points() == 17 and level_party[1].get_max_hit_points() == 13
-		and level_party[0].hit_points == 13 and level_party[0].get_ability_modifier(CombatUnit.Ability.STRENGTH) == 1
-		and CombatUnit.ability_text(level_party[0], CombatUnit.Ability.STRENGTH) == "힘 d20 +1",
-		"정비 화면의 최대 HP 17·13, 잃은 HP 유지(7 → 13), 패널 표기 힘 d20 +1")
+	_check(party_before[0].hit_points == 7 and party_before[0].get_max_hit_points() == max_hit_points
+		and CombatUnit.ability_text(party_before[0], CombatUnit.Ability.STRENGTH) == "힘 d20",
+		"막을 깨도 HP와 주사위는 그대로")
 	var expected_bag: Array[Dictionary] = battle.loot.bag.duplicate(true)
 	expected_bag.append_array(battle.progress.rewards)
 	_check(hud.result_button.text == "보상 확인", "막 마지막 전투도 보상 확인 안내")
@@ -1088,11 +1097,12 @@ func _test_act_change(battle: Node2D) -> void:
 	battle.hub_screen.leave_button.pressed.emit()
 	_check(preparation.continue_button.text == "다음 막 시작", "거점 뒤 정비의 다음 막 안내")
 	preparation.continue_button.pressed.emit()
+	preparation.discard_dialog.confirmed.emit()
 	await process_frame
 	_check(hud.progress_label.text == "2막 · 1스테이지", "1-3 승리 뒤2-1 진행")
 	_check(battle.loot.bag == expected_bag, "다음 막 시작은 미수령 보상을 더한 공용 가방 보존")
 	_check_enemy_values(battle, 2)
-	_check(battle.progress.level == 1 and level_party[0].hit_points == 17, "2막 시작에도 레벨 1 유지, 막 시작 회복은 새 최대 HP")
+	_check(party_before[0].hit_points == max_hit_points, "막 시작에 최대 HP까지 회복")
 	_check((battle.get("turns") as CombatTurns).ordered_units.size() == 9,
 		"새 막에서 전투 불능 아군 부활과 적 재배치")
 	var party: Array[CombatUnit] = battle.get("party")
@@ -1137,9 +1147,9 @@ func _test_usage_text(battle: Node2D) -> void:
 	var actions: CombatActions = battle.get("actions") as CombatActions
 	var party: Array[CombatUnit] = battle.get("party")
 	_check("HP를 1d10+1 회복" in hud.action_details(actions, party[0], "second_wind")
-		and "막당" not in hud.action_details(actions, party[0], "second_wind"),
-		"스킬 호버에는 효과만 남기고 막당 횟수 줄 제거")
-	_check("회복: 2d4+2" in hud.action_details(actions, party[0], "potion")
+		and "막마다" not in hud.action_details(actions, party[0], "second_wind"),
+		"스킬 호버에는 효과만 남기고 막마다 횟수 줄 제거")
+	_check("회복: %d" % (party[0].get_ability_sides(CombatUnit.Ability.HEALTH) + 2) in hud.action_details(actions, party[0], "potion")
 		and "\n보유 물약" not in hud.action_details(actions, party[0], "potion"),
 		"물약 호버에는 효과만 남기고 보유 개수 줄 제거")
 

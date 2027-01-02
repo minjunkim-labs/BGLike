@@ -3,7 +3,7 @@ extends HBoxContainer
 ## 도움말의 스킬 탭. 직업마다 스킬 아이콘을 늘어놓고, 고른 스킬은 전투와 같은 설명 창(CombatSkillCard)으로 보인다.
 ## 설명을 여기서 따로 쓰지 않으므로 전투의 설명과 어긋나지 않는다. 수치는 장비가 없는 새 캐릭터의 값이다.
 
-const COMMON: Array[String] = ["shove", "jump", "potion", "oil_bottle"]
+const COMMON: Array[String] = ["shove", "jump", "potion", "mana_potion", "oil_bottle", "poison_fog_bottle", "water_bottle"]
 ## 사거리가 1인 유닛만 하는 반응. 세 직업 중에는 전사뿐이고, 직업 스킬 목록에는 없다.
 const EXTRA: Dictionary[CombatUnit.Kind, Array] = {CombatUnit.Kind.WARRIOR: ["opportunity"]}
 const ICON_SIZE: float = 24.0

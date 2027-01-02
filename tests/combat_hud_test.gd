@@ -12,6 +12,7 @@ func _run_tests() -> void:
 	await _open_battle()
 	_check("이니셔티브" not in hud.message_label.text, "전투 시작 로그에 이니셔티브 계산식 없음")
 	_test_warrior()
+	_test_map_tip()
 	await _test_ability_panel_tooltips()
 	await _test_action_tooltip_lazy()
 	await _test_cost_slot_and_face()
@@ -19,7 +20,7 @@ func _run_tests() -> void:
 	_test_passive_slot_and_number_colors()
 	await _test_resources()
 	_test_archer_and_enemy()
-	_test_reflex_dialog()
+	await _test_reflex_dialog()
 	_test_reaction_closed_by_direct_resolve()
 	await _test_archer_moving_shot_input()
 	await _test_log_and_status()
@@ -210,23 +211,24 @@ func _test_skill_icons() -> void:
 		and oil_icon != CombatActionRules.icon_of("potion"), "기름병 던지기는 물약을 빌리지 않고 전용 아이콘을 쓴다(#560)")
 
 
-## 패시브 아이콘(#517): 32px 원본이 16 논리px로 칸에 보이고 칸 크기·이름·설명은 그대로다.
+## 패시브 아이콘(#517, #1223): 스킬과 같은 48px 원본은 24, 32px 원본은 16 논리px로 칸에 보이고 칸 크기·이름·설명은 그대로다.
 func _test_passive_icons(passives: Dictionary) -> void:
 	for passive: String in CombatActionRules.PASSIVES:
 		var icon: Texture2D = CombatActionRules.passive_icon_of(passive)
-		_check(icon != null and icon.get_size() == Vector2(32, 32)
-			and icon.resource_path == "res://scenes/combat/art/icons/passives/%s.png" % passive,
-			"패시브 아이콘 32×32 원본: " + passive)
+		var redrawn: bool = ResourceLoader.exists("res://scenes/combat/art/icons/skills/%s.png" % passive)
+		_check(icon != null and icon.get_size() == Vector2.ONE * (48 if redrawn else 32)
+			and icon.resource_path == "res://scenes/combat/art/icons/%s/%s.png" % ["skills" if redrawn else "passives", passive],
+			"패시브 아이콘 원본: " + passive)
 		var button: Button = passives[passive]
 		_check(button.icon == icon and button.text.is_empty()
-			and button.get_theme_constant("icon_max_width") == CombatActionRules.PASSIVE_ICON_SIZE
+			and button.get_theme_constant("icon_max_width") == (24 if redrawn else 16)
 			and button.get_theme_color("icon_disabled_color") == Color.WHITE
 			and button.material == preload("res://scenes/combat/art/pixel_art.tres"),
-			"패시브 칸은 첫 글자 대신 16 논리px 아이콘과 도트 셰이더: " + passive)
-		_check(button.accessibility_name == CombatActionRules.PASSIVE_NAMES[passive]
-			and button.tooltip_text == CombatActionRules.PASSIVE_NAMES[passive] + "\n" + CombatActionRules.PASSIVE_EFFECTS[passive],
-			"패시브 칸 이름·설명 그대로: " + passive)
+			"패시브 칸은 첫 글자 대신 두 배로 줄인 아이콘과 도트 셰이더: " + passive)
+		_check(button.accessibility_name == CombatActionRules.PASSIVE_NAMES[passive], "패시브 칸 이름 그대로: " + passive)
 		if button.visible:
+			_check(button.tooltip_text == CombatActionRules.PASSIVE_NAMES[passive] + "\n" + CombatSkillGuide.summary(units[0], passive),
+				"패시브 칸 설명은 보이는 유닛의 것: " + passive)
 			# 숨은 칸은 갱신 때 건너뛰므로 스타일은 보이는 칸만 본다.
 			for state: String in ["normal", "hover", "pressed", "disabled"]:
 				var style: StyleBoxTexture = button.get_theme_stylebox(state) as StyleBoxTexture
@@ -263,11 +265,12 @@ func _test_spell_slot_tooltip() -> void:
 	hud.refresh_actions(actions, "keystone", actor)
 	var tip: String = hud.spell_slot_label.tooltip_text
 	_check(hud.spell_slot_label.visible and "마법 슬롯 2/3" in tip
-		and "개미지옥" in tip and "바위 썰매" in tip,
-		"마법 슬롯 호버에 남은 칸과 슬롯을 쓰는 두 스킬 표시: " + tip)
+		and "1칸 소모: 바위 썰매, 개미지옥 1턴 늘리기, 두 번째 집중" in tip,
+		"마법 슬롯 호버에 남은 칸과 슬롯을 쓰는 곳 표시: " + tip)
 	var badges: Dictionary = hud.get("_badges")
 	var costs: Dictionary = hud.get("_costs")
-	_check(not (badges["antlion"] as Label).visible and _cost_text(costs["antlion"]) == "★",
+	_check(not (badges["rock_sled"] as Label).visible and _cost_text(costs["rock_sled"]) == "★"
+		and (badges["antlion"] as Label).text == "×1" and _cost_text(costs["antlion"]).is_empty(),
 		"마법 슬롯 스킬은 ★만 표시하고 별과 같은 남은 횟수는 되풀이하지 않음")
 	await process_frame
 	await process_frame
@@ -370,17 +373,51 @@ func _test_ability_panel_tooltips() -> void:
 	units[0].weapon = {"stats": {"strength_modifier": 2}}
 	hud.show_unit(units[0])
 	await process_frame
-	var str_slot: CombatTurnHud.AbilitySlot = slots[CombatUnit.Ability.STRENGTH] as CombatTurnHud.AbilitySlot
-	_check(str_slot.die_label.get_parsed_text() == "힘 d20+2"
-		and str_slot.die_label.text.contains("[color=#70c76d]+2[/color]")
-		and str_slot.tooltip_text == "힘 · d20+2\n공격: 명중과 피해\n스킬: 밀치기\n내성: 만능팔, 개미지옥\n거리: 기름병 던지기",
-		"장비 가감이 있는 능력치 칸은 [아이콘] 힘 d20+2(초록)과 호버 '힘 · d20+2'를 표시한다: " + str_slot.tooltip_text)
+	var str_slot: CombatUnitCard.AbilitySlot = slots[CombatUnit.Ability.STRENGTH]
+	_check(str_slot.modifier_label.visible and str_slot.modifier_label.text == "+2"
+		and str_slot.modifier_label.get_theme_color("font_color") == CombatActionRules.GOOD_COLOR
+		and str_slot.tooltip_text == HoverTooltip.layered("힘 d20+2\n주사위: 6~24\n공격: 명중과 피해", "스킬: 밀치기\n내성: 만능팔, 개미지옥\n절대실패(20면 중 1면): 명중·내성 실패"),
+		"장비 가감은 주사위 뒤에 초록 +2, 설명은 나오는 눈과 쓰는 곳: " + str_slot.tooltip_text)
+	_check(str_slot.attack_mark.visible and slots.filter(func(slot: CombatUnitCard.AbilitySlot) -> bool: return slot.attack_mark.visible).size() == 1,
+		"기본 공격에 쓰는 능력치 하나에만 칼 표시")
 	var tooltip: HoverTooltip = hud.get("_tooltip") as HoverTooltip
 	str_slot.grab_focus()
 	tooltip.call("_update")
-	_check(tooltip.visible and tooltip.shown_text().begins_with("힘 · d20+2")
+	_check(tooltip.visible and "힘 d20+2" in tooltip.shown_text()
 		and hud.get_viewport_rect().encloses(tooltip.get_global_rect()),
-		"능력치 칸 포커스 시 화면 안에 능력치 이름 호버 설명을 띄운다")
+		"능력치 칸 포커스 시 화면 안에 능력치 이름 호버 설명을 띄운다: %s %s" % [tooltip.shown_text(), tooltip.get_global_rect()])
+	_check(tooltip.shown_text().ends_with("힘 d20+2  [F] 자세히\n주사위: 6~24\n공격: 명중과 피해"), "처음에는 핵심만 보임: " + tooltip.shown_text())
+	var detail_key: InputEventKey = InputEventKey.new()
+	detail_key.physical_keycode = KEY_F
+	detail_key.pressed = true
+	tooltip.call("_input", detail_key)
+	_check("힘 d20+2  [F] 접기\n" in tooltip.shown_text() and tooltip.shown_text().ends_with("\n스킬: 밀치기\n내성: 만능팔, 개미지옥\n절대실패(20면 중 1면): 명중·내성 실패"),
+		"F를 누르면 나머지 쓰임을 펼침: " + tooltip.shown_text())
+	tooltip.call("_input", detail_key)
+	_check("스킬:" not in tooltip.shown_text(), "F를 다시 누르면 접음: " + tooltip.shown_text())
+	var pad: InputEventJoypadButton = InputEventJoypadButton.new()
+	pad.button_index = JOY_BUTTON_Y
+	pad.pressed = true
+	tooltip.call("_input", pad)
+	_check("스킬:" in tooltip.shown_text(), "컨트롤러 Y로도 펼침")
+	(slots[CombatUnit.Ability.AGILITY] as Control).grab_focus()
+	tooltip.call("_update")
+	_check("민첩" in tooltip.shown_text() and "내성:" not in tooltip.shown_text(), "대상을 옮기면 접힘: " + tooltip.shown_text())
+	str_slot.grab_focus()
+	tooltip.call("_update")
+	var right_click: InputEventMouseButton = InputEventMouseButton.new()
+	right_click.button_index = MOUSE_BUTTON_RIGHT
+	right_click.pressed = true
+	right_click.position = str_slot.get_global_rect().get_center()
+	tooltip.call("_input", right_click)
+	_check("스킬:" in tooltip.shown_text(), "대상을 우클릭해도 펼침: " + tooltip.shown_text())
+	tooltip.pinned.show()
+	_check(tooltip.call("_toggle_pin", true) and tooltip.pinned.is_open() and "스킬:" not in tooltip.shown_text(), "스킬 설명을 고정한 채 대상을 우클릭하면 고정은 두고 접거나 펼침")
+	_check(tooltip.call("_toggle_pin", false) and not tooltip.pinned.is_open() and "스킬:" not in tooltip.shown_text(), "F는 고정한 창을 먼저 닫음")
+	tooltip.call("_toggle_pin", false)
+	str_slot.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_check(not tooltip.call("_toggle_pin", true) and "스킬:" in tooltip.shown_text(), "마우스를 받지 않는 대상(맵 위 유닛)의 우클릭은 빼앗지 않음")
+	str_slot.mouse_filter = Control.MOUSE_FILTER_STOP
 	str_slot.release_focus()
 	tooltip.hide()
 	var unit_panel: Control = hud.get_node("UnitDetails/UnitPanel") as Control
@@ -404,8 +441,8 @@ func _test_ability_panel_tooltips() -> void:
 	for unit: CombatUnit in units:
 		hud.show_unit(unit)
 		right_edges.append(details.position.x + details.size.x)
-	_check("Intelligence" in slots[3].die_label.get_parsed_text() and right_edges.max() <= hud.size.x - CombatTurnHud.DETAILS_MARGIN,
-		"영어 정보 패널도 화면 오른쪽 여백을 넘지 않음: %s" % [right_edges])
+	_check(slots.all(func(slot: CombatUnitCard.AbilitySlot) -> bool: return slot.icon_rect.visible and slot.die_label.visible and not slot.name_label.visible) and right_edges.max() <= hud.size.x - CombatTurnHud.DETAILS_MARGIN,
+		"영어는 능력치 이름을 빼고 그림과 주사위만 쓰고 화면 오른쪽 여백을 넘지 않음: %s" % [right_edges])
 	var enemy_turn: bool = hud.get("_current_enemy_turn")
 	var round_before: int = hud.get("_current_round")
 	hud.set("_current_round", 28)
@@ -447,14 +484,33 @@ func _test_warrior() -> void:
 	var badges: Dictionary = hud.get("_badges")
 	var costs: Dictionary = hud.get("_costs")
 	var titles: Array = hud.get("_titles")
-	_check(hud.unit_label.text == "아군 전사" and "HP 11/11" in hud.vitals_label.text
-		and "AC 7" in hud.vitals_label.text and "팔랑크스 AC +1" in hud.status_text()
-		and "3/3" in hud.vitals_label.text and "이동" not in hud.resource_label.get_parsed_text()
-		and not hud.actor_label.visible,
-		"현재 유닛 정보: HP·AC(민첩 d8 표준값 6 + 주사위 레벨 0 + 장비 민첩 가감 0 + 팔랑크스 1) 표시, 남은 이동 제거")
+	_check(hud.unit_label.text == "아군 전사" and "HP 11/11" in hud.stats_text()
+		and "AC 6" in hud.stats_text() and "팔랑크스 AC +3" in hud.status_text()
+		and "이동력 3/3" in hud.stats_text(),
+		"현재 유닛 정보: HP·AC(민첩 d8 단계 3 + 팔랑크스 3) 표시")
 	_check(hud.health_bar.value == 11, "현재 유닛 HP 바")
+	var shown: Array = hud.stat_cells.values().map(func(cell: CombatUnitCard.StatCell) -> String: return cell.value_label.text)
+	_check(shown == ["11/11", "6", "+0", "1칸", "3/3"], "수치 칸에 보이는 값: %s" % str(shown))
+	var titles_shown: Array = hud.stat_cells.values().map(func(cell: CombatUnitCard.StatCell) -> String: return (cell.get_node("Title") as Label).text)
+	_check(titles_shown == ["HP", "AC", "명중", "사거리", "이동력"], "수치마다 이름을 붙임: %s" % str(titles_shown))
+	var ac_label: Label = hud.stat_cells["ac"].value_label
+	var hit_label: Label = hud.stat_cells["attack"].value_label
+	_check(ac_label.get_theme_color("font_color") == CombatActionRules.GOOD_COLOR
+		and hit_label.get_theme_color("font_color") != CombatActionRules.GOOD_COLOR,
+		"걸린 효과(팔랑크스)로 오른 AC만 초록이고 명중 +0은 칠하지 않음")
+	units[0].weapon = {"stats": {"attack_bonus": 1}}
+	hud.show_unit(units[0])
+	_check(hit_label.text == "+1" and hit_label.get_theme_color("font_color") != CombatActionRules.GOOD_COLOR, "장비의 명중은 칠하지 않음")
+	units[0].battle_cry_bonus = 2
+	units[0].battle_cry_turns = 2
+	hud.show_unit(units[0])
+	_check(hit_label.text == "+3" and hit_label.get_theme_color("font_color") == CombatActionRules.GOOD_COLOR, "전투의 함성으로 오른 명중은 초록")
+	units[0].weapon = {}
+	units[0].battle_cry_bonus = 0
+	units[0].battle_cry_turns = 0
+	hud.show_unit(units[0])
 	_check_ability_slots(["d20", "d8", "d6", "d4", "d8", "d12"], "현재 전사의 능력치 주사위 표시")
-	_check("자연" not in hud.resource_label.get_parsed_text() and "정신" not in hud.resource_label.get_parsed_text(),
+	_check("자연" not in hud.stats_text() and "정신" not in hud.stats_text(),
 		"폐지한 능력치는 유닛 정보에서 제거")
 	var warrior_actions: Array[String] = ["attack", "sweep", "cross_slash", "battle_cry", "holy_veil", "steel_charge",
 		"shove", "opportunity", "counter"]
@@ -466,9 +522,15 @@ func _test_warrior() -> void:
 		_check(not (buttons[action] as Button).visible, "궁수·몬스터 동작 숨김: " + action)
 	_check(not buttons.has("mark") and not buttons.has("shock"), "옛 궁수 스킬 버튼 없음(#528)")
 	_check(not (buttons["second_wind"] as Button).visible, "아군 전사는 몬스터 전용 숨 고르기 숨김")
-	_check(not hud.is_stats_expanded() and hud.stats_toggle_button.text == "능력치 ▾"
-		and hud.unit_portrait.texture != null and "3/3" in hud.vitals_label.get_parsed_text(),
-		"#910: 유닛 카드는 기본 접힘(초상·이름·HP·AC·이동·능력치 ▾)")
+	_check(hud.is_stats_expanded() and hud.stats_toggle_button.text == "▴"
+		and hud.unit_portrait.texture != null and "3/3" in hud.stats_text(),
+		"유닛 카드는 기본 펼침")
+	hud.set_staging(true)
+	_check(not hud.is_stats_expanded(), "전투 준비에서는 접어 오른쪽 위의 적을 가리지 않음")
+	hud.stats_toggle_button.pressed.emit()
+	_check(hud.is_stats_expanded(), "전투 준비에서도 펼칠 수 있음")
+	hud.set_staging(false)
+	_check(hud.is_stats_expanded(), "전투가 시작되면 펼침")
 	const CELL := CombatRunTrack.StageCell.State
 	_check(hud.round_state_label.text == "1라운드" and (hud.run_track.get_node("ActName") as Label).text == "1막"
 		and _track_states(hud.run_track) == [CELL.NOW, CELL.AHEAD, CELL.AHEAD],
@@ -495,11 +557,11 @@ func _test_warrior() -> void:
 		"지면 이번 칸이 그대로임: %s" % [_track_states(hud.run_track)])
 	hud.call("_refresh_run_track")
 	hud.stats_toggle_button.pressed.emit()
-	_check(hud.is_stats_expanded() and hud.stats_details_box.visible and hud.stats_toggle_button.text == "능력치 ▴",
-		"#910: 능력치 ▾ 클릭 시 6종 능력치·공격·사거리·상태 블록 펼침")
+	_check(not hud.is_stats_expanded() and not hud.ability_grid.is_visible_in_tree() and hud.stats_toggle_button.text == "▾"
+		and hud.stat_cells["attack"].is_visible_in_tree() and hud.status_row.is_visible_in_tree(),
+		"접으면 능력치만 숨고 수치와 걸린 효과는 남음")
 	hud.stats_toggle_button.pressed.emit()
-	_check(not hud.is_stats_expanded() and not hud.stats_details_box.visible and hud.stats_toggle_button.text == "능력치 ▾",
-		"#910: 능력치 ▴ 재클릭 시 접힘")
+	_check(hud.is_stats_expanded() and hud.ability_grid.is_visible_in_tree() and hud.stats_toggle_button.text == "▴", "다시 누르면 펼침")
 	for action: String in warrior_actions:
 		var button: Button = buttons[action]
 		_check(button.size == Vector2(CombatTurnHud.SLOT_SIZE, CombatTurnHud.SLOT_SIZE), "#910 스킬 버튼 고정 28×28: " + action)
@@ -556,27 +618,27 @@ func _test_resources() -> void:
 	var fractions: Vector2 = units[0].get_bar_fractions()
 	var shield: Rect2 = hud.shield_bar.shield_rect()
 	var room: float = hud.health_bar.size.x - 2.0
-	_check("%d/%d+7" % [units[0].hit_points, units[0].get_max_hit_points()] in hud.vitals_label.get_parsed_text(),
-		"유닛 정보의 HP 옆에 방어막 수치: " + hud.vitals_label.get_parsed_text())
+	_check(hud.stat_cells["hp"].extra_label.text == "+7" and "방어막 7" in hud.stats_text(),
+		"유닛 정보의 HP 옆에 방어막 수치: " + hud.stats_text())
 	_check(absf(shield.size.x - room * fractions.y) <= 1.0 and shield.position.x >= room * fractions.x
 		and absf(hud.health_bar.ratio - fractions.x) < 0.01 and shield.end.x <= hud.health_bar.size.x - 1.0,
 		"유닛 정보 HP 막대의 HP와 방어막 구간은 맵 위 막대와 같은 비율: %s / %s" % [shield, fractions])
 	var card: Control = hud.get_node("UnitDetails") as Control
 	# 네 수가 모두 두 자리인 가장 넓은 때.
 	units[0].shield_points = 24
-	units[0].stone_armored = true
+	units[0].stone_armor_bonus = 2
 	units[0].armor = {"stats": {"defense_bonus": 5, "max_hit_points": 13}}
 	units[0].hit_points = units[0].get_max_hit_points()
 	hud.show_unit(units[0])
 	_check(card.position.x == hud.size.x - CombatTurnHud.DETAILS_LEFT,
-		"방어막 수치가 붙어도 유닛 정보의 왼쪽 끝은 그대로: %s, %s" % [card.position.x, hud.vitals_label.get_parsed_text()])
+		"방어막 수치가 붙어도 유닛 정보의 왼쪽 끝은 그대로: %s, %s" % [card.position.x, hud.stats_text()])
 	units[0].armor = {}
 	_check((buttons["holy_veil"] as Button).disabled, "보조 행동 소진 비활성화")
 	units[0].clear_unit_effects()
 	units[0].movement_left = 0
 	units[0].action_left = 0
 	battle.call("_update_turn_ui")
-	_check(not hud.shield_bar.shield_rect().has_area() and "+" not in hud.vitals_label.get_parsed_text(), "방어막이 사라지면 막대와 수치도 사라짐")
+	_check(not hud.shield_bar.shield_rect().has_area() and not hud.stat_cells["hp"].extra_label.visible, "방어막이 사라지면 막대와 수치도 사라짐")
 	_check(FramePixels.face(hud.end_button.get_theme_stylebox("normal")) == PROMPT_FACE and turns.current_unit == units[0],
 		"할 일이 없으면 색만 변경하고 턴 유지")
 	await process_frame
@@ -587,11 +649,31 @@ func _test_reflex_dialog() -> void:
 	var cells: Array[Vector2i] = [Vector2i(3, 9), Vector2i(5, 9)]
 	var skipped: Array[bool] = []
 	hud.reaction_selected.connect(func(use_reaction: bool) -> void: skipped.append(use_reaction))
-	hud.show_reaction("reflex", "적의 공격이 명중했습니다.", cells)
+	hud.show_reaction("reflex", "이동할 칸을 누르면 새끼 거미의 공격을 피합니다.\n이동력 1 소모 · 남은 횟수 2 → 1", cells)
 	var dialog: ConfirmationDialog = hud.reaction_dialog
+	await process_frame
+	_check(not hud.reflex_banner.get_global_rect().intersects((hud.get_node("UnitDetails/UnitPanel") as Control).get_global_rect())
+		and hud.get_viewport_rect().encloses(hud.reflex_banner.get_global_rect()), "반사신경 배너가 유닛 정보 칸을 가리지 않고 화면 안: %s" % hud.reflex_banner.get_global_rect())
 	_check(hud.reflex_banner.visible and not dialog.visible and hud.is_reaction_open()
-		and hud.reflex_skip_button.text == "넘기기", "반사신경: 중앙 모달 대신 비모달 배너와 넘기기 버튼 표시")
-	_check("이동력 1" in (hud.reflex_banner.find_child("Hint", true, false) as Label).text, "반사신경 배너의 조작 줄에 비용")
+		and hud.reflex_skip_button.text == "[Esc] 넘기기", "반사신경: 중앙 모달 대신 비모달 배너와 넘기기 버튼 표시")
+	# 피할 유닛이 배너 뒤에 있으면 배너가 아래로 비킨다.
+	var camera: Camera2D = root.get_camera_2d()
+	var camera_at: Vector2 = camera.position
+	var covered: Vector2 = hud.reflex_banner.get_global_rect().get_center()
+	var stands: Vector2 = units[1].get_global_transform_with_canvas().origin
+	camera.position += (stands - covered) / camera.zoom
+	camera.force_update_scroll()
+	hud.show_reaction("reflex", "밝은 칸을 좌클릭하면 공격을 피합니다.\n이동력 1 소모 · 남은 횟수 2 → 1", cells, units[1])
+	hud.explain_reaction("반응: 1회, 내 턴이 끝나면 회복")
+	await process_frame
+	_check(hud.reflex_banner.get_global_rect().end.y <= (hud.get_node("Skills") as Control).get_global_rect().position.y,
+		"한 줄 늘어도 아래의 행동 칸을 덮지 않음: %s" % hud.reflex_banner.get_global_rect())
+	_check(not hud.reflex_banner.get_global_rect().has_point(units[1].get_global_transform_with_canvas().origin - Vector2(0, 16))
+		and hud.get_viewport_rect().encloses(hud.reflex_banner.get_global_rect())
+		and not hud.reflex_banner.get_global_rect().intersects((hud.get_node("CombatLog") as Control).get_global_rect())
+		and hud.reflex_banner.find_child("Portrait", true, false).visible, "피할 유닛을 가리지 않고 초상으로 누구인지 보임: %s" % hud.reflex_banner.get_global_rect())
+	camera.position = camera_at
+	camera.force_update_scroll()
 	hud.reflex_skip_button.pressed.emit()
 	_check(not hud.reflex_banner.visible and not hud.is_reaction_open() and skipped == [false],
 		"넘기기 버튼을 누르면 배너를 닫고 반응을 넘김")
@@ -663,7 +745,7 @@ func _test_archer_and_enemy() -> void:
 	var before: int = units[0].movement_left
 	hud.unit_selected.emit(units[1])
 	_check(turns.current_unit == units[1] and units[0].movement_left == before, "초상 전환 자원 유지")
-	_check_ability_slots(["d6", "d12", "d20", "d6", "d4", "d8"], "궁수로 전환하면 능력치 주사위 갱신")
+	_check_ability_slots(["d6", "d12", "d20", "d6", "d4", "d10"], "궁수로 전환하면 능력치 주사위 갱신")
 	# 궁수의 반응 칸에는 반사신경만 있다. 기회 공격·반격은 없다.
 	_check((containers[2] as Control).visible and (buttons["reflex"] as Button).visible
 		and not (buttons["opportunity"] as Button).visible and not (buttons["counter"] as Button).visible,
@@ -680,7 +762,7 @@ func _test_archer_and_enemy() -> void:
 	_check(not (buttons["cross_slash"] as Button).visible and not (buttons["disengage"] as Button).visible,
 		"궁수 스킬만 표시")
 	_check(battle.call("preview_enemy", units[2]), "적 미리보기 연결")
-	_check(hud.unit_label.text == "풋내기 야만인" and "AC 4" in hud.vitals_label.text,
+	_check(hud.unit_label.text == "풋내기 야만인" and "AC 4" in hud.stats_text(),
 		"미리보기는 유닛 정보 자리를 사용하고 대상 AC를 표시")
 	_check((buttons["aegisal"] as Button).visible, "미리보기에도 현재 아군의 스킬 유지")
 	hud.unit_selected.emit(units[0])
@@ -730,7 +812,7 @@ func _test_tree_burn_ui() -> void:
 	selection.choose_action(archer, actions, "trick_arrow")
 	selection.choose_aim(archer, actions, tree)
 	var trick_note: String = selection.build_preview(archer, actions, units).target_note
-	_check(tr("화염이 나오면 나무가 타서 길이 열림") in trick_note, "장난스러운 화살이 나무를 겨누면 안내: " + trick_note)
+	_check(tr("화염: 나무가 타서 길이 열림") in trick_note, "장난스러운 화살이 나무를 겨누면 안내: " + trick_note)
 	var plain: Vector2i = Vector2i(-1, -1)
 	for cell: Vector2i in actions.aim_cells(archer, "firework_arrow"):
 		if actions.aim_area(archer, "firework_arrow", cell).all(func(area_cell: Vector2i) -> bool: return not grid.is_tree(area_cell)):
@@ -901,7 +983,7 @@ func _test_archer_moving_shot_input() -> void:
 	var map: CombatMap = battle.get_node("Map") as CombatMap
 	var leap: Vector2 = map.get_global_transform_with_canvas() * map.map_to_local(Vector2i(5, 4))
 	# 도약 미리보기의 미끌거림 안내(#600): 기름 칸에 착지하면 보이고, 기름이 없으면 보이지 않는다.
-	var slip_note: String = "미끌거림: 솜씨 내성 DC %d" % CombatGrounds.SLIP_DC
+	var slip_note: String = "기름 장판: 솜씨 내성 %d 이상" % CombatGrounds.SLIP_DC
 	var dry: Vector2 = map.get_global_transform_with_canvas() * map.map_to_local(Vector2i(4, 3))
 	await _click(dry)
 	_check(selection.preview_cell == Vector2i(4, 3) and slip_note not in hud.preview_label.text,
@@ -946,15 +1028,17 @@ func _test_log_style() -> void:
 	hud.add_log("아군 궁수 공격: 명중 · 불리: 산만함 · 솜씨 d20 3, 14 중 3 + 1 = 4 (필요 AC 4)")
 	hud.add_log("새끼 거미에게 피해 12 (애기살 · 솜씨 d20 3, 12 중 12 + 0) · 남은 HP 0")
 	hud.add_log("아군 궁수 이동: 3칸, 남은 이동 1")
-	_check(hud.message_label.get_parsed_text() == "새끼 거미에게 피해 12 · 남은 HP 0\n아군 궁수 이동: 3칸, 남은 이동 1",
+	_check(hud.message_label.get_parsed_text() .replace("\u00a0", " ") == "새끼 거미에게 피해 12 · 남은 HP 0\n아군 궁수 이동: 3칸, 남은 이동 1"
+		and "남은\u00a0HP\u00a00" in hud.message_label.get_parsed_text(),
 		"접힌 기록은 최근 두 기록의 결과만 보임: " + hud.message_label.get_parsed_text().right(80))
 	var text: String = "\n".join(hud._log_results)
 	_check("[color=#%s]아군 궁수[/color]" % CombatLogStyle.ALLY_COLOR.to_html(false) in text
 		and "[color=#%s]새끼 거미[/color]에게" % CombatLogStyle.ENEMY_COLOR.to_html(false) in text
-		and "[color=#%s][b]명중[/b][/color]" % UiType.GOOD_COLOR.to_html(false) in text and "[b]12[/b]" in text, "편 색 이름, 굵은 결과와 피해")
+		and "[color=#%s][b]명중[/b][/color]" % UiType.GOOD_COLOR.to_html(false) in text and "[b]12[/b]" in text
+		and CombatLogStyle.paint("새끼 거미 공격: 명중", hud._log_names).contains("[color=#%s][b]명중" % UiType.BAD_COLOR.to_html(false)), "적의 명중은 붉게, 편 색 이름, 굵은 결과와 피해")
 	hud.set_log_expanded(true)
 	_check("명중 · 불리: 산만함 · 솜씨 d20 3, 14 중 3 + 1 = 4 (필요 AC 4)" in hud.message_label.get_parsed_text()
-		and "피해 12 (애기살 · 솜씨 d20 3, 12 중 12 + 0) · 남은 HP 0" in hud.message_label.get_parsed_text()
+		and "피해 12 (애기살 · 솜씨 d20 3, 12 중 12 + 0) · 남은 HP 0" in hud.message_label.get_parsed_text().replace("\u00a0", " ")
 		and "[color=#%s] · 불리: 산만함" % CombatLogStyle.DIM_COLOR.to_html(false) in hud.message_label.text, "펼치면 흐린 굴림식까지 모두 보임")
 	hud.set_log_expanded(false)
 	# 절대실패면은 식 없이 ×로 끝나지만 굴림식이다.
@@ -1016,9 +1100,12 @@ func _test_log_and_status() -> void:
 	# 굵은 글자가 든 실제 기록도 두 개가 모두 보인다.
 	hud.add_log("새끼 거미 공격: 명중 · 힘 d4 3 + 5 = 8 (필요 AC 5)")
 	hud.add_log("아군 전사에게 피해 4 (힘 d4 1 + 3) · 남은 HP 7")
-	_check(hud.message_label.get_parsed_text() == "새끼 거미 공격: 명중\n아군 전사에게 피해 4 · 남은 HP 7"
+	_check(hud.message_label.get_parsed_text().replace("\u00a0", " ") == "새끼 거미 공격: 명중\n아군 전사에게 피해 4 · 남은 HP 7"
 		and hud.message_label.size.y >= hud.message_label.get_content_height() and log_panel.size.y <= collapsed_height + 4.0,
 		"굵은 글자가 든 두 기록: %s %.1f" % [hud.message_label.get_parsed_text(), log_panel.size.y])
+	hud.add_log("풋내기 야만인에게 피해 18 · 남은 HP 128")
+	_check(not hud.message_label.get_parsed_text().split("\n")[-2].ends_with("·") and "\n남은" in hud.message_label.get_parsed_text(), "넘치는 기록은 가운뎃점 없이 줄을 바꾼다: " + hud.message_label.get_parsed_text())
+	hud.add_log("아군 전사에게 피해 4 (힘 d4 1 + 3) · 남은 HP 7")
 	# 긴 기록은 줄을 바꿔 세 줄까지 쓰고, 그래도 넘치면 앞 기록을 통째로 뺀다.
 	hud.add_log("아군 궁수 공격 대상이 없어 다음 차례까지 주변에서 기다림")
 	_check(hud.message_label.get_line_count() == 3 and hud.message_label.get_parsed_text().begins_with("아군 전사에게 피해 4")
@@ -1080,13 +1167,14 @@ func _test_log_and_status() -> void:
 	await _test_status_hover_refresh()
 	# 개미지옥에 선 유닛의 칸에 마우스를 올리면 능력치를 펼치지 않아도 제약을 안내한다(마법사 문서 「개미지옥」 표시).
 	var antlion_point: Vector2 = units[2].get_global_transform_with_canvas() * Vector2(0, units[2].floor_offset_y + 6)
-	actions.grid.antlion_cells.assign([units[2].cell])
+	actions.grounds.add(units[1], units[2].cell, "antlion", 13)
 	await _hover_point(antlion_point)
 	await create_timer(0.6).timeout
 	var hud_tooltip: HoverTooltip = hud._tooltip
-	_check(hud_tooltip.visible and "이동력이 절반(올림)" in hud_tooltip.shown_text() and "힘 내성(DC 10)" in hud_tooltip.shown_text()
-		and "명중굴림이 불리" in hud_tooltip.shown_text(),
+	_check(hud_tooltip.visible and "이동력 절반" in hud_tooltip.shown_text() and "힘 내성(13 이상)" in hud_tooltip.shown_text()
+		and "명중굴림 불리" in hud_tooltip.shown_text(),
 		"개미지옥 위 유닛 호버에 이동력 반감·명중 불리·탈출 판정을 안내함: %s" % hud_tooltip.shown_text())
+	_check_tip_beside(battle, hud, "개미지옥 유닛")
 	# 반응 안내에 가렸다가 닫히면 마우스가 그대로여도 다음 화면 갱신에서 다시 뜬다.
 	hud.reflex_banner.show()
 	await create_timer(0.1).timeout
@@ -1111,7 +1199,7 @@ func _test_log_and_status() -> void:
 	_check(button_tip_kept and hud_tooltip.is_active(hud._unit_tip_anchor), "버튼 설명을 닫으면 개미지옥 안내가 다시 뜸")
 	# 스킬 설명 창(#1115)을 고정한 채로도 유닛 안내는 글로 보이고, F는 고정만 푼다.
 	root.push_input(toggle, true)
-	_check(card_opened and not hud_tooltip.pinned.is_open() and hud_tooltip.shown_text().begins_with("개미지옥\n명중굴림이 불리"),
+	_check(card_opened and not hud_tooltip.pinned.is_open() and hud_tooltip.shown_text().begins_with("개미지옥  [F] 자세히\n명중굴림 불리"),
 		"스킬 설명 창 다음의 개미지옥 안내는 글만 보임: " + hud_tooltip.shown_text())
 	# 마우스를 멈춘 채 카메라만 움직여도 지금 마우스 아래와 맞춘다. 흔들리는 동안에는 그대로 둔다.
 	var camera: CombatCamera = battle.get_node("Camera") as CombatCamera
@@ -1132,8 +1220,36 @@ func _test_log_and_status() -> void:
 	_check(not hud.unit_tip_text().is_empty() and not hud_tooltip.visible, "유닛이 마우스 밑으로 돌아오면 안내를 새로 기다림")
 	await create_timer(0.6).timeout
 	_check(hud_tooltip.visible, "돌아온 유닛의 안내가 다시 뜸")
-	# 유닛을 벗어나면 사라진다.
-	await _hover_point(antlion_point + Vector2(0, 40))
+	# 동작을 골라 겨누는 동안에는 맞을 적을 덮지 않게 거두고, 고르기를 그만두면 다시 띄운다.
+	battle.call("_on_action_selected", "sweep")
+	battle._process(0.0)
+	_check(hud.is_aiming() and hud.unit_tip_text().is_empty() and not hud_tooltip.visible, "휩쓸기로 겨누는 동안에는 개미지옥 안내가 뜨지 않음")
+	battle.selection.reset()
+	battle.call("_update_turn_ui")
+	battle._process(0.0)
+	await create_timer(0.6).timeout
+	_check(not hud.is_aiming() and hud_tooltip.visible, "겨누기를 그만두면 안내가 다시 뜸")
+	# 유닛이 없는 칸에서는 그 칸의 사물과 장판을 설명하고, 평지에서는 비운다.
+	var beside: Vector2i = actions.grid.empty_surrounding_cells(units[2].cell)[-1]
+	await _hover_point(battle.map.get_global_transform_with_canvas() * (battle.map.map_to_surface(beside) + Vector2(0, 4)))
+	_check(hud.unit_tip_text().is_empty(), "평지에는 설명이 없음: %s" % hud.unit_tip_text())
+	actions.grounds.add(units[2], beside, "burn")
+	battle.call("_update_turn_ui")
+	_check(hud.unit_tip_text() == "불 장판 · 2턴 지속\n진입, 턴 시작: 화상 1중첩", "불이 깔린 빈 칸에 올리면 하는 일과 남은 턴: " + hud.unit_tip_text())
+	await create_timer(0.6).timeout
+	_check(hud_tooltip.visible and hud_tooltip.shown_text().begins_with("불 장판 · 2턴 지속  [F] 자세히\n"), "더 볼 규칙이 있으면 F를 알림: " + hud_tooltip.shown_text())
+	_check_tip_beside(battle, hud, "불이 깔린 칸")
+	var unfold: InputEventKey = InputEventKey.new()
+	unfold.physical_keycode = KEY_F
+	unfold.pressed = true
+	hud_tooltip._input(unfold)
+	_check(hud_tooltip.shown_text().ends_with("화상 1중첩\n불 장판: 진입 화상은 칸마다 턴당 1회"), "F를 누르면 자세한 규칙을 펼침: " + hud_tooltip.shown_text())
+	hud_tooltip._update()
+	_check_tip_beside(battle, hud, "자세히 펼친 칸")
+	hud_tooltip._input(unfold)
+	_check(hud_tooltip.shown_text().begins_with("불 장판 · 2턴 지속  [F] 자세히\n"), "다시 누르면 접음")
+	actions.grounds.remove_kind("burn")
+	battle.call("_update_turn_ui")
 	_check(hud.unit_tip_text().is_empty() and not hud_tooltip.visible, "개미지옥 유닛을 벗어나면 안내가 사라짐")
 	# 상태 아이콘 설명이 있으면 그것만 보인다.
 	units[2].stealthed = true
@@ -1144,7 +1260,7 @@ func _test_log_and_status() -> void:
 	units[2].stealthed = false
 	await _hover_point(antlion_point)
 	# 마우스를 멈춘 채 장판이 사라지면 안내도 사라진다.
-	actions.grid.antlion_cells.clear()
+	actions.grounds.remove_kind("antlion")
 	battle.call("_update_turn_ui")
 	_check(hud.unit_tip_text().is_empty() and not hud_tooltip.visible, "개미지옥이 사라지면 유닛 호버 안내도 사라짐")
 	# 넘어진 아군은 턴 종료 위의 일어나기 버튼으로 이동력 절반을 내고 일어난다(#500 2a 설계 결정 5).
@@ -1174,12 +1290,12 @@ func _test_log_and_status() -> void:
 	actions.apply_status(units[1], units[2], "burn")
 	actions.apply_status(units[0], units[2], "poison")
 	hud.show_unit(units[2])
-	_check("화상2" in hud.status_text() and "독1" in hud.status_text()
+	_check("화상 2/3 · 3턴" in hud.status_text() and "독1" in hud.status_text()
 		and "기절" in hud.status_text(),
 		"기존 상태 정보에 화상/독 중첩 수를 함께 표시")
 	hud.set_stats_expanded(true)
 	await process_frame
-	_check(hud.get_viewport_rect().encloses(hud.resource_label.get_global_rect())
+	_check(hud.get_viewport_rect().encloses(hud.stat_cells["range"].get_global_rect())
 		and hud.get_viewport_rect().encloses(hud.status_row.get_global_rect()),
 		"기절/화상/독의 상태 정보를 함께 표시해도 화면 안에 배치")
 	hud.set_stats_expanded(false)
@@ -1300,9 +1416,8 @@ func _test_roll_popups() -> void:
 	archer.bonus_action_left = 1
 	target.cell = Vector2i(5, 4)
 	target.is_stunned = false
-	# 뒤의 두 값은 아래 회복 물약이 쓴다.
-	actions.dice = ScriptedDice.new([10, 2, 3], [target.get_ability_sides(CombatUnit.Ability.STRENGTH), 4, 4])
-	_check(actions.shove(archer, target) and target.cell == Vector2i(5, 4) and emitted == ["버팀"],
+	actions.dice = ScriptedDice.new([10], [target.get_ability_sides(CombatUnit.Ability.STRENGTH)])
+	_check(actions.shove(archer, target) and target.cell == Vector2i(5, 4) and emitted == ["저항"],
 		"버틴 대상 위에는 `버팀`만 표시: %s" % str(emitted))
 	archer.cell = archer_cell
 	turns.select_unit(warrior)
@@ -1339,7 +1454,7 @@ func _test_roll_popups() -> void:
 	await actions.attack(units[3], target)
 	var absorbed: int = actions.last_damage
 	_check(absorbed > 0 and target.hit_points == target.get_max_hit_points() and target.shield_points == 20 - absorbed
-		and "아군 전사 방어막: %d 흡수 · 남은 방어막 %d" % [absorbed, 20 - absorbed] in "\n".join(hud.log_lines()),
+		and "아군 전사 방어막: 피해 %d 흡수 · 남은 방어막 %d" % [absorbed, 20 - absorbed] in "\n".join(hud.log_lines()),
 		"방어막은 HP보다 먼저 피해를 받고 흡수량을 로그에 표시")
 	_check(str(absorbed) in emitted, "방어막이 받은 피해도 피해 팝업 표시: %s" % str(emitted))
 	target.clear_unit_effects()
@@ -1455,11 +1570,11 @@ func _test_layout() -> void:
 	actions.apply_status(units[1], units[2], "burn")
 	actions.apply_status(units[0], units[2], "poison")
 	_check(battle.call("preview_enemy", units[2]), "긴 유닛 정보 fixture: 아군 턴의 적 미리보기")
-	hud.preview_label.text = "명중률 37.5% · 유리\n고지대, 기절한 대상, 애기살, 옆에 적"
+	hud.preview_label.text = "명중률 37.5% · 유리\n고지대, 기절한 대상, 애기살, 주변 적"
 	await process_frame
 	await process_frame
 	_check(hud.unit_label.text == units[2].get_display_name() and "기절" in hud.status_text()
-		and "화상1" in hud.status_text() and "독1" in hud.status_text()
+		and "화상 1/3 · 3턴" in hud.status_text() and "독1" in hud.status_text()
 		and "과부하" in hud.status_text() and "애기살 12발" in hud.status_text(),
 		"긴 유닛 정보 fixture: 대상의 상태 줄 표시: " + hud.status_text())
 	_check(not (hud.get_node("UnitDetails") as Control).get_global_rect().intersects(
@@ -1476,8 +1591,8 @@ func _test_layout() -> void:
 
 # 640×360 하단 1줄 스킬 독 픽셀 예산 계산(#910).
 func _test_dock_budget() -> void:
-	_check(CombatTurnHud.dock_body_width([1, 5, 8, 1]) == 468, "최악 15칸(1+5+8+1) 독 본체 폭은 정확히 468px")
-	_check(CombatTurnHud.dock_body_width([1, 6, 8, 1]) == 498, "상한 16칸(1+6+8+1) 독 본체 폭은 정확히 498px")
+	_check(CombatTurnHud.dock_body_width([1, 5, 8, 1]) == 468, "15칸(1+5+8+1) 독 본체 폭은 정확히 468px")
+	_check(CombatTurnHud.dock_body_width([1, 5, 9, 1]) == 498, "최악이자 상한인 16칸(1+5+9+1) 독 본체 폭은 정확히 498px")
 	for who: CombatUnit in [units[0], units[1]]:
 		var total_slots: int = 0
 		for passive: String in CombatActionRules.PASSIVES:
@@ -1485,13 +1600,15 @@ func _test_dock_budget() -> void:
 				total_slots += 1
 		for group: Array in CombatActionRules.GROUPS:
 			for action: String in group:
-				if CombatActionRules.belongs_to(who, action):
+				if CombatActionRules.belongs_to(who, action) and action not in CombatActionRules.POTION_ITEM:
 					total_slots += 1
+		# 물약은 가진 종류만 보이고 물약 칸은 셋이다(#1229).
+		total_slots += mini(actions.loot.potion_limit(), CombatActionRules.POTION_ITEM.size())
 		_check(total_slots <= CombatTurnHud.DOCK_MAX_SLOTS, "%s 전체 슬롯 %d개 <= 상한 %d개" % [
 			who.get_display_name(), total_slots, CombatTurnHud.DOCK_MAX_SLOTS])
 
 
-# 하단 1줄 스킬 독은 최악 구성(궁수 물약+기름병+유유자적)에서도 28×28 고정, 전체 높이 49px, 턴 종료와 12px 이상 떨어진다(#910).
+# 하단 1줄 스킬 독은 최악 구성(궁수 물약 세 종류+오죽 통아 각궁+유유자적)에서도 28×28 고정, 전체 높이 49px, 턴 종료와 12px 이상 떨어진다(#910).
 func _test_skill_panel_fixed() -> void:
 	_test_dock_budget()
 	_reset_units()
@@ -1499,7 +1616,8 @@ func _test_skill_panel_fixed() -> void:
 	var dock_body: Control = hud.get("_dock_body") as Control
 	var archer: CombatUnit = units[1]
 	var warrior: CombatUnit = units[0]
-	archer.potions.assign(["healing_potion", "oil_bottle"])
+	archer.potions.assign(["healing_potion", "poison_fog_bottle", "water_bottle"])
+	archer.weapon = actions.loot.make_item("oji_bow", {"attack_bonus": 1, "damage_bonus": 1, "barrage_cap": 2})
 	archer.armor = actions.loot.make_item("wanderer_armor", {"defense_bonus": 1, "max_hit_points": 2})
 	for size: Vector2i in [Vector2i(1280, 720), Vector2i(1920, 1080)]:
 		root.size = size
@@ -1531,13 +1649,14 @@ func _test_skill_panel_fixed() -> void:
 		await process_frame
 		await process_frame
 		var action_slots: Array[Button] = hud.get("_action_slots")
-		var fits: bool = action_slots.size() >= 13
+		var fits: bool = action_slots.size() >= 14
 		for button: Button in action_slots:
 			fits = (fits and is_equal_approx(button.global_position.y, action_slots[0].global_position.y)
 				and button.size == Vector2(CombatTurnHud.SLOT_SIZE, CombatTurnHud.SLOT_SIZE)
 				and button.get_theme_constant("icon_max_width") == CombatActionRules.ICON_SIZE)
 		_check(fits, "%s: 최악 궁수 스킬 독은 단일 가로 줄, 28×28 고정, 아이콘 24 유지 (count=%d)" % [size, action_slots.size()])
 	archer.potions.clear()
+	archer.weapon = {}
 	archer.armor = {}
 	root.size = Vector2i(1280, 720)
 	await process_frame
@@ -1601,7 +1720,7 @@ func _test_status_hover_refresh() -> void:
 	unit.shield_points = 2
 	battle._process(0.0)
 	_check(tip.visible and hud.status_tip_text() != before
-		and hud.status_tip_text() == unit.get_status_icons()[0]["tooltip"],
+		and hud.status_tip_text() == CombatStatusClock.map_tip(unit.get_status_icons()[0]),
 		"마우스를 멈춰도 바뀐 상태를 다시 기다리지 않고 보임: %s" % hud.status_tip_text())
 	# 같은 자리에 겹친 두 유닛은 units 순서와 상관없이 나중에 그려진 유닛을 고른다.
 	var other: CombatUnit = units[3]
@@ -1698,7 +1817,7 @@ func _test_status_hover_refresh() -> void:
 	await process_frame
 	battle._process(0.0)
 	await create_timer(0.6).timeout
-	_check(tip.visible and hud.status_tip_text() == unit.get_status_icons()[0]["tooltip"],
+	_check(tip.visible and hud.status_tip_text() == CombatStatusClock.map_tip(unit.get_status_icons()[0]),
 		"창이 닫히면 마우스를 움직이지 않아도 지금 상태의 설명이 뜸: %s" % hud.status_tip_text())
 	unit.shield_points = 0
 	battle._process(0.0)
@@ -1718,6 +1837,24 @@ func _test_reaction_closed_by_direct_resolve() -> void:
 	actions.pending_kind = ""
 
 
+## 맵의 상태 아이콘 설명은 제목에 수와 턴을 붙이고 핵심만 적는다.
+func _test_map_tip() -> void:
+	var unit: CombatUnit = CombatUnit.new()
+	unit.is_ally = true
+	unit.burn_stacks = 4
+	unit.burn_limit = CombatActionRules.OIL_BURN_LIMIT
+	unit.burn_turns = 3
+	unit.stone_armor_bonus = 2
+	unit.shield_points = 7
+	unit.shield_turns = 3
+	unit.battle_cry_bonus = 3
+	unit.battle_cry_turns = 2
+	var tips: Array = CombatStatusClock.status_entries(unit, 0).map(CombatStatusClock.map_tip)
+	_check(tips == ["화상 4/6 · 3턴\n턴 시작 시 중첩당 피해 1d4\n물 칸이나 물 속성에 닿으면 해제", "방어막 7 · 3턴\nHP보다 먼저 피해 흡수",
+		"모래갑옷 · AC +2\n이동 시 해제", "전투의 함성 · 명중 +3 · 2턴\n모든 명중굴림 +3"], "맵 상태 아이콘 설명: %s" % str(tips))
+	unit.free()
+
+
 ## #840: 스킬 바 설명 본문은 갱신 때 만들지 않고 호버·포커스·action_tooltip_text 때 만든다. 낡으면 한 번만 다시 만든다.
 func _test_action_tooltip_lazy() -> void:
 	var saved_cells: Array = units.map(func(unit: CombatUnit) -> Vector2i: return unit.cell)
@@ -1734,7 +1871,7 @@ func _test_action_tooltip_lazy() -> void:
 		"갱신 직후 스킬 버튼 설명은 이름만 두고 본문을 만들지 않음: " + attack.tooltip_text)
 	# 고른 동작이 없을 때는 호버가 맵에 외곽선을 그리므로 그 뜻을 끝에 덧붙인다(대각 이동 문서 1-7).
 	var expected: String = (CombatActionRules.NAMES["attack"] + "\n" + hud.action_details(actions, units[0], "attack")
-		+ "\n맵의 주황 선은 이동한 뒤에 닿는 거리입니다.")
+		+ "\n주황색: 이동하면 닿는 곳")
 	_check(hud.action_tooltip_text("attack") == expected and attack.tooltip_text == expected,
 		"action_tooltip_text는 이름 + action_details + 외곽선 안내를 만들어 둠: " + hud.action_tooltip_text("attack"))
 	_check(hud.action_tooltip_text("attack") == expected and (buttons["shove"] as Button).tooltip_text == CombatActionRules.NAMES["shove"],
@@ -1757,3 +1894,13 @@ func _test_action_tooltip_lazy() -> void:
 	_reset_units()
 	battle.call("_update_turn_ui")
 	await process_frame
+
+
+## 맵 설명은 가리킨 곳 바로 옆에 뜨고, 가리킨 곳과 유닛과 고정 패널을 덮지 않는다.
+func _check_tip_beside(battle: Node2D, hud: CombatTurnHud, what: String) -> void:
+	var tip: Rect2 = hud._tooltip.get_global_rect()
+	var spot: Rect2 = hud._unit_tip_anchor.get_global_rect()
+	var covered: Array = battle.get("units").filter(func(unit: CombatUnit) -> bool:
+		return unit.is_visible_in_tree() and tip.intersects(battle.call("_body_screen_rect", unit) as Rect2))
+	_check(tip.grow(CombatTurnHud.TOOLTIP_GAP + 1).intersects(spot) and not tip.intersects(spot), "%s 설명은 바로 옆에 뜨고 가리킨 곳을 덮지 않음: %s / %s" % [what, tip, spot])
+	_check(covered.is_empty() and not hud.panel_rects().any(func(panel: Rect2) -> bool: return panel.intersects(tip)), "%s 설명이 유닛과 고정 패널을 덮지 않음: %s" % [what, tip])

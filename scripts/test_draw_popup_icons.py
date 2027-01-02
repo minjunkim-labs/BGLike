@@ -19,9 +19,9 @@ CREAM = (242, 233, 216)
 SIZE = 16
 UNIT_PALETTE = ROOT / "scenes/combat/art/sources/palettes/unit_palette.hex"
 STATUSES = ROOT / "scenes/combat/art/icons/statuses"
-# The unit palette has no true green, so these two keep the UI green of the hp stat icon.
+# The unit palette has no true green, so these keep the UI green of the hp stat icon.
 UI_GREEN = {(56, 132, 62), (112, 199, 109), (178, 240, 174)}
-UI_COLORS = {"heal": UI_GREEN, "poison_cleared": UI_GREEN}
+UI_COLORS = {"heal": UI_GREEN, "action": UI_GREEN, "poison_cleared": UI_GREEN}
 # Two icons must differ in at least this many shape pixels, so no pair is told apart by color alone.
 MIN_SHAPE_DIFFERENCE = 24
 

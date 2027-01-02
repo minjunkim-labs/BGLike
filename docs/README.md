@@ -103,7 +103,7 @@
 | [dev-request-shared-unique.md](planning/dev-request-shared-unique.md) | 현역 (구현 완료·검수 대기) | 구현·기획 검수가 끝나면 |
 | [dev-request-mage-unique.md](planning/dev-request-mage-unique.md) | 현역 (구현 완료·검수 대기) | 구현·기획 검수가 끝나면 |
 | [dev-request-mage-sprite.md](planning/dev-request-mage-sprite.md) | 현역 (구현 완료·검수 대기) | 도트 검수가 끝나면 |
-| [growth-rework.md](planning/growth-rework.md) | 기획 중 (구현 전) | 개편을 구현하고 `design/` 문서에 옮기면 |
+| [growth-rework.md](planning/growth-rework.md) | 현역 (구현 완료, 난이도만 남음) | 난이도([#1231](https://github.com/minjunkim-labs/BGLike/issues/1231))를 맞추면 |
 | [tutorial-draft.md](planning/tutorial-draft.md) | 확정 (2026-12-23 기획자 답, [#900](https://github.com/minjunkim-labs/BGLike/issues/900)) 뒤 같은 날 [바뀜](planning/tutorial-draft.md#8-정한-뒤에-바꾼-것-2026-12-23). 구현함 | 답을 반영해 구현·기획 검수가 끝나면 |
 
 ### 3-5. 이미지
@@ -113,7 +113,7 @@
 | 위치 | 소유 문서 |
 |---|---|
 | `design/images/` | [pixel-art.md](design/pixel-art.md): 타격 효과, 아이콘, 유닛 템플릿, 해상도 비교. [combat-ui.md](design/combat/combat-ui.md): 이동 경로 캡처(`move_path_*`)(`pixel_art_1080p_*`는 [ADR 0002](adr/0002-resolution.md)도 쓴다) |
-| `design/combat/images/` | [combat.md](design/combat/combat.md)의 `combat_ui_*`, [combat-ui.md](design/combat/combat-ui.md)의 `uiux_*`, [dice-presentation.md](design/combat/dice-presentation.md)의 `dice_states.png`, [diagonal.md](design/combat/diagonal.md)의 `diagonal_arrow_band.png` |
+| `design/combat/images/` | [combat.md](design/combat/combat.md)의 `combat_ui_*`, [combat-ui.md](design/combat/combat-ui.md)의 `uiux_*`, [dice-presentation.md](design/combat/dice-presentation.md)의 `dice_states.png`·`dice_roll_redraw.png`, [diagonal.md](design/combat/diagonal.md)의 `diagonal_arrow_band.png` |
 | `design/growth/images/` | [items-loot.md](design/growth/items-loot.md): 준비 화면, 보상, 버리기 확인 |
 | `design/stages/images/` | [terrain-maps.md](design/stages/terrain-maps.md): 높이 모서리, 장애물 재배치 전후 |
 | `planning/images/` | [growth-rework.md](planning/growth-rework.md)의 `growth_*`: 정비 화면과 스킬 트리 시안 |

@@ -90,12 +90,12 @@
       49
     ],
     "mother_spider_max_content": [
-      52,
-      50
+      56,
+      53
     ],
     "novice_barbarian_max_content": [
-      47,
-      56
+      51,
+      55
     ],
     "novice_archer_max_content": [
       43,
@@ -315,7 +315,7 @@
         "prompt": "not kept word for word: a broad matriarch spider in the shared spider look with a wine-red abdomen and three ochre marks, cute chibi proportions in the style of the warrior base",
         "post": "top squashed from 48 to 46 px high, lower body unchanged",
         "base_source": "units/mother_spider-base.png",
-        "frames": "expand_unit_base.py --bob 0 units/mother_spider-base.png mother_spider <units> --keep-x --drawn-dx -3 --frame move/0=units/mother_spider-move0.png --frame move/1=units/mother_spider-move1.png --frame attack/0=units/mother_spider-attack0.png --frame attack/1=units/mother_spider-attack1.png; idle is a script transform, move and attack are the drawn frames placed on their own columns, left is the mirror of right",
+        "frames": "expand_unit_base.py --bob 0 units/mother_spider-base.png mother_spider <units> --keep-x --drawn-dx -3 --frame move/0=units/mother_spider-move0.png --frame move/1=units/mother_spider-move1.png --placed attack/0=units/mother_spider-attack0.png --placed attack/1=units/mother_spider-attack1.png --placed attack/2=units/mother_spider-attack2.png --placed attack/3=units/mother_spider-attack3.png --placed attack/4=units/mother_spider-attack4.png --placed attack/5=units/mother_spider-attack5.png; idle is a script transform, move is the drawn frames on their own columns moved by --drawn-dx, attack is the six frames of swing used where they were drawn, left is the mirror of right",
         "motion": {
           "tool": "PixelLab (MCP)",
           "date": "2026-12-17",
@@ -325,7 +325,21 @@
           "reference": "mother_spider idle/right/000.png",
           "direction": "east",
           "cleanup": "alpha made 0 or 255, 8-connected specks of 5 px or fewer removed, off-palette pixels moved to the nearest unit_palette colour",
-          "picked": "move 0 = walk 2, move 1 = walk 6, attack 0 = attack 1 (rear), attack 1 = attack 3 (lunge) (8 frames each, counted from 0)"
+          "picked": "move 0 = walk 2, move 1 = walk 6 (8 frames each, counted from 0); attack 1 (rear) and 3 (lunge) were the two attack frames until the swing below replaced them"
+        },
+        "swing": {
+          "tool": "drawn pixel by pixel with scripts by Claude Code; no image generator",
+          "date": "2027-01-01",
+          "reference": "mother_spider idle/right/000.png",
+          "poses": [
+            "0 ready: sinks back on the rear legs, the front legs leave the ground",
+            "1 raised: head and fangs up, both front legs high",
+            "2 forward: throws itself ahead, the front legs come over",
+            "3 strike: both front legs stabbed down ahead, the head low between them",
+            "4 recovery: the front legs come back",
+            "5 recovery: almost the standing pose"
+          ],
+          "post": "abdomen, head, eyes and fangs are the pixels of the idle frame, the standing legs are its legs bent to the moved body; the raised and stabbing front legs were drawn anew in the same 11 colours; the 1px rim is added by expand_unit_base.py; lowest foot on the pivot row"
         }
       },
       "generator": {
@@ -358,7 +372,7 @@
         "prompt": "not kept word for word: a young barbarian with bare arms, fur and an axe in red-brown cloth and tan leather, cute chibi proportions in the style of the warrior base",
         "post": "none: the generated image is used as it is",
         "base_source": "units/novice_barbarian-base.png",
-        "frames": "expand_unit_base.py --strike 0 --lunge 0 --lean 0 units/novice_barbarian-base.png novice_barbarian <units> --keep-x --drawn-dx -5 --frame move/0=units/novice_barbarian-move0.png --frame move/1=units/novice_barbarian-move1.png --frame attack/0=units/novice_barbarian-attack0.png --frame attack/1=units/novice_barbarian-attack1.png; idle is a script transform, move and attack are the drawn frames placed on their own columns, left is the mirror of right",
+        "frames": "expand_unit_base.py --strike 0 --lunge 0 --lean 0 units/novice_barbarian-base.png novice_barbarian <units> --keep-x --drawn-dx -5 --frame move/0=units/novice_barbarian-move0.png --frame move/1=units/novice_barbarian-move1.png --placed attack/0=units/novice_barbarian-attack0.png --placed attack/1=units/novice_barbarian-attack1.png --placed attack/2=units/novice_barbarian-attack2.png --placed attack/3=units/novice_barbarian-attack3.png --placed attack/4=units/novice_barbarian-attack4.png --placed attack/5=units/novice_barbarian-attack5.png; idle is a script transform, move is the drawn frames on their own columns moved by --drawn-dx, attack is the six frames of swing used where they were drawn, left is the mirror of right",
         "motion": {
           "tool": "PixelLab (MCP)",
           "date": "2026-12-17",
@@ -368,7 +382,21 @@
           "reference": "novice_barbarian idle/right/000.png",
           "direction": "east",
           "cleanup": "alpha made 0 or 255, 8-connected specks of 5 px or fewer removed, off-palette pixels moved to the nearest unit_palette colour",
-          "picked": "move 0 = walk 0, move 1 = walk 4, attack 0 = attack 3 (axe overhead), attack 1 = attack 5 (axe down); attack 4 is a swing smear and walk 5-7 cut the axe edge, so they are not used (8 frames each, counted from 0)"
+          "picked": "move 0 = walk 0, move 1 = walk 4; walk 5-7 cut the axe edge, so they are not used (8 frames each, counted from 0); attack 3 and 5 were the two attack frames until the swing below replaced them"
+        },
+        "swing": {
+          "tool": "drawn pixel by pixel with scripts by Claude Code; no image generator",
+          "date": "2027-01-01",
+          "reference": "novice_barbarian idle/right/000.png and the two PixelLab attack frames it replaced",
+          "poses": [
+            "0 ready: the weight goes back, the axe lifted in front",
+            "1 raised: knees bent, head and chest back, the axe over the head",
+            "2 forward: the weight falls on the front knee, the free arm swings back, the axe comes over",
+            "3 strike: the back leg stretched, the hips low, the axe down in front",
+            "4 recovery: the feet close, the axe half up",
+            "5 recovery: almost the standing pose"
+          ],
+          "post": "head, face, fur, chest, belt, free arm and boots are the pixels of the reference frames; the axe arm, thighs, shins and the axe were drawn anew in the same 12 colours; feet on the pivot"
         }
       },
       "generator": {

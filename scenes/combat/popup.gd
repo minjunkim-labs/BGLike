@@ -17,7 +17,7 @@ const ITEM_SIZE: float = 12.0
 const SLIDE: float = 3.0
 ## 큰 숫자가 찍히며 옆으로 커지는 자리. 양옆에 미리 비워 둔다.
 const BIG_MARGIN: float = 3.0
-## 배치가 팝업 둘레에 늘 비워 두는 여백(CombatPresentation._feedback_position의 padding). 커지는 그림은 여기까지만 나간다.
+## 배치가 팝업 둘레에 늘 비워 두는 여백(CombatPresentation.SpotSearch). 커지는 그림은 여기까지만 나간다.
 const PADDING: float = 2.0
 const FPS: float = 24.0
 ## 떠오르는 높이의 비율: 피해가 톡 튀는 높이와 회복이 떠오르는 높이.
@@ -30,7 +30,7 @@ const ART_DIR: String = "res://scenes/combat/art/popups/"
 ## draw_popup_glyphs.py가 그림과 함께 쓴다.
 const GLYPHS: JSON = preload("res://scenes/combat/art/popups/glyphs.json")
 ## 글자표에 없는 문구는 게임 글꼴로 보인다.
-const FALLBACK_FONT: Font = preload("res://scenes/ui/fonts/Galmuri11-Bold.ttf")
+const FALLBACK_FONT: Font = preload("res://scenes/ui/fonts/value_font.tres")
 
 var text: String = ""
 ## 색과 움직임을 고르는 종류. 글자표의 rows 가운데 하나다.
@@ -46,6 +46,7 @@ var _art_size: Vector2 = Vector2.ZERO
 var _margin: float = 0.0
 var _glyphs: Array[Sprite2D] = []
 var _burst: Sprite2D
+var _starless: bool = false
 
 
 ## 아이콘과 문구로 종류를 고른다. words는 지금 언어의 낱말 → 종류다.
@@ -120,6 +121,42 @@ func setup(value: String, value_kind: String, icon: Texture2D = null) -> void:
 ## 그림이 자기 자리 위로 떠오르는 높이. 같은 대상의 다음 팝업은 여기에 여백(PADDING)을 더해 띄운다. 작은 숫자가 찍히며 커지는 몫은 그 여백이 받아 준다.
 func reach() -> float:
 	return rise if kind == "big" else (rise * HEAL_RISE if kind == "heal" else rise * HOP)
+
+
+## 큰 피해 뒤의 별빛이 숫자를 가운데에 두고 차지하는 크기. 별빛이 없으면 0이다.
+func star_size() -> Vector2:
+	return Vector2(GLYPHS.data["burst"]["cell"][0], GLYPHS.data["burst"]["cell"][1]) * ART_SCALE if _burst != null and not _starless else Vector2.ZERO
+
+
+## 떠오르는 동안 지나는 자리 전체(부모 좌표).
+func path_rect() -> Rect2:
+	return Rect2(position - Vector2(0, rise), size + Vector2(0, rise))
+
+
+## 지금 그림이 차지하는 자리(부모 좌표). 별빛은 넣지 않는다.
+func drawn_rect() -> Rect2:
+	return Rect2(position + art_rect().position, art_rect().size)
+
+
+## 지금 보이는 별빛의 자리(부모 좌표). 보이지 않으면 빈 Rect2다.
+func star_rect() -> Rect2:
+	return Rect2(position + (size - star_size()) / 2.0, star_size()) if _burst != null and _burst.visible else Rect2()
+
+
+func drop_star() -> void:
+	_starless = true
+	if _burst != null:
+		_burst.hide()
+
+
+## 자리를 다시 찾을 때, 아직 터지는 중이면 별빛도 다시 본다.
+func restore_star() -> void:
+	_starless = _burst == null or int(_time * FPS) >= int(GLYPHS.data["burst"]["frames"])
+
+
+## 뜬 지 몇 프레임 안 됐는지.
+func is_new() -> bool:
+	return _time < 0.1
 
 
 ## 지금 그림이 차지하는 자리(팝업 좌표). 별빛은 넣지 않는다.
@@ -227,8 +264,11 @@ func pose() -> void:
 	for glyph: Sprite2D in _glyphs:
 		glyph.modulate = Color(4, 4, 4) if flash else Color.WHITE
 	if _burst != null:
+		# 별빛은 숫자를 따라 커지거나 움직이지 않는다. 비워 둔 자리(star_size) 밖의 유닛을 덮지 않는다.
+		_burst.scale = Vector2.ONE * ART_SCALE / zoom
+		_burst.position = (size / 2.0 - _art.position) / zoom
 		var burst: Dictionary = GLYPHS.data["burst"]
 		var cell: Vector2 = Vector2(burst["cell"][0], burst["cell"][1])
 		var frame: int = int(_time * FPS)
-		_burst.visible = frame < int(burst["frames"])
+		_burst.visible = frame < int(burst["frames"]) and not _starless
 		_burst.region_rect = Rect2(Vector2(cell.x * mini(frame, int(burst["frames"]) - 1), 0), cell)

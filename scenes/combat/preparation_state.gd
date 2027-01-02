@@ -13,7 +13,9 @@ var lost_floor_items: int = 0
 var active: bool = false
 var final_stage: bool = false
 var last_in_act: bool = false
-## 고른 칸: "reward"·"bag"·"weapon"·"armor"·"potion"과 보상·가방·캐릭터 번호.
+## 마치면 거점 시설이 열리는지. 거점 뒤에 정비가 한 번 더 열린다.
+var hub_next: bool = false
+## 고른 칸: "reward"·"bag"·"weapon"·"armor"·"potion"과 보상·가방·캐릭터 번호, "ability"와 능력치, "skill"과 트리의 자리.
 var selected_kind: String = ""
 var selected_index: int = -1
 ## 고른 물약 칸 번호("potion"일 때만 뜻이 있다).
@@ -80,7 +82,27 @@ func unassigned_bag_potion_count() -> int:
 
 
 func needs_finish_confirmation(enabled: bool) -> bool:
-	return active and not rewards.is_empty() and enabled
+	return active and enabled and not (rewards.is_empty() and units_with_leftovers().is_empty())
+
+
+## 쓸 곳이 있는데 쓰지 않은 강화나 포인트가 있는 캐릭터. 런이 끝나거나 거점 뒤에 정비가 또 열리면 알릴 것이 없다.
+func units_with_leftovers() -> Array[CombatUnit]:
+	var units: Array[CombatUnit] = []
+	if not final_stage and not hub_next:
+		units.assign(party.filter(func(unit: CombatUnit) -> bool: return unit.growth.usable_die_upgrades() + unit.growth.usable_skill_points() > 0))
+	return units
+
+
+func upgrade_die(ally: int, ability: CombatUnit.Ability, choice: int) -> bool:
+	return active and not is_confirming() and ally >= 0 and ally < party.size() and party[ally].upgrade_die(ability, choice)
+
+
+## 배우지 않은 스킬은 배우고, 배운 스킬은 강화한다.
+func spend_point(ally: int, skill: String) -> bool:
+	if not active or is_confirming() or ally < 0 or ally >= party.size():
+		return false
+	var unit: CombatUnit = party[ally]
+	return unit.upgrade_skill(skill) if unit.growth.knows(skill) else unit.growth.learn(skill)
 
 
 func should_confirm_finish() -> bool:

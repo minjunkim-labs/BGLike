@@ -16,8 +16,8 @@
 [ext_resource type="Texture2D" uid="uid://cw1ucl1n2reec" path="res://scenes/ui/art/frames/check_on.png" id="check_on"]
 [ext_resource type="Texture2D" uid="uid://c5ono3aa0uejd" path="res://scenes/ui/art/frames/check_off.png" id="check_off"]
 [ext_resource type="Texture2D" uid="uid://bbqun5ngsg2os" path="res://scenes/ui/art/frames/close.png" id="close"]
-[ext_resource type="FontFile" uid="uid://dyf7x6b6gench" path="res://scenes/ui/fonts/Galmuri11-Bold.ttf" id="bold"]
-[ext_resource type="FontFile" uid="uid://c81pxo2mh37bj" path="res://scenes/ui/fonts/Galmuri14.ttf" id="heading"]
+[ext_resource type="FontVariation" path="res://scenes/ui/fonts/value_font.tres" id="bold"]
+[ext_resource type="FontVariation" uid="uid://hv2oe8igxxaq" path="res://scenes/ui/fonts/name_font.tres" id="heading"]
 [ext_resource type="FontFile" uid="uid://da48pl6ms4w87" path="res://scenes/ui/fonts/Galmuri9.ttf" id="note"]
 
 [sub_resource type="StyleBoxTexture" id="StyleBoxTexture_button_disabled"]
@@ -127,6 +127,18 @@ content_margin_top = 4.0
 content_margin_right = 4.0
 content_margin_bottom = 4.0
 
+[sub_resource type="StyleBoxTexture" id="StyleBoxTexture_check_hover"]
+content_margin_left = 0.0
+content_margin_top = 4.0
+content_margin_right = 4.0
+content_margin_bottom = 4.0
+texture = ExtResource("8_button_hover")
+texture_margin_left = 4.0
+texture_margin_top = 4.0
+texture_margin_right = 4.0
+texture_margin_bottom = 4.0
+expand_margin_left = 4.0
+
 [sub_resource type="StyleBoxTexture" id="StyleBoxTexture_check_focus"]
 content_margin_left = 4.0
 content_margin_top = 4.0
@@ -137,6 +149,7 @@ texture_margin_left = 4.0
 texture_margin_top = 4.0
 texture_margin_right = 4.0
 texture_margin_bottom = 4.0
+expand_margin_left = 4.0
 
 [sub_resource type="StyleBoxTexture" id="StyleBoxTexture_grabber_area"]
 content_margin_top = 3.0
@@ -352,8 +365,8 @@ CheckBox/icons/checked = ExtResource("check_on")
 CheckBox/icons/unchecked = ExtResource("check_off")
 CheckBox/styles/disabled = SubResource("StyleBoxEmpty_check")
 CheckBox/styles/focus = SubResource("StyleBoxTexture_check_focus")
-CheckBox/styles/hover = SubResource("StyleBoxEmpty_check")
-CheckBox/styles/hover_pressed = SubResource("StyleBoxEmpty_check")
+CheckBox/styles/hover = SubResource("StyleBoxTexture_check_hover")
+CheckBox/styles/hover_pressed = SubResource("StyleBoxTexture_check_hover")
 CheckBox/styles/normal = SubResource("StyleBoxEmpty_check")
 CheckBox/styles/pressed = SubResource("StyleBoxEmpty_check")
 HSlider/icons/grabber = ExtResource("6_grabber")
@@ -364,9 +377,6 @@ HSlider/styles/grabber_area_highlight = SubResource("StyleBoxTexture_grabber_are
 HSlider/styles/slider = SubResource("StyleBoxTexture_slider")
 HeadingLabel/base_type = &"Label"
 HeadingLabel/colors/font_color = Color(0.8980392, 0.6627451, 0.32156864, 1)
-HeadingLabel/colors/font_shadow_color = Color(0.8980392, 0.6627451, 0.32156864, 1)
-HeadingLabel/constants/shadow_offset_x = 1
-HeadingLabel/constants/shadow_offset_y = 0
 HeadingLabel/font_sizes/font_size = 15
 HeadingLabel/fonts/font = ExtResource("heading")
 HudAccentFrame/base_type = &"PanelContainer"
@@ -384,10 +394,9 @@ NoteText/base_type = &"RichTextLabel"
 NoteText/colors/default_color = Color(0.6039216, 0.6392157, 0.69803923, 1)
 NoteText/font_sizes/normal_font_size = 10
 NoteText/fonts/normal_font = ExtResource("note")
-NumberLabel/base_type = &"Label"
-NumberLabel/colors/font_color = Color(1, 0.8980392, 0.6039216, 1)
-NumberLabel/font_sizes/font_size = 24
-NumberLabel/fonts/font = ExtResource("bold")
+ResultLabel/base_type = &"Label"
+ResultLabel/colors/font_color = Color(1, 0.8980392, 0.6039216, 1)
+ResultLabel/font_sizes/font_size = 24
 OrderScrollBar/base_type = &"HScrollBar"
 OrderScrollBar/styles/grabber = SubResource("StyleBoxFlat_order_grabber")
 OrderScrollBar/styles/grabber_highlight = SubResource("StyleBoxFlat_order_grabber_highlight")
@@ -404,7 +413,7 @@ TabBar/styles/tab_hovered = SubResource("StyleBoxTexture_tab_hovered")
 TabBar/styles/tab_selected = SubResource("StyleBoxTexture_tab_selected")
 TabBar/styles/tab_unselected = SubResource("StyleBoxTexture_tab_unselected")
 TitleLabel/base_type = &"Label"
-TitleLabel/font_sizes/font_size = 24
+TitleLabel/font_sizes/font_size = 18
 ValueLabel/base_type = &"Label"
 ValueLabel/colors/font_color = Color(1, 1, 1, 1)
 ValueLabel/fonts/font = ExtResource("bold")

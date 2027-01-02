@@ -12,7 +12,7 @@ const SCROLL_STEP: int = 24
 
 @onready var scroll: ScrollContainer = %HelpScroll
 @onready var back_button: Button = %HelpBack
-## 본 튜토리얼 안내를 다음 1-1부터 다시 보이게 한다(#1095). 튜토리얼처럼 마우스나 Tab으로 고른다.
+## 튜토리얼을 켜고 본 안내를 처음부터 다시 보이게 한다(#1095). 튜토리얼처럼 마우스나 Tab으로 고른다.
 @onready var replay_button: Button = %HelpReplay
 @onready var tabs: TabBar = %HelpTabs
 ## 탭과 같은 순서의 본문.
@@ -73,16 +73,16 @@ func show_section(index: int) -> void:
 
 
 func _replay_tutorial() -> void:
-	if GameSettings.request_tutorial_replay() == OK:
-		_sync_replay()
-		back_button.grab_focus()
+	GameSettings.set_tutorial(true)
+	_sync_replay()
+	back_button.grab_focus()
 
 
 func _sync_replay() -> void:
-	var waiting: bool = GameSettings.tutorial_replay()
-	replay_button.text = tr("다음 1-1부터 다시 보입니다") if waiting else tr("튜토리얼 다시 보기")
-	# 아직 본 안내가 없으면 다시 볼 것도 없다.
-	replay_button.disabled = waiting or GameSettings.tutorial_seen().is_empty()
+	# 켜져 있고 아직 본 안내가 없으면 이미 처음부터 나온다.
+	var fresh: bool = GameSettings.tutorial_enabled and GameSettings.tutorial_seen().is_empty()
+	replay_button.text = tr("튜토리얼이 처음부터 나옵니다") if fresh else tr("튜토리얼 다시 보기")
+	replay_button.disabled = fresh
 
 
 func close() -> void:

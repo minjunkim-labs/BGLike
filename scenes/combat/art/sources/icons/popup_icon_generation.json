@@ -2,8 +2,8 @@
   "issue": "https://github.com/minjunkim-labs/BGLike/issues/289",
   "generator": {
     "tool": "draw_popup_icons.py",
-    "mode": "hand-placed 16x16 pixel maps stamped by code with 32-colour unit palette ramps (heal and poison_cleared keep the UI green); no generative image model, no input image, no external icon pack",
-    "date": "2026-12-22",
+    "mode": "hand-placed 16x16 pixel maps stamped by code with 32-colour unit palette ramps (heal, action and poison_cleared keep the UI green); no generative image model, no input image, no external icon pack",
+    "date": "2026-12-22; slowed, action and bonus_action added 2026-12-31 (#1224)",
     "command": "python3 scenes/combat/art/sources/icons/draw_popup_icons.py scenes/combat/art/icons/popups"
   },
   "spec": {
@@ -22,6 +22,9 @@
     {"id": "phalanx", "shape": "two tall steel shields side by side", "shown_for": "AC gained when Phalanx switches on", "palette": [[9, 11, 14], [82, 94, 117], [127, 138, 156], [180, 188, 200], [242, 233, 216]]},
     {"id": "aegisal", "shape": "short arrow pointing up right", "shown_for": "aegisal arrows left after crafting", "palette": [[9, 11, 14], [127, 138, 156], [180, 188, 200], [242, 233, 216]]},
     {"id": "halt", "shape": "boot crossed out", "shown_for": "movement stopped by Brawn, or a failed escape from an antlion pit", "palette": [[9, 11, 14], [74, 46, 38], [138, 92, 56], [176, 120, 72], [242, 233, 216]]},
+    {"id": "slowed", "shape": "boot with a cream arrow pointing down", "shown_for": "movement halved by an upgraded Brawn that missed", "palette": [[9, 11, 14], [74, 46, 38], [138, 92, 56], [176, 120, 72], [242, 233, 216]]},
+    {"id": "action", "shape": "filled circle, the action mark of the skill bar", "shown_for": "action returned by Cross Slash", "palette": [[9, 11, 14], [56, 132, 62], [112, 199, 109], [178, 240, 174], [242, 233, 216]]},
+    {"id": "bonus_action", "shape": "filled triangle, the bonus action mark of the skill bar", "shown_for": "bonus action returned by an upgraded Cross Slash", "palette": [[9, 11, 14], [160, 106, 48], [229, 169, 82], [242, 233, 216], [255, 229, 154]]},
     {"id": "poison_cleared", "shape": "poison status icon with a cream slash", "shown_for": "poison removed by the health save", "palette": [[9, 11, 14], [56, 132, 62], [112, 199, 109], [178, 240, 174], [242, 233, 216]]},
     {"id": "burn_cleared", "shape": "burn status icon with a cream slash", "shown_for": "burn removed by water", "palette": [[9, 11, 14], [122, 48, 64], [190, 90, 100], [229, 169, 82], [242, 233, 216], [255, 229, 154]]}
   ]

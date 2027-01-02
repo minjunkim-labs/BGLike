@@ -13,8 +13,6 @@ const HEAD: float = 30.0
 const RESOURCE_SCALE: float = 2.0
 const SKILL_ICON: String = "res://scenes/combat/art/icons/skills/%s.png"
 const ITEM_ICON: String = "res://scenes/combat/art/icons/items/%s.png"
-const DIE_ART: String = "res://scenes/combat/art/dice/d%d_%s.png"
-const DIE_SIZE: float = 48.0
 
 
 func controls() -> Control:
@@ -40,16 +38,17 @@ func controls() -> Control:
 				[["1", "~", "9"], "", tr("스킬 고르기")],
 				[["Tab"], "", tr("다음 아군 (Shift: 이전)")],
 				[["Space"], "", tr("누르는 동안 적 턴 4배속")],
-				[["T"], "", tr("칸마다 때릴 수 있는 적의 수")],
-				[["W", "A", "S", "D"], "", tr("맵 옮기기")],
-				[["C"], "", tr("맵을 처음 크기와 자리로")],
+				[["T"], "", tr("적 공격 범위")],
+				[["Z"], "", tr("이동 취소 (주사위를 굴리기 전)")],
+				[["W", "A", "S", "D"], "", tr("맵 이동")],
+				[["C"], "", tr("맵 위치와 크기 되돌리기")],
 			]),
 			_keys(tr("모든 화면"), [
-				[["↑", "↓", "←", "→"], "dpad", tr("버튼 사이 옮기기")],
+				[["↑", "↓", "←", "→"], "dpad", tr("버튼 사이 이동")],
 				[["Enter"], "A", tr("누르기")],
-				[["F"], "Y", tr("스킬 설명 고정 (우클릭)")],
+				[["F"], "Y", tr("자세히 (스킬은 우클릭)")],
 				[["PgUp", "PgDn"], "RS", tr("긴 설명 넘기기")],
-				[["hover"], "", tr("버튼에 올려 두면 설명")],
+				[["hover"], "", tr("올려 두면 설명 보기")],
 				[["Esc"], "Start", tr("메뉴 열기 (전투·거점·정비)")],
 				[["Esc"], "", tr("창 닫기, 반응 넘기기")],
 			])),
@@ -64,21 +63,21 @@ func turn() -> Control:
 	var dodge: HelpPicture = HelpPicture.new(["gggg", "gggg", "gggg"]).unit("archer", Vector2i(1, 1), false, false, 0.4).arrow(
 		[Vector2i(1, 1), Vector2i(1, 2)]).unit("spiderling", Vector2i(2, 1), true, true).unit("archer", Vector2i(1, 2))
 	return UiType.column([
-		UiType.heading(tr("턴마다 다시 차는 것")),
+		UiType.heading(tr("한 턴에 쓸 수 있는 것")),
 		_cards([
 			_resource(-1, tr("이동력"), tr("한 칸에 1, 대각선도 1")),
-			_resource(0, tr("행동"), tr("공격과 큰 스킬")),
-			_resource(1, tr("보조 행동"), tr("점프, 물약, 작은 스킬")),
-			_resource(2, tr("반응"), tr("남의 턴에 끼어들기")),
+			_resource(0, tr("행동"), tr("공격, 주요 스킬")),
+			_resource(1, tr("보조 행동"), tr("점프, 물약, 보조 스킬")),
+			_resource(2, tr("반응"), tr("적의 행동에 대응")),
 		]),
 		UiType.row([UiType.icon(CombatUnit.portrait_texture("warrior"), 20.0), UiType.keycap("Tab"),
 			UiType.icon(CombatUnit.portrait_texture("archer"), 20.0),
-			UiType.wrapped(UiType.body(tr("순서가 이어진 아군은 마음대로 번갈아 움직입니다. 초상을 눌러도 바뀝니다.")))], GAP),
-		UiType.heading(tr("반응: 턴마다 하나만")),
+			UiType.wrapped(UiType.body(tr("차례가 이어진 아군끼리는 바꿔 가며 조종 가능")))], GAP),
+		UiType.heading(tr("반응: 1회, 내 턴이 끝나면 회복")),
 		_cards([
-			_card(leave, tr("기회 공격"), [_line(tr("근접 상대의 주변을 스스로 벗어나면 공격받습니다."))], 1.0, tr("근접")),
-			_card(counter, tr("반격"), [_line(tr("주변 적이 전사를 노리다 빗나가면 되받아칩니다."))], 1.0, tr("전사")),
-			_card(dodge, tr("반사신경"), [_line(tr("맞기 직전에 이동력 1로 옆 칸에 피합니다."))], 1.0, tr("궁수")),
+			_card(leave, tr("기회 공격"), [_line(tr("근접 유닛의 주변을 스스로 벗어나면 공격받음"))], 1.0, tr("근접")),
+			_card(counter, tr("반격"), [_line(tr("전사를 노린 주변 적의 공격이 빗나가면 반격"))], 1.0, tr("전사")),
+			_card(dodge, tr("반사신경"), [_line(tr("이동력 1로 명중한 공격을 피해 주변 칸으로 이동"))], 1.0, tr("궁수")),
 		]),
 	], GAP)
 
@@ -86,58 +85,58 @@ func turn() -> Control:
 func dice() -> Control:
 	var standard: Array[Control] = []
 	for sides: int in [4, 6, 8, 10, 12, 20]:
-		var die: Control = _die(sides, "rolling", str(CombatChecks.standard_value(sides)))
+		var die: Control = DieFace.new(sides)
 		var cell: VBoxContainer = UiType.column([die, _centered(UiType.note("d%d" % sides)),
-			_centered(UiType.note(tr("눈 %d~%d") % [CombatChecks.step(sides), CombatChecks.highest_value(sides)]))], 0)
+			_centered(UiType.note("%d~%d" % [CombatChecks.step(sides), CombatChecks.highest_value(sides)]))], 0)
 		die.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 		cell.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		standard.append(cell)
-	return UiType.column([
+	return _page([
+		_tall(_cards([
+			_card(_equation(20, "success", 13, "+2", 15, "≥", tr("대상의 AC"), 12), tr("명중굴림: 공격하는 쪽이 굴림"), []),
+			_card(_equation(8, "failure", 5, "+1", 6, "<", tr("성공 기준"), 10), tr("내성굴림: 대상이 굴림"), []),
+		])),
 		_cards([
-			_card(_equation(20, "success", 13, "+2", 15, "≥", "AC", tr("막는 수치"), 12), tr("명중: 때리는 쪽이 굴립니다"), []),
-			_card(_equation(8, "failure", 5, "+1", 6, "<", "DC", tr("필요한 수치"), 10), tr("내성: 버티는 쪽이 굴립니다"), []),
+			_absolute(DieFace.new(20, "absolute_success", str(CombatChecks.highest_value(20))), tr("절대성공"), [
+				_line(tr("d12부터 주사위 강화로 추가")), _line(tr("명중·내성굴림: 무조건 성공")), _line(tr("피해 굴림: 가장 높은 수"))]),
+			_absolute(DieFace.new(20, "absolute_failure"), tr("절대실패"), [
+				_line(tr("능력치 주사위마다 1면")), _line(tr("명중·내성굴림: 무조건 실패")), _line(tr("피해 굴림: 가장 낮은 수"))]),
 		]),
-		_cards([
-			_card(_failure_face(), tr("언제나 실패"), [
-				_line(tr("주사위마다 한 면이 ×입니다.")),
-				_line(tr("피해에서는 가장 낮은 눈으로 셉니다."))]),
-			_card(UiType.row(standard, 0), tr("AC와 DC: 굴리지 않고 표준값을 씁니다"), [
-				_line(tr("AC = 민첩 표준값 + 레벨 + 장비")),
-				_line(tr("스킬 DC = 쓰는 능력치 표준값 + 레벨 + 장비")),
-				_line(tr("피해 굴림에는 유리와 불리가 없습니다."))], 1.6),
-		]),
-	], GAP)
+		_tall(_cards([
+			_card(UiType.row(standard, 0), tr("주사위마다 나오는 수"), [_line(tr("피해 굴림에는 유리와 불리 없음"))]),
+		])),
+	])
 
 
 func odds() -> Control:
 	var field: Array[String] = ["gg", "gg"]
 	var wet: Array[String] = ["gg", "ww"]
 	var good: Array[Control] = [
-		_reason(HelpPicture.new(field, HEAD).unit("novice_barbarian", Vector2i(1, 1), true).status("stun", Vector2i(1, 1)), tr("기절한 상대")),
-		_reason(HelpPicture.new(["hg", "gg"], HEAD).unit("archer", Vector2i(0, 0)).unit("spiderling", Vector2i(1, 1), true, true), tr("높이 2 위에서 원거리")),
+		_reason(HelpPicture.new(field, HEAD).unit("novice_barbarian", Vector2i(1, 1), true).status("stun", Vector2i(1, 1)), tr("기절한 상대:\n모든 공격")),
+		_reason(HelpPicture.new(["hg", "gg"], HEAD).unit("archer", Vector2i(0, 0)).unit("spiderling", Vector2i(1, 1), true, true), tr("높이 2 위:\n원거리 공격")),
 	]
 	var bad: Array[Control] = [
-		_reason(HelpPicture.new(field, HEAD).unit("spiderling", Vector2i(1, 0), true, true).unit("archer", Vector2i(0, 1)), tr("옆에 적 (기절 제외), 원거리")),
-		_reason(HelpPicture.new(wet, HEAD).unit("warrior", Vector2i(0, 1)), tr("물 위에서 공격")),
-		_reason(HelpPicture.new(field, HEAD).antlion().unit("warrior", Vector2i(1, 1)), tr("개미지옥에서 공격")),
-		_reason(HelpPicture.new(field, HEAD).unit("warrior", Vector2i(1, 1)).status("distracted", Vector2i(1, 1)), tr("산만함: 공격과 내성")),
-		_reason(HelpPicture.new(field, HEAD).unit("warrior", Vector2i(1, 1)).status("fallen", Vector2i(1, 1)), tr("넘어짐: 민첩 내성")),
+		_reason(HelpPicture.new(field, HEAD).unit("spiderling", Vector2i(1, 0), true, true).unit("archer", Vector2i(0, 1)), tr("주변 적:\n원거리 공격")),
+		_reason(HelpPicture.new(wet, HEAD).unit("warrior", Vector2i(0, 1)), tr("물 위:\n모든 공격")),
+		_reason(HelpPicture.new(field, HEAD).antlion().unit("warrior", Vector2i(1, 1)), tr("개미지옥 위:\n모든 공격")),
+		_reason(HelpPicture.new(field, HEAD).unit("warrior", Vector2i(1, 1)).status("distracted", Vector2i(1, 1)), tr("산만함:\n공격과 내성")),
+		_reason(HelpPicture.new(field, HEAD).unit("warrior", Vector2i(1, 1)).status("fallen", Vector2i(1, 1)), tr("넘어짐:\n민첩 내성")),
 	]
 	var sides: HBoxContainer = _cards([
 		_card(_pair(7, 14, true), tr("유리 ▲ 높은 값"), [_cards(good)], 2.0),
 		_card(_pair(7, 14, false), tr("불리 ▼ 낮은 값"), [_cards(bad)], 5.0),
 	])
-	return UiType.column([
+	return _page([
 		UiType.heading(tr("두 번 굴려 하나를 고릅니다")),
-		sides,
-		_cards([_weigh(2, 1, tr("많은 쪽을 따릅니다.")), _weigh(1, 1, tr("같으면 한 번만 굴립니다."))]),
-	], GAP)
+		_tall(sides),
+		_cards([_weigh(2, 1, tr("겹치면 많은 쪽 적용")), _weigh(1, 1, tr("수가 같으면 한 번만 굴림"))]),
+	])
 
 
 func cells() -> Control:
 	var around: Array[Vector2i] = CombatGrid.surrounding_cells(Vector2i(1, 1))
 	var beside: Array[Vector2i] = CombatGrid.bordering_cells(Vector2i(1, 1))
-	var puddle: Array[Vector2i] = [Vector2i(1, 0), Vector2i(0, 1), Vector2i(1, 1), Vector2i(2, 1), Vector2i(1, 2)]
+	var puddle: Array[Vector2i] = CombatGrounds.square_cells(Vector2i(1, 1))
 	var field: Array[String] = ["ggg", "ggg", "ggg"]
 	return UiType.column([
 		_cards([
@@ -146,20 +145,20 @@ func cells() -> Control:
 			_card(HelpPicture.new(field, HEADROOM).tiles(beside, UiType.GOOD_COLOR).unit("warrior", Vector2i(1, 1)),
 				tr("인접 4칸"), [_line(tr("팔랑크스가 통하는 칸"))]),
 			_card(HelpPicture.new(field, HEADROOM).arrow([Vector2i(0, 1), Vector2i(1, 0)]).prop("crate", Vector2i(0, 0)).unit("warrior", Vector2i(0, 1)),
-				tr("모서리 지나기"), [_line(tr("한쪽만 막히면 대각선으로 지나갑니다."))]),
+				tr("모서리 지나기"), [_line(tr("한쪽만 막힘: 통과 가능"))]),
 			_card(HelpPicture.new(field, HEADROOM).prop("crate", Vector2i(0, 0)).cross(Vector2i(1, 0)).unit("warrior", Vector2i(0, 1)).prop("rock", Vector2i(1, 1)),
-				tr("막힌 모서리"), [_line(tr("양쪽이 막히면 못 지나갑니다."))]),
+				tr("막힌 모서리"), [_line(tr("양쪽이 막힘: 통과 불가"))]),
 		]),
 		_cards([
 			_card(HelpPicture.new(["ggg", "gww", "gww"], HEADROOM).unit("spiderling", Vector2i(1, 0), true, true).unit("warrior", Vector2i(1, 1)).mark("▼", Vector2i(1, 1), UiType.BAD_COLOR, 30.0),
-				tr("물"), [_line(tr("공격이 불리합니다. 마법사 고유 스킬은 쐐기돌만 됩니다."))]),
+				tr("물"), [_line(tr("명중굴림 불리\n화상 해제"))]),
 			_card(HelpPicture.new(field, HEADROOM).oil(puddle).unit("spiderling", Vector2i(1, 1), true).status("fallen", Vector2i(1, 1), 32.0),
-				tr("기름"), [_line(tr("드나들 때 솜씨 굴림이 %d보다 낮으면 넘어집니다.") % CombatGrounds.SLIP_DC)]),
+				tr("기름"), [_line(tr("진입, 이탈: 내성굴림\n솜씨 %d 이상\n실패 시 넘어짐") % CombatGrounds.SLIP_DC)]),
 			_card(HelpPicture.new(["gggg", "gggg"], HEADROOM).unit("warrior", Vector2i(0, 0)).arrow([Vector2i(1, 0), Vector2i(2, 0)], HelpPicture.HIT_COLOR, true).prop(
 				"rock", Vector2i(1, 0)).unit("novice_barbarian", Vector2i(3, 0), true, true).status("stun", Vector2i(3, 0)),
-				tr("바위"), [_line(tr("치면 구릅니다. 맞고 민첩 굴림이 %d보다 낮으면 기절합니다.") % CombatProps.ROCK_STUN_DC)]),
+				tr("바위"), [_line(tr("공격하면 굴러감\n충돌: 민첩 내성 %d 이상\n실패 시 기절") % CombatProps.ROCK_STUN_DC)]),
 			_card(HelpPicture.new(field, HEADROOM).prop("rock_wall", Vector2i(1, 0)).prop("crate", Vector2i(1, 2)),
-				tr("상자와 바위벽"), [_line(tr("길을 막고, 기본 공격으로 부숩니다."))]),
+				tr("상자와 바위벽"), [_line(tr("길을 막음\n기본 공격으로 파괴 가능"))]),
 		]),
 	], GAP)
 
@@ -199,6 +198,20 @@ func _card(picture: Control, heading: String, lines: Array[Control], stretch: fl
 	return panel
 
 
+## 짧은 쪽의 아래가 비지 않게 카드 줄이 남는 높이를 나눠 갖는다. 늘어난 높이는 그림의 자리가 되어 이름과 글은 나란히 아래에 모인다.
+func _tall(line: HBoxContainer) -> HBoxContainer:
+	line.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	for card: Control in line.get_children():
+		(card.get_child(0).get_child(0) as Control).size_flags_vertical = Control.SIZE_EXPAND | Control.SIZE_SHRINK_CENTER
+	return line
+
+
+func _page(rows: Array[Control]) -> VBoxContainer:
+	var page: VBoxContainer = UiType.column(rows, GAP)
+	page.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	return page
+
+
 func _two(left: Control, right: Control) -> HBoxContainer:
 	return _cards([left, right])
 
@@ -227,7 +240,7 @@ func _map_view() -> GridContainer:
 	grid.add_theme_constant_override("h_separation", 7)
 	grid.add_theme_constant_override("v_separation", 6)
 	grid.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	for cell: Control in [Control.new(), UiType.note(tr("옮기기")), UiType.note(tr("크게·작게")),
+	for cell: Control in [Control.new(), UiType.note(tr("이동")), UiType.note(tr("확대·축소")),
 			UiType.value(tr("마우스")), UiType.row([_glyph("mouse_left"), UiType.note("/"), _glyph("mouse_drag")], 1), _glyph("mouse_wheel"),
 			UiType.value(tr("Mac 트랙패드")), _glyph("pad_pan"), _glyph("pad_pinch"),
 			UiType.value("Magic Mouse"), _glyph("mouse_pan"), UiType.row([UiType.keycap("Cmd"), _glyph("mouse_swipe")], 2)]:
@@ -307,16 +320,19 @@ func _resource(index: int, heading: String, meaning: String) -> PanelContainer:
 
 
 ## 굴림 식. 전투의 판정 창처럼 주사위 그림 위에 눈을 쓰고, 수마다 아래에 무엇인지 적는다.
-func _equation(sides: int, face: String, rolled: int, bonus: String, total: int, compare: String, goal_name: String, goal_meaning: String, goal: int) -> HBoxContainer:
+func _equation(sides: int, face: String, rolled: int, bonus: String, total: int, compare: String, goal_name: String, goal: int) -> HBoxContainer:
 	var won: bool = compare == "≥"
-	var result: Label = UiType.number(str(total))
-	result.add_theme_color_override("font_color", UiType.GOOD_COLOR if won else UiType.BAD_COLOR)
-	var verdict: Label = UiType.value(tr("명중") if won else tr("실패"))
-	verdict.add_theme_color_override("font_color", UiType.GOOD_COLOR if won else UiType.BAD_COLOR)
-	var line: HBoxContainer = UiType.row([_named(_die(sides, face, str(rolled)), tr("굴린 눈")), _named(UiType.number(bonus), tr("더하는 값")), _named(UiType.number("="), ""),
-		_named(result, tr("합")), _named(UiType.number(compare), ""), _named(UiType.number(str(goal)), "%s %s" % [goal_name, goal_meaning]), _named(verdict, "")], 6)
+	var tone: Color = UiType.GOOD_COLOR if won else UiType.BAD_COLOR
+	var line: HBoxContainer = UiType.row([_named(DieFace.new(sides, face, str(rolled)), tr("주사위")), _named(_term(bonus), tr("더하는 값")), _named(UiType.value("="), ""),
+		_named(_term(str(total), tone), tr("합")), _named(UiType.value(compare), ""), _named(_term(str(goal)), goal_name),
+		_named(_term(tr("명중") if won else tr("실패"), tone), "")], 6)
 	line.alignment = BoxContainer.ALIGNMENT_CENTER
 	return line
+
+
+## 굴림 식의 수 하나.
+func _term(text: String, color: Color = UiType.VALUE_COLOR) -> Label:
+	return UiType.as_subject(UiType.body(text), color)
 
 
 ## 수나 그림과 그 아래의 이름표. 이름이 없어도 자리를 남겨 한 줄의 수가 나란하다.
@@ -328,30 +344,21 @@ func _named(item: Control, meaning: String) -> VBoxContainer:
 
 ## 두 번 굴린 주사위. 쓰지 않는 쪽은 흐리다.
 func _pair(low: int, high: int, keeps_high: bool) -> HBoxContainer:
-	var lower: Control = _die(20, "failure" if not keeps_high else "rolling", str(low))
-	var higher: Control = _die(20, "success" if keeps_high else "rolling", str(high))
+	var lower: Control = DieFace.new(20, "failure" if not keeps_high else "", str(low))
+	var higher: Control = DieFace.new(20, "success" if keeps_high else "", str(high))
 	(lower if keeps_high else higher).modulate.a = 0.55
 	var line: HBoxContainer = UiType.row([lower, higher], 4)
 	line.alignment = BoxContainer.ALIGNMENT_CENTER
 	return line
 
 
-func _failure_face() -> HBoxContainer:
-	var line: HBoxContainer = UiType.row([_die(20, "absolute_failure", CombatChecks.FAILURE_MARK)], 4)
-	line.alignment = BoxContainer.ALIGNMENT_CENTER
-	return line
-
-
-func _die(sides: int, face: String, rolled: String) -> Control:
-	var die: TextureRect = UiType.icon(load(DIE_ART % [sides, face]) as Texture2D, DIE_SIZE)
-	var label: Label = UiType.value(rolled)
-	label.set_anchors_preset(Control.PRESET_FULL_RECT)
-	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	label.add_theme_color_override("font_outline_color", HelpPicture.EDGE_COLOR)
-	label.add_theme_constant_override("outline_size", 4)
-	die.add_child(label)
-	return die
+## 절대면 하나. 주사위를 왼쪽에 두어 줄이 길어도 높이가 늘지 않는다.
+func _absolute(die: DieFace, heading: String, lines: Array[Control]) -> PanelContainer:
+	var text: VBoxContainer = UiType.column([UiType.subject(heading)], 0)
+	text.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	for line: Control in lines:
+		text.add_child(line)
+	return _card(null, "", [UiType.row([die, text], 8)])
 
 
 ## 유리나 불리가 붙는 까닭 하나. 작은 장면과 그 아래 한마디다.

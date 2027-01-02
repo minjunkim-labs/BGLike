@@ -10,6 +10,7 @@ var _animation_marker: Node2D
 var _prop_effects: Array[Node2D] = []
 var grid: CombatGrid
 var _overlays: Array[Node2D] = []
+var _stand_overlays: Array[Node2D] = []
 var _threat_overlays: Array[ThreatCell] = []
 ## 면 없이 둘레만 그리는 범위 밖 칸: 둘러싸인 집·벽·낭떠러지, 범위 앞을 막은 높은 땅.
 var _threat_gaps: Array[ThreatCell] = []
@@ -34,13 +35,24 @@ var _occlude_columns: Dictionary[int, Array] = {}
 var _occlude_columns_ready: bool = false
 var _height_edges: Array[Node2D] = []
 var _grass_fringes: Array[Node2D] = []
-## 직사 호버 선분 표시(#358). 통과 구간은 초록, 막히는 지점부터는 빨강이다.
-var _cover_lines: Array[Line2D] = []
+## 물병이 잠시 물로 바꾼 칸(#1229). 맵을 다시 짓지 않고 이 칸의 바닥 그림만 바꾼다.
+var _poured_cells: Array[Vector2i] = []
+var _stage: CombatStage
+## 막힌 점줄과 머리 위 겹화살표. 하나를 계속 쓴다.
+var _aim_view: CombatAimView
+## 겨눈 칸의 주황 테두리와, 막는 것이 선 칸의 붉은 테두리.
+var _aim_marks: Array[Node2D] = []
+## 적 궁수가 노리는 아군의 발밑 칸.
+var _enemy_aim_marks: Array[Node2D] = []
+var _aim_focus: PackedVector2Array = []
 ## 낭떠러지 테두리와, T로 켜는 위험한 칸. 맵을 다시 만들어도 노드는 그대로 쓴다.
 var pit_rims: CombatPitRims
 var threat_counts: CombatThreatCounts
-## 기름·불·독안개가 있는 칸.
+## 기름·불·독안개·모래 장판이 있는 칸.
 var _hazard_cells: Array[Vector2i] = []
+## 바람결이 도는 모래폭풍 그림과 지난 시간.
+var _storm_sprites: Array[Sprite2D] = []
+var _storm_time: float = 0.0
 ## 칸의 상태를 가려서 비쳐 보이게 한 장식.
 var _cell_faded: Array[Node2D] = []
 ## 행동 유닛 발밑 칸 표시(#623). 하나를 계속 쓰고 숨기기만 해, 나타남 Tween이 갱신마다 끊기지 않게 한다.
@@ -67,6 +79,8 @@ const WALL_RISE_TIME: float = 0.28
 const WALL_RISE_DEPTH: float = 44.0
 ## 바위벽 연출은 96×96 그림이고 칸 표면 중앙이 (48, 68)이다. 그림은 draw_rock_wall_effects.py가 찍는다.
 const WALL_EFFECT_OFFSET: Vector2 = Vector2(48, 48) - Vector2(48, 68)
+## 지각 해일의 땅 그림은 136×112이고 칸 표면 중앙이 (68, 76)이다. 그림은 draw_crust_wave_effect.py가 찍는다.
+const CRUST_WAVE_OFFSET: Vector2 = Vector2(68, 56) - Vector2(68, 76)
 const WALL_RISE_SHADER: Shader = preload("res://scenes/combat/art/rock_wall_rise.gdshader")
 ## 맵 바깥 색(project.godot default_clear_color, #961).
 const OUTER_COLOR: Color = Color("0d0f14")
@@ -85,8 +99,9 @@ const CORNER_LENGTH: float = 0.25
 const MOVE_OVERLAY_COLOR: Color = Color(Color("388feb"), 0.1)
 const ACTION_RANGE_COLOR: Color = Color(Color("f59e0b"), 0.12)
 const REACH_OUTLINE_COLOR: Color = Color(Color("f59e0b"), 0.85)
-## 효시로 겨눈 방향의 선.
-const AIM_LINE_COLOR: Color = Color(Color("ffe59a"), 0.9)
+## 가리킨 이동 칸에서 닿는 칸의 옅은 면과, 거기서 맞힐 수 있는 적 칸의 면. 파란 이동 칸 위에 겹쳐도 보여야 한다.
+const STAND_REACH_COLOR: Color = Color(Color("f59e0b"), 0.24)
+const STAND_TARGET_COLOR: Color = Color(Color("f59e0b"), 0.42)
 ## 이동 경로는 바닥 칸에 칠한 띠다(#1009). 유닛과 같은 y 정렬이라 앞에 선 유닛·높은 칸이 가린다.
 ## 맵 좌표 1px(논리 px)에 한 점씩 찍는다. 바닥·유닛 그림은 0.5배라 1점이 그림 텍셀 2×2다.
 const PATH_COLOR: Color = Color("f2e9d8")
@@ -103,7 +118,10 @@ const PATH_GHOST_ALPHA: float = 0.45
 const ROCK_PATH_COLOR: Color = Color("f59e0b")
 const ROCK_HIT_COLOR: Color = Color("ef4444")
 ## 장판의 남은 턴을 세는 점의 색과 간격(논리px).
-const GROUND_COLORS: Dictionary[String, Color] = {"burn": Color("ffb454"), "fog": Color("c4b5fd"), "oil": Color("968c79")}
+const GROUND_COLORS: Dictionary[String, Color] = {"burn": Color("ffb454"), "fog": Color("c4b5fd"), "oil": Color("968c79"), "water": Color("5cc8ff"),
+	"antlion": Color("c88e6a"), "sandstorm": Color("f2e9d8")}
+## 모래폭풍 바람결이 도는 빠르기(초당 그림 수).
+const STORM_FPS: float = 7.0
 const PIP_STEP: float = 3.0
 ## 이동 경로의 기회 공격 사전 경고 아이콘 색(#733).
 const OPPORTUNITY_WARNING_BG: Color = Color(Color("4a1d24"), 0.92)
@@ -159,11 +177,14 @@ func build_grid(combat_grid: CombatGrid, floors: TileSet, stage: CombatStage = n
 	for effect: Node2D in _prop_effects.duplicate():
 		effect.free()
 	grid = combat_grid
+	_stage = stage
+	_poured_cells.clear()
 	_occlude_columns_ready = false
 	reveal_units([])
 	show_turn_tile(Vector2i(-1, -1), false)
 	clear()
 	show_movement([], [], [], Vector2i.ZERO)
+	show_stand_reach([], [])
 	# 칸 높이가 바뀔 수 있어 위협 면 풀은 비운다.
 	_threat_overlays.clear()
 	_threat_gaps.clear()
@@ -174,7 +195,8 @@ func build_grid(combat_grid: CombatGrid, floors: TileSet, stage: CombatStage = n
 	show_grounds([])
 	show_floor_loot({})
 	show_props([])
-	clear_cover_line()
+	clear_aim()
+	show_enemy_aim(Vector2i(-1, -1))
 	for marker: Node2D in _blocked_markers + _height_edges + _grass_fringes:
 		marker.free()
 	_blocked_markers.clear()
@@ -201,7 +223,7 @@ func build_grid(combat_grid: CombatGrid, floors: TileSet, stage: CombatStage = n
 		add_child(pit_rims)
 		threat_counts = CombatThreatCounts.new()
 		add_child(threat_counts)
-	threat_counts.show_counts(self, {}, Vector2i(-1, -1), [])
+	threat_counts.show_counts(self, {}, Vector2i(-1, -1))
 	pit_rims.build(self, grid)
 	var occupied: Array[Vector2i] = []
 	if stage != null:
@@ -230,7 +252,7 @@ func build_grid(combat_grid: CombatGrid, floors: TileSet, stage: CombatStage = n
 
 ## 칸의 바닥 재질(그 재질이 시작하는 열). 겹치면 물 > 석재 > 길 순이다.
 func _material_of(cell: Vector2i, stage: CombatStage) -> int:
-	if grid.water_cells.has(cell):
+	if grid.water_cells.has(cell) or _poured_cells.has(cell):
 		return WATER_COLUMN
 	if stage != null and stage.stone_cells.has(cell):
 		return STONE_COLUMN
@@ -420,15 +442,11 @@ func _reveal_cells() -> void:
 				break
 
 
-## 갈 수 있는 칸마다 때릴 수 있는 적의 수를 보인다. 빈 사전이면 지운다. standing은 행동 유닛이 선 칸, target은 미리 보는 도착 칸이다.
-func show_threat_counts(counts: Dictionary[Vector2i, int], standing: Vector2i = Vector2i(-1, -1), target: Vector2i = Vector2i(-1, -1)) -> void:
+## 갈 수 있는 칸 가운데 적이 때릴 수 있는 칸을 붉게 칠한다. 빈 사전이면 지운다. standing은 행동 유닛이 선 칸이다.
+func show_threat_counts(counts: Dictionary[Vector2i, int], standing: Vector2i = Vector2i(-1, -1)) -> void:
 	if counts.is_empty() and threat_counts.counts.is_empty():
 		return
-	# 유닛·미리 보기 그림·떨어진 아이템이 칸 가운데를 덮는 칸이다.
-	var covered: Array[Vector2i] = [standing, target]
-	for loot: Node2D in _loot_markers:
-		covered.append(loot.get_meta("cell"))
-	threat_counts.show_counts(self, counts, standing, covered)
+	threat_counts.show_counts(self, counts, standing)
 	_reveal_cells()
 
 
@@ -596,7 +614,8 @@ func _apply_prop_sink(marker: Node2D, prop: CombatGrid.Prop) -> void:
 	material.set_shader_parameter("sink", roundf(_prop_sinks[prop]))
 
 
-func prop_impact(cell: Vector2i, broken: bool) -> void:
+## 칸의 오브젝트에 난 충격을 그리고 그 종류를 돌려준다.
+func prop_impact(cell: Vector2i, broken: bool) -> String:
 	# 상자는 나무, 바위·바위벽은 돌 파편(#1047). 부서진 오브젝트도 표시는 아직 남아 있어 종류를 읽는다.
 	var kind: String = "rock"
 	for marker: Node2D in _prop_markers:
@@ -605,9 +624,36 @@ func prop_impact(cell: Vector2i, broken: bool) -> void:
 			kind = prop.kind
 	if kind == "rock_wall" and broken:
 		_play_prop_effect(cell, "wall_break", WALL_EFFECT_OFFSET)
-		return
+		return kind
 	_play_prop_effect(cell, "%s_%s" % ["wood" if kind == "crate" else "stone", "break" if broken else "chip"],
 		CombatHitEffects.UNIT_EFFECT_CENTER - CombatHitEffects.IMPACT_SURFACE_ANCHOR)
+	return kind
+
+
+## 지각 해일: 땅이 굽이쳐 칸마다 이어서 지나간다. origin은 마법사 칸이다. 타일 위, 유닛 뒤에 그려 유닛이 물결을 타고 오른다.
+func play_crust_wave(origin: Vector2i, cells: Array[Vector2i]) -> void:
+	for cell: Vector2i in cells:
+		var way: Vector2 = map_to_local(cell) - map_to_local(origin)
+		var toward_viewer: bool = way.y > 0.0
+		var effect: Node2D = Node2D.new()
+		effect.name = "CrustWave"
+		effect.position = map_to_local(cell) - Vector2(0, 0.5)
+		var ground: AnimatedSprite2D = AnimatedSprite2D.new()
+		ground.sprite_frames = CombatHitEffects.effect_frames("crust_wave" if toward_viewer else "crust_wave_back")
+		ground.material = CombatHitEffects.PIXEL_ART
+		ground.scale = Vector2.ONE * CombatHitEffects.EFFECT_SCALE
+		ground.position = map_to_surface(cell) - effect.position + CRUST_WAVE_OFFSET * CombatHitEffects.EFFECT_SCALE
+		ground.flip_h = (way.x < 0.0) == toward_viewer
+		effect.add_child(ground)
+		effect.hide()
+		add_child(effect, true)
+		_prop_effects.append(effect)
+		effect.tree_exiting.connect(func() -> void: _prop_effects.erase(effect))
+		ground.animation_finished.connect(effect.queue_free)
+		var tween: Tween = effect.create_tween()
+		tween.tween_interval(CombatHitEffects.crust_wave_step_time() * (CombatGrid.distance(origin, cell) - 1))
+		tween.tween_callback(effect.show)
+		tween.tween_callback(ground.play.bind(&"play"))
 
 
 ## 칸 표면 중앙에서 효과를 한 번 재생한다. offset은 칸 표면 기준점에서 그림 중심까지(그림 px)다.
@@ -650,7 +696,7 @@ func _contains_sides(cell: Vector2i, point: Vector2) -> bool:
 
 func show_movement(cells: Array[Vector2i], reach_cells: Array[Vector2i],
 		path: Array[Vector2i], origin: Vector2i, warning_cells: Array[Vector2i] = [],
-		action_cells: Array[Vector2i] = [], ghost: CombatUnit = null, aim_line: Vector2i = Vector2i(-1, -1)) -> void:
+		action_cells: Array[Vector2i] = [], ghost: CombatUnit = null) -> void:
 	for overlay: Node2D in _overlays:
 		overlay.free()
 	_overlays.clear()
@@ -664,8 +710,6 @@ func show_movement(cells: Array[Vector2i], reach_cells: Array[Vector2i],
 	var action_edge: Color = Color(ACTION_RANGE_COLOR.r, ACTION_RANGE_COLOR.g, ACTION_RANGE_COLOR.b, 0.75)
 	for cell: Vector2i in action_cells:
 		_add_tile_overlay(cell, half, ACTION_RANGE_COLOR, action_edge)
-	if aim_line != Vector2i(-1, -1):
-		_add_aim_line(origin, aim_line)
 	if not path.is_empty():
 		_add_floor_path(origin, path, ghost)
 	var warned: Array[Vector2i] = []
@@ -688,6 +732,28 @@ func show_movement(cells: Array[Vector2i], reach_cells: Array[Vector2i],
 			warning.draw_rect(Rect2(center + Vector2(-1.0, 2.0), Vector2(2.0, 2.0)), OPPORTUNITY_WARNING_MARK))
 		add_child(warning)
 		_overlays.append(warning)
+
+
+## 가리키거나 고른 이동 칸(stand)에 섰을 때 닿는 칸을 옅게 칠하고 맞힐 수 있는 적의 칸(targets)에 테두리를 두른다.
+## 고른 칸은 이동 경로가 이미 테두리를 그리므로, 가리키기만 한 칸(pointed)에만 테두리를 더한다.
+## 마우스가 칸을 옮길 때마다 바뀌므로 다른 표시와 따로 지운다.
+func show_stand_reach(cells: Array[Vector2i], targets: Array[Vector2i], pointed: Vector2i = Vector2i(-1, -1)) -> void:
+	for overlay: Node2D in _stand_overlays:
+		overlay.free()
+	_stand_overlays.clear()
+	if tile_set == null:
+		return
+	var half: Vector2 = Vector2(tile_set.tile_size) / 2.0
+	for cell: Vector2i in cells:
+		if cell not in targets:
+			var overlay: ThreatCell = _new_edge_cell(cell)
+			overlay.name = "StandReach"
+			overlay.color = STAND_REACH_COLOR
+			_stand_overlays.append(overlay)
+	for cell: Vector2i in targets:
+		_add_tile_overlay(cell, half, STAND_TARGET_COLOR, Color(REACH_OUTLINE_COLOR, 1.0), _stand_overlays)
+	if pointed != Vector2i(-1, -1):
+		_add_tile_overlay(pointed, half, Color(PATH_COLOR, 0.12), PATH_COLOR, _stand_overlays)
 
 
 ## 스킬 버튼에 마우스를 올렸을 때 이동한 뒤 닿는 범위를 바깥 외곽선 한 줄로 그린다(대각 이동 문서 1-7).
@@ -744,34 +810,6 @@ func _fill_reach_holes(inside: Dictionary[Vector2i, bool]) -> void:
 				inside[cell] = true
 
 
-## 효시의 겨눈 선. 궁수 칸에서 고른 칸 쪽으로 맵 끝까지, 지나는 칸의 높이를 따라 긋는다.
-func _add_aim_line(origin: Vector2i, aim: Vector2i) -> void:
-	var direction: Vector2 = Vector2(aim - origin).normalized()
-	var base: Vector2 = map_to_local(Vector2i.ZERO)
-	var right: Vector2 = map_to_local(Vector2i.RIGHT) - base
-	var down: Vector2 = map_to_local(Vector2i.DOWN) - base
-	var points: PackedVector2Array = []
-	var travelled: float = 0.5
-	while true:
-		var point: Vector2 = Vector2(origin) + direction * travelled
-		var cell: Vector2i = Vector2i(point.round())
-		if not grid.is_inside(cell):
-			break
-		points.append(base + right * point.x + down * point.y
-			- Vector2(0, grid.height_at(cell) * tile_set.tile_size.y / 2.0))
-		travelled += 0.25
-	if points.size() < 2:
-		return
-	var line: Line2D = Line2D.new()
-	line.name = "AimLine"
-	line.z_index = 4
-	line.width = 1.5
-	line.default_color = AIM_LINE_COLOR
-	line.points = points
-	add_child(line)
-	_overlays.append(line)
-
-
 ## 현재 표시 중인 기회 공격 사전 경고 아이콘의 칸 목록(#733).
 func opportunity_warning_cells() -> Array[Vector2i]:
 	var cells: Array[Vector2i] = []
@@ -782,7 +820,7 @@ func opportunity_warning_cells() -> Array[Vector2i]:
 
 
 func _add_tile_overlay(cell: Vector2i, half: Vector2, fill_color: Color,
-		edge_color: Color) -> void:
+		edge_color: Color, into: Array[Node2D] = _overlays) -> void:
 	var overlay: Polygon2D = Polygon2D.new()
 	overlay.position = map_to_local(cell)
 	var center: Vector2 = map_to_surface(cell) - overlay.position
@@ -810,7 +848,7 @@ func _add_tile_overlay(cell: Vector2i, half: Vector2, fill_color: Color,
 		mark.default_color = corner_color
 		overlay.add_child(mark)
 	add_child(overlay)
-	_overlays.append(overlay)
+	into.append(overlay)
 
 
 ## 행동 유닛이 선 칸의 윗면 마름모에 금색 테두리와 옅은 채움을 그린다(#516 1절).
@@ -974,34 +1012,73 @@ func show_rock_roll(origin: Vector2i, roll: CombatProps.RockRoll) -> void:
 		if unit.cell not in hit_cells:
 			hit_cells.append(unit.cell)
 	for cell: Vector2i in hit_cells:
-		var marker: Node2D = Node2D.new()
-		marker.name = "RockHit"
-		marker.position = map_to_local(cell)
-		var pixels: Dictionary[Vector2i, bool] = {}
-		var surface: Vector2 = (map_to_surface(cell) - marker.position).round()
-		_add_path_destination(surface, pixels)
-		_add_path_destination(surface + Vector2.UP, pixels)
-		_draw_floor_pixels(marker, pixels, ROCK_HIT_COLOR)
-		add_child(marker, true)
-		_overlays.append(marker)
+		_add_hit_marker(cell, "RockHit")
+
+
+## 부딪히는 칸을 두르는 빨간 마름모.
+func _add_hit_marker(cell: Vector2i, marker_name: String) -> void:
+	var marker: Node2D = Node2D.new()
+	marker.name = marker_name
+	marker.position = map_to_local(cell)
+	var pixels: Dictionary[Vector2i, bool] = {}
+	var surface: Vector2 = (map_to_surface(cell) - marker.position).round()
+	_add_path_destination(surface, pixels)
+	_add_path_destination(surface + Vector2.UP, pixels)
+	_draw_floor_pixels(marker, pixels, ROCK_HIT_COLOR)
+	add_child(marker, true)
+	_overlays.append(marker)
+
+
+## 지각 해일이 유닛마다 미는 길. 도착 칸에 잔상을 세우고, 막혀서 부딪히는 유닛은 멈추는 칸을 빨간 마름모로 두른다.
+func show_wave_pushes(pushes: Array[CombatActions.WavePush]) -> void:
+	for push: CombatActions.WavePush in pushes:
+		if not push.path.is_empty():
+			_add_floor_path(push.unit.cell, push.path, push.unit, ROCK_PATH_COLOR, "WavePath")
+		if push.collided:
+			_add_hit_marker(push.unit.cell if push.path.is_empty() else push.path[-1], "WaveHit")
 
 
 func show_grounds(grounds: Array[CombatGrounds.Ground]) -> void:
 	for marker: Node2D in _ground_markers:
 		marker.free()
 	_ground_markers.clear()
-	_show_hazards(grounds)
-	_show_antlions(grounds)
+	_show_poured(grounds)
+	_storm_sprites.clear()
+	var pits: Array[Dictionary] = _sand_areas(grounds, "antlion")
+	var storms: Array[Dictionary] = _sand_areas(grounds, "sandstorm")
+	_show_hazards(grounds, pits + storms)
+	# 나중에 옮긴 그림이 더 아래로 간다. 그래서 폭풍의 바람결이 구덩이 위에 보인다.
+	_show_storms(storms, pits)
+	_show_antlions(pits)
+	set_process(not _storm_sprites.is_empty())
+
+
+## 물병이 만든 물 칸은 맵의 물 칸과 같은 바닥으로 바꿔 그리고, 사라지면 원래 바닥으로 되돌린다.
+func _show_poured(grounds: Array[CombatGrounds.Ground]) -> void:
+	var poured: Array[Vector2i] = []
+	for ground: CombatGrounds.Ground in grounds:
+		if ground.kind == "water":
+			poured.append(ground.cell)
+	if poured == _poured_cells:
+		return
+	var changed: Array[Vector2i] = _poured_cells + poured
+	_poured_cells = poured
+	for cell: Vector2i in changed:
+		set_cell(cell, get_cell_source_id(cell), Vector2i(ground_column(_material_of(cell, _stage), cell), 0))
+	# 물가의 풀도 바뀐 바닥에 맞춘다.
+	for marker: Node2D in _grass_fringes:
+		marker.free()
+	_grass_fringes.clear()
+	_show_grass_fringes(_stage)
 
 
 ## 불·독안개·기름도 칸 전체를 덮는 바닥 그림이다. 맞닿은 독안개와 기름은 한 덩이로 이어진다. 남은 턴은 칸 앞쪽 모서리에 점으로 센다.
-func _show_hazards(grounds: Array[CombatGrounds.Ground]) -> void:
+func _show_hazards(grounds: Array[CombatGrounds.Ground], sand: Array[Dictionary]) -> void:
 	var turns: Dictionary[Vector2i, Dictionary] = hazard_turns(grounds)
 	_hazard_cells.assign(turns.keys())
-	var antlions: Array[Vector2i] = []
 	for ground: CombatGrounds.Ground in grounds:
-		if ground.kind == "antlion":
-			antlions.append(ground.cell)
+		if ground.kind in CombatGrounds.SAND_KINDS and ground.cell not in _hazard_cells:
+			_hazard_cells.append(ground.cell)
 	for cell: Vector2i in turns:
 		# 뒤에 옮긴 그림이 더 아래로 간다. 그래서 기름, 불, 독안개 순서로 쌓인다.
 		for kind: String in ["fog", "burn", "oil"]:
@@ -1013,17 +1090,34 @@ func _show_hazards(grounds: Array[CombatGrounds.Ground]) -> void:
 			sprite.region_filter_clip_enabled = true
 			# 높이가 달라도 잇는다. 불이 이어진 기름 칸을 높이와 상관없이 함께 태우기 때문이다.
 			var joined: Callable = func(near: Vector2i) -> bool: return turns.has(near) and turns[near].has(kind)
-			var thin: bool = kind == "fog" and (turns[cell].size() > 1 or cell in antlions)
+			var over_pit: bool = sand.any(func(area: Dictionary) -> bool: return area.has(cell))
+			var thin: bool = kind == "fog" and (turns[cell].size() > 1 or over_pit)
 			sprite.region_rect = CombatGroundArt.hazard_region(kind, cell, CombatGroundArt.ground_links(cell, joined), thin)
 			move_child(sprite.get_parent(), _grass_fringes.size())
+	for cell: Vector2i in _pip_turns(grounds, turns):
 		_add_turn_pips(cell, turns[cell])
+
+
+## 불·독안개·기름은 칸마다, 모래 장판은 화면에서 가장 앞쪽 칸 하나에만 남은 턴을 센다. turns에 모래의 몫을 더해 돌려준다.
+func _pip_turns(grounds: Array[CombatGrounds.Ground], turns: Dictionary[Vector2i, Dictionary]) -> Dictionary[Vector2i, Dictionary]:
+	var fronts: Dictionary[String, CombatGrounds.Ground] = {}
+	for ground: CombatGrounds.Ground in grounds:
+		if ground.kind not in CombatGrounds.SAND_KINDS or ground.turns() <= 0:
+			continue
+		var area: String = "%s:%d" % [ground.kind, ground.source.get_instance_id()]
+		var front: CombatGrounds.Ground = fronts.get(area)
+		if front == null or ground.cell.x + ground.cell.y > front.cell.x + front.cell.y:
+			fronts[area] = ground
+	for front: CombatGrounds.Ground in fronts.values():
+		turns.get_or_add(front.cell, {})[front.kind] = front.turns()
+	return turns
 
 
 ## 칸마다 장판 종류와 남은 턴. 겹친 독안개는 하나로 치고 가장 오래 남는 기록을 센다.
 static func hazard_turns(grounds: Array[CombatGrounds.Ground]) -> Dictionary[Vector2i, Dictionary]:
 	var turns: Dictionary[Vector2i, Dictionary] = {}
 	for ground: CombatGrounds.Ground in grounds:
-		if CombatGroundArt.HAZARD_ROWS.has(ground.kind):
+		if ground.kind == "water" or CombatGroundArt.HAZARD_ROWS.has(ground.kind):
 			var kinds: Dictionary = turns.get_or_add(ground.cell, {})
 			kinds[ground.kind] = maxi(kinds.get(ground.kind, 0), ground.turns_left)
 	return turns
@@ -1051,24 +1145,62 @@ func _add_turn_pips(cell: Vector2i, kinds: Dictionary) -> void:
 	_ground_markers.append(marker)
 
 
-## 개미지옥은 칸 전체를 덮는 바닥 그림이다. 시전자마다 3×3 전체가 구덩이 하나로 이어진다.
-func _show_antlions(grounds: Array[CombatGrounds.Ground]) -> void:
-	var pits: Dictionary[CombatUnit, Array] = {}
+## 개미지옥이나 모래폭풍마다 그릴 칸과 그 칸에 쓸 조각. 시전자마다 3×3 전체가 하나로 이어지고, 막힌 칸의 나무나 상자는 그 위에 선다.
+func _sand_areas(grounds: Array[CombatGrounds.Ground], kind: String) -> Array[Dictionary]:
+	var cells_by_source: Dictionary[CombatUnit, Array] = {}
 	for ground: CombatGrounds.Ground in grounds:
-		if ground.kind == "antlion":
-			if not pits.has(ground.source):
-				pits[ground.source] = [] as Array[Vector2i]
-			pits[ground.source].append(ground.cell)
-	for source: CombatUnit in pits:
-		var cells: Array[Vector2i] = pits[source]
+		if ground.kind == kind:
+			if not cells_by_source.has(ground.source):
+				cells_by_source[ground.source] = [] as Array[Vector2i]
+			cells_by_source[ground.source].append(ground.cell)
+	var pits: Array[Dictionary] = []
+	for source: CombatUnit in cells_by_source:
+		var cells: Array[Vector2i] = cells_by_source[source]
 		var center: Vector2i = CombatGroundArt.antlion_center(cells, grid)
-		for cell: Vector2i in cells:
+		var pieces: Dictionary[Vector2i, Rect2] = {}
+		for cell: Vector2i in CombatGroundArt.antlion_drawn(cells, center, grid):
+			pieces[cell] = CombatGroundArt.antlion_region(cell, center)
+		pits.append(pieces)
+	return pits
+
+
+## 개미지옥은 칸 전체를 덮는 바닥 그림이다.
+func _show_antlions(pits: Array[Dictionary]) -> void:
+	for pit: Dictionary in pits:
+		for cell: Vector2i in pit:
 			var sprite: Sprite2D = _add_ground_sprite("Antlion", cell, CombatGroundArt.ANTLION_PIT)
 			sprite.region_enabled = true
 			sprite.region_filter_clip_enabled = true
-			sprite.region_rect = CombatGroundArt.antlion_region(cell, center)
+			sprite.region_rect = pit[cell]
 			# 바닥 그림이므로 같은 칸의 높이 선·이동·사거리·위협 표시가 그 위에 보이게 맨 아래로 보낸다. 가장자리 풀만 덮는다.
 			move_child(sprite.get_parent(), _grass_fringes.size())
+
+
+## 모래폭풍도 바닥 그림이고 바람결이 돈다. 구덩이가 있는 칸은 바닥 모래를 빼고 바람결만 그려 아래가 비친다.
+func _show_storms(storms: Array[Dictionary], pits: Array[Dictionary]) -> void:
+	for storm: Dictionary in storms:
+		for cell: Vector2i in storm:
+			var sprite: Sprite2D = _add_ground_sprite("Sandstorm", cell, CombatGroundArt.SANDSTORM)
+			var over_pit: bool = pits.any(func(pit: Dictionary) -> bool: return pit.has(cell))
+			sprite.region_enabled = true
+			sprite.region_filter_clip_enabled = true
+			sprite.set_meta("storm_region", CombatGroundArt.storm_region(storm[cell], over_pit))
+			_storm_sprites.append(sprite)
+			move_child(sprite.get_parent(), _grass_fringes.size())
+	_turn_storms()
+
+
+func _process(delta: float) -> void:
+	_storm_time += delta
+	_turn_storms()
+
+
+func _turn_storms() -> void:
+	var frame: int = int(_storm_time * STORM_FPS) % CombatGroundArt.STORM_FRAMES
+	for sprite: Sprite2D in _storm_sprites:
+		var region: Rect2 = sprite.get_meta("storm_region")
+		region.position.y += frame * CombatGroundArt.TILE.y
+		sprite.region_rect = region
 
 
 ## 원본은 64×32 실제 픽셀 마름모이고 논리 바닥은 32×16이다.
@@ -1131,7 +1263,7 @@ func prop_at_point(point: Vector2) -> CombatGrid.Prop:
 
 ## 깎인 상자와 바위벽은 금 간 그림(`<종류>_cracked.png`)으로 그린다.
 static func _prop_art(prop: CombatGrid.Prop) -> String:
-	return prop.kind + "_cracked" if prop.kind in ["crate", "rock_wall"] and prop.hit_points < CombatProps.max_hit_points(prop.kind) else prop.kind
+	return prop.kind + "_cracked" if prop.kind in ["crate", "rock_wall"] and prop.hit_points < prop.max_hit_points else prop.kind
 
 
 ## prop이 화면에서 서 있는 발밑과 그림 꼭대기의 자리. 그려져 있지 않으면 비어 있다. 겨눈 물체의 이름표가 따라간다.
@@ -1140,7 +1272,7 @@ func prop_ends(prop: CombatGrid.Prop) -> PackedVector2Array:
 	if marker == null:
 		return []
 	var sprite: Sprite2D = marker.get_node("Sprite") as Sprite2D
-	var top: float = sprite.offset.y + _art_image(sprite.texture).get_used_rect().position.y
+	var top: float = sprite.offset.y + art_image(sprite.texture).get_used_rect().position.y
 	var canvas: Transform2D = sprite.get_global_transform_with_canvas()
 	return [canvas * Vector2.ZERO, canvas * Vector2(0, top)]
 
@@ -1172,49 +1304,72 @@ func _art_marker(cell: Vector2i, id: String, foot: float = INF) -> Node2D:
 func _art_contains(marker: Node2D, point: Vector2) -> bool:
 	var sprite: Sprite2D = marker.get_node("Sprite") as Sprite2D
 	var pixel: Vector2i = Vector2i((sprite.to_local(to_global(point)) - sprite.offset).floor())
-	var image: Image = _art_image(sprite.texture)
+	var image: Image = art_image(sprite.texture)
 	return Rect2i(Vector2i.ZERO, image.get_size()).has_point(pixel) and image.get_pixelv(pixel).a > 0.0
 
 
-static func _art_image(texture: Texture2D) -> Image:
+static func art_image(texture: Texture2D) -> Image:
 	if not _art_images.has(texture):
 		_art_images[texture] = texture.get_image()
 	return _art_images[texture]
 
 
-func clear_cover_line() -> void:
-	for line: Line2D in _cover_lines:
-		line.free()
-	_cover_lines.clear()
+func clear_aim() -> void:
+	if _aim_view != null:
+		_aim_view.clear()
+	for mark: Node2D in _aim_marks:
+		mark.free()
+	_aim_marks.clear()
+	_aim_focus.clear()
 
 
-## 직사 대상 호버 선분(#358): 통과 구간은 초록, 막히는 지점(hit_t)부터는 빨강으로 그린다.
-func show_cover_line(origin_cell: Vector2i, target_cell: Vector2i, result: CombatCover.Result) -> void:
-	clear_cover_line()
-	if result == null or origin_cell == Vector2i(-1, -1) or target_cell == Vector2i(-1, -1):
-		return
-	var start: Vector2 = map_to_surface(origin_cell)
-	var end: Vector2 = map_to_surface(target_cell)
-	var clear_color: Color = Color(Color("4ade80"), 0.9)
-	var blocked_color: Color = Color(Color("ef4444"), 0.95)
-	if not result.blocked:
-		_add_cover_segment(start, end, clear_color, "CoverLineClear")
-		return
-	var split: Vector2 = start.lerp(end, clampf(result.hit_t, 0.0, 1.0))
-	if result.hit_t > 0.0:
-		_add_cover_segment(start, split, clear_color, "CoverLineClear")
-	_add_cover_segment(split, end, blocked_color, "CoverLineBlocked")
+## 쏘아도 막히는 것을 겨눴을 때(#358). start는 쏘는 손, aimed는 겨눈 것의 몸이고 그 사이의 hit(0~1)에서 막힌다. 막는 것이 선 칸을 붉게 두르고 그 앞까지 점줄을 잇는다.
+## units는 점줄이 덮지 않을 유닛들이다.
+func show_blocked_aim(start: Vector2, aimed: Vector2, hit: float, cells: Array[Vector2i], units: Array) -> void:
+	var view: CombatAimView = _ensure_aim_view()
+	view.units = units
+	var centers: Array[Vector2] = []
+	for cell: Vector2i in cells:
+		_mark_aim_cell(cell, Color(CombatAimView.DANGER_COLOR, 0.2), Color(CombatAimView.DANGER_COLOR, 0.95))
+		centers.append(map_to_surface(cell))
+	view.block(start, start.lerp(aimed, clampf(hit, 0.0, 1.0)), centers)
+	_aim_focus = [start, aimed]
 
 
-func _add_cover_segment(from_point: Vector2, to_point: Vector2, color: Color, line_name: String) -> void:
-	var line: Line2D = Line2D.new()
-	line.name = line_name
-	line.z_index = 4
-	line.width = 1.5
-	line.default_color = color
-	line.points = PackedVector2Array([from_point, to_point])
-	add_child(line)
-	_cover_lines.append(line)
+## 맞힐 수 있는 칸을 겨눴을 때 그 칸을 칠한다. 줄은 긋지 않는다.
+func show_clear_aim(cell: Vector2i) -> void:
+	_aim_focus = [map_to_surface(cell), map_to_surface(cell) - Vector2(0, tile_set.tile_size.y)]
+	_mark_aim_cell(cell, STAND_TARGET_COLOR, Color(REACH_OUTLINE_COLOR, 1.0))
+
+
+## 겨눈 유닛의 머리 위(top)에 겹화살표를 띄운다.
+func mark_target(top: Vector2) -> void:
+	_ensure_aim_view().mark_above(top)
+
+
+## 겨눈 것이 있는 줄(화면 자리): 짚은 칸에서 그 위 몸까지, 막혔으면 쏘는 손에서 겨눈 것의 몸까지다. 없으면 비어 있다.
+func aim_focus_on_screen() -> PackedVector2Array:
+	return get_global_transform_with_canvas() * _aim_focus
+
+
+## 적 궁수가 노리는 아군의 발밑 칸. (-1, -1)이면 지운다.
+func show_enemy_aim(cell: Vector2i) -> void:
+	for mark: Node2D in _enemy_aim_marks:
+		mark.free()
+	_enemy_aim_marks.clear()
+	if cell != Vector2i(-1, -1):
+		_add_tile_overlay(cell, Vector2(tile_set.tile_size) / 2.0, Color(CombatAimView.DANGER_COLOR, 0.42), CombatAimView.DANGER_COLOR, _enemy_aim_marks)
+
+
+func _ensure_aim_view() -> CombatAimView:
+	if _aim_view == null:
+		_aim_view = CombatAimView.new()
+		add_child(_aim_view)
+	return _aim_view
+
+
+func _mark_aim_cell(cell: Vector2i, fill_color: Color, edge_color: Color) -> void:
+	_add_tile_overlay(cell, Vector2(tile_set.tile_size) / 2.0, fill_color, edge_color, _aim_marks)
 
 
 ## 환경 오브젝트를 다시 그린다. preview는 겨눈 물체이고 금색 윤곽을 두른다. 남은 내구도 숫자는 HUD의 이름표가 보인다.
@@ -1294,24 +1449,30 @@ func _show_grass_fringes(stage: CombatStage) -> void:
 					or grid.height_at(neighbor) != grid.height_at(cell):
 				continue
 			var delta: Vector2 = map_to_local(neighbor) - map_to_local(cell)
-			var edge: int = (EDGE_FRONT if delta.y > 0 else 0) + (1 if delta.x > 0 else 0)
 			var marker: Node2D = Node2D.new()
 			marker.name = "GrassFringe"
 			marker.position = map_to_local(cell)
-			var sprite: Sprite2D = Sprite2D.new()
-			sprite.name = "Sprite"
-			sprite.texture = sheet
-			sprite.region_enabled = true
-			sprite.region_filter_clip_enabled = true
-			var size: Vector2 = tile_set.tile_size * 2
-			sprite.region_rect = Rect2(Vector2((_cell_bit(cell, 3) * 4 + edge) * size.x, 0), size)
-			sprite.scale = Vector2.ONE * 0.5
+			var sprite: Sprite2D = make_grass_fringe(sheet, cell, delta, tile_set.tile_size)
 			sprite.material = preload("res://scenes/combat/art/pixel_art.tres")
 			sprite.position = map_to_surface(cell) - marker.position
 			marker.add_child(sprite)
 			add_child(marker)
 			move_child(marker, 0)
 			_grass_fringes.append(marker)
+
+
+## 칸의 한 변에 덮는 풀 그림. delta는 풀이 있는 옆 칸 쪽이다. 맵 바깥 풍경도 쓴다.
+static func make_grass_fringe(sheet: Texture2D, cell: Vector2i, delta: Vector2, tile_size: Vector2i) -> Sprite2D:
+	var edge: int = (EDGE_FRONT if delta.y > 0 else 0) + (1 if delta.x > 0 else 0)
+	var size: Vector2 = tile_size * 2
+	var sprite: Sprite2D = Sprite2D.new()
+	sprite.name = "Sprite"
+	sprite.texture = sheet
+	sprite.region_enabled = true
+	sprite.region_filter_clip_enabled = true
+	sprite.region_rect = Rect2(Vector2((_cell_bit(cell, 3) * 4 + edge) * size.x, 0), size)
+	sprite.scale = Vector2.ONE * 0.5
+	return sprite
 
 
 ## edges는 왼쪽 위·오른쪽 위·왼쪽 아래·오른쪽 아래 가장자리의 높이 차(-2..2)다.

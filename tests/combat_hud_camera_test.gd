@@ -649,7 +649,7 @@ func _test_camera_shake() -> void:
 	camera.advance(total - step * 2.0)
 	_check(camera.shake_offset() == Vector2i.ZERO and camera.position.is_equal_approx(home),
 		"겹친 흔들림은 늘어나지 않고 원래 자리로 돌아옴")
-	actions.swept.emit(units[0], units[0].cell + Vector2i.RIGHT)
+	actions.swept.emit(units[0], units[0].cell + Vector2i.RIGHT, false, false)
 	camera.advance(0.001)
 	_check(camera.shake_offset() == Vector2i(1, 0), "휩쓸기에 1 논리 px 흔들림")
 	# 약한 흔들림 중에 강한 타격(전투 불능)이 오면 세기만 올린다.
@@ -678,8 +678,8 @@ func _camera_focus_screen() -> Vector2:
 
 ## #1119: 어느 유닛의 차례가 되어도 행동 유닛은 화면 안에 있고 HUD에 가리지 않는다. 상대편은 가까운 순서로 함께 담고,
 ## 다 담지 못해 가려진 적은 가장자리 표시가 빠짐없이 센다. 가려진 상대편 수를 돌려준다.
-## 플레이어가 능력치를 펼친 패널(stats_expanded)은 행동 유닛을 가릴 수 있고, 표시만 그 패널을 비킨다.
-func _hidden_rivals(stage_battle: Node2D, label: String, stats_expanded: bool = false) -> int:
+## 유닛 정보는 처음부터 펼쳐져 있다. 접은 때(stats_expanded가 거짓)도 같은 규칙이다.
+func _hidden_rivals(stage_battle: Node2D, label: String, stats_expanded: bool = true, effects: bool = false) -> int:
 	var stage_hud: CombatTurnHud = stage_battle.get_node("UI/TurnHud") as CombatTurnHud
 	var edge_marks: CombatEdgeMarks = stage_battle.get_node("UI/EdgeMarks") as CombatEdgeMarks
 	var camera: CombatCamera = stage_battle.get_node("Camera") as CombatCamera
@@ -694,9 +694,29 @@ func _hidden_rivals(stage_battle: Node2D, label: String, stats_expanded: bool = 
 	var total: int = 0
 	for acting: CombatUnit in stage_units:
 		ScriptedDice.arrange_turns(stage_turns, stage_units, [acting])
+		if effects:  # 상태 줄이 세 줄 이상으로 길어진 창
+			acting.burn_stacks = 1
+			acting.burn_turns = 2
+			acting.status_effects.append(CombatUnit.StatusEffect.new("poison", acting, 2))
+			acting.distracted_turns = 2
+			acting.fallen = true
+			if acting.is_ally:
+				acting.shield_points = 7
+				acting.shield_turns = 3
+				acting.battle_cry_bonus = 3
+				acting.battle_cry_turns = 2
+				acting.disengaged = true
 		camera.follow_turn(null, 0)
 		stage_battle.call("_update_turn_ui")
-		camera.advance(CombatCamera.TURN_FOCUS_TIME + 0.01)
+		# 유닛 정보 창의 크기는 다음 프레임에 정해진다. 적의 `_process`는 AI를 돌리므로 그 일만 부른다.
+		await process_frame
+		await process_frame
+		if acting.is_ally:
+			stage_battle.call("_process", 0.0)
+		else:
+			stage_battle.call("_refresh_camera_card")
+		for step: int in range(2):
+			camera.advance(CombatCamera.TURN_FOCUS_TIME + 0.01)
 		await process_frame
 		await process_frame
 		var panels: Array[Rect2] = stage_hud.dock_rects()
@@ -708,7 +728,9 @@ func _hidden_rivals(stage_battle: Node2D, label: String, stats_expanded: bool = 
 			var foot: Vector2 = _unit_screen_point(unit)
 			return (not root.get_visible_rect().has_point(foot)
 				or panels.any(func(panel: Rect2) -> bool: return panel.has_point(foot))))
-		_check(stats_expanded or acting not in hidden, "%s: 행동 유닛 %s %s이 HUD 밖에 보임" % [label, acting.get_display_name(), acting.cell])
+		if effects:
+			acting.clear_unit_effects()
+		_check(acting not in hidden, "%s: 행동 유닛 %s %s이 HUD 밖에 보임" % [label, acting.get_display_name(), acting.cell])
 		total += hidden.filter(func(unit: CombatUnit) -> bool: return unit.is_ally != acting.is_ally).size()
 		var marked: int = 0
 		for mark: Dictionary in edge_marks.marks:
@@ -724,7 +746,7 @@ func _hidden_rivals(stage_battle: Node2D, label: String, stats_expanded: bool = 
 			return not panels.any(func(panel: Rect2) -> bool: return panel.intersects(box))),
 			"%s: %s 차례의 가장자리 표시가 HUD와 겹치지 않음: %s" % [label, acting.cell, str(edge_marks.marks)])
 	camera.set_process(true)
-	stage_hud.set_stats_expanded(false)
+	stage_hud.set_stats_expanded(true)
 	return total
 
 
@@ -1252,7 +1274,7 @@ func _test_popups_clear_of_overlays() -> void:
 ## 머리 위 팝업 자리가 spot(화면 좌표)에 오게 유닛 그림을 옮기고, 띄운 팝업의 화면 자리를 돌려준다.
 func _popup_rect_near(unit: CombatUnit, spot: Vector2) -> Rect2:
 	var to_screen: Transform2D = unit.get_global_transform_with_canvas()
-	var above: Vector2 = Vector2(0, unit.floor_offset_y + unit.get_status_label_y() - CombatPresentation.FEEDBACK_STATUS_GAP - 7.0)
+	var above: Vector2 = Vector2(0, unit.floor_offset_y + unit.get_status_label_y() + 4.0 - CombatPresentation.FEEDBACK_GAP - 5.0)
 	unit.position += (spot - to_screen * above) / to_screen.get_scale()
 	var popup: CombatPopup = (battle.get("presentation") as CombatPresentation).show_feedback(unit, "5", hud.feedback_obstacles())
 	var rect: Rect2 = popup.get_global_transform_with_canvas() * Rect2(Vector2.ZERO, popup.size)
@@ -1396,7 +1418,8 @@ func _test_camera_follow_restore() -> void:
 	_check(camera.is_turning() and _outside_safe(turns.current_unit) > 32.0,
 		"이어하기로 연 전투는 맵 가운데에서 출발해 행동 유닛으로 턴 이동을 시작함")
 	camera.advance(0.4)
-	_check(_outside_safe(turns.current_unit) <= 1.0, "이어하기 뒤 행동 유닛이 안전 영역에 들어옴")
+	# 적을 함께 담느라 안전 영역에서 조금 벗어날 수 있어, 보이는 영역을 기준으로 본다.
+	_check(_seen(turns.current_unit), "이어하기 뒤 행동 유닛이 보이는 영역에 들어옴")
 	camera.set_process(true)
 	await process_frame
 
@@ -1413,6 +1436,8 @@ func _test_skills_panel_clear_of_units() -> void:
 	await process_frame
 	var saved_stretch: Window.ContentScaleStretch = root.content_scale_stretch
 	GameSettings.apply_screen_fit(root, true)
+	# 튜토리얼 안내는 행동 유닛을 아래로 내려 적이 더 가린다. 여기서는 안내를 끈 화면을 잰다. 안내 창과 유닛은 튜토리얼 검사가 본다.
+	GameSettings.tutorial_enabled = false
 	for size: Vector2i in [Vector2i(1280, 720), Vector2i(1440, 900), Vector2i(1512, 982)]:
 		root.size = size
 		await process_frame
@@ -1421,13 +1446,10 @@ func _test_skills_panel_clear_of_units() -> void:
 		for stage_index: int in range(9):
 			(stage_battle.get("progress") as CombatActProgress).stage_index = stage_index
 			stage_battle.call("_start_stage", true)
-			# 단계 안내와 위협 범위 안내는 행동 유닛을 아래로 내려 적이 더 가린다. 여기서는 안내를 끝낸 화면을 잰다. 안내 창과 유닛은 튜토리얼 검사가 본다.
-			var guide: CombatTutorial = stage_battle.get("tutorial") as CombatTutorial
-			guide.skip()
-			guide.threat_used()
 			stage_battle.call("start_battle")
 			hidden += await _hidden_rivals(stage_battle, "%s 스테이지 %d" % [size, stage_index])
-			await _hidden_rivals(stage_battle, "%s 스테이지 %d, 능력치 펼침" % [size, stage_index], true)
+			await _hidden_rivals(stage_battle, "%s 스테이지 %d, 능력치 접음" % [size, stage_index], false)
+			await _hidden_rivals(stage_battle, "%s 스테이지 %d, 걸린 효과 많음" % [size, stage_index], true, true)
 		# 9개 전투의 모든 차례에서 상대편은 모두 136번 센다. 남는 수는 적이 맵 아래 끝에 선 아군 차례다.
 		_check(hidden <= (13 if size.x * 9 == size.y * 16 else 2), "%s: 처음 배치에서 가려진 상대편 수: %d" % [size, hidden])
 	root.content_scale_stretch = saved_stretch

@@ -36,10 +36,19 @@ const GLYPHS: Dictionary[String, Array] = {
 		"#####oo#####", "....#oo#....", "....#oo#....", "....#oo#....", "....####...."],
 	"warning": ["......#......", ".....#L#.....", ".....#L#.....", "....#LLL#....", "....#L#L#....", "...#LL#LL#...", "...#LL#LL#...",
 		"..#LLL#LLL#..", "..#LLLLLLL#..", ".#LLLL#LLLL#.", ".#LLLLLLLLL#.", "#############"],
+	"alert": ["ooo", "ooo", "ooo", ".o.", "...", "ooo"],
 	"sword": ["......LLL", ".....LooL", "....LooL.", "LL.LooL..", "LoLooL...", ".LooL....", ".LoLoL...", "LoLLLoL..", "LLL.LLL.."],
 	"up": [".........", "....o....", "...ooo...", "..ooooo..", ".ooooooo.", "ooooooooo"],
 	"down": [".........", ".........", "ooooooooo", ".ooooooo.", "..ooooo..", "...ooo...", "....o...."],
+	"die_failure": ["....###....", "..##ooo##..", "##ooooooo##", "#ooLoooLoo#", "#oooLoLooo#", "#ooooLoooo#", "#oooLoLooo#", "#ooLoooLoo#",
+		"##ooooooo##", "..##ooo##..", "....###...."],
+	"die_success": ["....###....", "..##ooo##..", "##oooLooo##", "#ooooLoooo#", "#ooLLLLLoo#", "#oooLLLooo#", "#oooLLLooo#", "#ooLoooLoo#",
+		"##ooooooo##", "..##ooo##..", "....###...."],
+	"star": ["...L...", "...L...", "LLLLLLL", ".LLLLL.", "..LLL..", ".LL.LL.", ".L...L."],
+	"blocked": ["ooooooo", "ooooooo", "ooLLooo", "ooLLooo", "ooLLooo", "ooLLooo", "ooLLooo", "ooooooo", "ooLLooo", "ooLLooo", "ooooooo", "ooooooo"],
 	"then": ["o...", "oo..", "ooo.", "oooo", "ooo.", "oo..", "o..."],
+	"check": ["......oo", ".....ooo", "o...ooo.", "oo.ooo..", "ooooo...", ".ooo....", "..o....."],
+	"hourglass": ["LLLLLLLLL", "LoooooooL", "LLoLLLoLL", ".LoooooL.", "..LoooL..", "...LoL...", "..LoLoL..", ".LoLoLoL.", "LLoooooLL", "LoooooooL", "LLLLLLLLL"],
 }
 
 
@@ -81,8 +90,11 @@ static func title(text: String) -> Label:
 	return _label(text, &"TitleLabel")
 
 
-static func number(text: String) -> Label:
-	return _label(text, &"NumberLabel")
+## 거점에서 굴린 결과 한마디처럼 그 화면에 하나뿐인 글. 화면 제목과 같은 크기에 결과의 색을 입힌다.
+static func outcome(text: String, color: Color) -> Label:
+	var label: Label = title(text)
+	label.add_theme_color_override("font_color", color)
+	return label
 
 
 static func value(text: String) -> Label:
@@ -94,12 +106,10 @@ static func subject(text: String) -> Label:
 	return _label(text, &"HeadingLabel")
 
 
-## 이미 만든 라벨을 이름 글로 바꾼다. Galmuri14에는 굵은 글꼴이 없어 테마가 같은 색 그림자를 1px 옆에 겹쳐 굵게 보인다.
-## 그래서 글자색을 바꿀 때는 그림자색도 함께 바꿔야 한다.
+## 이미 만든 라벨을 이름 글로 바꾼다.
 static func as_subject(label: Label, color: Color = HEADING_BAR_COLOR) -> Label:
 	label.theme_type_variation = &"HeadingLabel"
 	label.add_theme_color_override("font_color", color)
-	label.add_theme_color_override("font_shadow_color", color)
 	return label
 
 

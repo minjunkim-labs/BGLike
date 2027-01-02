@@ -1,0 +1,8 @@
+[gd_resource type="FontVariation" format=3]
+
+[ext_resource type="FontFile" uid="uid://b21fqv6630diy" path="res://scenes/ui/fonts/Galmuri11-BoldDigits.ttf" id="1_digits"]
+[ext_resource type="FontFile" uid="uid://by30ncfhnlyqv" path="res://scenes/ui/fonts/Galmuri11.ttf" id="2_hangul"]
+
+[resource]
+fallbacks = Array[Font]([ExtResource("2_hangul")])
+base_font = ExtResource("1_digits")

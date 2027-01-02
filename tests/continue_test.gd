@@ -42,6 +42,7 @@ func _run() -> void:
 	await _test_overwrite()
 	await _test_party_save()
 	await _test_unreadable()
+	await _test_victory_gains()
 	await _test_graduation()
 	await _test_run_end()
 	await _test_party_select()
@@ -233,6 +234,58 @@ func _test_unreadable() -> void:
 	_check(not GameSave.autosave and FileAccess.get_file_as_bytes(GameSave.path) == bytes, "맞지 않는 저장을 덮지 않음")
 
 
+## 승리 창은 받은 골드와 아이템만 보인다.
+func _test_victory_gains() -> void:
+	for stage: int in [0, 2, 5]:
+		var title: TitleScreen = await _open_title()
+		title.start_new_game()
+		var battle: Node2D = await _new_battle()
+		battle.set_process(false)
+		var progress: CombatActProgress = battle.get("progress")
+		progress.stage_index = stage
+		battle.call("_start_stage", false)
+		battle.call("start_battle")
+		var actions: CombatActions = battle.get("actions")
+		for unit: CombatUnit in actions.units:
+			if not unit.is_ally:
+				actions.incapacitate(unit)
+		actions.changed.emit()
+		var expected: Array[String] = ["+%d" % CombatActProgress.STAGE_GOLD[stage / 3], "주사위 강화", "+1", "스킬 포인트", "+1"]
+		var hud: CombatTurnHud = battle.get_node("UI/TurnHud") as CombatTurnHud
+		_check(not progress.rewards.is_empty() and _gain_texts(hud) == expected, "%d번째 스테이지의 승리 창: %s" % [stage + 1, _gain_texts(hud)])
+		var item_count: int = mini(progress.rewards.size(), CombatTurnHud.RESULT_ITEMS)
+		_check(_gain_icons(hud) == item_count, "%d번째 스테이지의 승리 창에 받은 아이템 그림: %d / %d" % [stage + 1, _gain_icons(hud), item_count])
+		for size: Vector2i in WINDOWS + EXTRA_WINDOWS:
+			root.size = size
+			await process_frame
+			await process_frame
+			var screen: Rect2 = Rect2(Vector2.ZERO, hud.get_viewport_rect().size)
+			for part: String in ["Panel", "Emblem"]:
+				_check(screen.encloses((hud.get_node("Result/" + part) as Control).get_global_rect()),
+					"%d번째 스테이지 %s: 승리 창의 %s가 화면 안" % [stage + 1, size, part])
+		root.size = WINDOWS[0]
+		await process_frame
+		battle.call("_process", 0.0)
+		battle = await _continue(await _open_title())
+		hud = battle.get_node("UI/TurnHud") as CombatTurnHud
+		_check(_gain_texts(hud) == expected and _gain_icons(hud) == item_count, "이어하기로 다시 연 %d번째 스테이지의 승리 창도 같음: %s" % [stage + 1, _gain_texts(hud)])
+
+
+func _gain_texts(hud: CombatTurnHud) -> Array[String]:
+	var found: Array[String] = []
+	var box: Control = hud.get_node("Result/Panel/Contents/Gains") as Control
+	if box.visible:
+		for label: Node in box.find_children("*", "Label", true, false):
+			found.append((label as Label).text)
+	return found
+
+
+## 승리 창 첫 줄의 아이템 그림 수. 골드의 동전은 GoldAmount 안에 있어 세지 않는다.
+func _gain_icons(hud: CombatTurnHud) -> int:
+	return hud.get_node("Result/Panel/Contents/Gains").get_child(0).get_children().filter(
+		func(node: Node) -> bool: return node is TextureRect).size()
+
+
 ## 3-3 정비를 마쳐 졸업 화면이 뜨는 순간 저장을 지운다. 졸업 화면의 버튼은 `타이틀로` 하나다.
 func _test_graduation() -> void:
 	var title: TitleScreen = await _open_title()
@@ -249,6 +302,7 @@ func _test_graduation() -> void:
 			actions.incapacitate(unit)
 	actions.changed.emit()
 	var hud: CombatTurnHud = battle.get_node("UI/TurnHud") as CombatTurnHud
+	_check((hud.get_node("Result/Panel/Contents/Gains") as Control).is_visible_in_tree() and _gain_texts(hud).is_empty(), "마지막 스테이지는 골드도 성장도 없이 아이템만 보임: %s" % [_gain_texts(hud)])
 	hud.result_button.pressed.emit()
 	battle.call("_process", 0.0)
 	var preparation: CombatPreparation = battle.get("preparation")
@@ -260,6 +314,8 @@ func _test_graduation() -> void:
 		preparation.discard_dialog.confirmed.emit()
 	_check(progress.graduated and hud.result_label.text == "3막 졸업" and not GameSave.has_save()
 		and not FileAccess.file_exists(GameSave.path + ".tmp"), "졸업 화면이 뜨는 순간 저장을 지움")
+	_check(not (hud.get_node("Result/Panel/Contents/Note") as Label).visible and _gain_texts(hud).is_empty(),
+		"졸업 화면은 얻은 것을 되풀이하지 않음")
 	await process_frame
 	_check(GameMusic.current(self) == GameMusic.VICTORY, "졸업 화면은 승리 곡")
 	var buttons: Array = hud.get_node("Result").find_children("*", "Button", true, false).filter(
@@ -294,16 +350,14 @@ func _test_run_end() -> void:
 		var way: String = "전투 포기" if give_up else "전멸"
 		var battle: Node2D = await _select_party(await _open_title(), [0, 2])
 		var progress: CombatActProgress = battle.get("progress")
-		# 2-2에서 장비·가방·물약·레벨을 가진 채 진다. 막 재시작이면 2-1로 돌아갈 자리다.
+		# 2-2에서 장비·가방·물약을 가진 채 진다. 막 재시작이면 2-1로 돌아갈 자리다.
 		progress.stage_index = 4
-		progress.level = 1
 		(battle.get("loot") as CombatLoot).gold = 110
 		battle.call("_start_stage", true)
 		battle.call("start_battle")
 		# 적이 먼저면 결과 버튼이 적 턴 동안 잠긴다. 그 경우는 pause_test가 본다.
 		var turns: CombatTurns = battle.get("turns") as CombatTurns
-		while not turns.current_unit.is_ally:
-			turns.start(battle.get("units"), CombatDice.new())
+		ScriptedDice.arrange_turns(turns, battle.get("units"), battle.get("party"))
 		await _settle()
 		var loot: CombatLoot = battle.get("loot")
 		var party: Array[CombatUnit] = battle.get("party")
@@ -326,7 +380,8 @@ func _test_run_end() -> void:
 		_check(not GameSave.has_save() and not FileAccess.file_exists(GameSave.path + ".tmp"), way + ": 결과 화면이 뜨는 순간 저장을 지움")
 		_check(hud.get_node("Result").visible and hud.result_label.text == "패배" and hud.result_button.text == "타이틀로"
 			and (hud.get_node("Result/Panel/Contents/Note") as Label).is_visible_in_tree()
-			and (hud.get_node("Result/Panel/Contents/Note") as Label).text == "이번 런이 끝났습니다.", way + ": 결과 화면의 문구")
+			and (hud.get_node("Result/Panel/Contents/Note") as Label).text == "1막부터 다시 시작합니다."
+			and not (hud.get_node("Result/Panel/Contents/Gains") as Control).visible, way + ": 결과 화면의 문구")
 		battle.set_process(true)
 		await _settle()
 		_check(not GameSave.has_save() and hud.result_button.has_focus(), way + ": 진 뒤의 프레임이 다시 저장하지 않음")
@@ -375,12 +430,12 @@ func _test_run_end() -> void:
 		battle = await _select_party(title, [0, 2])
 		party = battle.get("party")
 		progress = battle.get("progress")
-		_check(progress.stage_index == 0 and progress.level == 0 and (battle.get("loot") as CombatLoot).bag.is_empty()
+		_check(progress.stage_index == 0 and (battle.get("loot") as CombatLoot).bag.is_empty()
 			and (battle.get("loot") as CombatLoot).gold == 0 and (battle.get("loot") as CombatLoot).earned_uniques.is_empty()
 			and party.all(func(unit: CombatUnit) -> bool:
-				return (unit.weapon.is_empty() and unit.armor.is_empty() and unit.potions.is_empty() and unit.dice_level == 0
-					and unit.hit_points == unit.get_max_hit_points() and unit.spell_slots == CombatActionRules.max_spell_slots(unit))),
-			way + ": 새 게임은 장비·가방·물약·레벨·골드·마법 슬롯이 처음 상태")
+				return (unit.weapon.is_empty() and unit.armor.is_empty() and unit.potions.is_empty()
+					and unit.hit_points == unit.get_max_hit_points() and unit.spell_slots == CombatActionRules.SPELL_SLOTS)),
+			way + ": 새 게임은 장비·가방·물약·골드·마법 슬롯이 처음 상태")
 	# 스위치가 꺼진 전투(테스트 진입·장면 직접 실행)는 져도 사용자의 저장을 건드리지 않는다.
 	await _settle()
 	GameSave.autosave = false
@@ -434,9 +489,8 @@ func _test_party_select() -> void:
 		"직업 목록 순서의 카드, 시작은 꺼짐, 첫 카드에 포커스: %s" % [names])
 	for card: Button in select.cards:
 		_check((card.find_child("Portrait", true, false) as TextureRect).texture != null
-			and not (card.find_child("Role", true, false) as Label).text.is_empty()
-			and not (card.find_child("Concept", true, false) as Label).text.is_empty(), "%s 카드에 도트·이름·역할·컨셉" % card.name)
-	_check((select.cards[2].find_child("Role", true, false) as Label).text == "서포터", "마법사 카드의 역할")
+			and not (card.find_child("Role", true, false) as Label).text.is_empty(), "%s 카드에 도트·이름·역할" % card.name)
+	_check((select.cards[2].find_child("Role", true, false) as Label).text == "서포터 · 지형 조작", "마법사 카드의 역할과 싸우는 방식")
 	await _tap(_action("ui_accept"))
 	_check(select.cards[0].button_pressed and select.start_button.disabled, "키보드로 카드를 고름, 한 명이면 시작 불가")
 	select.cards[2].button_pressed = true

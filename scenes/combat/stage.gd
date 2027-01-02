@@ -16,6 +16,8 @@ const SCENERY_SIZE: Dictionary[String, Vector2i] = {
 @export var path_cells: Array[Vector2i] = []
 @export var stone_cells: Array[Vector2i] = []
 @export var scenery: Dictionary[Vector2i, String] = {}
+## 전에는 나무가 있었지만 지도에서 뺀 칸. 빼기 전에 그 나무를 태운 저장도 읽으려고 남긴다(ADR 0003). 그림과 규칙에는 쓰지 않는다.
+@export var removed_tree_cells: Array[Vector2i] = []
 @export var tile_set: TileSet
 @export var ally_cells: Array[Vector2i] = [Vector2i(1, 4), Vector2i(0, 5)]
 @export var enemies: PackedScene

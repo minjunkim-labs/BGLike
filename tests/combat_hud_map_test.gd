@@ -14,6 +14,7 @@ func _run_tests() -> void:
 	_test_map_surroundings()
 	_test_ground_columns()
 	_test_grass_fringes()
+	_test_pit_under_obstacles()
 	_test_map_motion()
 	await _test_turn_tile_map()
 	_test_threat_overlay()
@@ -274,10 +275,76 @@ func _test_grass_fringes() -> void:
 	_check(map._ground_markers.size() == 1 and map._ground_markers[0].get_index() >= map._grass_fringes.size(),
 		"개미지옥은 가장자리 풀을 덮는다")
 	_test_hazard_grounds(map)
+	_test_poured_water(map)
 	_test_rock_preview(map)
 	map.build_grid(grid, load("res://scenes/combat/floor_tiles.tres") as TileSet)
 	_check(map._grass_fringes.is_empty(), "모두 풀이면 가장자리 풀이 없다")
 	map.free()
+
+
+## 나무·집·상자가 선 칸에도 구덩이가 이어지고 그 위에 물체가 선다. 막은 것이 없어지면 그 칸은 바닥으로 돌아간다.
+func _test_pit_under_obstacles() -> void:
+	var stage: CombatStage = CombatStage.new()
+	stage.scenery[Vector2i(3, 3)] = "tree"
+	stage.scenery[Vector2i(0, 0)] = "cottage"
+	var grid: CombatGrid = CombatGrid.new()
+	grid.map_size = Vector2i(5, 5)
+	grid.blocked_cells = [Vector2i(3, 3), Vector2i(0, 0), Vector2i(1, 0), Vector2i(0, 1), Vector2i(1, 1)]
+	grid.trees = [Vector2i(3, 3)]
+	var crate: CombatGrid.Prop = CombatGrid.Prop.new(Vector2i(3, 1), "crate")
+	var rock: CombatGrid.Prop = CombatGrid.Prop.new(Vector2i(1, 3), "rock")
+	grid.props = [crate, rock]
+	# 가운데보다 두 단 높은 칸은 막혀 있어도 구덩이가 아니다.
+	grid.heights[Vector2i(1, 3)] = 2
+	var map: CombatMap = CombatMap.new()
+	root.add_child(map)
+	map.build_grid(grid, load("res://scenes/combat/floor_tiles.tres") as TileSet, stage)
+	map.show_props(grid.props)
+	var grounds: Array[CombatGrounds.Ground] = []
+	for cell: Vector2i in [Vector2i(2, 1), Vector2i(1, 2), Vector2i(2, 2), Vector2i(3, 2), Vector2i(2, 3)]:
+		grounds.append(CombatGrounds.Ground.new(units[0], cell, "antlion"))
+	var pieces: Callable = func() -> Dictionary[Vector2i, float]:
+		map.show_grounds(grounds)
+		var shown: Dictionary[Vector2i, float] = {}
+		for marker: Node2D in map._ground_markers:
+			shown[map.local_to_map(marker.position)] = (marker.get_node("Sprite") as Sprite2D).region_rect.position.x / 64.0
+		return shown
+	_check(pieces.call() == ({Vector2i(2, 1): 1.0, Vector2i(1, 2): 3.0, Vector2i(2, 2): 4.0, Vector2i(3, 2): 5.0, Vector2i(2, 3): 7.0,
+		Vector2i(1, 1): 0.0, Vector2i(3, 1): 2.0, Vector2i(3, 3): 8.0} as Dictionary[Vector2i, float]), "집·상자·나무 밑에도 제 조각을 그린다: %s" % [pieces.call()])
+	_check(map._ground_markers.all(func(pit: Node2D) -> bool:
+		return (map._blocked_markers + map._prop_markers).all(func(over: Node2D) -> bool: return pit.get_index() < over.get_index())),
+		"나무와 상자는 구덩이 위에 선다")
+	# 독안개는 상자 칸에도 깔린다. 그 밑의 구덩이가 비치게 다른 칸과 같은 성긴 그림을 쓴다.
+	var fog: Array[CombatGrounds.Ground] = [CombatGrounds.Ground.new(units[0], crate.cell, "fog", 2)]
+	map.show_grounds(grounds + fog)
+	var mist: Array[Node2D] = map._ground_markers.filter(func(marker: Node2D) -> bool: return String(marker.name).begins_with("Hazard"))
+	_check(mist.size() == 1 and (mist[0].get_node("Sprite") as Sprite2D).region_rect.position.y == CombatGroundArt.THIN_FOG_ROW * 32.0,
+		"상자 칸의 독안개도 구덩이가 비친다")
+	grid.props = [rock]
+	grid.burn_tree(Vector2i(3, 3))
+	var opened: Dictionary[Vector2i, float] = pieces.call()
+	_check(not opened.has(Vector2i(3, 1)) and not opened.has(Vector2i(3, 3)) and opened.has(Vector2i(1, 1)),
+		"상자가 부서지거나 나무가 타면 그 칸은 바닥이다: %s" % [opened])
+	map.free()
+
+
+## 물병의 물 칸: 바닥이 맵의 물과 같은 그림으로 바뀌고, 사라지면 바닥과 가장자리 풀이 처음과 같다.
+func _test_poured_water(map: CombatMap) -> void:
+	map.show_grounds([] as Array[CombatGrounds.Ground])
+	var drawn: Callable = func() -> Array:
+		return [map.get_used_cells().map(func(cell: Vector2i) -> Vector2i: return map.get_cell_atlas_coords(cell)),
+			map._grass_fringes.map(func(marker: Node2D) -> Array: return [marker.position, (marker.get_node("Sprite") as Sprite2D).region_rect])]
+	var before: Array = drawn.call()
+	var cells: Array[Vector2i] = [Vector2i(1, 1), Vector2i(1, 2)]
+	var grounds: Array[CombatGrounds.Ground] = []
+	for cell: Vector2i in cells:
+		grounds.append(CombatGrounds.Ground.new(units[0], cell, "water"))
+	map.show_grounds(grounds)
+	for cell: Vector2i in cells:
+		_check(map.get_cell_atlas_coords(cell).x == CombatMap.ground_column(CombatMap.WATER_COLUMN, cell), "물을 부은 칸은 물 바닥: %s" % cell)
+	_check(map._ground_markers.size() == cells.size(), "물 칸마다 남은 턴을 센다: %d" % map._ground_markers.size())
+	map.show_grounds([] as Array[CombatGrounds.Ground])
+	_check(drawn.call() == before, "물이 사라지면 원래 바닥으로 돌아온다")
 
 
 ## 불·독안개·기름은 칸을 덮는 바닥 그림이고, 겹치면 기름, 불, 독안개 순서로 쌓인다. 겹친 독안개는 하나로 그리고 가장 오래 남는 기록을 센다.
@@ -325,7 +392,7 @@ func _test_linked_grounds(map: CombatMap) -> void:
 		_check(CombatGroundArt.ground_links(Vector2i.ZERO, near.has) in CombatGroundArt.LINKED, "어떤 이웃에도 모양이 있다: %d" % links)
 	# 비트: 위 1, 오른쪽 2, 아래 4, 왼쪽 8, 그 사이 모서리 16(위·오른쪽)부터 시계 방향.
 	var block: Array[Vector2i] = [Vector2i(0, 0), Vector2i(1, 0), Vector2i(0, 1), Vector2i(1, 1)]
-	var cross: Array[Vector2i] = CombatGrounds.cross_cells(Vector2i(1, 1))
+	var cross: Array[Vector2i] = ([Vector2i(1, 1)] as Array[Vector2i]) + CombatGrid.bordering_cells(Vector2i(1, 1))
 	_check(CombatGroundArt.ground_links(Vector2i(1, 1), cross.has) == 15 and CombatGroundArt.ground_links(Vector2i(1, 0), cross.has) == 4,
 		"십자의 가운데는 네 변이, 끝은 한 변만 이어진다")
 	_check(CombatGroundArt.ground_links(Vector2i(0, 0), block.has) == 2 + 4 + 32, "네 칸이 모이면 모서리까지 이어진다")
@@ -805,7 +872,28 @@ func _test_pit_rims() -> void:
 	map.build_grid(grid, floors)
 	var rims: Array = map.pit_rims.get_children().filter(func(node: Node) -> bool: return node.name != &"Hidden")
 	_check(rims.size() == 2 and rims[0].position == map.map_to_local(Vector2i(1, 1)), "낭떠러지 칸마다 테두리 하나")
+	var hole: Image = _rim_image(rims[0])
+	_check(hole.get_pixel(32, 24).is_equal_approx(CombatMap.OUTER_COLOR) and hole.get_pixel(48, 12).get_luminance() > hole.get_pixel(48, 20).get_luminance(),
+		"낭떠러지 벽은 아래로 갈수록 어두워져 바닥이 보이지 않음")
+	_check(hole.get_pixel(63, 0).a == 0.0, "낭떠러지 그림은 제 칸 밖을 칠하지 않음")
+	_check(rims[0].material == CombatPitRims.PIXEL_ART, "낭떠러지 도트도 땅과 같은 셰이더로 그림")
+	_check(rims[0].sprite_frames.get_frame_count(&"default") == 1, "물이 닿지 않는 낭떠러지는 움직이지 않음")
+	grid.water_cells = [Vector2i(0, 1)]
+	map.build_grid(grid, floors)
+	var falls: AnimatedSprite2D = map.pit_rims.get_child(1) as AnimatedSprite2D
+	_check(falls.is_playing() and falls.sprite_frames.get_frame_count(&"default") == CombatPitRims.FALL_FRAMES, "물이 닿은 낭떠러지에는 물이 떨어짐")
+	grid.water_cells = []
+	map.build_grid(grid, floors)
 	_check(map.pit_rims.hidden_dots.is_empty(), "평지의 낭떠러지에는 가린 둘레가 없음")
+	grid.heights = {Vector2i(0, 1): 1, Vector2i(1, 0): 2}
+	map.build_grid(grid, floors)
+	var walled: Image = _rim_image(map.pit_rims.get_child(1))
+	var lip: Color = CombatPitRims.COLORS.get_image().get_pixel(0, 0)
+	_check(range(20, 44).all(func(x: int) -> bool: return range(0, 12).all(func(y: int) -> bool: return not walled.get_pixel(x, y).is_equal_approx(lip))),
+		"뒤쪽 땅이 모두 높으면 그 벽이 턱 없이 아래로 이어짐")
+	# 구멍의 x=40은 뒤쪽 칸 (1, 0) 그림의 x=8이고, 높이 2의 벽 32도트 바로 아래다.
+	var bricks: Image = (load("res://scenes/combat/art/terrain/wall.png") as Texture2D).get_image()
+	_check(walled.get_pixel(40, 4).to_html() == bricks.get_pixel(8, 32).darkened(CombatMap.SIDE_SHADE_LEFT + 32 * 0.003).to_html(), "구멍 속 벽돌은 위쪽 벽의 줄과 밝기를 이어 감")
 	grid.heights = {Vector2i(1, 2): 2, Vector2i(2, 2): 2, Vector2i(3, 2): 2, Vector2i(2, 3): 2, Vector2i(3, 3): 2}
 	map.build_grid(grid, floors)
 	_check(not map.pit_rims.hidden_dots.is_empty() and not (map.pit_rims.get_node("Hidden") as Node2D).visible,
@@ -814,6 +902,10 @@ func _test_pit_rims() -> void:
 	for action: String in ["jump", "shove", "steel_charge", "bow_bash"]:
 		_check(CombatPitRims.hints_for(action), "%s: 낭떠러지가 중요한 동작" % action)
 	_check(not CombatPitRims.hints_for("move") and not CombatPitRims.hints_for("attack"), "걷기와 공격에는 비추지 않음")
+
+
+func _rim_image(rim: AnimatedSprite2D) -> Image:
+	return rim.sprite_frames.get_frame_texture(&"default", 0).get_image()
 
 
 ## 기름이나 위험한 칸을 앞의 사물이 가리면 비쳐 보이고, 상태가 사라지면 되돌아온다.
@@ -834,18 +926,26 @@ func _test_cells_behind_props() -> void:
 	map.show_grounds([])
 	map.reveal_units([])
 	_check(is_equal_approx(marker.modulate.a, 1.0), "기름이 사라지면 되돌아옴")
+	var caster: CombatUnit = CombatUnit.new()
+	for sand: String in CombatGrounds.SAND_KINDS:
+		map.show_grounds([CombatGrounds.Ground.new(caster, Vector2i(1, 1), sand)])
+		map.reveal_units([])
+		_check(is_equal_approx(marker.modulate.a, CombatMap.OCCLUDER_ALPHA), "뒤 칸의 %s을 가린 상자도 비침" % sand)
+	map.show_grounds([])
+	map.reveal_units([])
+	caster.free()
 	map.show_threat_counts({Vector2i(1, 1): 2})
-	_check(is_equal_approx(marker.modulate.a, CombatMap.OCCLUDER_ALPHA) and map.threat_counts.get_child_count() == 1, "숫자를 가린 상자도 비침")
+	_check(is_equal_approx(marker.modulate.a, CombatMap.OCCLUDER_ALPHA) and map.threat_counts.get_child_count() == 1, "붉은 칸을 가린 상자도 비침")
 	map.show_threat_counts({})
-	_check(is_equal_approx(marker.modulate.a, 1.0) and map.threat_counts.get_child_count() == 0, "숫자를 끄면 되돌아옴")
-	# 튜토리얼이 같은 장식을 비추는 동안 숫자를 꺼도 비친 채로 있고, 튜토리얼이 끝나면 되돌아온다.
+	_check(is_equal_approx(marker.modulate.a, 1.0) and map.threat_counts.get_child_count() == 0, "붉은 칸을 끄면 되돌아옴")
+	# 튜토리얼이 같은 장식을 비추는 동안 붉은 칸을 꺼도 비친 채로 있고, 튜토리얼이 끝나면 되돌아온다.
 	map.show_threat_counts({Vector2i(1, 1): 2})
 	map.fade_in_front_of(Vector2i(1, 1))
 	map.show_threat_counts({})
-	_check(is_equal_approx(marker.modulate.a, CombatMap.OCCLUDER_ALPHA), "숫자를 꺼도 튜토리얼이 비춘 상자는 비친 채로 남음")
+	_check(is_equal_approx(marker.modulate.a, CombatMap.OCCLUDER_ALPHA), "붉은 칸을 꺼도 튜토리얼이 비춘 상자는 비친 채로 남음")
 	map.show_threat_counts({Vector2i(1, 1): 2})
 	map.restore_faded()
-	_check(is_equal_approx(marker.modulate.a, CombatMap.OCCLUDER_ALPHA), "튜토리얼이 끝나도 숫자를 가린 상자는 비친 채로 남음")
+	_check(is_equal_approx(marker.modulate.a, CombatMap.OCCLUDER_ALPHA), "튜토리얼이 끝나도 붉은 칸을 가린 상자는 비친 채로 남음")
 	map.show_threat_counts({})
 	_check(is_equal_approx(marker.modulate.a, 1.0), "둘 다 끝나면 되돌아옴")
 	map.free()
@@ -1063,23 +1163,94 @@ func _test_step_depth() -> void:
 	map.place_unit(unit, unit.cell)
 
 
-## #1102: 맵 바깥 풍경은 맵 칸을 비우고, 막이 바뀌면 옛 그림을 지우고 다시 그린다.
+## #1102: 맵 바깥 풍경은 맵 칸을 비우고, 스테이지나 막이 바뀌면 옛 그림을 지우고 다시 그린다.
 func _test_backdrop() -> void:
 	var backdrop: CombatBackdrop = battle.get_node("Backdrop") as CombatBackdrop
 	var map: CombatMap = battle.get("map")
-	var size: Vector2i = battle.get("map_size")
+	var stage: CombatStage = battle.get("_stage")
 	var act: int = (battle.get("progress") as CombatActProgress).act_number()
 	var first: Node = backdrop.get_child(0)
-	backdrop.build(map, size, act)
-	_check(backdrop.get_child(0) == first, "같은 막과 맵 크기면 풍경을 다시 만들지 않음")
+	backdrop.build(map, stage, act)
+	backdrop.build(map, stage.duplicate() as CombatStage, act)
+	_check(backdrop.get_child(0) == first, "같은 땅 모양과 막이면 풍경을 다시 만들지 않음")
 	var arts: Array[Texture2D] = []
 	for other: int in [act % 3 + 1, act]:
-		backdrop.build(map, size, other)
+		backdrop.build(map, stage, other)
 		_check(backdrop.get_child_count() == 2 and not is_instance_valid(first), "막이 바뀌면 옛 풍경을 지우고 다시 그림")
 		var ground: TileMapLayer = backdrop.get_node("Ground") as TileMapLayer
 		var cells: Array[Vector2i] = ground.get_used_cells()
 		_check(not cells.is_empty() and cells.all(func(cell: Vector2i) -> bool:
-			return not Rect2i(Vector2i.ZERO, size).has_point(cell)), "풍경은 맵 바깥 칸에만 그림")
+			return not Rect2i(Vector2i.ZERO, stage.map_size).has_point(cell)), "풍경은 맵 바깥 칸에만 그림")
 		_check(backdrop.get_node("Props").get_child_count() > 0, "풍경에 나무·바위가 있음")
 		arts.append((backdrop.get_node("Props").get_child(0) as Sprite2D).texture)
 	_check(arts[0] != arts[1], "막마다 다른 그림을 씀")
+	_test_backdrop_lands(backdrop, map)
+	backdrop.build(map, stage, act)
+
+
+## 막마다 땅이 다르고, 맵 끝에 닿은 길과 물길은 바깥으로 이어지며, 나무가 바깥을 뒤덮지 않는다.
+func _test_backdrop_lands(backdrop: CombatBackdrop, map: CombatMap) -> void:
+	for act: int in range(1, 4):
+		for number: int in range(1, 4):
+			var stage: CombatStage = load("res://scenes/combat/stages/act%d_stage%d.tres" % [act, number]) as CombatStage
+			backdrop.build(map, stage, act)
+			var name: String = "%d-%d" % [act, number]
+			var drawn: Array = _backdrop_layout(backdrop)
+			backdrop.build(map, load("res://scenes/combat/stages/act%d_stage%d.tres" % [act, number % 3 + 1]) as CombatStage, act)
+			_check(_backdrop_layout(backdrop) != drawn, "스테이지마다 다른 풍경: " + name)
+			backdrop.build(map, stage, act)
+			_check(_backdrop_layout(backdrop) == drawn, "같은 스테이지는 늘 같은 풍경: " + name)
+			var ground: TileMapLayer = backdrop.get_node("Ground") as TileMapLayer
+			var counts: Dictionary[int, int] = {}
+			for cell: Vector2i in ground.get_used_cells():
+				var material: int = _backdrop_material(ground, cell)
+				counts[material] = counts.get(material, 0) + 1
+			var total: int = ground.get_used_cells().size()
+			_check((counts.get(CombatMap.WATER_COLUMN, 0) * 10 > total) == (act == 2), "2막만 물가: %s %s" % [name, counts])
+			_check((counts.get(CombatMap.STONE_COLUMN, 0) > 0) == (act == 3), "3막만 폐허 돌바닥: %s %s" % [name, counts])
+			var trees: int = 0
+			var walls: Array = backdrop.get_node("Props").get_children().filter(func(prop: Sprite2D) -> bool:
+				return prop.texture.resource_path.ends_with("/ruin_wall.png")).map(func(prop: Sprite2D) -> Vector2i:
+					return ground.local_to_map(prop.position))
+			_check(walls.all(func(wall: Vector2i) -> bool: return walls.all(func(other: Vector2i) -> bool:
+				return wall == other or maxi(absi(wall.x - other.x), absi(wall.y - other.y)) > 1)), "무너진 벽은 붙어 서지 않음: " + name)
+			for prop: Sprite2D in backdrop.get_node("Props").get_children():
+				trees += int(prop.texture.resource_path.ends_with("/tree.png"))
+			_check(trees * 100 < total * 15, "나무는 바깥 칸의 15%% 아래: %s %d/%d" % [name, trees, total])
+			for kind: Array in [[stage.path_cells, CombatMap.PATH_COLUMN], [stage.water_cells, CombatMap.WATER_COLUMN]]:
+				for cell: Vector2i in kind[0]:
+					for step: Vector2i in CombatGrid.bordering_cells(Vector2i.ZERO):
+						if ground.get_cell_source_id(cell + step) >= 0:
+							_check(_backdrop_reaches(ground, cell + step, kind[1], stage.map_size),
+								"맵 끝의 길과 물길은 끊기지 않고 멀리 이어짐: %s %s" % [name, cell])
+
+
+func _backdrop_layout(backdrop: CombatBackdrop) -> Array:
+	var ground: TileMapLayer = backdrop.get_node("Ground") as TileMapLayer
+	return [ground.tile_map_data, backdrop.get_node("Props").get_children().map(func(prop: Sprite2D) -> Array:
+		return [prop.position, prop.texture])]
+
+
+## 같은 재질로 이어진 칸을 따라가 맵에서 8칸 넘게 떨어진 곳에 닿는지 본다. 길이 강을 건너도 물길은 이어진 것으로 본다.
+func _backdrop_reaches(ground: TileMapLayer, start: Vector2i, material: int, size: Vector2i) -> bool:
+	var open: Array[Vector2i] = [start]
+	var seen: Dictionary[Vector2i, bool] = {start: true}
+	while not open.is_empty():
+		var cell: Vector2i = open.pop_back()
+		if _backdrop_material(ground, cell) not in [material, CombatMap.PATH_COLUMN]:
+			continue
+		if maxi(maxi(-cell.x, cell.x - size.x + 1), maxi(-cell.y, cell.y - size.y + 1)) > 8:
+			return true
+		for step: Vector2i in CombatGrid.bordering_cells(cell):
+			if ground.get_cell_source_id(step) >= 0 and not seen.has(step):
+				seen[step] = true
+				open.append(step)
+	return false
+
+
+func _backdrop_material(ground: TileMapLayer, cell: Vector2i) -> int:
+	var column: int = ground.get_cell_atlas_coords(cell).x
+	for material: int in [CombatMap.WATER_COLUMN, CombatMap.STONE_COLUMN, CombatMap.PATH_COLUMN]:
+		if column >= material:
+			return material
+	return CombatMap.GRASS_COLUMN
