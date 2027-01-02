@@ -370,6 +370,8 @@ func _test_crowded_feedback() -> void:
 	actions.feedback.connect(record)
 	_check(await actions.attack(attacker, archer), "밀집 배치에서 새끼 거미 공격 실행")
 	attacker.refill_turn_resources()
+	# 때린 자세를 다 거둔 뒤 다시 때리면 첫 팝업이 사라진 뒤라, 자세를 바로 푼다.
+	presentation.call("_drop_pose", attacker)
 	_check(await actions.attack(attacker, archer), "첫 팝업이 남아 있을 때 같은 대상 연속 공격")
 	actions.feedback.disconnect(record)
 	var texts: Array = placed.map(func(entry: Dictionary) -> String: return entry["text"])

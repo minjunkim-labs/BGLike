@@ -716,8 +716,8 @@ static func antlion_entry(dc: int) -> Dictionary:
 ## 모래폭풍 칸에 선 유닛의 상태 항목. damage는 턴 시작 피해의 범위다.
 static func sandstorm_entry(damage: Vector2i) -> Dictionary:
 	return _entry("sandstorm", Group.HARMFUL, TranslationServer.tr("모래폭풍"), TranslationServer.tr("모래폭풍"),
-		HoverTooltip.layered(TranslationServer.tr("모래폭풍\n턴 시작 시 피해 %d~%d") % [damage.x, damage.y],
-			TranslationServer.tr("판정 없이 아군과 적 모두\n지나갈 때는 피해 없음")))
+		HoverTooltip.layered(TranslationServer.tr("모래폭풍\n이 유닛의 턴 시작 시 피해 %d~%d") % [damage.x, damage.y],
+			TranslationServer.tr("판정 없이 아군과 적 모두\n깔릴 때, 지나갈 때는 피해 없음")))
 
 
 ## 유지하는 집중. 둘이면 수를 보이고, 스킬마다 남은 턴을 적는다. 그림 옆의 턴은 먼저 끝나는 쪽이다.
@@ -769,11 +769,11 @@ static func status_entries(unit: CombatUnit, phalanx: int, ground: Array[String]
 	# 장판은 그 칸이 거는 상태의 그림을 쓴다.
 	if "burn" in ground:
 		entries.append(_entry("fire_ground", Group.HARMFUL, TranslationServer.tr("불 장판"), TranslationServer.tr("불 장판"),
-			HoverTooltip.layered(TranslationServer.tr("불 장판\n진입, 턴 시작: 화상 1중첩"),
+			HoverTooltip.layered(TranslationServer.tr("불 장판\n진입, 안에서 턴 시작: 화상 1중첩"),
 				TranslationServer.tr("진입 화상은 칸마다 턴당 1회")), 0, "burn"))
 	if "fog" in ground:
 		entries.append(_entry("fog", Group.HARMFUL, TranslationServer.tr("독안개"), TranslationServer.tr("독안개"),
-			HoverTooltip.layered(TranslationServer.tr("독안개\n진입, 턴 시작: 건강 내성\n실패 시 독 1중첩"),
+			HoverTooltip.layered(TranslationServer.tr("독안개\n진입, 안에서 턴 시작: 건강 내성\n실패 시 독 1중첩"),
 				TranslationServer.tr("진입 판정은 칸마다 턴당 1회")), 0, "poison"))
 	if "oil" in ground:
 		entries.append(_entry("oil", Group.HARMFUL, TranslationServer.tr("기름 장판"), TranslationServer.tr("기름 장판"),

@@ -631,14 +631,14 @@ msgstr ""
 #: scenes/combat/action_rules.gd
 msgid ""
 "아군도 맞습니다.\n"
-"피해: 안에서 턴을 시작하면 판정 없이\n"
-"지나갈 때: 피해 없음\n"
+"피해: 안에 선 유닛마다 자기 턴이 시작될 때, 판정 없이\n"
+"깔릴 때, 지나갈 때: 피해 없음\n"
 "시야: 막지 않음\n"
 "나: 영향 없음"
 msgstr ""
 "아군도 맞습니다.\n"
-"피해: 안에서 턴을 시작하면 판정 없이\n"
-"지나갈 때: 피해 없음\n"
+"피해: 안에 선 유닛마다 자기 턴이 시작될 때, 판정 없이\n"
+"깔릴 때, 지나갈 때: 피해 없음\n"
 "시야: 막지 않음\n"
 "나: 영향 없음"
 
@@ -1885,15 +1885,15 @@ msgid "%d턴 지속"
 msgstr "%d턴 지속"
 
 #: scenes/combat/grounds.gd
-msgid "진입, 턴 시작: 화상 1중첩"
-msgstr "진입, 턴 시작: 화상 1중첩"
+msgid "진입, 안에서 턴 시작: 화상 1중첩"
+msgstr "진입, 안에서 턴 시작: 화상 1중첩"
 
 #: scenes/combat/grounds.gd
 msgid ""
-"진입, 턴 시작: 건강 내성\n"
+"진입, 안에서 턴 시작: 건강 내성\n"
 "실패 시 독 1중첩"
 msgstr ""
-"진입, 턴 시작: 건강 내성\n"
+"진입, 안에서 턴 시작: 건강 내성\n"
 "실패 시 독 1중첩"
 
 #: scenes/combat/grounds.gd
@@ -1910,9 +1910,8 @@ msgid "명중굴림 불리 · 이동력 절반"
 msgstr "명중굴림 불리 · 이동력 절반"
 
 #: scenes/combat/grounds.gd
-#: scenes/combat/selection.gd
-msgid "턴 시작 시 피해 %d~%d"
-msgstr "턴 시작 시 피해 %d~%d"
+msgid "안에서 턴을 시작한 유닛: 피해 %d~%d"
+msgstr "안에서 턴을 시작한 유닛: 피해 %d~%d"
 
 #: scenes/combat/grounds.gd
 msgid "불 장판: 진입 화상은 칸마다 턴당 1회"
@@ -1945,14 +1944,18 @@ msgstr "개미지옥: 깐 마법사에게는 영향 없음"
 #: scenes/combat/grounds.gd
 msgid ""
 "모래폭풍: 판정 없이 아군과 적 모두\n"
-"지나갈 때는 피해 없음"
+"깔릴 때, 지나갈 때는 피해 없음"
 msgstr ""
 "모래폭풍: 판정 없이 아군과 적 모두\n"
-"지나갈 때는 피해 없음"
+"깔릴 때, 지나갈 때는 피해 없음"
 
 #: scenes/combat/grounds.gd
 msgid "모래폭풍: 깐 마법사에게는 영향 없음"
 msgstr "모래폭풍: 깐 마법사에게는 영향 없음"
+
+#: scenes/combat/grounds.gd
+msgid "남은 턴: 깐 유닛의 턴이 올 때마다 1 감소"
+msgstr "남은 턴: 깐 유닛의 턴이 올 때마다 1 감소"
 
 #: scenes/combat/grounds.gd
 msgid "%s %s: %d칸"
@@ -2795,6 +2798,10 @@ msgid "중심 칸"
 msgstr "중심 칸"
 
 #: scenes/combat/selection.gd
+msgid "각자 턴 시작 시 피해 %d~%d"
+msgstr "각자 턴 시작 시 피해 %d~%d"
+
+#: scenes/combat/selection.gd
 msgid "아군도 맞음"
 msgstr "아군도 맞음"
 
@@ -3008,8 +3015,8 @@ msgid "빠져나오기 힘든 모래 함정을 만듭니다."
 msgstr "빠져나오기 힘든 모래 함정을 만듭니다."
 
 #: scenes/combat/skill_guide.gd
-msgid "안에서 턴을 시작하면 피해를 주는 모래바람을 부릅니다."
-msgstr "안에서 턴을 시작하면 피해를 주는 모래바람을 부릅니다."
+msgid "안에서 자기 턴을 시작한 유닛에게 피해를 줍니다."
+msgstr "안에서 자기 턴을 시작한 유닛에게 피해를 줍니다."
 
 #: scenes/combat/skill_guide.gd
 msgid "한 줄 3칸을 공격하고 2칸 밀칩니다."
@@ -3833,18 +3840,18 @@ msgstr ""
 #: scenes/combat/status_clock.gd
 msgid ""
 "모래폭풍\n"
-"턴 시작 시 피해 %d~%d"
+"이 유닛의 턴 시작 시 피해 %d~%d"
 msgstr ""
 "모래폭풍\n"
-"턴 시작 시 피해 %d~%d"
+"이 유닛의 턴 시작 시 피해 %d~%d"
 
 #: scenes/combat/status_clock.gd
 msgid ""
 "판정 없이 아군과 적 모두\n"
-"지나갈 때는 피해 없음"
+"깔릴 때, 지나갈 때는 피해 없음"
 msgstr ""
 "판정 없이 아군과 적 모두\n"
-"지나갈 때는 피해 없음"
+"깔릴 때, 지나갈 때는 피해 없음"
 
 #: scenes/combat/status_clock.gd
 #: scenes/combat/turn_hud.gd
@@ -3922,10 +3929,10 @@ msgstr "화상 면역"
 #: scenes/combat/status_clock.gd
 msgid ""
 "불 장판\n"
-"진입, 턴 시작: 화상 1중첩"
+"진입, 안에서 턴 시작: 화상 1중첩"
 msgstr ""
 "불 장판\n"
-"진입, 턴 시작: 화상 1중첩"
+"진입, 안에서 턴 시작: 화상 1중첩"
 
 #: scenes/combat/status_clock.gd
 msgid "진입 화상은 칸마다 턴당 1회"
@@ -3934,11 +3941,11 @@ msgstr "진입 화상은 칸마다 턴당 1회"
 #: scenes/combat/status_clock.gd
 msgid ""
 "독안개\n"
-"진입, 턴 시작: 건강 내성\n"
+"진입, 안에서 턴 시작: 건강 내성\n"
 "실패 시 독 1중첩"
 msgstr ""
 "독안개\n"
-"진입, 턴 시작: 건강 내성\n"
+"진입, 안에서 턴 시작: 건강 내성\n"
 "실패 시 독 1중첩"
 
 #: scenes/combat/status_clock.gd

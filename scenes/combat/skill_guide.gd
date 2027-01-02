@@ -89,7 +89,7 @@ static var _intros: LocalizedValue = LocalizedValue.new(func() -> Dictionary[Str
 	"keystone": TranslationServer.tr("엄폐를 넘는 돌로 공격합니다."),
 	"rock_wall": TranslationServer.tr("길과 시야를 막는 벽을 세웁니다. 이미 내 바위벽이 있는 칸에 쓰면 바위벽을 해제합니다."),
 	"antlion": TranslationServer.tr("빠져나오기 힘든 모래 함정을 만듭니다."),
-	"sandstorm": TranslationServer.tr("안에서 턴을 시작하면 피해를 주는 모래바람을 부릅니다."),
+	"sandstorm": TranslationServer.tr("안에서 자기 턴을 시작한 유닛에게 피해를 줍니다."),
 	"crust_wave": TranslationServer.tr("한 줄 3칸을 공격하고 2칸 밀칩니다."),
 	"rock_sled": TranslationServer.tr("아군 1명을 빈 칸으로 옮깁니다."),
 	"stone_armor": TranslationServer.tr("아군 1명의 AC를 올립니다."),

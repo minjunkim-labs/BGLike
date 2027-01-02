@@ -1050,7 +1050,7 @@ func _test_sandstorm_preview_note() -> void:
 	selection.choose_action(mage, f.actions, "sandstorm")
 	selection.choose_aim(mage, f.actions, Vector2i(4, 4))
 	var preview: CombatSelection.Preview = selection.build_preview(mage, f.actions, f.units)
-	_check(preview.target_note == "모래폭풍\n대상: 아군 전사, 풋내기 야만인 ×2\n턴 시작 시 피해 3~12\n아군도 맞음\n좌클릭 한 번 더: 설치",
+	_check(preview.target_note == "모래폭풍\n대상: 아군 전사, 풋내기 야만인 ×2\n각자 턴 시작 시 피해 3~12\n아군도 맞음\n좌클릭 한 번 더: 설치",
 		"맞을 유닛과 피해, 아군 경고: " + preview.target_note)
 	_check(preview.previewed_units.size() == 3 and mage not in preview.previewed_units, "맞을 유닛을 맵에서도 강조하고 시전자는 뺌")
 	mage.antlion_turns = 1
@@ -1067,7 +1067,9 @@ func _test_sandstorm_kill_log() -> void:
 	f.actions.cast_sand(mage, "sandstorm", Vector2i(5, 4))
 	first.hit_points = 2
 	var popups: Dictionary[CombatUnit, String] = {}
-	f.actions.feedback.connect(func(unit: CombatUnit, text: String) -> void: popups[unit] = text)
+	f.actions.icon_feedback.connect(func(unit: CombatUnit, icon: String, text: String) -> void:
+		if icon == "sandstorm":
+			popups[unit] = text)
 	f.actions.downed.connect(func(_unit: CombatUnit) -> void: f.actions.status_clock.on_turn_started(second), CONNECT_ONE_SHOT)
 	f.actions.dice = _dice([3, 9], [20, 20])
 	f.logs.clear()

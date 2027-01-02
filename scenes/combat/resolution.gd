@@ -350,7 +350,11 @@ func deal_damage(actor: CombatUnit, target: CombatUnit, action: String, halved: 
 		if rolling == DamageRoll.SUM:
 			formula = tr("절대성공") + " · " + formula
 		logged.emit(damage_text(target, last_damage, formula))
-	feedback.emit(target, str(last_damage))
+	if action == "sandstorm":
+		# 시전자가 때린 것이 아니라 턴 시작에 장판이 준 피해다. 화상과 독처럼 그림을 붙여 무엇에 다쳤는지 보인다.
+		icon_feedback.emit(target, action, str(last_damage))
+	else:
+		feedback.emit(target, str(last_damage))
 	if is_instance_valid(target):
 		struck.emit(actor, target, target.cell, true)
 

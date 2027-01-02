@@ -1051,7 +1051,7 @@ func _sand_note(actor: CombatUnit, actions: CombatActions, cell: Vector2i) -> Co
 	var storm: bool = _selected_action == "sandstorm"
 	if storm:
 		var damage: Vector2i = CombatActionRules.sandstorm_damage_range(actor)
-		note.fact(tr("턴 시작 시 피해 %d~%d") % [damage.x, damage.y])
+		note.fact(tr("각자 턴 시작 시 피해 %d~%d") % [damage.x, damage.y])
 	if caught.any(func(unit: CombatUnit) -> bool: return unit.is_ally):
 		note.warn(tr("아군도 맞음") if storm else tr("아군도 걸림"))
 	return note.confirm(tr("설치"))
