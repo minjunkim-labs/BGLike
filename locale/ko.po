@@ -5785,6 +5785,10 @@ msgid "단궁"
 msgstr "단궁"
 
 #: scenes/combat/item_data.json
+msgid "돌 지팡이"
+msgstr "돌 지팡이"
+
+#: scenes/combat/item_data.json
 msgid "바람 활"
 msgstr "바람 활"
 

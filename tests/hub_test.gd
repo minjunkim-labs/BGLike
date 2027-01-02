@@ -159,9 +159,11 @@ func _test_stock() -> void:
 	var with_mage: Dictionary[String, bool] = {}
 	for index: int in range(60):
 		var shop: ShopRules = _shop([WARRIOR, CombatUnit.Kind.MAGE], 1, index + 1)
+		with_mage[shop.stock[0].id] = true
 		with_mage[shop.stock[3].id] = true
 		_free_party(shop)
 	_check(with_mage.has("mana_potion"), "마법사가 있으면 물약 칸에 마나 물약도 나옴: %s" % with_mage)
+	_check(with_mage.has("stone_staff") and with_mage.has("trial_weapon") and not with_mage.has("shortbow"), "전사+마법사의 무기 칸에는 철검과 돌 지팡이만 나옴: %s" % with_mage)
 	var first: ShopRules = _shop([WARRIOR, ARCHER], 1, 77)
 	var second: ShopRules = _shop([WARRIOR, ARCHER], 1, 77)
 	_check(first.stock == second.stock, "같은 주사위면 같은 진열")

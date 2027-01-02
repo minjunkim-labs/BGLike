@@ -213,6 +213,7 @@
 | 한국어 | 영어 | 한국어 | 영어 |
 | --- | --- | --- | --- |
 | 철검 | Iron Sword | 단궁 | Shortbow |
+| 돌 지팡이 | Stone Staff | | |
 | 회복 물약 | Healing Potion | 마나 물약 | Mana Potion |
 | 기름병 | Oil Flask | 독안개 병 | Poison Fog Flask |
 | 물병 | Water Flask | | |

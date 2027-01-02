@@ -12,8 +12,6 @@ const ICON_PATH: String = "res://scenes/combat/art/icons/items/%s.png"
 const VALID_DIE_SIDES: Array[int] = [4, 6, 8, 10, 12]
 ## 착용 조건으로 보는 장비 수치. 이 수치가 1이면 d4, 6이면 d20이 필요하다(유니크 아이템 1장 「착용 조건」).
 const REQUIREMENT_STATS: Dictionary[String, String] = {"weapon": "attack_bonus", "armor": "defense_bonus"}
-## 착용 조건이 기본 공격의 능력치인 일반 무기의 equip_ability. 전사는 힘, 궁수는 솜씨, 마법사는 지능이다.
-const ATTACK_ABILITY: String = "attack"
 const VALID_RANGE_TYPES: Array[String] = ["melee", "ranged"]
 static var STAT_NAMES: Dictionary:
 	get:
@@ -116,7 +114,7 @@ func _init(source_data: Variant = null) -> void:
 			assert(range_type in VALID_RANGE_TYPES and item["kind"] == "weapon",
 				"range_type은 무기의 melee·ranged만 허용합니다.")
 		var equip_ability: Variant = item.get("equip_ability", "")
-		assert(equip_ability is String and (equip_ability in ["", ATTACK_ABILITY] or equip_ability in CombatUnit.ABILITY_IDS),
+		assert(equip_ability is String and ((equip_ability as String).is_empty() or equip_ability in CombatUnit.ABILITY_IDS),
 			"착용 조건 능력치 키가 올바르지 않습니다.")
 		assert((equip_ability as String).is_empty() or REQUIREMENT_STATS.has(item["kind"]), "착용 조건은 장비에만 둡니다.")
 		var classes: Variant = item.get("classes", [])
@@ -459,7 +457,7 @@ func _wear_check(growth: CombatGrowth, item: Dictionary) -> WearCheck:
 	var step: int = int((item.get("stats", {}) as Dictionary).get(REQUIREMENT_STATS.get(entry.get("kind", ""), ""), 0))
 	if needs.is_empty() or step <= 0:
 		return check
-	check.ability = (int(definition["attack_ability"]) if needs == ATTACK_ABILITY else CombatUnit.ABILITY_IDS.find(needs)) as CombatUnit.Ability
+	check.ability = CombatUnit.ABILITY_IDS.find(needs) as CombatUnit.Ability
 	check.needed_sides = CombatChecks.DIE_SIDES[mini(step, CombatChecks.DIE_SIDES.size()) - 1]
 	check.current_sides = growth.sides(check.ability)
 	return check
@@ -491,7 +489,7 @@ func range_type_name(item_or_id: Variant) -> String:
 
 
 ## 주사위와 상관없이 이 직업이 쓰는 아이템인지. 드랍과 거점은 아직 끼지 못하는 장비도 내놓으므로 이것으로 거른다.
-## classes를 적은 아이템(유니크, 마나 물약)은 그 직업의 것이고, 적지 않았으면 모두의 것이다.
+## classes를 적은 아이템(유니크, 단궁, 돌 지팡이, 마나 물약)은 그 직업의 것이고, 적지 않았으면 모두의 것이다.
 func suits(unit: CombatUnit, item_or_id: Variant) -> bool:
 	var entry: Dictionary = _entry_from(item_or_id)
 	return (not entry.is_empty() and _uses_range(CombatUnitDefinitions.for_unit(unit.kind, unit.is_ally), entry)
