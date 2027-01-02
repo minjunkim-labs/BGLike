@@ -145,9 +145,9 @@ func _build_compact_top(picture: ShapeView) -> void:
 	var header: HBoxContainer = get_child(0) as HBoxContainer
 	var words: VBoxContainer = header.get_child(-1) as VBoxContainer
 	var width: float = _room
-	for part: Node in header.get_children():
-		if part != words:
-			width -= (part as Control).get_combined_minimum_size().x + 5.0
+	for piece: Node in header.get_children():
+		if piece != words:
+			width -= (piece as Control).get_combined_minimum_size().x + 5.0
 	if picture != null:
 		width -= picture.custom_minimum_size.x + 5.0
 		header.add_child(picture)

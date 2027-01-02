@@ -481,7 +481,7 @@ func _add_spend(parent: Control, growth: CombatGrowth, skill: String) -> void:
 		why.text = "! " + reason
 
 
-## 되돌릴 수 없는 배우기를 누르기 전에 아군 피해와 집중의 대가가 보이게 버튼과 같은 칸에 적는다. 펼치면 왼쪽의 규칙에 있다.
+## 되돌릴 수 없는 배우기를 누르기 전에 아군 피해와 집중의 대가가 보이게 버튼과 같은 칸에 적는다. 펼치면 같은 칸의 규칙에 있다.
 func _add_warnings(parent: Control, skill: String, unit: CombatUnit) -> void:
 	var warnings: Array[String] = []
 	if CombatSkillGuide.WARNINGS.has(skill):

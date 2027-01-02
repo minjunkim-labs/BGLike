@@ -230,6 +230,7 @@ FRAME_SPECS = {
     "slot_raised_hover": lambda: thin_frame_pixels(BUTTON_HOVER, BUTTON_HOVER_BEVEL, SHADOW),
     "slot_ready": lambda: ring_frame_pixels(BUTTON_NORMAL, DROP, DROP_SHADOW),
     "slot_ready_hover": lambda: ring_frame_pixels(BUTTON_HOVER, DROP, DROP_SHADOW),
+    "slot_ready_selected": lambda: stone_frame_pixels(BUTTON_NORMAL, GOLD, GOLD, DROP),
     "slot_idle": lambda: thin_frame_pixels(BUTTON_DISABLED, SHADOW, BUTTON_DISABLED_BEVEL),
     "slot_gold": lambda: thin_frame_pixels(BUTTON_NORMAL, GOLD, GOLD),
     "slot_gold_hover": lambda: thin_frame_pixels(BUTTON_HOVER, GOLD, GOLD),

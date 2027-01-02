@@ -71,7 +71,7 @@ func _add_skill(index: int, tooltip: HoverTooltip, group: ButtonGroup) -> void:
 		cell.add_theme_stylebox_override(state, UiFrames.box(frame))
 	cell.add_theme_stylebox_override("hover", UiFrames.box("slot_hover" if frame == "slot_idle" else frame + "_hover"))
 	for state: String in ["pressed", "hover_pressed"]:
-		cell.add_theme_stylebox_override(state, UiFrames.box("slot_selected"))
+		cell.add_theme_stylebox_override(state, UiFrames.box("slot_ready_selected" if spendable and not upgraded else "slot_selected"))
 	cell.add_theme_stylebox_override("focus", UiFrames.box("focus"))
 	tooltip.attach(cell)
 	if upgraded:

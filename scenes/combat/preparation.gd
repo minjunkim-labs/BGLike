@@ -26,7 +26,7 @@ const CARD_SLOT_X: float = 211.0
 ## 여섯 능력치가 한 줄에 선다.
 const ABILITY_SIZE: Vector2 = Vector2(46.0, 42.0)
 const ABILITY_STEP: float = 47.0
-## 주사위 옆에 설 수 있는 가장 넓은 이름. 하나라도 넘으면(영어) 여섯 모두 앞 세 글자로 줄인다.
+## 주사위 옆에 설 수 있는 가장 넓은 이름. 넘으면(영어) 앞 세 글자로 줄이고 호버 설명에 다 적는다.
 const ABILITY_NAME_ROOM: float = 20.0
 ## 가방 패널에서 보상과 가방의 이름이 서는 왼쪽 칸의 폭.
 const SHELF_LABEL_WIDTH: float = 62.0
@@ -248,6 +248,10 @@ func _ready() -> void:
 	continue_button.pressed.connect(advance)
 	bottom.add_child(continue_button)
 	resized.connect(_refresh_run_track)
+	# 펼친 스킬의 규칙은 창 폭에 맞춰 줄을 나눠 두므로, 창이 바뀌면 다시 나눈다.
+	resized.connect(func() -> void:
+		if is_visible_in_tree() and _fold == ItemComparison.Detail.OPEN and state.selected_kind == "skill":
+			_redraw_detail())
 	# 끄는 동안의 안내. 위 줄에 두면 줄이 늘어 화면 전체가 밀리므로(2027-01-02), 아래 줄의 안내 자리에 겹쳐 한 줄로 띄운다.
 	hint_label = _label(self, "", TEXT_COLOR, false)
 	hint_label.name = "DragHint"
@@ -513,11 +517,11 @@ func shown_unit() -> CombatUnit:
 	return party[_shown_ally]
 
 
-## 캐릭터 탭을 연다. 가방의 아이템과 능력치는 고른 채로 두 캐릭터를 견줄 수 있게 남긴다.
+## 캐릭터 탭을 연다. 플레이어가 고른 가방의 아이템과 능력치는 두 캐릭터를 견줄 수 있게 남기고, 화면이 골라 둔 것은 그 캐릭터의 것으로 다시 고른다.
 func show_ally(index: int) -> void:
 	if not visible or discard_dialog.visible or index < 0 or index >= party.size():
 		return
-	if state.selected_kind in ["weapon", "armor", "potion", "skill"]:
+	if _auto_picked or state.selected_kind in ["weapon", "armor", "potion", "skill"]:
 		state.clear_selection()
 	_shown_ally = index
 	_render()
@@ -528,7 +532,7 @@ func show_ally(index: int) -> void:
 func show_skills(open: bool) -> void:
 	if not visible or discard_dialog.visible:
 		return
-	if state.selected_kind in (["reward", "bag"] if open else ["skill"]):
+	if _auto_picked or state.selected_kind in (["reward", "bag"] if open else ["skill"]):
 		state.clear_selection()
 	_skills_open = open
 	(content.get_parent() as ScrollContainer).scroll_vertical = 0
@@ -789,12 +793,10 @@ func _ability_button(unit: CombatUnit, ability: CombatUnit.Ability) -> Button:
 	name_label.add_theme_color_override("font_color", CombatUnit.ability_text_color(ability))
 	button.add_child(name_label)
 	var note_font: Font = UI_THEME.get_font("font", "NoteLabel")
-	for other: CombatUnit.Ability in CombatUnit.Ability.values():
-		if note_font.get_string_size(CombatUnit.ability_name(other), HORIZONTAL_ALIGNMENT_LEFT, -1, 10).x > ABILITY_NAME_ROOM:
-			name_label.text = CombatUnit.ability_name(ability).left(3)
-			button.tooltip_text = CombatUnit.ability_name(ability)
-			_tooltip.attach(button)
-			break
+	if note_font.get_string_size(name_label.text, HORIZONTAL_ALIGNMENT_LEFT, -1, 10).x > ABILITY_NAME_ROOM:
+		button.tooltip_text = name_label.text
+		name_label.text = name_label.text.left(3)
+		_tooltip.attach(button)
 	name_label.position = Vector2(3, 26)
 	var die: Label = UiType.value("d%d" % unit.get_ability_sides(ability))
 	die.name = "Die"
@@ -909,14 +911,18 @@ func _input(event: InputEvent) -> void:
 	if not is_visible_in_tree() or discard_dialog.visible or not HoverTooltip.is_detail_key(event) or (detail.find_child(ItemComparison.FOLD, true, false) == null and state.selected_kind != "skill"):
 		return
 	_fold = ItemComparison.Detail.OPEN if _fold == ItemComparison.Detail.FOLDED else ItemComparison.Detail.FOLDED
+	_redraw_detail()
+	get_viewport().set_input_as_handled()
+
+
+## 같은 것을 다른 모양으로 다시 그린다. 포커스는 다시 그린 같은 버튼으로 돌려준다.
+func _redraw_detail() -> void:
 	var focused: Control = get_viewport().gui_get_focus_owner()
 	var acting: String = str(focused.name) if focused != null and detail.is_ancestor_of(focused) else ""
 	_render_detail()
 	if not acting.is_empty():
-		# 다시 그린 같은 버튼으로 포커스를 돌려준다.
 		var again: Control = detail.find_child(acting, true, false) as Control
 		(again if again != null else continue_button).grab_focus()
-	get_viewport().set_input_as_handled()
 
 
 func _render_detail() -> void:
@@ -1036,17 +1042,14 @@ func _process(delta: float) -> void:
 
 ## 넘친 설명은 호버 설명처럼 Page Up·Page Down이나 오른쪽 스틱으로도 넘긴다.
 func _scroll_detail(delta: float) -> void:
-	var scroll: ScrollContainer = detail.find_child("SkillRules", true, false) as ScrollContainer
-	if scroll == null:
-		scroll = detail.find_child("SkillWords", true, false) as ScrollContainer
-	if scroll == null:
-		scroll = detail.get_parent() as ScrollContainer
 	_scroll_rest += Input.get_axis(&"description_up", &"description_down") * HoverTooltip.SCROLL_SPEED * delta / Engine.time_scale
 	var step: int = int(_scroll_rest)
 	_scroll_rest -= step
 	# 값을 다시 적으면 두 손가락으로 1픽셀보다 적게 움직인 만큼이 잘리므로 움직일 때만 적는다.
 	if step != 0:
-		scroll.get_v_scroll_bar().value += step
+		# 펼친 스킬은 두 칸이 따로 넘치므로 함께 넘긴다.
+		for scroll: ScrollContainer in detail.find_children("Skill*", "ScrollContainer", true, false) + [detail.get_parent()]:
+			scroll.get_v_scroll_bar().value += step
 
 
 func _show_drag_hint(data: Dictionary) -> void:

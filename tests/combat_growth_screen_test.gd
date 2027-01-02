@@ -35,6 +35,8 @@ func _run() -> void:
 	await _test_detail_keys()
 	await _test_click_to_show()
 	await _test_skill_states()
+	await _test_auto_pick()
+	await _test_opened_skill()
 	await _test_upgrade_preview()
 	await _test_nothing_moves()
 	await _test_layout()
@@ -315,17 +317,68 @@ func _test_click_to_show() -> void:
 func _test_skill_states() -> void:
 	_open([WARRIOR, MAGE], 1)
 	await _press("SkillTab")
-	for spent: bool in [false, true]:
-		if spent:
-			await _press("Skill0")
-			await _press("SpendPoint")
-		var growth: CombatGrowth = party[0].growth
-		for index: int in range(growth.tree().skills.size()):
-			var skill: String = growth.tree().skills[index]
-			var frame: String = ("slot_gold" if growth.is_upgraded(skill) else "slot_ready" if growth.can_spend_on(skill)
-				else "slot_raised" if growth.knows(skill) else "slot_idle")
-			_check(_button("Skill%d" % index).get_theme_stylebox("normal") == UiFrames.box(frame), "%s: 칸의 틀 %s" % [skill, frame])
-			_check((_button("Skill%d" % index).get_theme_color("icon_normal_color") == Color.WHITE) == growth.knows(skill), "%s: 배운 스킬만 제 색" % skill)
+	_check_skill_frames("포인트 하나", ["slot_ready", "slot_ready", "slot_ready", "slot_ready", "slot_idle", "slot_idle", "slot_idle", "slot_idle"])
+	_check(_button("Skill2").get_theme_stylebox("pressed") == UiFrames.box("slot_ready_selected"), "찍을 수 있는 칸을 골라도 초록 테두리가 남음")
+	_check(_button("Skill4").get_theme_stylebox("pressed") == UiFrames.box("slot_selected"), "찍지 못하는 칸을 고르면 금색만")
+	await _press("Skill0")
+	await _press("SpendPoint")
+	_check_skill_frames("첫 스킬을 강화해 포인트를 다 씀", ["slot_gold", "slot_raised", "slot_idle", "slot_idle", "slot_idle", "slot_idle", "slot_idle", "slot_idle"])
+
+
+func _check_skill_frames(when: String, frames: Array[String]) -> void:
+	for index: int in range(frames.size()):
+		var cell: Button = _button("Skill%d" % index)
+		_check(cell.get_theme_stylebox("normal") == UiFrames.box(frames[index]), "%s: %d번 칸의 틀 %s" % [when, index, frames[index]])
+		_check((cell.get_theme_color("icon_normal_color") == Color.WHITE) == (index < 2), "%s: 배운 두 스킬만 제 색(%d번)" % [when, index])
+
+
+## 화면이 먼저 골라 둔 것은 탭을 바꾸면 그 탭의 것으로 다시 고르고, 플레이어가 고른 것은 남긴다.
+func _test_auto_pick() -> void:
+	_open([WARRIOR, MAGE], 1)
+	prep.open_rewards(loot, party, [] as Array[Dictionary], false, false, 0)
+	loot.bag.clear()
+	for unit: CombatUnit in party:
+		unit.weapon = {}
+		unit.armor = {}
+	prep.state.clear_selection()
+	prep.refresh()
+	_check(prep.state.selected_kind == "ability" and prep.state.selected_index == CombatUnit.Ability.STRENGTH, "아이템이 없으면 전사의 명중 능력치")
+	await _press("Tab1")
+	_check(prep.state.selected_index == CombatUnit.Ability.INTELLIGENCE, "캐릭터를 바꾸면 마법사의 명중 능력치")
+	await _press("SkillTab")
+	_check(prep.state.selected_kind == "skill" and prep.state.selected_index == 0, "스킬 탭을 열면 찍을 수 있는 첫 스킬")
+	await _press("BagTab")
+	await _press("Ability_will")
+	await _press("Tab0")
+	_check(prep.state.selected_kind == "ability" and prep.state.selected_index == CombatUnit.Ability.WILL, "플레이어가 고른 능력치는 캐릭터를 바꿔도 남음")
+
+
+## 펼친 스킬은 창이 좁아져도 화면을 밀지 않고, Page Down은 넘친 두 칸을 모두 넘긴다.
+func _test_opened_skill() -> void:
+	_open([MAGE, WARRIOR], 1)
+	await _press("SkillTab")
+	await _press("Skill6")
+	var key: InputEventKey = InputEventKey.new()
+	key.physical_keycode = KEY_F
+	key.pressed = true
+	prep._input(key)
+	await process_frame
+	await process_frame
+	var words: VScrollBar = (prep.detail.find_child("SkillWords", true, false) as ScrollContainer).get_v_scroll_bar()
+	_check(words.max_value > words.page, "이 스킬은 왼쪽 칸이 넘침")
+	Input.action_press(&"description_down")
+	await create_timer(0.3).timeout
+	Input.action_release(&"description_down")
+	_check(words.value > 0.0, "Page Down이 왼쪽 칸도 넘김")
+	var full: Vector2 = prep.size
+	prep.size.x = 853.0
+	await process_frame
+	await process_frame
+	prep.size.x = 640.0
+	await process_frame
+	await process_frame
+	_check(prep.continue_button.get_global_rect().end.x <= 640.0, "펼친 채 창을 좁혀도 진행 버튼이 화면 안: %s" % prep.continue_button.get_global_rect())
+	prep.size = full
 
 
 ## 강화한 뒤의 주사위와 값은 버튼에 올리거나 포커스를 두기 전에는 색이 없다(2027-01-02 피드백 8).

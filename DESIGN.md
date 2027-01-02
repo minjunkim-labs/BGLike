@@ -221,7 +221,7 @@ Mac의 창은 대개 소수 배율이라 도트의 경계가 화면 픽셀과 �
 | 스킬 독의 바탕 | `dock` |
 | 막과 스테이지 | `CombatRunTrack`(`scenes/combat/run_track.gd`). 깬 칸 `slot`, 지금 `slot_gold`, 아직 `slot_idle`. [런 트랙](docs/design/combat/combat-ui.md#전투-hud-개편-기준-907909-910-구현) |
 | 정비 칸 | `slot_inset`, 받지 않은 보상 `slot_gold`, 고른 칸 `slot_selected`, 놓을 수 있는 칸 `slot_drop` |
-| 스킬 트리의 칸 | 배움 `slot_raised`(밖으로 나온 버튼 면), 지금 포인트를 쓸 수 있음 `slot_ready`(같은 면에 초록 테두리), 강화함 `slot_gold`, 지금 찍지 못함 `slot_idle`, 고른 칸 `slot_selected` |
+| 스킬 트리의 칸 | 배움 `slot_raised`(밖으로 나온 버튼 면), 지금 포인트를 쓸 수 있음 `slot_ready`(같은 면에 초록 테두리), 그 칸을 고름 `slot_ready_selected`(금색 안에 초록), 강화함 `slot_gold`, 지금 찍지 못함 `slot_idle`, 그 밖의 고른 칸 `slot_selected` |
 | 아직 얻지 않은 값 | 회색 재질 `pixel_art_gray.tres`. 정비의 강화 뒤 주사위와 값은 강화 버튼에 닿기 전까지 회색이다 |
 | 턴 순서 초상 | `portrait_*`. 면은 편 색이나 끝난 턴의 회색, 테두리는 편 색·지금 묶음·조작 중. 올리면 같은 그림을 밝게 한다(`UiFrames.lit`) |
 | 유닛 정보 칸의 얼굴 | 편 색만 뜻하는 `portrait_ally`·`portrait_enemy` |
