@@ -266,6 +266,19 @@ func _test_trades() -> void:
 	_check(shop.sell(shop.loot.bag.size() - 1) and shop.loot.gold == 507 and shop.can_buy(1), "하나 팔면 15의 절반을 내림한 7골드와 빈 칸이 생김")
 	_check(not shop.sell(-1) and not shop.sell(99) and not shop.buy(-1) and not shop.buy(4), "없는 칸은 거래하지 않음")
 	_check(commits[0] == 2, "확정한 거래마다 한 번 알림")
+
+	# 장착한 장비는 그 자리만 비우고 판다. 방어구를 팔아 최대 HP가 줄어도 잃은 HP는 그대로다.
+	var wearer: CombatUnit = shop.party[0]
+	wearer.weapon = shop.loot.make_item("trial_weapon", {"attack_bonus": 2, "damage_bonus": 3}, 2)
+	wearer.armor = shop.loot.make_item("trial_armor", {"defense_bonus": 1, "max_hit_points": 5}, 1)
+	wearer.hit_points = wearer.get_max_hit_points() - 3
+	var bag: Array = shop.loot.bag.duplicate(true)
+	var bare: int = wearer.get_max_hit_points() - 5
+	_check(shop.sell_worn(0, "armor") and shop.loot.gold == 527 and wearer.armor.is_empty() and not wearer.weapon.is_empty()
+		and wearer.get_max_hit_points() == bare and wearer.hit_points == bare - 3, "장착한 방어구를 팔면 그것만 빠지고 잃은 HP는 그대로")
+	_check(shop.sell_worn(0, "weapon") and shop.loot.gold == 557 and wearer.weapon.is_empty() and shop.loot.bag == bag, "장착한 2막 무기도 판매가는 같고 가방은 그대로")
+	_check(not shop.sell_worn(0, "weapon") and not shop.sell_worn(0, "potion") and not shop.sell_worn(-1, "armor") and not shop.sell_worn(2, "armor")
+		and shop.loot.gold == 557 and commits[0] == 4, "빈 자리와 없는 아군은 팔지 않음")
 	_free_party(shop)
 
 
@@ -423,6 +436,31 @@ func _test_flow() -> void:
 	(shop.find_child("Sell", true, false) as Button).pressed.emit()
 	_check(loot.gold == gold + price and loot.bag.size() == count - 1 and shop.selected.is_empty(), "판매하면 골드를 받고 고른 칸이 풀림")
 	battle = await _check_saved(battle, "판매")
+
+	# 장착한 장비는 누가 무엇을 잃는지 보이고, 확인 창을 거쳐 판다.
+	shop = battle.hub_screen
+	loot = battle.loot
+	battle.party[1].armor = loot.make_item("trial_armor", {"defense_bonus": 2, "max_hit_points": 5})
+	battle.party[1].weapon = {}
+	shop.refresh()
+	_check(shop.find_child("Worn_weapon_1", true, false) == null, "빈 장비 자리는 고를 수 없음")
+	gold = loot.gold
+	price = shop.shop.sell_price(battle.party[1].armor)
+	shop.choose("Worn_armor_1")
+	var losses: Array[String] = _texts(shop.detail.find_child("Losses", true, false))
+	_check("▼2" in losses and "▼5" in losses and "장착 중" in _texts(shop.detail), "팔면 잃는 방어와 최대 HP: %s" % [losses])
+	(shop.find_child("Sell", true, false) as Button).pressed.emit()
+	_check(shop.sell_dialog.visible and shop.sell_dialog.get_cancel_button().has_focus() and loot.gold == gold
+		and (shop.sell_dialog.find_children("*", "Label", true, false).any(func(label: Label) -> bool:
+			return label.text.begins_with("%s: " % battle.party[1].get_short_name()))), "누구의 장비인지 되묻고 돌아가기를 먼저 고름")
+	shop.sell_dialog.canceled.emit()
+	_check(not shop.sell_dialog.visible and loot.gold == gold and not battle.party[1].armor.is_empty(), "돌아가면 그대로임")
+	(shop.find_child("Sell", true, false) as Button).pressed.emit()
+	shop.sell_dialog.confirmed.emit()
+	_check(loot.gold == gold + price and battle.party[1].armor.is_empty() and shop.find_child("Worn_armor_1", true, false) == null
+		and shop.selected.is_empty() and shop.is_ancestor_of(root.gui_get_focus_owner()), "확인하면 골드를 받고 자리가 비며 포커스가 상점 안에 남음")
+	battle = await _check_saved(battle, "장착 장비 판매")
+	_check(battle.party[1].armor.is_empty() and battle.loot.gold == gold + price, "이어해도 판 장비가 돌아오지 않음")
 
 	# 산 무기를 다음 막 전에 낄 수 있게, 나가면 정비가 한 번 더 열린다. 그 저장에서 이어하면 상점으로 돌아가지 않는다.
 	var bought: Dictionary = battle.loot.make_item("trial_weapon", {"attack_bonus": 2, "damage_bonus": 3})

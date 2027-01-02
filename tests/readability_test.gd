@@ -268,7 +268,9 @@ func _check_shop(battle: Node, locale: String) -> void:
 	await _settle()
 	_audit(shop, locale + " 상점")
 	await _check_keyboard(shop, locale + " 상점")
-	for cell: String in ["Stock0", "Stock2", "Stock3", "Bag0", "Haggle0", "Appraise1"]:
+	(battle.get("party") as Array[CombatUnit])[0].weapon = shop.rules.loot.make_item("trial_weapon", {"attack_bonus": 2, "damage_bonus": 3})
+	shop.refresh()
+	for cell: String in ["Stock0", "Stock2", "Stock3", "Bag0", "Worn_weapon_0", "Haggle0", "Appraise1"]:
 		shop.choose(cell)
 		await _settle()
 		_audit(shop, "%s 상점 %s" % [locale, cell])
