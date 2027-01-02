@@ -29,7 +29,8 @@ var _die: HubDie
 var sell_dialog: ConfirmationDialog
 var _sell_text: Label
 ## 확인 창이 묻고 있는 장비의 아군과 종류.
-var _asked: Array = []
+var _asked_ally: int = -1
+var _asked_kind: String = ""
 
 
 ## 물건을 올려 두는 나무판. 가운데 물건의 그림자까지 찍는다.
@@ -52,8 +53,9 @@ class OldPrice extends Label:
 
 
 func _ready() -> void:
-	_build_dialog()
 	super()
+	# 창 뒤의 어두운 막이 화면을 덮게 본문 다음에 넣는다.
+	_build_dialog()
 	tooltip.hidden_when = func() -> bool: return sell_dialog.visible
 
 
@@ -337,26 +339,16 @@ func _fill_item(item: Dictionary, action: Control, blocker: String) -> void:
 func _fill_worn(ally: int, kind: String, picked: bool) -> void:
 	var unit: CombatUnit = rules.party[ally]
 	var item: Dictionary = shop.worn(ally, kind)
-	var grid: GridContainer = GridContainer.new()
-	grid.name = "Losses"
-	grid.columns = 4
-	grid.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	grid.add_theme_constant_override("h_separation", 4)
-	grid.add_theme_constant_override("v_separation", 0)
-	# 빈 자리를 지금 장비와 견주면 수치마다 잃는 만큼이 나온다.
-	var losses: Dictionary[String, ItemComparison.Row] = {}
+	var losses: VBoxContainer = UiType.column([], 0)
+	losses.name = "Losses"
+	# 빈 자리를 지금 장비와 견주면 수치마다 잃는 만큼이 같은 순서로 나온다.
 	for row: ItemComparison.Row in ItemComparison.rows_against({}, [item]):
-		losses[row.stat] = row
-	for row: ItemComparison.Row in ItemComparison.rows_against(item):
-		var lost: Label = UiType.value("")
-		if losses.has(row.stat):
-			lost.text = losses[row.stat].changes[0]
-			lost.add_theme_color_override("font_color", losses[row.stat].tones[0])
-		for part: Control in [UiType.icon(load(CombatLoot.stat_icon_path(row.stat)) as Texture2D, 12),
-				_dim(CombatLoot.stat_label(row.stat)), UiType.value(row.value), lost]:
-			grid.add_child(part)
+		var lost: Label = UiType.value(row.changes[0])
+		lost.custom_minimum_size.y = ItemComparison.ROW_HEIGHT
+		lost.add_theme_color_override("font_color", row.tones[0])
+		losses.add_child(lost)
 	var facts: VBoxContainer = UiType.column([UiType.row([ItemComparison.name_label(rules.loot, item), ItemComparison.face(unit),
-		_dim(tr("장착 중"))], 6), grid], 0)
+		_dim(tr("장착 중"))], 6), UiType.row([ItemComparison.stat_panel(rules.loot, item, [], false), losses], 6)], 0)
 	var info: HBoxContainer = UiType.row([facts, ItemComparison.effect_block(rules.loot, item, [], fold)], 10)
 	info.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_place_detail(UiType.icon(ItemCell.icon(rules.loot, item, unit.get_art_id()), CombatActionRules.ICON_SIZE), info,
@@ -443,7 +435,8 @@ func _sell_worn_button(ally: int, kind: String) -> Button:
 
 func _ask_sell_worn(ally: int, kind: String) -> void:
 	var item: Dictionary = shop.worn(ally, kind)
-	_asked = [ally, kind]
+	_asked_ally = ally
+	_asked_kind = kind
 	_sell_text.text = tr("%s: %s\n판매하면 %d골드를 얻습니다. 되돌릴 수 없습니다.") % [
 		rules.party[ally].get_short_name(), rules.loot.name_of(item), shop.sell_price(item)]
 	_sell_text.size.x = CONFIRMATION_TEXT_WIDTH
@@ -457,7 +450,7 @@ func confirm_sell_worn() -> void:
 	if not sell_dialog.visible:
 		return
 	_hide_dialog()
-	if shop.sell_worn(_asked[0], _asked[1]):
+	if shop.sell_worn(_asked_ally, _asked_kind):
 		_after_trade("")
 
 

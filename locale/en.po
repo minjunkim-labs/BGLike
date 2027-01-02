@@ -5487,7 +5487,7 @@ msgstr ""
 
 #: scenes/hub/shop_screen.gd
 msgid "장착 중인 장비 판매"
-msgstr "Sell equipped gear"
+msgstr "Sell Equipped Gear"
 
 #: scenes/hub/shop_screen.gd
 msgid "판매"
