@@ -670,7 +670,7 @@ func _test_water_rules() -> void:
 	_check(f.actions.grounds.effects_on(archer) == (["water"] as Array[String]), "유닛 정보에 물 칸이 한 번 보인다")
 	_check(f.actions.grounds.hazard_cells_for(f.units[2]).is_empty(), "물 칸은 적이 피해 갈 장판이 아니다")
 	_check("\n".join(f.actions.place_tips(Vector2i(3, 3))) == "물 칸 · 3턴 지속\n명중굴림 불리 · 화상 해제"
-		and f.actions.place_details(Vector2i(3, 3)) == PackedStringArray(["남은 턴: 깐 유닛의 턴이 올 때마다 1 감소", "물 칸: 화상 면역"]), "칸 안내에 남은 턴과 물 칸 규칙이 보인다")
+		and f.actions.place_details(Vector2i(3, 3)) == PackedStringArray(["물 칸: 화상 면역", "남은 턴: 깐 유닛의 턴이 올 때마다 1 감소"]), "칸 안내에 남은 턴과 물 칸 규칙이 보인다")
 	_check("화상 면역" in f.actions.water_note(Vector2i(3, 3)) and not f.actions.can_place_wall(archer.cell, Vector2i(3, 3)),
 		"도착 안내가 보이고 바위벽은 세우지 못한다")
 	f.actions.grounds.clear()

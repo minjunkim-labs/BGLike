@@ -61,7 +61,7 @@
 | `scenes/combat/hit_effects.gd` | `CombatHitEffects` | 타격 섬광·히트스톱·빗나감 잔상·상태 효과 |
 | `scenes/combat/combat_sounds.gd` | `CombatSounds` | 전투 사건별 SFX 재생·4배속 간격 억제 |
 | `scenes/combat/turn_hud.gd` | `CombatTurnHud` | 전투 HUD·스킬 바·초상·상태 호버 |
-| `scenes/combat/concentration_panel.gd` | `CombatConcentrationPanel` | 마법사 턴에 유닛 카드 아래에 뜨는 집중 칸. 남은 턴, 끝내기, 개미지옥 늘리기 |
+| `scenes/combat/concentration_panel.gd` | `CombatConcentrationPanel` | 마법사 턴에 유닛 카드 아래에 뜨는 집중 칸. 남은 턴, 끝내기, 개미지옥 늘리기. 집중이 끝나는 행동을 묻는 창은 `turn_hud.gd` |
 | `scenes/combat/aim_view.gd` | `CombatAimView` | 겨눈 유닛 머리 위의 겹화살표와, 막힐 때의 점줄과 ×. 아군과 적이 함께 씀 |
 | `scenes/combat/aim_tag.gd` | `CombatAimTag` | 겨눈 적 옆의 명중률과 유리·불리의 까닭(F로 계산), 쉰 유닛 위의 까닭 |
 | `scenes/combat/threat_counts.gd` | `CombatThreatCounts` | T를 켜거나 적에 머물 때 갈 수 있는 칸 가운데 맞을 수 있는 칸 |
