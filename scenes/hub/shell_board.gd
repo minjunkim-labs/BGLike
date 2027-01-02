@@ -70,6 +70,7 @@ func _init(club: ShellClubRules) -> void:
 		var number: Label = UiType.subject(str(index + 1))
 		number.position = corner + Vector2(3, TEXT_DROP)
 		var payout: Label = UiType.value("×%d" % ShellClubRules.PAYOUTS[index])
+		payout.add_theme_color_override("font_color", UiType.LIT_COLOR)
 		payout.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 		payout.size = Vector2(CELL_SIZE.x - 6, 14)
 		payout.position = corner + Vector2(3, TEXT_DROP + 3)
@@ -178,9 +179,10 @@ func update() -> void:
 	if not is_node_ready():
 		return
 	for index: int in range(_numbers.size()):
-		var open: bool = _is_reachable(index + 1)
+		var open: bool = is_reachable(index + 1)
 		UiType.as_subject(_numbers[index], UiType.VALUE_COLOR if open else UiType.DIM_COLOR)
-		_payouts[index].add_theme_color_override("font_color", UiType.LIT_COLOR if open else UiType.DIM_COLOR)
+		# 나올 수 없는 칸은 숫자만 흐리게 남긴다. 배당까지 적으면 읽을 것 없는 숫자가 판을 덮는다.
+		_payouts[index].visible = open
 	var jackpot: Dictionary = rules.jackpot
 	var usable: bool = _is_jackpot_open() or _is_jackpot_hit()
 	_prize_art.texture = ItemCell.icon(rules.loot, jackpot)
@@ -201,7 +203,7 @@ func _is_jackpot_open() -> bool:
 
 
 ## 살아 있는 아군의 주사위로 나올 수 있는 눈인지.
-func _is_reachable(face: int) -> bool:
+func is_reachable(face: int) -> bool:
 	return rules.hit_chance(ShellClubRules.cell_of(face)) > 0.0
 
 
@@ -266,7 +268,7 @@ func _draw() -> void:
 	var landed: Dictionary[int, bool] = _landed()
 	for face: int in range(1, ShellClubRules.PAYOUTS.size() + 1):
 		var cell: Rect2 = _cell_rect(ShellClubRules.cell_of(face))
-		var frame: String = "button" if _is_reachable(face) else "slot_idle"
+		var frame: String = "button" if is_reachable(face) else "slot_idle"
 		if landed.get(face, false):
 			frame = "slot_drop"
 		elif face in covered:

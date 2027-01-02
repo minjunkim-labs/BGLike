@@ -157,6 +157,17 @@ func hit_chance(spot: Vector2i) -> float:
 	return 1.0 - miss
 
 
+## 이 유닛의 솜씨 주사위에서 나오는 숫자. 낮은 것부터고, 절대실패와 절대성공 면은 뺀다.
+static func normal_values(unit: CombatUnit) -> Array[int]:
+	var sides: int = unit.get_ability_sides(CombatUnit.Ability.FINESSE)
+	var absolutes: int = unit.get_absolute_faces(CombatUnit.Ability.FINESSE)
+	var values: Array[int] = []
+	for face: int in range(1, sides + 1):
+		if CombatChecks.face_kind(sides, face, absolutes) == CombatChecks.Face.NORMAL:
+			values.append(CombatChecks.face_value(sides, face, absolutes))
+	return values
+
+
 ## 살아 있는 아군의 주사위로 나올 수 있는 판의 눈. 낮은 것부터다.
 func reachable_faces() -> Array[int]:
 	var faces: Array[int] = []

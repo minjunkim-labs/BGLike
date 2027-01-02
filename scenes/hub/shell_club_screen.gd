@@ -8,7 +8,7 @@ const BUY: String = "BuyShell"
 const PRIZE: String = "Prize%d"
 const DIE: String = "Die%d"
 ## 안내의 두 결과에서 조개 수의 세로줄을 맞추는 폭.
-const OUTCOME_WIDTH: float = 38.0
+const OUTCOME_WIDTH: float = 66.0
 ## 한 번 누를 때 올리는 조개. 0은 가진 조개 모두다. 조개가 적으면 고를 까닭이 없어 버튼을 숨긴다.
 const STEPS: Array[int] = [1, 5, 0]
 const STEP_BUTTON_FROM: int = 10
@@ -135,7 +135,7 @@ func _place(layout: VBoxContainer, parts: Array[Control]) -> void:
 
 
 func _board_panel() -> PanelContainer:
-	var step: HBoxContainer = make_step(1, tr("베팅"))
+	var step: HBoxContainer = make_step(1, tr("나올 숫자 베팅"))
 	step.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_step_button = make_button("", "Step")
 	_step_button.pressed.connect(func() -> void:
@@ -247,7 +247,7 @@ func _dim(text: String) -> Label:
 	return label
 
 
-## 아군마다 초상과 솜씨 주사위. 고르면 그 주사위의 면을 보인다.
+## 아군마다 초상과 솜씨 주사위, 나올 수 있는 숫자의 범위. 고르면 그 주사위의 면을 보인다.
 func _dice_row() -> Control:
 	var row: HBoxContainer = UiType.row([], 6)
 	for index: int in range(club.party.size()):
@@ -271,7 +271,9 @@ func _die_cell(index: int) -> Button:
 	cell.custom_minimum_size = Vector2(110, 50)
 	var die: HubDie = HubDie.new(sides, unit.get_absolute_faces(CombatUnit.Ability.FINESSE))
 	_dice[index] = die
-	var kind: HBoxContainer = UiType.row([UiType.icon(CombatUnit.ability_icon(CombatUnit.Ability.FINESSE), 12.0), UiType.body("d%d" % sides)], 2)
+	# 주사위마다 가장 낮은 숫자가 달라 종류만으로는 어느 칸에 걸지 알 수 없다.
+	var values: Array[int] = ShellClubRules.normal_values(unit)
+	var kind: HBoxContainer = UiType.row([_dim("d%d" % sides), UiType.body("%d~%d" % [values[0], values[-1]])], 4)
 	kind.alignment = BoxContainer.ALIGNMENT_CENTER
 	var left: VBoxContainer = UiType.column([UiType.icon(CombatUnit.portrait_texture(unit.get_art_id()), 32), kind], 0)
 	left.alignment = BoxContainer.ALIGNMENT_CENTER
@@ -417,7 +419,8 @@ func _fill_detail() -> void:
 		_fill_guide()
 
 
-## 아무것도 고르지 않았을 때의 안내. 지금 파티가 낼 수 있는 눈 하나에 걸었을 때 맞히면 얻고 빗나가면 잃는 것을 그림으로 보인다.
+## 아무것도 고르지 않았을 때의 안내. 지금 파티가 낼 수 있는 눈 하나에 조개 1개를 걸면, 그 숫자가 나올 때와 다른 숫자가 나올 때 몇 개가 되는지 보인다.
+## 배당은 건 조개를 포함해 돌아오는 수라서, 늘고 준 수(+5, -1)가 아니라 결과 창처럼 건 조개 ▶ 돌아온 조개로 적는다.
 func _fill_guide() -> void:
 	var faces: Array[int] = club.reachable_faces()
 	if club.rounds_left <= 0 or faces.is_empty():
@@ -428,21 +431,23 @@ func _fill_guide() -> void:
 	spot.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	spot.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	spot.add_theme_stylebox_override("panel", UiFrames.box("slot_gold", 8, 6))
-	spot.add_child(UiType.row([UiType.as_subject(UiType.body(str(face)), UiType.VALUE_COLOR), _shell_count("1")], 6))
+	var payout: Label = UiType.value("×%d" % ShellClubRules.PAYOUTS[face - 1])
+	payout.add_theme_color_override("font_color", UiType.LIT_COLOR)
+	spot.add_child(UiType.row([UiType.as_subject(UiType.body(str(face)), UiType.VALUE_COLOR), payout, _shell_count("1")], 6))
 	var outcomes: VBoxContainer = UiType.column([
-		_guide_outcome(sides, "success", tr("적중"), "+%d" % ShellClubRules.PAYOUTS[face - 1], UiType.GOOD_COLOR),
-		_guide_outcome(sides, "failure", tr("빗나감"), "-1", UiType.BAD_COLOR)], 0)
+		_guide_outcome(sides, "success", tr("주사위 %d") % face, ShellClubRules.PAYOUTS[face - 1]),
+		_guide_outcome(sides, "failure", tr("다른 숫자"), 0)], 0)
 	outcomes.alignment = BoxContainer.ALIGNMENT_CENTER
 	var row: HBoxContainer = UiType.row([UiType.Glyph.new("mouse_left"), spot, UiType.Glyph.new("then", UiType.DIM_COLOR), outcomes], 12)
 	row.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	detail.add_child(row)
 
 
-func _guide_outcome(sides: int, state: String, outcome: String, shells: String, tone: Color) -> HBoxContainer:
+func _guide_outcome(sides: int, state: String, outcome: String, returned: int) -> HBoxContainer:
 	var words: Label = UiType.body(outcome)
 	words.custom_minimum_size.x = OUTCOME_WIDTH
 	return UiType.row([UiType.icon(DiceArt.resting(sides, state), CombatActionRules.ICON_SIZE),
-		words, _shell_count(shells, tone)], 6)
+		words, _shell_change(1, returned)], 6)
 
 
 ## 맨 아래 줄의 동작 버튼. reason이 있으면 버튼을 끄고 까닭을 그 왼쪽에 보인다. 골드를 내는 버튼에는 골드 그림을 붙인다.
@@ -475,6 +480,12 @@ func _shell_count(count: String, color: Color = UiType.VALUE_COLOR) -> HBoxConta
 	var label: Label = UiType.value(count)
 	label.add_theme_color_override("font_color", color)
 	return UiType.row([UiType.icon(CombatUnit.stat_icon("shell"), 12), label], 2)
+
+
+## 건 조개 ▶ 돌아온 조개. 늘면 초록, 줄면 빨강이다.
+func _shell_change(staked: int, returned: int) -> HBoxContainer:
+	var tone: Color = UiType.GOOD_COLOR if returned > staked else UiType.BAD_COLOR if returned < staked else UiType.VALUE_COLOR
+	return UiType.row([_shell_count(str(staked)), UiType.Glyph.new("then", UiType.DIM_COLOR), _shell_count(str(returned), tone)], 5)
 
 
 func _fill_buy() -> void:
@@ -547,19 +558,22 @@ func _face_box(sides: int, face: int, absolutes: int) -> PanelContainer:
 func _fill_spot(spot: Vector2i) -> void:
 	var chance: Label = UiType.subject("%d%%" % roundi(club.hit_chance(spot) * 100.0))
 	var info: BoxContainer
-	if spot != ShellClubRules.JACKPOT and club.hit_chance(spot) <= 0.0:
-		# 규칙은 걸기를 막지 않는다. 맞힐 수 없다는 것만 배당 대신 알린다.
-		chance.add_theme_color_override("font_color", UiType.BAD_COLOR)
-		info = UiType.column([make_blocker(tr("지금 주사위로는 나오지 않는 숫자"))])
-	elif spot != ShellClubRules.JACKPOT:
+	if spot != ShellClubRules.JACKPOT:
 		var pays: GridContainer = GridContainer.new()
 		pays.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		pays.columns = 1 + spot.x % 2
 		pays.add_theme_constant_override("h_separation", 20)
 		for face: int in ShellClubRules.faces_at(spot):
-			pays.add_child(UiType.row([UiType.value(str(face)), UiType.Glyph.new("then", UiType.DIM_COLOR),
-				_shell_count("×%d" % ShellClubRules.payout(spot, face), UiType.LIT_COLOR)], 4))
+			var number: Label = UiType.value(tr("주사위 %d") % face)
+			var open: bool = board.is_reachable(face)
+			number.add_theme_color_override("font_color", UiType.VALUE_COLOR if open else UiType.DIM_COLOR)
+			pays.add_child(UiType.row([number, UiType.Glyph.new("then", UiType.DIM_COLOR),
+				_shell_count("×%d" % ShellClubRules.payout(spot, face), UiType.LIT_COLOR if open else UiType.DIM_COLOR)], 4))
 		info = UiType.column([pays])
+		if club.hit_chance(spot) <= 0.0:
+			# 규칙은 걸기를 막지 않는다. 맞힐 수 없다는 것만 알린다.
+			chance.add_theme_color_override("font_color", UiType.BAD_COLOR)
+			info.add_child(make_blocker(tr("지금 주사위로는 나오지 않는 숫자")))
 	elif club.jackpot.is_empty():
 		info = UiType.column([_dim(tr("유니크 없음"))])
 	else:
@@ -587,10 +601,7 @@ func _fill_result() -> void:
 	var won: int = _result.total_returned()
 	paint_panel(detail_panel, _due > 0)
 	var verdict: Label = UiType.outcome(tr("적중") if won > 0 else tr("빗나감"), UiType.LIT_COLOR if won > 0 else UiType.BAD_COLOR)
-	var tone: Color = UiType.GOOD_COLOR if won > staked else UiType.BAD_COLOR if won < staked else UiType.VALUE_COLOR
-	var sums: HBoxContainer = UiType.row([_shell_count(str(staked)), UiType.Glyph.new("then", UiType.DIM_COLOR),
-		_shell_count(str(won), tone)], 5)
-	var info: VBoxContainer = UiType.column([verdict, sums], 3)
+	var info: VBoxContainer = UiType.column([verdict, _shell_change(staked, won)], 3)
 	var line: HBoxContainer = UiType.row([info], 20)
 	var hits: VBoxContainer = _hit_lines()
 	hits.size_flags_horizontal = Control.SIZE_EXPAND_FILL
