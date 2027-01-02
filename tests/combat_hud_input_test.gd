@@ -266,7 +266,7 @@ func _test_reach_counts_the_trip() -> void:
 	_check(Vector2i(6, 6) in outline and Vector2i(7, 6) not in outline, "스킬 외곽선도 줄어든 이동력으로 잰다")
 	actions.grounds.clear()
 	warrior.antlion_turns = 1
-	_check(actions.reachable_cells(warrior).is_empty() and not actions.can_target(warrior, enemy, "attack", Vector2i(6, 6)), "집중하면 이동할 수 없어 옮겨서 맞힐 수도 없음")
+	_check(Vector2i(6, 6) in actions.reachable_cells(warrior), "집중해도 걸을 칸은 보임. 걸으면 집중이 끝남")
 	warrior.antlion_turns = 0
 	# 점프를 고르고 착지 칸을 정하면 점프에 드는 보조 행동까지 센다.
 	selection.set_hover_action("")

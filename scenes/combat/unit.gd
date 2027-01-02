@@ -102,14 +102,14 @@ const BODY_POINT: Vector2 = Vector2(32, 28)
 ## 근접 동작을 하는 원거리 유닛의 자세(art/units/<id>/bash). 없는 유닛은 공격 그림을 쓴다.
 const BASH_STATE: String = "bash"
 ## 여러 장으로 그린 기본 공격의 장별 기본 시간(초). 여기에 없는 유닛은 두 장(준비, 타격)을 CombatPresentation이 몸의 움직임과 함께 넘긴다.
-## 전체 속도 0.7에서 전사는 준비 0.05, 치켜들기 0.071, 내려치기 0.05, 타격 0.1, 되돌리기 0.079+0.06초로 합계 0.41초다.
+## 전체 속도 0.7에서 전사는 준비 0.05, 치켜들기 0.071, 내려치기 0.1, 타격 0.286, 되돌리기 0.129+0.1초로 합계 0.74초다.
 const SWING_FRAME_TIMES: Dictionary[String, Array] = {
-	"warrior": [0.035, 0.05, 0.035, 0.07, 0.055, 0.042],
-	"archer": [0.035, 0.05, 0.05, 0.07, 0.055, 0.042],
-	"mage": [0.035, 0.05, 0.035, 0.07, 0.055, 0.042],
+	"warrior": [0.035, 0.05, 0.07, 0.2, 0.09, 0.07],
+	"archer": [0.035, 0.05, 0.2, 0.07, 0.09, 0.07],
+	"mage": [0.035, 0.05, 0.07, 0.2, 0.09, 0.07],
 	# 적은 주사위를 보이지 않는다. 치켜든 도끼나 앞다리를 알아보도록 길게 들고, 두 장짜리 적과 같은 때에 닿는다.
-	"novice_barbarian": [0.055, 0.1, 0.04, 0.08, 0.055, 0.042],
-	"mother_spider": [0.055, 0.1, 0.04, 0.08, 0.055, 0.042],
+	"novice_barbarian": [0.055, 0.155, 0.07, 0.2, 0.09, 0.07],
+	"mother_spider": [0.055, 0.155, 0.07, 0.2, 0.09, 0.07],
 }
 ## 여러 장 공격에서 자세를 다 잡은 장. 전사와 풋내기 야만인은 무기를 치켜들고, 궁수는 시위를 끝까지 당기고, 마법사는 지팡이를, 엄마 거미는 앞다리를 치켜든다.
 const SWING_RAISED_FRAME: int = 1
@@ -604,14 +604,15 @@ func get_defense_bonus() -> int:
 	return _equipment_stat("defense_bonus")
 
 
-## 아군의 AC = max(1, 민첩 단계 + 방어 가산). 몬스터와 소환수는 정의의 고정 수치다. 모래갑옷 보너스는 그 뒤에 더한다 (4-3, 7장).
+## 아군의 AC = max(1, 민첩 단계 + 직업의 기본 AC + 방어 가산). 몬스터와 소환수는 정의의 고정 수치다. 모래갑옷 보너스는 그 뒤에 더한다 (4-3, 7장).
 ## 팔랑크스 보너스는 CombatGrid.armor_class에서 별도로 더한다.
 func get_armor_class() -> int:
 	var armor_class: int
 	if has_fixed_stats():
 		armor_class = int(CombatUnitDefinitions.for_unit(kind, is_ally)["armor_class"])
 	else:
-		armor_class = maxi(1, CombatChecks.step(get_ability_sides(Ability.AGILITY)) + get_defense_bonus())
+		armor_class = maxi(1, CombatChecks.step(get_ability_sides(Ability.AGILITY))
+			+ int(CombatUnitDefinitions.for_unit(kind, is_ally).get("base_armor_class", 0)) + get_defense_bonus())
 	return armor_class + stone_armor_bonus
 
 

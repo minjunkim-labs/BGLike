@@ -87,8 +87,8 @@ static var _effects: LocalizedValue = LocalizedValue.new(func() -> Dictionary[St
 	"keystone": TranslationServer.tr("조준: 적, 오브젝트만\n주변에 적이 있으면: 명중굴림 불리 (기절한 적 제외)"),
 	"rock_wall": TranslationServer.tr("위치: 유닛, 오브젝트, 장판이 없는 땅\n개수: 최대 %d개, 넘으면 오래된 벽부터 소멸\n해제: 보조 행동, 거리 제한 없음\n적: 길과 조준이 모두 막히면 벽 공격"),
 	"antlion": TranslationServer.tr("아군도 걸립니다.\n함정 위: 명중굴림 불리\n함정에서 출발: 이동력 절반(올림), 탈출 판정\n탈출 실패: 그 턴의 이동력 0\n지나갈 때: 판정 없음\n나: 영향 없음\n늘리기: 내 턴마다 마법 슬롯 1로 1턴"),
-	"sandstorm": TranslationServer.tr("아군도 맞습니다.\n피해: 안에서 턴을 시작하면 판정 없이\n지나갈 때: 피해 없음\n시야: 막지 않음\n나: 영향 없음"),
-	"rock_sled": TranslationServer.tr("대상의 이동력: 소모하지 않음\n기회 공격: 받지 않음\n개미지옥, 기름: 판정 없이 탈출\n모래갑옷, 집중: 유지"),
+	"sandstorm": TranslationServer.tr("아군도 맞습니다.\n피해: 안에 선 유닛의 턴이 시작될 때, 판정 없이\n지나갈 때: 피해 없음\n시야: 막지 않음\n나: 영향 없음"),
+	"rock_sled": TranslationServer.tr("대상의 이동력: 소모하지 않음\n기회 공격: 받지 않음\n개미지옥, 기름: 판정 없이 탈출\n모래갑옷: 유지"),
 	"crust_wave": TranslationServer.tr("아군도 맞고 밀립니다.\n방향: 대각선 불가\n막혀서 2칸을 못 밀리면: 내성굴림, 실패하면 기절 1턴\n물결이 멈추는 곳: 벽, 오브젝트, 높이 차 2 이상\n보스: 피해만"),
 	"stone_armor": TranslationServer.tr("이동력으로 이동: 해제\n강제 이동: 유지"),
 	"stone_fairy": TranslationServer.tr("행동: 이동과 근접 기본 공격만\n차례: 마법사 바로 뒤, Tab으로 조종\n소멸: 쓰러지거나 전투가 끝나면")
@@ -111,7 +111,7 @@ static var _passive_effects: LocalizedValue = LocalizedValue.new(func() -> Dicti
 	"phalanx": TranslationServer.tr("AC: 건강 주사위가 클수록 증가\n중첩: 없음\n전사가 기절하면: 해제"),
 	"brawn": TranslationServer.tr("기회 공격: 건강으로 굴림\n명중하면: 대상의 이동력 0"),
 	"moving_shot": TranslationServer.tr("조건: 턴마다 첫 행동 원거리 공격 뒤\n이동력: 소모하지 않음\n기회 공격: 받지 않음\n바로 쓰지 않으면: 소멸"),
-	"two_wells": TranslationServer.tr("집중 1개: 이동 말고 모두 가능\n집중 2개: 이동, 행동 불가\n같은 스킬: 2개 불가")
+	"two_wells": TranslationServer.tr("집중 1개: 행동해도 유지\n집중 2개: 행동하면 1개 종료\n이동하면: 모두 종료\n같은 스킬: 2개 불가")
 })
 ## 과부하 고철로봇의 턴 시작 자기 피해. 실제 처리와 표시(#503)가 같은 값을 쓴다.
 const OVERLOAD_SELF_DAMAGE: int = 2
@@ -592,32 +592,44 @@ static func is_ready(actor: CombatUnit, action: String, check_ownership: bool = 
 	return shortfall(actor, action, check_ownership) == Shortfall.NONE
 
 
-## 유지 중인 집중 때문에 이 동작을 쓰지 못하는 까닭. 쓸 수 있으면 빈 글이다(마법사 문서 「집중」).
-## 두 우물이 없으면 아무것도 못 한다. 있으면 하나를 유지하는 동안 이동과 같은 스킬만 막힌다.
-static func concentration_block(actor: CombatUnit, action: String) -> String:
+## 이 동작을 하려면 끝내야 하는 집중. 끝내는 방법마다 스킬 목록 하나이고, 유지한 채 할 수 있으면 비어 있다(마법사 문서 「집중」).
+## 두 우물이 없으면 무엇을 해도 끝난다. 있으면 이동은 모두 끝내고, 다른 동작은 하나까지 유지하므로 둘 가운데 하나를 고른다.
+static func concentration_breaks(actor: CombatUnit, action: String) -> Array[Array]:
 	var held: Array[String] = actor.concentrations()
 	if held.is_empty():
+		return []
+	if action in MOVE_ACTIONS or not belongs_to(actor, "two_wells"):
+		return [held]
+	if action in held:
+		return [[action]]
+	if held.size() < MAX_CONCENTRATIONS:
+		return []
+	var choices: Array[Array] = []
+	for skill: String in held:
+		choices.append([skill])
+	return choices
+
+
+## 집중 때문에 지금 쓰지 못하는 까닭. 내 턴의 동작은 집중을 끝내고 할 수 있어 막지 않고, 적의 턴에 쓰는 반응만 막는다.
+## 지금 마법사에게는 반응이 없어 화면에 나오지 않는다.
+static func concentration_block(actor: CombatUnit, action: String) -> String:
+	if resource_of(action) != CombatUnit.TurnResource.REACTION or concentration_breaks(actor, action).is_empty():
 		return ""
-	if action in MOVE_ACTIONS:
-		return TranslationServer.tr("집중 중에는 이동할 수 없음")
-	if not belongs_to(actor, "two_wells"):
-		return TranslationServer.tr("집중 중에는 쓸 수 없음")
-	if held.size() >= MAX_CONCENTRATIONS:
+	if actor.concentrations().size() >= MAX_CONCENTRATIONS:
 		return TranslationServer.tr("집중을 2개 유지하는 동안 쓸 수 없음")
-	return TranslationServer.tr("이미 유지하고 있음") if action in held else ""
+	return TranslationServer.tr("집중 중에는 쓸 수 없음")
 
 
-## 집중하는 유닛이 이동 말고 다른 동작은 할 수 있는지. 두 우물이 있고 하나만 유지할 때다.
+## 집중하는 유닛이 집중을 끝내지 않고 이동 말고 다른 동작을 할 수 있는지. 두 우물이 있고 하나만 유지할 때다.
 static func can_act_while_concentrating(actor: CombatUnit) -> bool:
 	return belongs_to(actor, "two_wells") and actor.concentrations().size() < MAX_CONCENTRATIONS
 
 
-## 하나를 유지하는 동안 두 번째 집중을 시작할 때 더 쓰는 마법 슬롯. 두 우물을 강화하면 쓰지 않는다.
+## 다른 집중을 유지한 채 이 집중을 시작할 때 더 쓰는 마법 슬롯. 두 우물을 강화하면 쓰지 않는다.
 static func second_concentration_slots(actor: CombatUnit, action: String) -> int:
 	if action not in CONCENTRATION_TURNS or not belongs_to(actor, "two_wells") or actor.has_upgrade("two_wells"):
 		return 0
-	var held: Array[String] = actor.concentrations()
-	return 1 if not held.is_empty() and action not in held else 0
+	return 1 if actor.concentrations().any(func(held: String) -> bool: return held != action) else 0
 
 
 ## 이 집중에 남을 수 있는 가장 많은 턴. 늘릴 수 있는 집중은 1턴 더 남을 수 있다.

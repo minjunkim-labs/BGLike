@@ -631,13 +631,13 @@ msgstr ""
 #: scenes/combat/action_rules.gd
 msgid ""
 "아군도 맞습니다.\n"
-"피해: 안에서 턴을 시작하면 판정 없이\n"
+"피해: 안에 선 유닛의 턴이 시작될 때, 판정 없이\n"
 "지나갈 때: 피해 없음\n"
 "시야: 막지 않음\n"
 "나: 영향 없음"
 msgstr ""
 "Allies are hit too.\n"
-"Damage: Starting a turn inside, no roll\n"
+"Damage: At the start of each unit's turn inside, no roll\n"
 "Crossing: No damage\n"
 "Sight: Not blocked\n"
 "You: Not affected"
@@ -647,12 +647,12 @@ msgid ""
 "대상의 이동력: 소모하지 않음\n"
 "기회 공격: 받지 않음\n"
 "개미지옥, 기름: 판정 없이 탈출\n"
-"모래갑옷, 집중: 유지"
+"모래갑옷: 유지"
 msgstr ""
 "Movement: Uses none of the target's\n"
 "Opportunity attacks: None\n"
 "Antlion pit, oil: Leaves with no roll\n"
-"Sand Armor, concentration: Stay on"
+"Sand Armor: Stays on"
 
 #: scenes/combat/action_rules.gd
 msgid ""
@@ -734,12 +734,14 @@ msgstr ""
 
 #: scenes/combat/action_rules.gd
 msgid ""
-"집중 1개: 이동 말고 모두 가능\n"
-"집중 2개: 이동, 행동 불가\n"
+"집중 1개: 행동해도 유지\n"
+"집중 2개: 행동하면 1개 종료\n"
+"이동하면: 모두 종료\n"
 "같은 스킬: 2개 불가"
 msgstr ""
-"Holding 1: Everything but moving\n"
-"Holding 2: No moving or acting\n"
+"Holding 1: Acting keeps it\n"
+"Holding 2: Acting ends 1\n"
+"Moving: Ends all\n"
 "Same skill: Can't be held twice"
 
 #: scenes/combat/action_rules.gd
@@ -792,21 +794,12 @@ msgid "거리 2배, 17칸 공격"
 msgstr "Double range, 17 tiles"
 
 #: scenes/combat/action_rules.gd
-#: scenes/combat/selection.gd
-msgid "집중 중에는 이동할 수 없음"
-msgstr "Can't move during concentration"
-
-#: scenes/combat/action_rules.gd
-msgid "집중 중에는 쓸 수 없음"
-msgstr "Can't use during concentration"
-
-#: scenes/combat/action_rules.gd
 msgid "집중을 2개 유지하는 동안 쓸 수 없음"
 msgstr "Can't use while holding 2 concentrations"
 
 #: scenes/combat/action_rules.gd
-msgid "이미 유지하고 있음"
-msgstr "Already holding it"
+msgid "집중 중에는 쓸 수 없음"
+msgstr "Can't use during concentration"
 
 #: scenes/combat/action_rules.gd
 msgid "행동 1"
@@ -1583,8 +1576,6 @@ msgid "내구도 %s"
 msgstr "Durability %s"
 
 #: scenes/combat/battle.gd
-#: scenes/combat/concentration_panel.gd
-#: scenes/combat/status_clock.gd
 msgid "이동 불가"
 msgstr "Can't move"
 
@@ -1625,8 +1616,13 @@ msgstr "End Turn"
 
 #: scenes/combat/concentration_panel.gd
 #: scenes/combat/status_clock.gd
-msgid "이동, 행동 불가"
-msgstr "No moving or acting"
+msgid "이동하면 종료"
+msgstr "Ends if you move"
+
+#: scenes/combat/concentration_panel.gd
+#: scenes/combat/status_clock.gd
+msgid "이동, 행동하면 종료"
+msgstr "Ends if you move or act"
 
 #: scenes/combat/concentration_panel.gd
 #: scenes/combat/skill_guide.gd
@@ -1671,10 +1667,6 @@ msgstr ""
 #: scenes/combat/turn_hud.gd
 msgid "지금 사용 불가: %s"
 msgstr "Can't use now: %s"
-
-#: scenes/combat/concentration_panel.gd
-msgid "한 번 더"
-msgstr "Again?"
 
 #: scenes/combat/cover.gd
 msgid "지형에 가려짐"
@@ -1901,15 +1893,15 @@ msgid "%d턴 지속"
 msgstr "Turns left: %d"
 
 #: scenes/combat/grounds.gd
-msgid "진입, 턴 시작: 화상 1중첩"
-msgstr "Enter or start turn: 1 Burn stack"
+msgid "진입, 안에서 턴 시작: 화상 1중첩"
+msgstr "Enter or start turn inside: 1 Burn stack"
 
 #: scenes/combat/grounds.gd
 msgid ""
-"진입, 턴 시작: 건강 내성\n"
+"진입, 안에서 턴 시작: 건강 내성\n"
 "실패 시 독 1중첩"
 msgstr ""
-"Enter or start turn: Health save\n"
+"Enter or start turn inside: Health save\n"
 "Fail: 1 Poison stack"
 
 #: scenes/combat/grounds.gd
@@ -1926,9 +1918,8 @@ msgid "명중굴림 불리 · 이동력 절반"
 msgstr "Attack disadvantage · half move"
 
 #: scenes/combat/grounds.gd
-#: scenes/combat/selection.gd
-msgid "턴 시작 시 피해 %d~%d"
-msgstr "Damage %d–%d at turn start"
+msgid "안에서 턴을 시작한 유닛: 피해 %d~%d"
+msgstr "Units starting their turn inside: %d–%d damage"
 
 #: scenes/combat/grounds.gd
 msgid "불 장판: 진입 화상은 칸마다 턴당 1회"
@@ -1961,14 +1952,18 @@ msgstr "Antlion Pit: Doesn't affect its mage"
 #: scenes/combat/grounds.gd
 msgid ""
 "모래폭풍: 판정 없이 아군과 적 모두\n"
-"지나갈 때는 피해 없음"
+"깔릴 때, 지나갈 때는 피해 없음"
 msgstr ""
 "Sandstorm: Allies and enemies, no roll\n"
-"Crossing it does no damage"
+"No damage on casting or crossing"
 
 #: scenes/combat/grounds.gd
 msgid "모래폭풍: 깐 마법사에게는 영향 없음"
 msgstr "Sandstorm: Doesn't affect its mage"
+
+#: scenes/combat/grounds.gd
+msgid "남은 턴: 깐 유닛의 턴이 올 때마다 1 감소"
+msgstr "Turns left: Drops by 1 at the start of its caster's turn"
 
 #: scenes/combat/grounds.gd
 msgid "%s %s: %d칸"
@@ -2824,6 +2819,10 @@ msgid "중심 칸"
 msgstr "Center tile"
 
 #: scenes/combat/selection.gd
+msgid "각자 턴 시작 시 피해 %d~%d"
+msgstr "%d–%d damage at the start of their own turn"
+
+#: scenes/combat/selection.gd
 msgid "아군도 맞음"
 msgstr "Allies are hit too"
 
@@ -3037,8 +3036,8 @@ msgid "빠져나오기 힘든 모래 함정을 만듭니다."
 msgstr "Make a sand trap that slows units."
 
 #: scenes/combat/skill_guide.gd
-msgid "안에서 턴을 시작하면 피해를 주는 모래바람을 부릅니다."
-msgstr "Call a sandstorm that damages whoever starts a turn inside."
+msgid "안에서 자기 턴을 시작한 유닛에게 피해를 줍니다."
+msgstr "Damages every unit that starts its own turn inside."
 
 #: scenes/combat/skill_guide.gd
 msgid "한 줄 3칸을 공격하고 2칸 밀칩니다."
@@ -3183,8 +3182,8 @@ msgid "아군도 맞고 밀립니다."
 msgstr "Allies are hit and pushed too."
 
 #: scenes/combat/skill_guide.gd
-msgid "유지하는 동안 이동 불가. 두 우물이 없거나 2개를 유지하면 행동도 불가. 기절하면 종료, 피해를 받아도 유지"
-msgstr "You can't move while holding it. Without Two Wells, or while holding 2, you can't act either. Being stunned ends it. Damage doesn't"
+msgid "스킬 효과를 유지하는 상태. 이동, 행동, 기절 시 종료. 피해를 받아도 유지"
+msgstr "Keeps a skill's effect going. Moving, acting or being stunned ends it. Damage doesn't"
 
 #: scenes/combat/skill_guide.gd
 msgid "명중굴림과 내성굴림 불리"
@@ -3239,12 +3238,12 @@ msgid "대상이 피하려고 굴림"
 msgstr "The target rolls to avoid it"
 
 #: scenes/combat/skill_guide.gd
-msgid "집중: 유지하는 동안 이동 불가"
-msgstr "Concentration: No moving"
+msgid "집중: 이동하면 종료"
+msgstr "Concentration: Ends if you move"
 
 #: scenes/combat/skill_guide.gd
-msgid "집중: 유지하는 동안 이동, 행동 불가"
-msgstr "Concentration: No moving or acting"
+msgid "집중: 이동, 행동하면 종료"
+msgstr "Concentration: Ends if you move or act"
 
 #: scenes/combat/skill_guide.gd
 msgid "주변의 적을 모두 공격합니다."
@@ -3863,20 +3862,21 @@ msgstr ""
 #: scenes/combat/status_clock.gd
 msgid ""
 "모래폭풍\n"
-"턴 시작 시 피해 %d~%d"
+"이 유닛의 턴 시작 시 피해 %d~%d"
 msgstr ""
 "Sandstorm\n"
-"Damage %d–%d at turn start"
+"%d–%d damage at the start of this unit's turn"
 
 #: scenes/combat/status_clock.gd
 msgid ""
 "판정 없이 아군과 적 모두\n"
-"지나갈 때는 피해 없음"
+"깔릴 때, 지나갈 때는 피해 없음"
 msgstr ""
 "Allies and enemies, no roll\n"
-"Crossing it does no damage"
+"No damage on casting or crossing"
 
 #: scenes/combat/status_clock.gd
+#: scenes/combat/turn_hud.gd
 msgid "%d턴 남음"
 msgstr "turns left: %d"
 
@@ -3951,10 +3951,10 @@ msgstr "Burn immune"
 #: scenes/combat/status_clock.gd
 msgid ""
 "불 장판\n"
-"진입, 턴 시작: 화상 1중첩"
+"진입, 안에서 턴 시작: 화상 1중첩"
 msgstr ""
 "Fire\n"
-"Enter or start turn: 1 Burn stack"
+"Enter or start turn inside: 1 Burn stack"
 
 #: scenes/combat/status_clock.gd
 msgid "진입 화상은 칸마다 턴당 1회"
@@ -3963,11 +3963,11 @@ msgstr "Entering burns once per tile each turn"
 #: scenes/combat/status_clock.gd
 msgid ""
 "독안개\n"
-"진입, 턴 시작: 건강 내성\n"
+"진입, 안에서 턴 시작: 건강 내성\n"
 "실패 시 독 1중첩"
 msgstr ""
 "Poison Fog\n"
-"Enter or start turn: Health save\n"
+"Enter or start turn inside: Health save\n"
 "Fail: 1 Poison stack"
 
 #: scenes/combat/status_clock.gd
@@ -4206,17 +4206,37 @@ msgid "마법"
 msgstr "Spells"
 
 #: scenes/combat/turn_hud.gd
-#: scenes/settings.tscn
-msgid "턴 종료 확인"
-msgstr "End Turn Check"
-
-#: scenes/combat/turn_hud.gd
 #: scenes/hub/shell_club_screen.gd
 #: scenes/party_select.gd
 #: scenes/pause_menu.gd
 #: scenes/title.gd
 msgid "취소"
 msgstr "Cancel"
+
+#: scenes/combat/turn_hud.gd
+msgid "끝낼 집중 선택"
+msgstr "Choose One to End"
+
+#: scenes/combat/turn_hud.gd
+msgid "집중이 끝납니다"
+msgstr "Concentration Ends"
+
+#: scenes/combat/turn_hud.gd
+msgid "%s 끝내기"
+msgstr "End %s"
+
+#: scenes/combat/turn_hud.gd
+msgid "끝내고 이동"
+msgstr "End and Move"
+
+#: scenes/combat/turn_hud.gd
+msgid "끝내고 사용"
+msgstr "End and Use"
+
+#: scenes/combat/turn_hud.gd
+#: scenes/settings.tscn
+msgid "턴 종료 확인"
+msgstr "End Turn Check"
 
 #: scenes/combat/turn_hud.gd
 msgid ""
@@ -5513,6 +5533,7 @@ msgid "종료"
 msgstr "Quit"
 
 #: scenes/main.tscn
+#: scenes/title.gd
 msgid ""
 "저장 파일을 읽을 수 없어\n"
 "게임을 이어서 할 수 없습니다."
@@ -5643,6 +5664,10 @@ msgid "계속"
 msgstr "Resume"
 
 #: scenes/save/game_save.gd
+msgid "더 최신 버전의 저장"
+msgstr "A save from a newer version"
+
+#: scenes/save/game_save.gd
 msgid "저장을 읽을 수 없음"
 msgstr "Save can't be read"
 
@@ -5725,6 +5750,22 @@ msgstr ""
 #: scenes/title.gd
 msgid "이어하기 (%d막 %d스테이지)"
 msgstr "Continue (Act %d, Stage %d)"
+
+#: scenes/title.gd
+msgid ""
+"이전 버전의 저장이라\n"
+"이어할 수 없습니다."
+msgstr ""
+"Saves from an older version\n"
+"can't be continued."
+
+#: scenes/title.gd
+msgid ""
+"더 최신 버전의 저장이라\n"
+"이어할 수 없습니다."
+msgstr ""
+"Saves from a newer version\n"
+"can't be continued here."
 
 #: scenes/ui/gold_amount.gd
 msgid ""

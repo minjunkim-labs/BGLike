@@ -53,7 +53,9 @@ var _hazard_cells: Array[Vector2i] = []
 ## 바람결이 도는 모래폭풍 그림과 지난 시간.
 var _storm_sprites: Array[Sprite2D] = []
 var _storm_time: float = 0.0
-## 칸의 상태를 가려서 비쳐 보이게 한 장식.
+## 마우스가 가리킨 칸. 없으면 (-1, -1)이다.
+var _pointed_cell: Vector2i = Vector2i(-1, -1)
+## 칸을 가려서 비쳐 보이게 한 장식.
 var _cell_faded: Array[Node2D] = []
 ## 행동 유닛 발밑 칸 표시(#623). 하나를 계속 쓰고 숨기기만 해, 나타남 Tween이 갱신마다 끊기지 않게 한다.
 var _turn_tile: Polygon2D
@@ -74,6 +76,8 @@ const THREAT_SIDES: Array[Vector2i] = [Vector2i(0, -1), Vector2i(1, 0), Vector2i
 const OCCLUDER_ALPHA: float = 0.32
 ## 바위벽은 칸을 꽉 막는 기둥이라, 뒤 유닛이 비칠 때도 막힌 칸으로 읽히게 덜 흐리게 한다.
 const WALL_OCCLUDER_ALPHA: float = 0.6
+## 빈 칸만 가리는 장식의 투명도. 뒤가 비었다는 것은 보이고, 지나갈 수 없는 나무와 상자라는 것도 그대로 읽힌다.
+const EMPTY_OCCLUDER_ALPHA: float = 0.65
 ## 바위벽이 땅에서 솟는 시간(초)과 처음에 묻힌 깊이(그림 px).
 const WALL_RISE_TIME: float = 0.28
 const WALL_RISE_DEPTH: float = 44.0
@@ -407,8 +411,8 @@ func reveal_units(units: Array[CombatUnit]) -> void:
 	_reveal_cells()
 
 
-## 장판·떨어진 아이템·위험한 칸을 가리는 앞쪽 장식을 유닛을 가릴 때처럼 비쳐 보이게 한다.
-## 유닛 때문에 이미 비친 장식은 건드리지 않는다.
+## 칸을 가리는 앞쪽 장식을 비쳐 보이게 한다. 장판·떨어진 아이템·위험한 칸과 마우스가 가리킨 칸은 유닛을 가릴 때처럼,
+## 아무것도 없는 칸은 비었다는 것만 보이게 덜 흐리게 비춘다. 유닛 때문에 이미 비친 장식은 건드리지 않는다.
 func _reveal_cells() -> void:
 	# fade_in_front_of가 비춘 장식은 그대로 두고, 되돌릴 투명도만 고친다.
 	var guided: Dictionary[Node2D, Array] = {}
@@ -428,18 +432,53 @@ func _reveal_cells() -> void:
 		cells.append(loot.get_meta("cell"))
 	if threat_counts != null:
 		cells.append_array(threat_counts.counts.keys())
+	if grid.is_inside(_pointed_cell):
+		cells.append(_pointed_cell)
+	var open_cells: Array[Vector2i] = _open_cells()
 	for marker: Node2D in _blocked_markers + _prop_markers:
 		var alpha: float = guided[marker][1] if guided.has(marker) else marker.modulate.a
 		if alpha < 1.0:
 			continue
-		for cell: Vector2i in cells:
-			if marker.position.y > map_to_local(cell).y and _art_contains(marker, map_to_surface(cell)):
-				if guided.has(marker):
-					guided[marker][1] = _occluder_alpha(marker)
-				else:
-					marker.modulate.a = _occluder_alpha(marker)
-				_cell_faded.append(marker)
-				break
+		if _covers_any(marker, cells):
+			alpha = _occluder_alpha(marker)
+		elif _covers_any(marker, open_cells):
+			alpha = EMPTY_OCCLUDER_ALPHA
+		else:
+			continue
+		if guided.has(marker):
+			guided[marker][1] = alpha
+		else:
+			marker.modulate.a = alpha
+		_cell_faded.append(marker)
+
+
+## marker의 그림이 cells 가운데 뒤쪽 칸의 윗면 중심을 덮는지. 화면을 갱신할 때마다 불리므로 그림 밖의 칸은 픽셀을 보지 않는다.
+func _covers_any(marker: Node2D, cells: Array[Vector2i]) -> bool:
+	var sprite: Sprite2D = marker.get_node("Sprite") as Sprite2D
+	var area: Rect2 = (marker.transform * sprite.transform * sprite.get_rect()).grow(1.0)
+	for cell: Vector2i in cells:
+		var surface: Vector2 = map_to_surface(cell)
+		if area.has_point(surface) and marker.position.y > map_to_local(cell).y and _art_contains(marker, surface):
+			return true
+	return false
+
+
+## 마우스가 가리킨 칸을 가리는 장식을 더 비춘다. 맵 밖이면 되돌린다.
+func point_at(cell: Vector2i) -> void:
+	if cell == _pointed_cell:
+		return
+	_pointed_cell = cell
+	_reveal_cells()
+
+
+## 비었는지 보여야 하는 칸: 낭떠러지를 포함해 벽·나무·집·사물이 서 있지 않은 모든 칸.
+func _open_cells() -> Array[Vector2i]:
+	var cells: Array[Vector2i] = []
+	for y: int in range(grid.map_size.y):
+		for x: int in range(grid.map_size.x):
+			if not grid.is_blocked(Vector2i(x, y)):
+				cells.append(Vector2i(x, y))
+	return cells
 
 
 ## 갈 수 있는 칸 가운데 적이 때릴 수 있는 칸을 붉게 칠한다. 빈 사전이면 지운다. standing은 행동 유닛이 선 칸이다.

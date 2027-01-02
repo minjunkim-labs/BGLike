@@ -145,6 +145,7 @@ func _ready() -> void:
 	hud.unit_hovered.connect(_on_unit_hovered)
 	hud.end_turn_requested.connect(_request_end_turn)
 	hud.end_turn_confirmed.connect(_end_turn)
+	hud.concentration_answered.connect(_on_concentration_answered)
 	hud.action_selected.connect(_on_action_selected)
 	hud.action_hovered.connect(func(action: String) -> void:
 		if selection.set_hover_action(action):
@@ -861,7 +862,7 @@ func _on_unit_selected(unit: CombatUnit) -> void:
 ## `턴 종료`를 눌렀을 때. 때릴 수 있는 적을 두고 행동이 남았으면 한 번 더 묻는다. 설정에서 끈다.
 ## 튜토리얼이 `턴 종료`를 누르라고 짚는 동안에는 묻지 않는다.
 func _request_end_turn() -> void:
-	if hud.is_end_turn_open():
+	if hud.is_question_open():
 		return
 	if (GameSettings.end_turn_check_enabled and _ally_input_open()
 			and tutorial.current_step() != TutorialContent.END_TURN and _can_still_attack(turns.current_unit)):
@@ -870,18 +871,23 @@ func _request_end_turn() -> void:
 		_end_turn()
 
 
-## 행동이 남았고, 지금 자리나 걸어갈 수 있는 자리에서 기본 공격 사거리에 드는 적이 있는지. 엄폐는 보지 않는다.
+## 행동이 남았고, 지금 자리나 걸어갈 수 있는 자리에서 기본 공격 사거리에 드는 적이 있는지. 엄폐는 보지 않는다. 공격하면 집중이 끝날 때는 세지 않는다.
+## 집중을 유지한 채 공격할 수 있어도 걸으면 끝나므로 지금 자리의 사거리만 본다.
 ## 넘어졌으면 일어설 이동력이 있을 때 지금 자리의 사거리만 본다.
 func _can_still_attack(unit: CombatUnit) -> bool:
 	var skill: String = CombatActionRules.basic_attack(unit)
-	if unit.action_left <= 0 or not CombatActionRules.is_ready(unit, skill):
+	if (unit.action_left <= 0 or not CombatActionRules.is_ready(unit, skill)
+			or not CombatActionRules.concentration_breaks(unit, skill).is_empty()):
 		return false
 	var attack_range: int = CombatActionRules.range_bounds(unit, skill).y
-	var can_rise: bool = actions.can_stand_up(unit)
-	var reach: Array[Vector2i] = actions.attack_reach_cells(unit, skill)
+	var holding: bool = not unit.concentrations().is_empty()
+	var in_place: bool = (holding and not unit.fallen) or actions.can_stand_up(unit)
+	var reach: Array[Vector2i] = []
+	if not holding:
+		reach = actions.attack_reach_cells(unit, skill)
 	return units.any(func(enemy: CombatUnit) -> bool:
 		return (not enemy.is_ally and enemy.hit_points > 0 and (enemy.cell in reach
-			or can_rise and CombatGrid.in_range(unit.cell, enemy.cell, attack_range)
+			or in_place and CombatGrid.in_range(unit.cell, enemy.cell, attack_range)
 			and (attack_range > 1 or actions.grid.are_surrounding(unit.cell, enemy.cell)))))
 
 
@@ -903,6 +909,18 @@ func _on_action_selected(action: String) -> void:
 		await _execute_command(actor, command)
 		return
 	_update_turn_ui()
+
+
+## 집중을 끝내도 되는지 묻는 창에 답했다. 기다리던 명령을 실행한다.
+func _on_concentration_answered(ended: Array) -> void:
+	var command: CombatSelection.Command = _asked_command
+	_asked_command = null
+	if command != null and not ended.is_empty() and _ally_input_open():
+		command.ended_concentrations = ended
+		await _execute_command(turns.current_unit, command)
+	else:
+		# 창이 떠 있는 동안 숨긴 안내를 되돌린다.
+		_update_turn_ui()
 
 
 ## 집중 칸의 끝내기와 1턴 더.
@@ -930,6 +948,7 @@ func _hover_floor(screen_position: Vector2) -> void:
 func _point_at(cell: Vector2i) -> void:
 	if cell == selection.hover_cell:
 		return
+	map.point_at(cell)
 	if selection.set_hover_cell(cell, actions):
 		_update_turn_ui()
 	else:
@@ -951,6 +970,8 @@ func _refresh_stand_reach() -> void:
 		unit.is_previewed = unit in reach.targets
 
 
+## 집중을 끝내도 되는지 묻는 동안 기다리는 명령.
+var _asked_command: CombatSelection.Command
 ## 적 위협 범위(#556). T로 켜고 끄며 기본은 꺼짐이다. 저장하지 않는다.
 var threat_visible: bool = false
 ## 마우스가 올라간 적(몸통 또는 턴 순서 초상). 있으면 그 적의 범위만 보인다.
@@ -1562,7 +1583,7 @@ func _ally_input_open() -> bool:
 	var actor: CombatUnit = turns.current_unit
 	return (not waiting_for_start and actor != null and actor.is_ally and not actions.busy and not actions.is_over()
 		and not _victory_waiting
-		and not hud.is_reaction_open() and not hud.is_end_turn_open() and not hud.is_result_open() and not _is_screen_open())
+		and not hud.is_reaction_open() and not hud.is_question_open() and not hud.is_result_open() and not _is_screen_open())
 
 
 ## 방향 동작(휩쓸기·효시·지각 해일)이 가리키는 방향 칸. 고를 수 있는 칸의 몸통이나 사물을 눌러도 그 칸을 방향으로 고른다.
@@ -1700,7 +1721,14 @@ func _run_or_preview(actor: CombatUnit, command: CombatSelection.Command) -> voi
 	_update_turn_ui()
 
 
+## 집중이 끝나는 명령은 한 번 묻고, 확인하면 집중을 끝내고 실행한다. 취소하면 고른 스킬만 남는다.
 func _execute_command(actor: CombatUnit, command: CombatSelection.Command) -> void:
+	var breaks: Array[Array] = actions.concentration_breaks(actor, command)
+	if not breaks.is_empty() and command.ended_concentrations.is_empty():
+		_asked_command = command
+		hud.ask_concentration(actor, command.action, breaks)
+		_update_turn_ui()
+		return
 	var generation: int = map.revision
 	var moves: bool = command.kind in [CombatSelection.Command.Kind.MOVE, CombatSelection.Command.Kind.JUMP, CombatSelection.Command.Kind.MOVING_SHOT]
 	if moves:
@@ -1921,6 +1949,7 @@ func _update_turn_ui() -> void:
 	if _facing_kept and selection.selected_action not in CombatActionRules.FREE_FACING_ACTIONS:
 		_facing_kept = false
 		selection.set_hover_cell(Vector2i(-1, -1), actions)
+		map.point_at(Vector2i(-1, -1))
 	var preview: CombatSelection.Preview = selection.build_preview(
 		turns.current_unit, actions, units,
 		not waiting_for_start and not _is_screen_open() and not actions.is_over() and _skip_shown == null)

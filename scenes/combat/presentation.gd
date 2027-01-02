@@ -18,10 +18,10 @@ const ARROW_TEXTURE: Texture2D = preload("res://scenes/combat/art/effects/arrow/
 ## 곡사 투사체(쐐기돌)의 비행 시간(기본값).
 const LOB_FLIGHT_TIME: float = 0.3
 ## 두 장짜리 공격(풋내기 야만인과 엄마 거미를 뺀 적, 돌멩이 요정)과 활 후려치기의 기본 시간. 준비는 길게, 타격은 짧게 두고 닿은 자세로 잠깐 멈춘 뒤 돌아온다.
-const WINDUP_TIME: float = 0.16
-const STRIKE_TIME: float = 0.035
-const STRIKE_HOLD_TIME: float = 0.09
-const RETURN_TIME: float = 0.07
+const WINDUP_TIME: float = 0.22
+const STRIKE_TIME: float = 0.06
+const STRIKE_HOLD_TIME: float = 0.2
+const RETURN_TIME: float = 0.12
 ## 준비하며 물러서는 거리와 때리며 대상 쪽으로 나가는 거리(논리 px). 쏘는 유닛은 나가지 않고 쏜 뒤 조금 밀린다.
 const WINDUP_STEP: float = 2.0
 const STRIKE_STEP: float = 6.0
@@ -50,7 +50,7 @@ const FEEDBACK_RISE: float = 8.0
 const FEEDBACK_GAP: float = 2.0
 ## 여러 칸을 걷는 유닛은 칸마다 한두 프레임 멈춘다. 이보다 오래 멈추면 팝업의 자리를 다시 본다.
 const SETTLE_FRAMES: int = 3
-## 팝업 숫자 앞에 붙는 아이콘(16×16의 0.5배, CombatPopup.ICON_SIZE). 상태와 뜻이 같은 것은 상태 아이콘(CombatUnit.STATUS_ICON_ORDER)을 쓴다.
+## 팝업 숫자 앞에 붙는 아이콘(16×16의 0.5배, CombatPopup.ICON_SIZE). 상태와 뜻이 같은 것과 모래폭풍은 상태 아이콘(CombatUnit.status_icon)을 쓴다.
 const POPUP_ICONS: Array[String] = ["heal", "phalanx", "aegisal", "halt", "slowed", "action", "bonus_action", "poison_cleared", "burn_cleared"]
 ## 화면이 옮겨 가는 동안 HUD가 지나는 자리를 나눠 재는 수.
 const SHIFT_PARTS: int = 6
@@ -1081,7 +1081,7 @@ func refresh_phalanx() -> void:
 
 ## 팝업 아이콘 이름(POPUP_ICONS·상태 id)이나 그림 경로(주운 아이템)의 그림.
 static func popup_texture(icon: String) -> Texture2D:
-	if icon in CombatUnit.STATUS_ICON_ORDER:
+	if icon in CombatUnit.STATUS_ICON_ORDER or icon == "sandstorm":
 		return CombatUnit.status_icon(icon)
 	return load("%s%s.png" % [CombatUnit.POPUP_ICON_DIR, icon] if icon in POPUP_ICONS else icon) as Texture2D
 

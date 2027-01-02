@@ -568,9 +568,9 @@ func place_tips(cell: Vector2i) -> PackedStringArray:
 		var turns: String = " · " + tr("%d턴 지속") % left[kind] + "\n"
 		match kind:
 			"burn":
-				tips.append(tr("불 장판") + turns + tr("진입, 턴 시작: 화상 1중첩"))
+				tips.append(tr("불 장판") + turns + tr("진입, 안에서 턴 시작: 화상 1중첩"))
 			"fog":
-				tips.append(tr("독안개") + turns + tr("진입, 턴 시작: 건강 내성\n실패 시 독 1중첩"))
+				tips.append(tr("독안개") + turns + tr("진입, 안에서 턴 시작: 건강 내성\n실패 시 독 1중첩"))
 			"oil":
 				tips.append(tr("기름 장판") + turns + tr("진입, 이탈: 솜씨 내성 %d 이상\n실패 시 넘어짐") % SLIP_DC)
 			"water":
@@ -579,7 +579,7 @@ func place_tips(cell: Vector2i) -> PackedStringArray:
 				tips.append(tr("개미지옥") + turns + tr("명중굴림 불리 · 이동력 절반"))
 			"sandstorm":
 				var damage: Vector2i = CombatActionRules.sandstorm_damage_range(_source_at(cell, kind))
-				tips.append(tr("모래폭풍") + turns + tr("턴 시작 시 피해 %d~%d") % [damage.x, damage.y])
+				tips.append(tr("모래폭풍") + turns + tr("안에서 턴을 시작한 유닛: 피해 %d~%d") % [damage.x, damage.y])
 	return tips
 
 
@@ -603,8 +603,10 @@ func place_details(cell: Vector2i) -> PackedStringArray:
 				details.append(tr("개미지옥: 나갈 때 힘 내성 %d 이상\n실패 시 이동력 모두 소모") % _dc_at(cell))
 				details.append(tr("개미지옥: 깐 마법사에게는 영향 없음"))
 			"sandstorm":
-				details.append(tr("모래폭풍: 판정 없이 아군과 적 모두\n지나갈 때는 피해 없음"))
+				details.append(tr("모래폭풍: 판정 없이 아군과 적 모두\n깔릴 때, 지나갈 때는 피해 없음"))
 				details.append(tr("모래폭풍: 깐 마법사에게는 영향 없음"))
+	if not details.is_empty() or "water" in kinds:
+		details.append(tr("남은 턴: 깐 유닛의 턴이 올 때마다 1 감소"))
 	return details
 
 

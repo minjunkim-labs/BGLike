@@ -100,7 +100,7 @@ func _test_place_tips() -> void:
 		Vector2i(3, 1): ["바위벽\n", "내구도 20/20"], Vector2i(1, 2): ["나무\n", "불이 닿으면"],
 		Vector2i(2, 2): ["낭떠러지\n", "전투 불능"], Vector2i(3, 2): ["물 칸\n", "불리"],
 		Vector2i(1, 3): ["불 장판 · 2턴 지속\n", "기름 장판 · 3턴 지속\n", "4 이상", "개미지옥 · 1턴 지속\n"],
-		Vector2i(1, 4): ["모래폭풍 · 2턴 지속\n", "턴 시작 시 피해"],
+		Vector2i(1, 4): ["모래폭풍 · 2턴 지속\n", "안에서 턴을 시작한 유닛: 피해"],
 		Vector2i(2, 3): ["독안개 · 4턴 지속\n", "건강 내성"],
 	}
 	for cell: Vector2i in cases:
@@ -108,7 +108,8 @@ func _test_place_tips() -> void:
 		_check(cases[cell].all(func(part: String) -> bool: return part in text), "%s 칸 설명에 %s: %s" % [cell, cases[cell], text])
 	_check(f.actions.place_tips(Vector2i(8, 8)).is_empty() and f.actions.place_details(Vector2i(8, 8)).is_empty(), "평지에는 설명 없음")
 	_check(Array(f.actions.place_details(Vector2i(1, 3))) == ["불 장판: 진입 화상은 칸마다 턴당 1회", "기름 장판: 판정은 턴당 1회",
-		"기름 장판: 불이 닿으면 이어진 칸까지 불이 붙음", "개미지옥: 나갈 때 힘 내성 13 이상\n실패 시 이동력 모두 소모", "개미지옥: 깐 마법사에게는 영향 없음"], "겹친 장판의 자세한 규칙: %s" % [f.actions.place_details(Vector2i(1, 3))])
+		"기름 장판: 불이 닿으면 이어진 칸까지 불이 붙음", "개미지옥: 나갈 때 힘 내성 13 이상\n실패 시 이동력 모두 소모", "개미지옥: 깐 마법사에게는 영향 없음",
+		"남은 턴: 깐 유닛의 턴이 올 때마다 1 감소"], "겹친 장판의 자세한 규칙: %s" % [f.actions.place_details(Vector2i(1, 3))])
 
 
 func _dice_for(expected: Array[int], sides: Array, chances: Array[float] = []) -> ScriptedDice:

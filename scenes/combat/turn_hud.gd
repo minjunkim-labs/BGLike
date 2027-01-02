@@ -8,6 +8,8 @@ signal unit_hovered(unit: CombatUnit)
 signal end_turn_requested
 ## 행동이 남은 채 턴을 끝내겠다고 확인했을 때.
 signal end_turn_confirmed
+## 집중을 끝내도 되는지 물은 답. 끝내기로 한 스킬이고, 취소하면 비어 있다.
+signal concentration_answered(ended: Array)
 signal action_selected(action: String)
 ## 스킬 바 동작 칸에 마우스가 올라가면 그 동작, 떠나면 빈 문자열(#976).
 signal action_hovered(action: String)
@@ -415,6 +417,12 @@ var shield_bar: ShieldBar = ShieldBar.new()
 var end_turn_dialog: ConfirmationDialog = ConfirmationDialog.new()
 var skip_end_turn_check: CheckBox = CheckBox.new()
 var _end_turn_text: Label = Label.new()
+## 집중이 끝나는 동작을 실행하기 전에 한 번 묻는 창.
+var concentration_dialog: ConfirmationDialog = ConfirmationDialog.new()
+var _concentration_rows: VBoxContainer = UiType.column([], 2)
+## 창의 단추마다 끝낼 집중. 첫 단추는 확인 버튼이고, 끝내는 방법이 둘이면 두 번째 단추가 더 보인다.
+var _concentration_choices: Array[Array] = []
+var _second_choice: Button
 @onready var preview_label: CombatActionNoteView = $UnitDetails/AttackPreview
 @onready var action_bar: VBoxContainer = $Skills/Groups
 @onready var message_label: RichTextLabel = $CombatLog/Message
@@ -447,6 +455,59 @@ func is_reaction_open() -> bool:
 
 func is_end_turn_open() -> bool:
 	return end_turn_dialog.visible
+
+
+## 턴 종료나 집중을 묻는 창이 열려 있는지.
+func is_question_open() -> bool:
+	return is_end_turn_open() or concentration_dialog.visible
+
+
+func _build_concentration_dialog() -> void:
+	concentration_dialog.name = "ConcentrationCheck"
+	concentration_dialog.theme = UI_THEME
+	concentration_dialog.cancel_button_text = tr("취소")
+	concentration_dialog.dialog_hide_on_ok = false
+	concentration_dialog.get_label().hide()
+	concentration_dialog.add_child(_concentration_rows)
+	concentration_dialog.add_child(SpaceBlocker.new())
+	_second_choice = concentration_dialog.add_button("", true, "second")
+	concentration_dialog.confirmed.connect(func() -> void: _answer_concentration(_concentration_choices[0]))
+	concentration_dialog.custom_action.connect(func(_action: StringName) -> void: _answer_concentration(_concentration_choices[1]))
+	concentration_dialog.canceled.connect(func() -> void: _answer_concentration([]))
+	UiText.prepare_dialog(concentration_dialog)
+	add_child(concentration_dialog)
+	UiText.shade_behind(concentration_dialog)
+
+
+## action을 실행하면 끝나는 집중을 알리고 한 번 묻는다. breaks는 CombatActionRules.concentration_breaks다.
+## 끝내는 방법이 하나면 확인 하나로 끝나고, 둘이면 어느 것을 끝낼지 단추로 고른다.
+func ask_concentration(actor: CombatUnit, action: String, breaks: Array[Array]) -> void:
+	_concentration_choices = breaks
+	var choosing: bool = breaks.size() > 1
+	concentration_dialog.title = tr("끝낼 집중 선택") if choosing else tr("집중이 끝납니다")
+	for child: Node in _concentration_rows.get_children():
+		_concentration_rows.remove_child(child)
+		child.queue_free()
+	for choice: Array in breaks:
+		for skill: String in choice:
+			var turns: int = actor.concentration_left(skill)
+			_concentration_rows.add_child(UiType.row([UiType.icon(CombatActionRules.icon_of(skill), 18.0),
+				UiType.value(CombatActionRules.NAMES[skill]), UiType.body(tr("%d턴 남음") % turns)], 4))
+	concentration_dialog.ok_button_text = (tr("%s 끝내기") % CombatActionRules.NAMES[breaks[0][0]] if choosing
+		else tr("끝내고 이동") if action in CombatActionRules.MOVE_ACTIONS else tr("끝내고 사용"))
+	_second_choice.visible = choosing
+	if choosing:
+		_second_choice.text = tr("%s 끝내기") % CombatActionRules.NAMES[breaks[1][0]]
+	concentration_dialog.exclusive = true
+	concentration_dialog.popup_centered(Vector2i(200, 60))
+	# 대상을 누르던 손이 이어져 바로 확인되지 않게 `취소`를 기본 선택한다.
+	concentration_dialog.get_cancel_button().grab_focus()
+
+
+func _answer_concentration(ended: Array) -> void:
+	concentration_dialog.exclusive = false
+	concentration_dialog.hide()
+	concentration_answered.emit(ended)
 
 
 func _build_end_turn_dialog() -> void:
@@ -669,7 +730,7 @@ func _ready() -> void:
 		if concentration_panel.is_ancestor_of(target):
 			return Vector2(concentration_panel.global_position.x - TOOLTIP_GAP - tooltip_size.x, target.global_position.y)
 		return Vector2(left, ($Skills as Control).get_global_rect().position.y - TOOLTIP_GAP - tooltip_size.y)
-	_tooltip.hidden_when = func() -> bool: return is_reaction_open() or is_end_turn_open() or $Result.visible
+	_tooltip.hidden_when = func() -> bool: return is_reaction_open() or is_question_open() or $Result.visible
 	_tooltip.yields_when = func() -> bool: return _aiming and get_viewport().gui_get_hovered_control() == null
 	_tooltip.key_taken = aim_tag.can_expand
 	_tooltip.prepare = _build_stale_tooltip
@@ -701,7 +762,7 @@ func _ready() -> void:
 	_status_tip_anchor.focus_mode = Control.FOCUS_NONE
 	add_child(_status_tip_anchor)
 	_status_tooltip.name = "StatusTooltip"
-	_status_tooltip.hidden_when = func() -> bool: return is_reaction_open() or is_end_turn_open() or $Result.visible
+	_status_tooltip.hidden_when = func() -> bool: return is_reaction_open() or is_question_open() or $Result.visible
 	_status_tooltip.format = func(target: Control) -> String: return target.get_meta(&"tooltip_bbcode", "") as String
 	add_child(_status_tooltip)
 	_status_tooltip.attach(_status_tip_anchor)
@@ -729,6 +790,7 @@ func _ready() -> void:
 	reaction_dialog.confirmed.connect(_finish_reaction.bind(true))
 	reaction_dialog.canceled.connect(_finish_reaction.bind(false))
 	_build_end_turn_dialog()
+	_build_concentration_dialog()
 	_build_reflex_banner()
 	# 결과 창의 어두운 막이 코드로 붙인 배지·안내까지 모두 덮는다(#1083).
 	move_child($Result, -1)

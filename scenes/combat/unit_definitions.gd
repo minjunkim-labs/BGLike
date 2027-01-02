@@ -38,10 +38,12 @@ static var _texts: LocalizedValue = LocalizedValue.new(func() -> Dictionary[Stri
 })
 
 ## 아군 최대 HP 식의 기본값(능력치 기획서 4-9). 건강 주사위의 면 수에 더한다.
-static var ally_base_hit_points: int = 10
+static var ally_base_hit_points: int = 14
 ## 아군의 abilities는 시작 주사위다(능력치 기획서 6-1). 순서는 CombatUnit.Ability와 같다. 올린 만큼은 CombatGrowth가 더한다.
 static var ALLY_WARRIOR: Dictionary = {
 	"abilities": [8, 4, 4, 4, 6, 8],
+	## 직업의 기본 AC. 민첩이 가장 큰 궁수가 가장 단단하지 않게, 시작 AC를 전사 3, 궁수 2, 마법사 1로 맞춘다(능력치 기획서 4-3).
+	"base_armor_class": 2,
 	"art_id": "warrior",
 	"attack_ability": CombatUnit.Ability.STRENGTH,
 	"is_ranged": false,
@@ -58,6 +60,7 @@ static var ALLY_WARRIOR: Dictionary = {
 }
 static var ALLY_ARCHER: Dictionary = {
 	"abilities": [4, 8, 8, 4, 4, 6],
+	"base_armor_class": -1,
 	"art_id": "archer",
 	"attack_ability": CombatUnit.Ability.FINESSE,
 	"is_ranged": true,
@@ -106,47 +109,48 @@ static var STONE_FAIRY: Dictionary = {
 	"actions": ["attack"]
 }
 static var NOVICE_BARBARIAN: Dictionary = {
-	"abilities": [10, 6, 8, 4, 4, 4], "defense_bonus": 0,
+	"abilities": [8, 6, 8, 4, 4, 4], "defense_bonus": 0,
 	"art_id": "novice_barbarian",
-	"max_hit_points": 36, "armor_class": 7,
-	"attack_bonus": 1, "damage_bonus": 4, "attack_range": 1,
+	"max_hit_points": 20, "armor_class": 5,
+	"movement": 4,
+	"attack_bonus": 0, "damage_bonus": 1, "attack_range": 1,
 	"attack_ability": CombatUnit.Ability.STRENGTH, "is_ranged": false, "direct_fire": false,
 	"actions": ["attack", "second_wind"]
 }
 static var NOVICE_ARCHER: Dictionary = {
-	"abilities": [4, 10, 8, 4, 4, 4], "defense_bonus": 0,
+	"abilities": [4, 8, 8, 4, 4, 4], "defense_bonus": 0,
 	"art_id": "novice_archer",
-	"max_hit_points": 20, "armor_class": 7,
-	"attack_bonus": 0, "damage_bonus": 3, "attack_range": 6,
+	"max_hit_points": 12, "armor_class": 5,
+	"attack_bonus": 0, "damage_bonus": 0, "attack_range": 6,
 	"attack_ability": CombatUnit.Ability.AGILITY, "is_ranged": true, "direct_fire": true,
 	## 화살이 떠나는 점. 오른쪽을 보는 attack/000 그림(64px)에서 시위에 건 화살의 자리다.
 	"arrow_point": Vector2(44, 22),
 	"actions": ["attack", "disengage"]
 }
 static var SCRAP_ROBOT_1000: Dictionary = {
-	"abilities": [12, 4, 8, 4, 12, 4], "defense_bonus": 3,
+	"abilities": [10, 4, 8, 4, 12, 4], "defense_bonus": 3,
 	"art_id": "scrap_robot_1000",
-	"boss": true, "max_hit_points": 50, "armor_class": 6,
-	"movement": 4,
-	"attack_bonus": 1, "damage_bonus": 5, "attack_range": 1,
+	"boss": true, "max_hit_points": 30, "armor_class": 5,
+	"movement": 3,
+	"attack_bonus": 0, "damage_bonus": 0, "attack_range": 1,
 	"attack_ability": CombatUnit.Ability.STRENGTH, "is_ranged": false, "direct_fire": false,
 	"actions": ["attack"]
 }
 static var SCRAP_ROBOT_2000: Dictionary = {
 	"abilities": [12, 4, 8, 4, 12, 4], "defense_bonus": 4,
 	"art_id": "scrap_robot_2000",
-	"boss": true, "max_hit_points": 130, "armor_class": 7,
-	"movement": 4,
-	"attack_bonus": 4, "damage_bonus": 8, "attack_range": 1,
+	"boss": true, "max_hit_points": 55, "armor_class": 6,
+	"movement": 3,
+	"attack_bonus": 1, "damage_bonus": 1, "attack_range": 1,
 	"attack_ability": CombatUnit.Ability.STRENGTH, "is_ranged": false, "direct_fire": false,
 	"actions": ["attack", "pull"]
 }
 static var SCRAP_ROBOT_3000: Dictionary = {
 	"abilities": [12, 4, 8, 4, 12, 4], "defense_bonus": 5,
 	"art_id": "scrap_robot_3000",
-	"boss": true, "max_hit_points": 200, "armor_class": 8,
-	"movement": 4,
-	"attack_bonus": 8, "damage_bonus": 8, "attack_range": 1,
+	"boss": true, "max_hit_points": 90, "armor_class": 7,
+	"movement": 3,
+	"attack_bonus": 2, "damage_bonus": 2, "attack_range": 1,
 	"attack_ability": CombatUnit.Ability.STRENGTH, "is_ranged": false, "direct_fire": false,
 	"actions": ["attack", "pull", "spin"]
 }
@@ -154,7 +158,7 @@ static var SPIDERLING: Dictionary = {
 	"abilities": [4, 4, 8, 4, 4, 4], "defense_bonus": 0,
 	"art_id": "spiderling",
 	"max_hit_points": 1, "poison_immune": true, "extra_reward": false,
-	"movement": 8, "armor_class": 4,
+	"movement": 5, "armor_class": 4,
 	"attack_bonus": 3, "damage_bonus": 2, "attack_range": 1,
 	"attack_ability": CombatUnit.Ability.STRENGTH, "is_ranged": false, "direct_fire": false,
 	"actions": ["attack"]
@@ -162,18 +166,18 @@ static var SPIDERLING: Dictionary = {
 static var MOTHER_SPIDER: Dictionary = {
 	"abilities": [8, 6, 8, 4, 6, 8], "defense_bonus": 1,
 	"art_id": "mother_spider",
-	"max_hit_points": 40, "armor_class": 6, "poison_immune": true,
+	"max_hit_points": 24, "armor_class": 6, "poison_immune": true,
 	"movement": 4,
-	"attack_bonus": 1, "damage_bonus": 7, "attack_range": 1,
+	"attack_bonus": 1, "damage_bonus": 2, "attack_range": 1,
 	"attack_ability": CombatUnit.Ability.STRENGTH, "is_ranged": false, "direct_fire": false,
 	"actions": ["attack", "spawn"]
 }
 static var FOG_SPIDER: Dictionary = {
 	"abilities": [6, 6, 8, 4, 4, 8], "defense_bonus": 0,
 	"art_id": "fog_spider",
-	"max_hit_points": 24, "armor_class": 5, "poison_immune": true,
+	"max_hit_points": 16, "armor_class": 5, "poison_immune": true,
 	"movement": 4,
-	"attack_bonus": 1, "damage_bonus": 6, "attack_range": 1,
+	"attack_bonus": 1, "damage_bonus": 2, "attack_range": 1,
 	"attack_ability": CombatUnit.Ability.STRENGTH, "is_ranged": false, "direct_fire": false,
 	"actions": ["attack", "fog"]
 }

@@ -34,6 +34,8 @@ var _tick_persistent_grounds: Callable
 var _has_persistent_grounds: Callable
 ## 집중이 끝날 때 그 집중으로 유지하던 장판을 지운다. 시전자와 스킬을 받는다.
 var _end_concentration_effects: Callable
+## 지금 실행하는 명령에서 플레이어가 끝내기로 고른 집중(CombatActions.execute_command).
+var chosen_break: Array = []
 
 
 func bind(resolution: CombatResolution, clear_ground_entered: Callable = Callable(),
@@ -434,7 +436,7 @@ func apply_fog_poison(source: CombatUnit, target: CombatUnit, dc: int, turns: in
 	_resolution.changed.emit()
 
 
-## 집중을 시작한다(마법사 문서 「집중」). 집중 중에 못 하는 것은 CombatActionRules.concentration_block이 정한다.
+## 집중을 시작한다(마법사 문서 「집중」). 무엇을 하면 끝나는지는 CombatActionRules.concentration_breaks가 정한다.
 func start_concentration(unit: CombatUnit, skill: String) -> void:
 	unit.set(CombatActionRules.CONCENTRATION_COUNTERS[skill], CombatActionRules.CONCENTRATION_TURNS[skill])
 
@@ -454,6 +456,18 @@ func end_concentration(unit: CombatUnit, skill: String, reason: String = "") -> 
 	if _end_concentration_effects.is_valid():
 		_end_concentration_effects.call(unit, skill)
 	_resolution.changed.emit()
+
+
+## action을 시작하며 유지할 수 없는 집중을 끝낸다. 끝내는 방법이 둘이면 플레이어가 고른 것(chosen_break), 고르지 않았으면 첫 번째다.
+func break_concentration(unit: CombatUnit, action: String) -> void:
+	var choices: Array[Array] = CombatActionRules.concentration_breaks(unit, action)
+	if choices.is_empty():
+		return
+	var start_revision: int = _resolution.revision
+	for skill: String in (chosen_break if chosen_break in choices else choices[0]):
+		if not _resolution.is_same_combat(unit, start_revision):
+			return
+		end_concentration(unit, skill)
 
 
 ## 전투 불능과 기절에서 유지하던 집중을 모두 끝낸다.
@@ -705,8 +719,8 @@ static func antlion_entry(dc: int) -> Dictionary:
 ## 모래폭풍 칸에 선 유닛의 상태 항목. damage는 턴 시작 피해의 범위다.
 static func sandstorm_entry(damage: Vector2i) -> Dictionary:
 	return _entry("sandstorm", Group.HARMFUL, TranslationServer.tr("모래폭풍"), TranslationServer.tr("모래폭풍"),
-		HoverTooltip.layered(TranslationServer.tr("모래폭풍\n턴 시작 시 피해 %d~%d") % [damage.x, damage.y],
-			TranslationServer.tr("판정 없이 아군과 적 모두\n지나갈 때는 피해 없음")))
+		HoverTooltip.layered(TranslationServer.tr("모래폭풍\n이 유닛의 턴 시작 시 피해 %d~%d") % [damage.x, damage.y],
+			TranslationServer.tr("판정 없이 아군과 적 모두\n깔릴 때, 지나갈 때는 피해 없음")))
 
 
 ## 유지하는 집중. 둘이면 수를 보이고, 스킬마다 남은 턴을 적는다. 그림 옆의 턴은 먼저 끝나는 쪽이다.
@@ -715,8 +729,8 @@ static func concentration_entry(unit: CombatUnit) -> Dictionary:
 	var lines: PackedStringArray = [TranslationServer.tr("집중")]
 	for skill: String in held:
 		lines.append("%s · %s" % [CombatActionRules.NAMES[skill], TranslationServer.tr("%d턴 남음") % unit.concentration_left(skill)])
-	lines.append(TranslationServer.tr("이동 불가") if CombatActionRules.can_act_while_concentrating(unit)
-		else TranslationServer.tr("이동, 행동 불가"))
+	lines.append(TranslationServer.tr("이동하면 종료") if CombatActionRules.can_act_while_concentrating(unit)
+		else TranslationServer.tr("이동, 행동하면 종료"))
 	var soonest: int = held.map(unit.concentration_left).min()
 	var entry: Dictionary = _entry("concentration", Group.HARMFUL, TranslationServer.tr("집중 %d턴") % soonest, TranslationServer.tr("집중"),
 		HoverTooltip.layered("\n".join(lines), TranslationServer.tr("기절, 전투 불능 시 모두 종료\n피해나 강제 이동으로는 끝나지 않음")), soonest)
@@ -758,11 +772,11 @@ static func status_entries(unit: CombatUnit, phalanx: int, ground: Array[String]
 	# 장판은 그 칸이 거는 상태의 그림을 쓴다.
 	if "burn" in ground:
 		entries.append(_entry("fire_ground", Group.HARMFUL, TranslationServer.tr("불 장판"), TranslationServer.tr("불 장판"),
-			HoverTooltip.layered(TranslationServer.tr("불 장판\n진입, 턴 시작: 화상 1중첩"),
+			HoverTooltip.layered(TranslationServer.tr("불 장판\n진입, 안에서 턴 시작: 화상 1중첩"),
 				TranslationServer.tr("진입 화상은 칸마다 턴당 1회")), 0, "burn"))
 	if "fog" in ground:
 		entries.append(_entry("fog", Group.HARMFUL, TranslationServer.tr("독안개"), TranslationServer.tr("독안개"),
-			HoverTooltip.layered(TranslationServer.tr("독안개\n진입, 턴 시작: 건강 내성\n실패 시 독 1중첩"),
+			HoverTooltip.layered(TranslationServer.tr("독안개\n진입, 안에서 턴 시작: 건강 내성\n실패 시 독 1중첩"),
 				TranslationServer.tr("진입 판정은 칸마다 턴당 1회")), 0, "poison"))
 	if "oil" in ground:
 		entries.append(_entry("oil", Group.HARMFUL, TranslationServer.tr("기름 장판"), TranslationServer.tr("기름 장판"),
