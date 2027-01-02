@@ -2074,7 +2074,7 @@ func _test_drop_roll(loot: CombatLoot) -> void:
 
 
 ## 장비와 물약은 물약의 종류 수와 상관없이 반반이고, 물약끼리는 4:1:1:1(:1)이다. healing은 물약 가운데 회복 물약의 몫이다.
-## pair는 파티의 두 직업이 쓰는 일반 무기다.
+## pair_ids는 파티의 두 직업이 쓰는 일반 무기다.
 func _test_drop_distribution(loot: CombatLoot, party: Array[CombatUnit], healing: float, pair_ids: Array[String]) -> void:
 	const ROLLS: int = 20000
 	var dice: CombatDice = CombatDice.new()

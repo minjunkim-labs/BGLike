@@ -210,7 +210,7 @@ Issue #61의 수치 범위는 M7에서 유지한다. 모든 무기의 명중 가
 6. 메인 장면을 다시 실행한다. 변경한 값은 새 실행에서 읽는다.
 
 모든 캐릭터가 두 장비 칸을 사용한다. 모든 무기(일반 `철검`·`단궁`·`돌 지팡이`와 유니크 무기)는 거리 유형(`range_type`: `melee`·`ranged`)이 착용자의 기본 공격 거리 유형과 같아야 장착한다([#846](https://github.com/minjunkim-labs/BGLike/issues/846)).
-등급은 두지 않는다([아이템 기획 폼의 미정](item-form.md#미정)). 물약과 공용 유니크 아홉 번째 목숨은 착용 조건이 없고, 그 밖의 장비는 모두 수치에 맞는 주사위가 필요하다([착용 조건 규칙](unique-items.md#착용-조건-규칙)). 파티의 어느 직업도 쓰지 못하는 거리 유형의 무기는 드랍 풀에서 제외한다. 상점·조개 수집 동아리의 유니크 후보는 파티의 직업에 맞고 이번 런에 얻은 적 없는 것이며 막 제한이 없다([골드와 거점](gold-hub.md)). 드랍 추첨에서 `party`가 비어 있으면 파티 필터를 생략한다([#845](https://github.com/minjunkim-labs/BGLike/issues/845), [#846](https://github.com/minjunkim-labs/BGLike/issues/846), [유니크 문서](unique-items.md)).
+등급은 두지 않는다([아이템 기획 폼의 미정](item-form.md#미정)). 물약과 공용 유니크 아홉 번째 목숨은 착용 조건이 없고, 그 밖의 장비는 모두 수치에 맞는 주사위가 필요하다([착용 조건 규칙](unique-items.md#착용-조건-규칙)). 파티의 어느 직업도 쓰지 않는 무기(거리 유형이 다르거나 `classes`에 그 직업이 없음)는 드랍 풀에서 제외한다. 상점·조개 수집 동아리의 유니크 후보는 파티의 직업에 맞고 이번 런에 얻은 적 없는 것이며 막 제한이 없다([골드와 거점](gold-hub.md)). 드랍 추첨에서 `party`가 비어 있으면 파티 필터를 생략한다([#845](https://github.com/minjunkim-labs/BGLike/issues/845), [#846](https://github.com/minjunkim-labs/BGLike/issues/846), [유니크 문서](unique-items.md)).
 비리소스 파일인 `item_data.json`은 내보내기 프리셋 세 개(`export_presets.cfg`)의 포함 필터에 모두 들어 있다.
 
 ## 검증 경계

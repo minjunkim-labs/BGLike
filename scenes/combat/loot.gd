@@ -489,7 +489,7 @@ func range_type_name(item_or_id: Variant) -> String:
 
 
 ## 주사위와 상관없이 이 직업이 쓰는 아이템인지. 드랍과 거점은 아직 끼지 못하는 장비도 내놓으므로 이것으로 거른다.
-## classes를 적은 아이템(유니크, 마나 물약)은 그 직업의 것이고, 적지 않았으면 모두의 것이다.
+## classes를 적은 아이템(유니크, 단궁, 돌 지팡이, 마나 물약)은 그 직업의 것이고, 적지 않았으면 모두의 것이다.
 func suits(unit: CombatUnit, item_or_id: Variant) -> bool:
 	var entry: Dictionary = _entry_from(item_or_id)
 	return (not entry.is_empty() and _uses_range(CombatUnitDefinitions.for_unit(unit.kind, unit.is_ally), entry)
