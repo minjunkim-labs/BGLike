@@ -1485,7 +1485,7 @@ func _test_english_preparation_layout() -> void:
 					"영어로 수치표가 가장 길어도 장착 버튼까지 다 보임: %s %s" % [scroll.get_global_rect(), wrapped.get_global_rect()])
 				# 설명이 더 길어져 넘치면 포커스한 버튼을 따라간다. 빈 칸으로 긴 설명을 대신한다.
 				var filler: Control = Control.new()
-				filler.custom_minimum_size.y = 60
+				filler.custom_minimum_size.y = 240
 				prep.detail.add_child(filler)
 				prep.detail.move_child(filler, 0)
 				await process_frame
@@ -2228,7 +2228,7 @@ func _test_archer_unique_preparation_ui() -> void:
 		_check(prep.state.can_drop("reward", idx, items[idx], "ally", allowed_ally),
 			"드래그 드롭 허용 캐릭터 승인: %s" % items[idx]["id"])
 		if idx == 3:
-			_check(_detail_compares(prep) == ["= ▲1"] and _compare_color(prep, 1, "▲1") == ItemComparison.BETTER_COLOR,
+			_check(_detail_compares(prep) == ["명중 = 피해 ▲1"] and _compare_color(prep, 1, "▲1") == ItemComparison.BETTER_COLOR,
 				"낄 수 있는 궁수의 비교만 서고 상승 수치는 초록: %s" % [_detail_compares(prep)])
 			_check(not _detail_shows(prep, "barrage_cap") and _detail_shows(prep, "+2"), "오죽 통아 각궁의 수치표에 raw barrage_cap 없이 새 수치 표시")
 			await _check_preparation_layout(prep)
@@ -2239,7 +2239,7 @@ func _test_archer_unique_preparation_ui() -> void:
 	await process_frame
 	(prep.content.find_child("Item3", true, false) as Button).pressed.emit()
 	await process_frame
-	_check(not _detail_shows(prep, "barrage_cap") and _detail_compares(prep) == ["= ▲1 ▲2"],
+	_check(not _detail_shows(prep, "barrage_cap") and _detail_compares(prep) == ["명중 = 피해 ▲1 애기살 ▲2"],
 		"각궁끼리 비교 시에도 raw barrage_cap 없이 수치와 발수 비교 표시: %s" % [_detail_compares(prep)])
 
 	prep.queue_free()
@@ -2300,19 +2300,18 @@ func _test_preparation_badge_and_run_track() -> void:
 	warrior.hit_points = full_hp
 	prep.refresh()
 	await process_frame
-	# 고르기 전에도 가리킨 아이템이 아래 칸에 나오고, 옆 칸을 덮는 설명은 뜨지 않으며, 고르기 전과 뒤에 배치가 그대로다.
+	# 열면 첫 보상이 골라진 채로 설명과 버튼이 아래 칸에 나오고, 옆 칸을 덮는 설명은 뜨지 않으며, 누르기 전과 뒤에 배치가 그대로다.
 	reward_cell = prep.content.find_child("Item0", true, false) as Button
 	var reward_name: String = loot.name_of(rewards[0])
-	var hint: Callable = func() -> bool: return "선택" in _shown_texts(prep.detail)
 	var layout: Rect2 = prep.content.get_global_rect()
-	_check(prep.detail_panel.visible and reward_name in _shown_texts(prep.detail) and hint.call(), "정비를 열면 첫 보상을 아래 칸에 보임: %s" % [_shown_texts(prep.detail)])
+	_check(prep.detail_panel.visible and reward_name in _shown_texts(prep.detail) and prep.detail.find_child("Ally0", true, false) != null, "정비를 열면 첫 보상을 아래 칸에 보임: %s" % [_shown_texts(prep.detail)])
 	reward_cell.grab_focus()
 	await create_timer(0.7).timeout
 	_check(not prep._tooltip.visible, "아이템 칸은 떠 있는 설명을 띄우지 않음")
 	reward_cell.pressed.emit()
 	await process_frame
 	await process_frame
-	_check(prep.state.selected_kind == "reward" and reward_name in _shown_texts(prep.detail) and not hint.call(), "고르면 같은 자리에 버튼이 나옴")
+	_check(prep.state.selected_kind == "reward" and reward_name in _shown_texts(prep.detail), "눌러도 같은 설명")
 	_check(prep.content.get_global_rect() == layout, "고르기 전과 뒤에 배치가 그대로: %s, %s" % [layout, prep.content.get_global_rect()])
 	prep.state.clear_selection()
 	prep.refresh()
@@ -2324,7 +2323,7 @@ func _test_preparation_badge_and_run_track() -> void:
 	# 1. 하락(3→1)·상승(2→5)·heal_die 상승(d4→d6). 주사위는 차이를 수로 적지 않는다.
 	(prep.content.find_child("Item0", true, false) as Button).pressed.emit()
 	await process_frame
-	_check(_detail_compares(prep) == ["▼2 ▲3 ▲"], "수치마다 얼마나 오르내리는지 표시: %s" % [_detail_compares(prep)])
+	_check(_detail_compares(prep) == ["명중 ▼2 피해 ▲3 회복 ▲"], "수치마다 얼마나 오르내리는지 표시: %s" % [_detail_compares(prep)])
 	_check(_compare_color(prep, 0, "▼2") == ItemComparison.WORSE_COLOR and _compare_color(prep, 0, "▲3") == ItemComparison.BETTER_COLOR,
 		"하락은 빨강, 상승은 초록")
 	_check(_detail_shows(prep, "+1") and _detail_shows(prep, "+5") and _detail_shows(prep, "d6"), "바꾼 뒤의 값도 함께 보임")
@@ -2332,7 +2331,7 @@ func _test_preparation_badge_and_run_track() -> void:
 	# 2. 변화 없음 + 새 장비에는 없는 heal_die를 잃음
 	(prep.content.find_child("Item1", true, false) as Button).pressed.emit()
 	await process_frame
-	_check(_detail_compares(prep) == ["= = ▼"] and _compare_color(prep, 0, "▼") == ItemComparison.WORSE_COLOR and _detail_shows(prep, "회복"),
+	_check(_detail_compares(prep) == ["명중 = 피해 = 회복 ▼"] and _compare_color(prep, 0, "▼") == ItemComparison.WORSE_COLOR and _detail_shows(prep, "회복"),
 		"변화 없는 수치와, 바꾸면 잃는 회복 표시: %s" % [_detail_compares(prep)])
 
 	# 3. 수치가 같으면 `=`이고, 수치가 없는 장비끼리는 낄 수 있는 캐릭터의 얼굴만 남는다.
@@ -2389,21 +2388,17 @@ func _check_run_track(host: _RunTrackHost, prep: CombatPreparation) -> void:
 	var kept: String = TranslationServer.get_locale()
 	for locale: String in ["ko", "en"]:
 		TranslationServer.set_locale(locale)
-		for case: Array in [["", true], [_long_drag_hint(), true], ["", false], [_long_drag_hint(), false]]:
-			prep.state.confirm_finish = case[1]
+		for confirms: bool in [true, false]:
+			prep.state.confirm_finish = confirms
 			prep.refresh()
-			_show_drag_hint(prep, case[0])
 			await process_frame
 			await process_frame
 			var header: Control = prep.run_track.get_parent() as Control
 			_check(header.get_global_rect().end.x <= prep.size.x and prep.menu_button.get_global_rect().end.x <= prep.size.x
 				and prep.run_track.cells().size() in [3, 9] and prep.run_track.cells().any(
 					func(cell: CombatRunTrack.StageCell) -> bool: return cell.state == CELL.NOW),
-				"%s: 안내와 버튼이 함께 보여도 정비 위 줄이 화면 안이고 다음 칸이 보임: %s %s" % [locale, case, header.get_global_rect()])
-		_show_drag_hint(prep, "")
+				"%s: 다시 묻기 버튼이 함께 보여도 정비 위 줄이 화면 안이고 다음 칸이 보임: %s %s" % [locale, confirms, header.get_global_rect()])
 		_check(prep.run_track.cells().size() == (9 if locale == "ko" else 3), "%s: 종료 확인을 꺼도 한국어는 3막이 모두 들어감" % locale)
-		_show_drag_hint(prep, _long_drag_hint())
-		_check(prep.run_track.cells().size() == 3, "%s: 안내와 버튼이 모두 보이면 다음에 갈 막만 보임" % locale)
 	TranslationServer.set_locale(kept)
 	prep.enable_button.pressed.emit()
 	prep.refresh()
@@ -2418,55 +2413,40 @@ func _check_run_track(host: _RunTrackHost, prep: CombatPreparation) -> void:
 		enemies.free()
 
 
-## 안내가 바뀌는 끌기와 창 크기 변화에도 정비 위 줄이 화면 안에 든다.
+## 끄는 동안의 안내는 아래 줄에 떠 위 줄을 바꾸지 않고(2027-01-02 피드백 1), 창 크기가 바뀌면 위 줄에 보일 칸을 다시 정한다.
 func _check_run_track_fit(prep: CombatPreparation) -> void:
 	var kept: String = TranslationServer.get_locale()
 	TranslationServer.set_locale("en")
 	prep.refresh()
 	await process_frame
-	_check(prep.run_track.cells().size() == 9, "en: 안내가 없으면 3막 전체")
+	_check(prep.run_track.cells().size() == 9, "en: 3막 전체")
 	prep.force_drag({"owner": prep.get_instance_id()}, null)
 	await process_frame
 	await process_frame
-	_check(not prep.hint_label.text.is_empty() and prep.run_track.cells().size() == 3, "en: 끄는 동안 안내가 두 줄에 들지 않으면 다음에 갈 막만 보임")
-	_check(prep.menu_button.get_global_rect().end.x <= prep.size.x, "en: 끄는 동안에도 메뉴 버튼이 화면 안")
+	_check(not prep.hint_label.text.is_empty() and prep.run_track.cells().size() == 9, "en: 끄는 동안에도 위 줄은 그대로")
 	root.gui_cancel_drag()
 	await process_frame
-	_check(prep.hint_label.text.is_empty() and prep.run_track.cells().size() == 9, "en: 놓으면 3막 전체로 돌아옴")
-	_show_drag_hint(prep, _long_drag_hint())
-	var before: int = prep.run_track.cells().size()
-	var full: Vector2 = prep.size
-	prep.size = full * Vector2(1.5 if before == 3 else 0.7, 1.0)
-	await process_frame
-	_check(prep.run_track.cells().size() != before, "en: 창 너비가 바뀌면 보일 칸을 다시 정함: %d칸에서 그대로" % before)
-	# 폭 하나만 어긋나도 안내가 세로로 길어져 화면을 밀어낸다. 논리 폭을 1px씩 훑는다.
-	prep.state.confirm_finish = false
+	_check(prep.hint_label.text.is_empty(), "en: 놓으면 안내가 사라짐")
 	for locale: String in ["ko", "en"]:
 		TranslationServer.set_locale(locale)
-		prep.refresh()
-		_show_drag_hint(prep, _long_drag_hint())
-		var wrong: Array[int] = []
-		for width: int in range(640, 901):
-			prep.size.x = width
-			await process_frame
-			if prep.run_track.cells().size() == 9 and prep.hint_label.get_line_count() > 2:
-				wrong.append(width)
-		_check(wrong.is_empty(), "%s: 3막 전체를 보이는 폭에서는 안내가 두 줄 안: %s" % [locale, wrong])
+		prep.hint_label.text = tr("%s에게 %s 건네기") % [tr("돌멩이 요정"), tr("고사리 갑주")] + tr(" · 기존 장비는 가방으로")
+		await process_frame
+		_check(not HoverTooltip.is_trimmed(prep.hint_label) and not prep.hint_label.get_global_rect().intersects(prep.continue_button.get_global_rect()),
+			"%s: 가장 긴 안내도 한 줄에 다 들고 진행 버튼과 겹치지 않음" % locale)
+	prep.hint_label.text = ""
+	prep.state.confirm_finish = false
+	prep.refresh()
+	await process_frame
+	var full: Vector2 = prep.size
+	var before: int = prep.run_track.cells().size()
+	prep.size = full * Vector2(1.5, 1.0)
+	await process_frame
+	_check(before == 3 and prep.run_track.cells().size() == 9, "en: 창이 넓어지면 3막 전체로 돌아옴: %d칸에서 %d칸" % [before, prep.run_track.cells().size()])
 	prep.state.confirm_finish = true
 	prep.size = full
 	await process_frame
 	prep.refresh()
 	TranslationServer.set_locale(kept)
-
-
-## 끄는 동안 위 줄에 뜨는 문구 가운데 가장 긴 꼴.
-func _long_drag_hint() -> String:
-	return tr("%s에게 %s 건네기") % [tr("돌멩이 요정"), tr("고사리 갑주")] + tr(" · 기존 장비는 가방으로")
-
-
-func _show_drag_hint(prep: CombatPreparation, text: String) -> void:
-	prep.hint_label.text = text
-	prep.call("_refresh_run_track")
 
 
 ## 정비 상세에서 캐릭터마다 선 비교 칸. 위에서부터 이어 적는다. 무기 종류가 달라 까닭만 적은 칸은 뺀다.
@@ -2538,7 +2518,7 @@ func _test_preparation_full_bag_compare() -> void:
 		"가방이 가득 차면 전사 버튼은 조건 충족이어도 꺼진다")
 	_check(ally1 != null and ally1.disabled and not loot.equip_requirement_blocker(archer, item).is_empty(),
 		"궁수 버튼은 착용 조건 때문에 꺼진다")
-	_check(compares.size() == 1 and compares[0].begins_with("▲1"), "가방이 가득 찬 전사에게만 비교 칸 1개: %s" % [compares])
+	_check(compares.size() == 1 and compares[0].begins_with("명중 ▲1"), "가방이 가득 찬 전사에게만 비교 칸 1개: %s" % [compares])
 	await _check_preparation_layout(prep)
 	prep.queue_free()
 	await process_frame

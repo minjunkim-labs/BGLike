@@ -128,7 +128,8 @@ def finesse():
 
 def intelligence():
     """Teal brain seen from above: two hemispheres split by a dark fissure, each built from rounded gyri parted by
-    dark folds; every gyrus lit upper left (pale teal) and shaded lower right, with a gold spark of thought."""
+    dark folds; every gyrus lit upper left (pale teal) and shaded lower right. No spark beside it: a gold diamond at the
+    corner read as an unspent point."""
     k.oval(26, 4, 9, 42, 43)
     k.line(1, 23, 11, 23, 41)
     k.line(0, 23, 9, 23, 13)
@@ -146,7 +147,6 @@ def intelligence():
     k.ramp(25, 2, 25, dw=1, lw=0)
     k.oval(6, 10, 14, 12, 16)
     k.point(6, 29, 11)
-    k.gem(40, 7, 3)
     return k.finish(shade=True)
 
 

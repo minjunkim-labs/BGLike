@@ -2236,14 +2236,16 @@ msgid "배운 스킬"
 msgstr "배운 스킬"
 
 #: scenes/combat/preparation.gd
-msgid "받지 않은 보상 %d개"
-msgid_plural "받지 않은 보상 %d개"
-msgstr[0] "받지 않은 보상 %d개"
+msgid "보상"
+msgstr "보상"
 
 #: scenes/combat/preparation.gd
-#: scenes/hub/shop_screen.gd
-msgid "가방 %d/%d"
-msgstr "가방 %d/%d"
+msgid "받은 골드"
+msgstr "받은 골드"
+
+#: scenes/combat/preparation.gd
+msgid "가진 골드"
+msgstr "가진 골드"
 
 #: scenes/combat/preparation.gd
 #: scenes/combat/preparation_detail.gd
@@ -2315,14 +2317,6 @@ msgid "착용"
 msgstr "착용"
 
 #: scenes/combat/preparation_detail.gd
-msgid "물약 %d/%d"
-msgstr "물약 %d/%d"
-
-#: scenes/combat/preparation_detail.gd
-msgid "착용 조건"
-msgstr "착용 조건"
-
-#: scenes/combat/preparation_detail.gd
 msgid "받기"
 msgstr "받기"
 
@@ -2334,6 +2328,18 @@ msgstr "장착"
 #: scenes/combat/preparation_detail.gd
 msgid "교체"
 msgstr "교체"
+
+#: scenes/combat/preparation_detail.gd
+msgid "물약 %d/%d"
+msgstr "물약 %d/%d"
+
+#: scenes/combat/preparation_detail.gd
+msgid "착용 조건"
+msgstr "착용 조건"
+
+#: scenes/combat/preparation_detail.gd
+msgid "지금"
+msgstr "지금"
 
 #: scenes/combat/preparation_detail.gd
 msgid "되돌릴 수 없음"
@@ -2358,6 +2364,10 @@ msgstr "강화 완료"
 #: scenes/combat/preparation_detail.gd
 msgid "눈"
 msgstr "눈"
+
+#: scenes/combat/preparation_detail.gd
+msgid "강화 1 사용 (보유 %d)"
+msgstr "강화 1 사용 (보유 %d)"
 
 #: scenes/combat/preparation_detail.gd
 msgid "절대성공 추가"
@@ -2417,6 +2427,10 @@ msgid "배우기"
 msgstr "배우기"
 
 #: scenes/combat/preparation_detail.gd
+msgid "포인트 1 사용 (보유 %d)"
+msgstr "포인트 1 사용 (보유 %d)"
+
+#: scenes/combat/preparation_detail.gd
 msgid "%s 먼저"
 msgstr "%s 먼저"
 
@@ -2427,11 +2441,6 @@ msgstr "스킬은 %d개까지"
 #: scenes/combat/preparation_detail.gd
 msgid "스킬 포인트 없음"
 msgstr "스킬 포인트 없음"
-
-#: scenes/combat/preparation_detail.gd
-#: scenes/hub/hub_screen.gd
-msgid "선택"
-msgstr "선택"
 
 #: scenes/combat/props.gd
 msgid "끝까지 굴러가 멈춤"
@@ -5293,6 +5302,10 @@ msgstr "장비 분해"
 msgid "정비로 이동"
 msgstr "정비로 이동"
 
+#: scenes/hub/hub_screen.gd
+msgid "선택"
+msgstr "선택"
+
 #: scenes/hub/shell_club_rules.gd
 msgid "획득함"
 msgstr "획득함"
@@ -5440,6 +5453,10 @@ msgstr "구매가"
 #: scenes/hub/shop_screen.gd
 msgid "판매가"
 msgstr "판매가"
+
+#: scenes/hub/shop_screen.gd
+msgid "가방 %d/%d"
+msgstr "가방 %d/%d"
 
 #: scenes/hub/shop_screen.gd
 msgid "흥정·감정 중 1회"

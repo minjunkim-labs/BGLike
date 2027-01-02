@@ -51,7 +51,7 @@ static func compare_pair(cell: Button, loot: CombatLoot, items: Array, party: Ar
 	put_detail(cell, loot, items)
 
 
-## 아이템 칸인지. 정비와 거점은 가리킨 아이템의 설명을 아래 칸에 보인다.
+## 아이템 칸인지. 거점은 가리킨 아이템의 설명을 아래 칸에 보인다.
 static func is_item(target: Control) -> bool:
 	return target.has_meta(TIP_META)
 

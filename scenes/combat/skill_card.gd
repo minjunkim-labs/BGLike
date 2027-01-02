@@ -18,7 +18,7 @@ const BOLD_FONT: Font = preload("res://scenes/ui/fonts/value_font.tres")
 const NOTE_FONT: Font = preload("res://scenes/ui/fonts/Galmuri9.ttf")
 const NOTE_SIZE: int = 10
 ## compact의 접힌 설명이 스크롤 없이 들어가는 높이. 영어처럼 길어 넘치면 수치 줄을 보조 글로 낮춘다.
-const COMPACT_HEIGHT: float = 78.0
+const COMPACT_HEIGHT: float = 98.0
 ## 수치와 규칙의 크기. 이름은 테마의 HeadingLabel(15), 용어 풀이와 안내는 NoteLabel(10)이다(DESIGN.md 「글자의 위계」).
 const FONT_SIZE: int = 12
 const KEYCAP_SIZE: int = 8
@@ -65,6 +65,9 @@ var pinned: bool = false
 var keyboard: bool = false
 ## 참이면 정비의 아래 칸처럼 낮은 자리에 맞춰 비용을 이름 옆에, 효과가 닿는 칸을 오른쪽 위에 두고 움직이는 그림과 여닫는 키를 뺀다. 트리에 넣기 전에 정한다.
 var compact: bool = false
+## 정비에서 펼쳤을 때 이름과 수치, 규칙, 용어 풀이를 두 칸에 나눠 놓는다. 트리에 넣기 전에 정한다.
+enum Part { ALL, SUMMARY, RULES, TERMS }
+var part: Part = Part.ALL
 var _room: float
 ## 참이면 수치 줄을 보조 글로 적는다.
 var _small_facts: bool = false
@@ -88,6 +91,12 @@ func _init(skill: String, actor: CombatUnit, expanded: bool, room: float, reason
 
 
 func _ready() -> void:
+	if part == Part.RULES:
+		_build_rules()
+		return
+	if part == Part.TERMS:
+		_build_terms()
+		return
 	_build_header()
 	if not _reason.is_empty():
 		_build_reason()
@@ -113,6 +122,8 @@ func _ready() -> void:
 		else:
 			add_child(_paragraph(intro, INTRO_COLOR, _room))
 	_build_facts(picture)
+	if part == Part.SUMMARY:
+		return
 	if _expanded:
 		_build_rules()
 		_build_reach_note()
@@ -137,9 +148,9 @@ func _build_compact_top(picture: ShapeView) -> void:
 	var header: HBoxContainer = get_child(0) as HBoxContainer
 	var words: VBoxContainer = header.get_child(-1) as VBoxContainer
 	var width: float = _room
-	for part: Node in header.get_children():
-		if part != words:
-			width -= (part as Control).get_combined_minimum_size().x + 5.0
+	for piece: Node in header.get_children():
+		if piece != words:
+			width -= (piece as Control).get_combined_minimum_size().x + 5.0
 	if picture != null:
 		width -= picture.custom_minimum_size.x + 5.0
 		header.add_child(picture)
@@ -147,6 +158,10 @@ func _build_compact_top(picture: ShapeView) -> void:
 		for resource: Label in _resource_names:
 			resource.free()
 	_resource_names.clear()
+	if picture != null and header.get_combined_minimum_size().x > _room:
+		# 좁은 칸에서 이름과 비용이 길면(영어) 그림을 뺀다. 접으면 다시 보인다.
+		width += picture.custom_minimum_size.x + 5.0
+		picture.free()
 	var intro: String = CombatSkillGuide.intro(_skill, _actor)
 	if not intro.is_empty():
 		words.add_child(_paragraph(intro, INTRO_COLOR, width))
@@ -373,7 +388,7 @@ func _fill_fact(entry: HBoxContainer, fact: CombatSkillGuide.Fact, value: String
 func _build_rules() -> void:
 	# 정비는 강화와 절대성공을 오른쪽 칸에 적는다(CombatPreparationDetail).
 	var rules: PackedStringArray = CombatSkillGuide.rules(_actor, _skill, not compact)
-	if not rules.is_empty():
+	if not rules.is_empty() and part != Part.RULES:
 		var divider: ColorRect = ColorRect.new()
 		divider.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		divider.color = LINE_COLOR
@@ -430,7 +445,12 @@ func _build_rules() -> void:
 			keys.add_child(help)
 			add_child(keys)
 		return
-	var seen: String = CombatSkillGuide.intro(_skill, _actor) + "\n" + "\n".join(rules) + "\n" + _reason
+	if part != Part.RULES:
+		_build_terms()
+
+
+func _build_terms() -> void:
+	var seen: String = CombatSkillGuide.intro(_skill, _actor) + "\n" + "\n".join(CombatSkillGuide.rules(_actor, _skill, not compact)) + "\n" + _reason
 	if not _is_passive():
 		for fact: CombatSkillGuide.Fact in CombatSkillGuide.facts(_actor, _skill, _units):
 			seen += "\n" + fact.full

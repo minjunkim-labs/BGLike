@@ -2078,14 +2078,15 @@ msgid "배운 스킬"
 msgstr ""
 
 #: scenes/combat/preparation.gd
-msgid "받지 않은 보상 %d개"
-msgid_plural "받지 않은 보상 %d개"
-msgstr[0] ""
-msgstr[1] ""
+msgid "보상"
+msgstr ""
 
 #: scenes/combat/preparation.gd
-#: scenes/hub/shop_screen.gd
-msgid "가방 %d/%d"
+msgid "받은 골드"
+msgstr ""
+
+#: scenes/combat/preparation.gd
+msgid "가진 골드"
 msgstr ""
 
 #: scenes/combat/preparation.gd
@@ -2158,14 +2159,6 @@ msgid "착용"
 msgstr ""
 
 #: scenes/combat/preparation_detail.gd
-msgid "물약 %d/%d"
-msgstr ""
-
-#: scenes/combat/preparation_detail.gd
-msgid "착용 조건"
-msgstr ""
-
-#: scenes/combat/preparation_detail.gd
 msgid "받기"
 msgstr ""
 
@@ -2176,6 +2169,18 @@ msgstr ""
 
 #: scenes/combat/preparation_detail.gd
 msgid "교체"
+msgstr ""
+
+#: scenes/combat/preparation_detail.gd
+msgid "물약 %d/%d"
+msgstr ""
+
+#: scenes/combat/preparation_detail.gd
+msgid "착용 조건"
+msgstr ""
+
+#: scenes/combat/preparation_detail.gd
+msgid "지금"
 msgstr ""
 
 #: scenes/combat/preparation_detail.gd
@@ -2200,6 +2205,10 @@ msgstr ""
 
 #: scenes/combat/preparation_detail.gd
 msgid "눈"
+msgstr ""
+
+#: scenes/combat/preparation_detail.gd
+msgid "강화 1 사용 (보유 %d)"
 msgstr ""
 
 #: scenes/combat/preparation_detail.gd
@@ -2260,6 +2269,10 @@ msgid "배우기"
 msgstr ""
 
 #: scenes/combat/preparation_detail.gd
+msgid "포인트 1 사용 (보유 %d)"
+msgstr ""
+
+#: scenes/combat/preparation_detail.gd
 msgid "%s 먼저"
 msgstr ""
 
@@ -2269,11 +2282,6 @@ msgstr ""
 
 #: scenes/combat/preparation_detail.gd
 msgid "스킬 포인트 없음"
-msgstr ""
-
-#: scenes/combat/preparation_detail.gd
-#: scenes/hub/hub_screen.gd
-msgid "선택"
 msgstr ""
 
 #: scenes/combat/props.gd
@@ -4994,6 +5002,10 @@ msgstr ""
 msgid "정비로 이동"
 msgstr ""
 
+#: scenes/hub/hub_screen.gd
+msgid "선택"
+msgstr ""
+
 #: scenes/hub/shell_club_rules.gd
 msgid "획득함"
 msgstr ""
@@ -5140,6 +5152,10 @@ msgstr ""
 
 #: scenes/hub/shop_screen.gd
 msgid "판매가"
+msgstr ""
+
+#: scenes/hub/shop_screen.gd
+msgid "가방 %d/%d"
 msgstr ""
 
 #: scenes/hub/shop_screen.gd

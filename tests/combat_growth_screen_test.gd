@@ -33,6 +33,13 @@ func _run() -> void:
 	await _test_leftovers()
 	await _test_reopen()
 	await _test_detail_keys()
+	await _test_click_to_show()
+	await _test_skill_states()
+	await _test_auto_pick()
+	await _test_opened_skill()
+	await _test_double_press()
+	await _test_upgrade_preview()
+	await _test_nothing_moves()
 	await _test_layout()
 	print("Growth screen: %d checks, %d failures" % [checks, failures])
 	quit(0 if failures == 0 else 1)
@@ -127,7 +134,7 @@ func _test_absolute_faces() -> void:
 	_check(_button("UpgradeDie0") != null and _button("UpgradeDie1") != null and _button("UpgradeDie1").text == "절대성공 추가", "d12에서는 두 갈래를 나란히 보임")
 	await _press("UpgradeDie1")
 	_check(unit.get_ability_sides(CombatUnit.Ability.STRENGTH) == 12 and unit.get_absolute_faces(CombatUnit.Ability.STRENGTH) == 1
-		and _button("Ability_strength").find_child("Die", true, false).find_children("*", "Control", true, false).filter(func(part: Node) -> bool: return part is UiType.Glyph).size() == 1,
+		and _button("Ability_strength").find_child("Marks", true, false).find_children("*", "Control", true, false).filter(func(part: Node) -> bool: return part is UiType.Glyph and part.name != "Upgradable").size() == 1,
 		"절대성공을 고르면 d12에 별이 하나 붙음")
 	_check(_button("UpgradeDie0") != null and _button("UpgradeDie1") == null, "한 갈래를 고른 d12는 d20으로만 감")
 
@@ -257,20 +264,21 @@ func _test_detail_keys() -> void:
 	_open([MAGE, WARRIOR], 3)
 	await _press("SkillTab")
 	await _press("Skill2")
-	_check(prep.detail.find_children("Warning*", "Label", true, false).size() == 2, "개미지옥의 아군 피해와 집중 경고를 버튼 위에 모두 보임")
+	_check(prep.detail.find_children("Warning*", "Label", true, false).size() == 2, "개미지옥의 아군 피해와 집중 경고를 버튼과 같은 칸에 모두 보임")
 	_button("SpendPoint").grab_focus()
-	var key: InputEventKey = InputEventKey.new()
-	key.physical_keycode = KEY_F
-	key.pressed = true
-	prep._input(key)
-	await process_frame
-	await process_frame
+	await _press_f()
 	_check(_button("SpendPoint").has_focus(), "F로 펼친 뒤에도 배우기 버튼에 포커스")
-	var scroll: ScrollContainer = prep.detail.find_child("SkillWords", true, false) as ScrollContainer
+	# 위의 칸을 다 덮고도 넘치는 글은 지금 없어서, 빈 칸으로 더 긴 설명을 대신한다.
+	var filler: Control = Control.new()
+	filler.custom_minimum_size.y = 200.0
+	prep.detail.add_child(filler)
+	await process_frame
+	await process_frame
+	var scroll: ScrollContainer = prep.detail.get_parent() as ScrollContainer
 	Input.action_press(&"description_down")
 	await create_timer(0.4).timeout
 	Input.action_release(&"description_down")
-	_check(scroll.scroll_vertical > 0, "펼친 설명을 Page Down으로 넘김")
+	_check(scroll.scroll_vertical > 0, "넘친 설명을 Page Down으로 넘김")
 	scroll.scroll_vertical = 0
 	var pan: InputEventPanGesture = InputEventPanGesture.new()
 	pan.delta = Vector2(0.0, 0.25)
@@ -281,6 +289,231 @@ func _test_detail_keys() -> void:
 	_check(scroll.scroll_vertical >= 4, "트랙패드로 천천히 넘겨도 움직임: %s" % scroll.scroll_vertical)
 
 
+func _press_f() -> void:
+	var key: InputEventKey = InputEventKey.new()
+	key.physical_keycode = KEY_F
+	key.pressed = true
+	prep._input(key)
+	for frame: int in range(4):
+		await process_frame
+
+
+## 아래 설명은 마우스를 올리거나 포커스를 옮겨서가 아니라 눌러야 바뀐다(2027-01-02 피드백 6).
+func _test_click_to_show() -> void:
+	_open([WARRIOR, MAGE], 1, [loot.make_item("trial_armor", {"defense_bonus": 1}), loot.make_item("healing_potion")] as Array[Dictionary])
+	party[0].armor = loot.make_item("trial_armor", {"defense_bonus": 1})
+	await process_frame
+	for node_name: String in ["Item1", "Ability_health"]:
+		var before: String = _words(prep.detail)
+		_button(node_name).mouse_entered.emit()
+		_button(node_name).grab_focus()
+		await process_frame
+		_check(_words(prep.detail) == before, "%s: 올리거나 포커스를 두기만 하면 설명이 그대로" % node_name)
+		await _press(node_name)
+		_check(_words(prep.detail) != before and _button(node_name).has_focus(), "%s: 누르면 설명이 바뀌고 포커스는 그 칸에 남음" % node_name)
+	await _press("Item1")
+	_check(not "방어" in _words(prep.detail.find_child("Stats", true, false)), "물약의 수치에 낀 방어구의 수치가 섞이지 않음")
+	await _press("SkillTab")
+	var shown: String = _words(prep.detail)
+	_button("Skill3").mouse_entered.emit()
+	await process_frame
+	_check(_words(prep.detail) == shown, "스킬도 올리기만 하면 설명이 그대로")
+	await _press("Skill3")
+	_check(_words(prep.detail) != shown, "스킬도 누르면 설명이 바뀜")
+	_check(prep.find_children("*", "", true, false).all(func(node: Node) -> bool:
+		return node is not UiType.Glyph or (node as UiType.Glyph).rows != UiType.GLYPHS["mouse_left"]), "좌클릭 그림이 없음")
+
+
+## 배운 스킬은 제 색의 볼록한 칸, 찍을 수 있는 스킬은 초록 테두리, 찍지 못하는 스킬은 어두운 칸이다(2027-01-02 피드백 7).
+func _test_skill_states() -> void:
+	_open([WARRIOR, MAGE], 1)
+	await _press("SkillTab")
+	_check_skill_frames("포인트 하나", ["slot_ready", "slot_ready", "slot_ready", "slot_ready", "slot_idle", "slot_idle", "slot_idle", "slot_idle"])
+	_check(_button("Skill2").get_theme_stylebox("pressed") == UiFrames.box("slot_ready_selected"), "찍을 수 있는 칸을 골라도 초록 테두리가 남음")
+	_check(_button("Skill4").get_theme_stylebox("pressed") == UiFrames.box("slot_selected"), "찍지 못하는 칸을 고르면 금색만")
+	await _press("Skill0")
+	await _press("SpendPoint")
+	_check_skill_frames("첫 스킬을 강화해 포인트를 다 씀", ["slot_gold", "slot_raised", "slot_idle", "slot_idle", "slot_idle", "slot_idle", "slot_idle", "slot_idle"])
+
+
+func _check_skill_frames(when: String, frames: Array[String]) -> void:
+	for index: int in range(frames.size()):
+		var cell: Button = _button("Skill%d" % index)
+		_check(cell.get_theme_stylebox("normal") == UiFrames.box(frames[index]), "%s: %d번 칸의 틀 %s" % [when, index, frames[index]])
+		_check((cell.get_theme_color("icon_normal_color") == Color.WHITE) == (index < 2), "%s: 배운 두 스킬만 제 색(%d번)" % [when, index])
+
+
+## 화면이 먼저 골라 둔 것은 탭을 바꾸면 그 탭의 것으로 다시 고르고, 플레이어가 고른 것은 남긴다.
+func _test_auto_pick() -> void:
+	_open([WARRIOR, MAGE], 1)
+	prep.open_rewards(loot, party, [] as Array[Dictionary], false, false, 0)
+	loot.bag.clear()
+	for unit: CombatUnit in party:
+		unit.weapon = {}
+		unit.armor = {}
+	prep.state.clear_selection()
+	prep.refresh()
+	_check(prep.state.selected_kind == "ability" and prep.state.selected_index == CombatUnit.Ability.STRENGTH, "아이템이 없으면 전사의 명중 능력치")
+	await _press("Tab1")
+	_check(prep.state.selected_index == CombatUnit.Ability.INTELLIGENCE, "캐릭터를 바꾸면 마법사의 명중 능력치")
+	await _press("SkillTab")
+	_check(prep.state.selected_kind == "skill" and prep.state.selected_index == 0, "스킬 탭을 열면 찍을 수 있는 첫 스킬")
+	await _press("BagTab")
+	await _press("Ability_will")
+	await _press("Tab0")
+	_check(prep.state.selected_kind == "ability" and prep.state.selected_index == CombatUnit.Ability.WILL, "플레이어가 고른 능력치는 캐릭터를 바꿔도 남음")
+
+
+## F로 펼친 스킬은 세 직업, 두 언어 모두 스크롤 없이 한눈에 다 보인다. 위의 칸은 움직이지 않고, 걸친 칸은 잘리지 않게 감춘다(2027-01-02 피드백 15).
+func _test_opened_skill() -> void:
+	var kept: String = TranslationServer.get_locale()
+	for locale: String in ["ko", "en"]:
+		TranslationServer.set_locale(locale)
+		for kind: CombatUnit.Kind in [WARRIOR, ARCHER, MAGE]:
+			_open([kind, WARRIOR], 2)
+			await _press("SkillTab")
+			var still: Array = _places()
+			var folded: Rect2 = prep.detail_panel.get_global_rect()
+			for index: int in range(prep.shown_unit().growth.tree().skills.size()):
+				await _press("Skill%d" % index)
+				await process_frame
+				var skill: String = "%s %s" % [locale, prep.shown_unit().growth.tree().skills[index]]
+				_check(prep.detail_panel.get_global_rect() == folded, "%s: 접은 설명은 제자리: %s" % [skill, prep.detail_panel.get_global_rect()])
+				await _press_f()
+				var scroll: ScrollContainer = prep.detail.get_parent() as ScrollContainer
+				_check(prep.detail.size.y <= scroll.size.y and prep.detail.size.x <= scroll.size.x, "%s: 펼친 설명이 스크롤 없이 다 보임: %s / %s" % [skill, prep.detail.size, scroll.size])
+				_check(_places() == still and prep.detail_panel.get_global_rect().end == folded.end, "%s: 펼쳐도 위의 칸과 진행 버튼이 그대로" % skill)
+				_check_covered(skill)
+				await _press_f()
+				# 키보드로 고른 칸이 덮이면 포커스가 보이는 곳으로 간다.
+				_button("Skill%d" % index).grab_focus()
+				await _press_f()
+				var focused: Control = root.gui_get_focus_owner()
+				_check(focused != null and not prep._is_hidden(focused) and focused.name != "SpendPoint", "%s: 펼쳐도 포커스가 보이고, 포인트를 쓰는 버튼으로 저절로 가지 않음: %s" % [skill, focused])
+			# 덮인 칸으로 옮기거나 다른 캐릭터를 고르면 접혀 다시 다 보인다.
+			_button("Skill0").grab_focus()
+			await process_frame
+			await process_frame
+			_check(prep.detail_panel.get_global_rect() == folded and _button("Skill7").modulate.a == 1.0, "%s %d: 다른 칸으로 옮기면 접힘" % [locale, kind])
+	# 펼친 채 배워도 포커스가 덮인 칸으로 돌아가지 않는다.
+	await _press("Skill2")
+	await _press_f()
+	await _press("SpendPoint")
+	await process_frame
+	_check(prep.shown_unit().growth.knows(prep.shown_unit().growth.tree().skills[2]) and not prep._is_hidden(root.gui_get_focus_owner()),
+		"펼친 채 배운 뒤에도 포커스가 보임: %s" % root.gui_get_focus_owner())
+	# 펼친 채 아직 보이는 칸을 마우스로 한 번 누르면 접히면서 그 칸을 바로 고른다.
+	await _press("Skill2")
+	await _press_f()
+	for pressed: bool in [true, false]:
+		var click: InputEventMouseButton = InputEventMouseButton.new()
+		click.button_index = MOUSE_BUTTON_LEFT
+		click.pressed = pressed
+		click.position = _button("Skill1").get_global_rect().get_center()
+		root.push_input(click, true)
+		await process_frame
+		await process_frame
+	_check(prep.state.selected_index == 1 and _button("Skill1").has_focus() and not prep._is_hidden(_button("Skill7")), "펼친 채 다른 칸을 눌러도 한 번에 골라짐: %d" % prep.state.selected_index)
+	await _press_f()
+	# 펼친 채 창의 폭이 바뀌면 그 폭에 맞춰 다시 그린다.
+	var full: Vector2 = prep.size
+	for width: float in [853.0, 640.0]:
+		prep.size.x = width
+		for frame: int in range(4):
+			await process_frame
+		_check(prep.continue_button.get_global_rect().end.x <= width and prep.detail.size.y <= (prep.detail.get_parent() as Control).size.y,
+			"펼친 채 창의 폭이 %d이 되어도 진행 버튼과 설명이 화면 안" % width)
+	prep.size = full
+	_close()
+	TranslationServer.set_locale(kept)
+
+
+## 장착과 받기를 두 번 눌러도, 그 사이에 대신 골라진 다음 아이템까지 주지 않는다.
+func _test_double_press() -> void:
+	_open([WARRIOR, MAGE], 1, [loot.make_item("healing_potion"), loot.make_item("healing_potion"), loot.make_item("healing_potion")] as Array[Dictionary])
+	await process_frame
+	_button("Ally0").pressed.emit()
+	_button("Ally0").pressed.emit()
+	_check(party[0].potions.size() == 1, "연달아 누르면 하나만 받음: %d" % party[0].potions.size())
+	# 화면을 막 연 프레임은 길어서 create_timer가 먼저 끝날 수 있다. 실제 시각으로 기다린다.
+	var until: int = Time.get_ticks_msec() + CombatPreparation.SPEND_GUARD_MSEC + 20
+	while Time.get_ticks_msec() < until:
+		await process_frame
+	_button("Ally0").pressed.emit()
+	_check(party[0].potions.size() == 2, "잠깐 뒤에 누르면 다음 것도 받음: %d" % party[0].potions.size())
+
+
+## 펼친 설명에 걸친 능력치와 스킬은 반만 남지 않고, 안 걸친 것은 그대로 보인다.
+func _check_covered(context: String) -> void:
+	var top: float = prep.detail_panel.global_position.y
+	var cells: Array[Node] = []
+	for pattern: String in ["Ability_*", "Skill?", "PotionSlot*", "Weapon?", "Armor?"]:
+		cells.append_array(prep.find_children(pattern, "Button", true, false))
+	var wrong: Array = cells.filter(func(cell: Control) -> bool:
+		var bottom: float = cell.get_global_rect().end.y
+		if cell.name.begins_with("Skill"):
+			var label: Label = prep.find_child("SkillName" + cell.name.trim_prefix("Skill"), true, false) as Label
+			bottom = label.global_position.y + label.get_combined_minimum_size().y
+			if prep._is_hidden(label) != prep._is_hidden(cell):
+				return true
+		return (bottom > top) != (prep._is_hidden(cell) and cell.mouse_filter == Control.MOUSE_FILTER_IGNORE))
+	_check(cells.size() >= 15 and wrong.is_empty(), "%s: 걸친 칸만 이름과 함께 통째로 감추고 눌리지 않음: %s" % [context, wrong])
+
+
+func _places() -> Array:
+	return [prep.run_track, prep.tabs, prep.unit_panel, prep.content.get_parent(), prep.continue_button].map(func(area: Control) -> Rect2: return area.get_global_rect())
+
+
+## 강화한 뒤의 주사위와 값은 버튼에 올리거나 포커스를 두기 전에는 색이 없다(2027-01-02 피드백 8).
+func _test_upgrade_preview() -> void:
+	_open([WARRIOR, MAGE])
+	await _press("Ability_strength")
+	var choice: Control = prep.detail.find_child("Choice0", true, false) as Control
+	var die: TextureRect = choice.find_children("*", "TextureRect", true, false)[0] as TextureRect
+	var value: Label = choice.find_children("*", "Label", true, false).filter(func(label: Label) -> bool: return "~" in label.text)[0]
+	_check(die.material == CombatPreparationDetail.GRAY and value.get_theme_color("font_color") == UiType.DIM_COLOR, "올리기 전에는 흑백")
+	_button("UpgradeDie0").grab_focus()
+	_check(die.material == UiType.PIXEL_ART and value.get_theme_color("font_color") == ItemComparison.BETTER_COLOR, "강화 버튼에 닿으면 색이 들어옴")
+	prep.continue_button.grab_focus()
+	_check(die.material == CombatPreparationDetail.GRAY, "떠나면 다시 흑백")
+	_check(_is_go(_button("UpgradeDie0")), "누를 수 있는 강화 버튼은 초록 주 버튼")
+	_check("눈 4~12" in _words(choice) and "절대실패" in _words(choice), "강화 뒤의 값마다 무엇인지 적음: " + _words(choice))
+	_check("강화 1 사용 (보유 1)" in _words(choice), "강화에 드는 몫과 남은 수를 적음: " + _words(choice))
+	await _press("SkillTab")
+	await _press("Skill0")
+	_check(_is_go(_button("SpendPoint")) and "포인트 1 사용 (보유 1)" in _words(prep.detail),
+		"스킬 버튼도 초록이고 드는 포인트를 적음: " + _words(prep.detail))
+
+
+func _is_go(button: Button) -> bool:
+	return (button.get_theme_stylebox("normal") as StyleBoxTexture).texture == UiFrames.box("button_go").texture
+
+
+## 아이템을 끄는 동안, 놓은 뒤, 무엇을 골라도 화면의 칸이 움직이지 않는다(2027-01-02 피드백 1).
+func _test_nothing_moves() -> void:
+	var kept: String = TranslationServer.get_locale()
+	for locale: String in ["ko", "en"]:
+		TranslationServer.set_locale(locale)
+		_open([ARCHER, MAGE], 1, [loot.make_item("trial_armor", {"defense_bonus": 2, "max_hit_points": 5}), loot.make_item("healing_potion")] as Array[Dictionary])
+		party[0].armor = loot.make_item("trial_armor", {"defense_bonus": 1})
+		prep.refresh()
+		await process_frame
+		await process_frame
+		var places: Callable = func() -> Array: return _places() + [prep.detail_panel.get_global_rect()]
+		var still: Array = places.call()
+		prep.force_drag(prep.state.create_drag_payload(prep.get_instance_id(), "reward", 0), null)
+		await process_frame
+		await process_frame
+		_check(not prep.hint_label.text.is_empty() and places.call() == still, "%s: 끄는 동안 그대로: %s %s" % [locale, still, places.call()])
+		root.gui_cancel_drag()
+		await process_frame
+		_check(prep.hint_label.text.is_empty() and places.call() == still, "%s: 놓은 뒤에도 그대로" % locale)
+		for node_name: String in ["Item0", "Item1", "Weapon0", "Armor0", "Ability_agility"]:
+			await _press(node_name)
+			_check(places.call() == still, "%s: %s을 골라도 그대로" % [locale, node_name])
+	TranslationServer.set_locale(kept)
+
+
 ## 한국어와 영어 모두 어느 능력치나 스킬을 골라도 화면이 밀리지 않고 버튼이 다 보인다.
 func _test_layout() -> void:
 	var kept: String = TranslationServer.get_locale()
@@ -288,21 +521,28 @@ func _test_layout() -> void:
 		TranslationServer.set_locale(locale)
 		for kind: CombatUnit.Kind in [WARRIOR, ARCHER, MAGE]:
 			_open([kind, MAGE], 8)
-			while party[0].get_ability_sides(CombatUnit.Ability.STRENGTH) < 12:
-				party[0].upgrade_die(CombatUnit.Ability.STRENGTH)
+			party[0].growth.earn(20)
+			# 값이 가장 많은 d12에서 강화가 남아 있을 때가 가장 길다.
+			for ability: int in range(CombatUnit.ABILITY_IDS.size()):
+				while party[0].get_ability_sides(ability) < 12:
+					party[0].upgrade_die(ability)
 			prep.refresh()
+			await process_frame
+			var slot: Rect2 = prep.detail_slot.get_global_rect()
 			var screen: Rect2 = Rect2(Vector2.ZERO, prep.get_viewport_rect().size)
 			for id: String in CombatUnit.ABILITY_IDS:
 				await _press("Ability_" + id)
 				_check_fits("%s %d %s" % [locale, kind, id], screen)
+				_check(party[0].growth.die_upgrades > 0 and prep.detail_panel.get_global_rect() == slot and not prep._is_hidden(_button("Ability_" + id)),
+					"%s %d %s: d12의 값도 제자리에 다 들고 능력치 칸이 보임: %s" % [locale, kind, id, prep.detail_panel.get_global_rect()])
 			await _press("SkillTab")
 			for index: int in range(party[0].growth.tree().skills.size()):
 				await _press("Skill%d" % index)
 				_check_fits("%s %d %s" % [locale, kind, party[0].growth.tree().skills[index]], screen)
 				var label: Label = prep.find_child("SkillName%d" % index, true, false) as Label
-				var words: ScrollContainer = prep.detail.find_child("SkillWords", true, false) as ScrollContainer
-				_check((words.get_child(0) as Control).size.y <= words.size.y, "%s %s: 접힌 스킬 설명이 스크롤 없이 다 보임: %s / %s" % [locale,
-					party[0].growth.tree().skills[index], (words.get_child(0) as Control).size.y, words.size.y])
+				var tree: ScrollContainer = prep.content.get_parent() as ScrollContainer
+				_check(tree.get_global_rect().encloses(Rect2(label.global_position, Vector2(label.size.x, label.get_combined_minimum_size().y))), "%s: 스킬 트리가 이름까지 스크롤 없이 다 보임: %s %s" % [locale,
+					tree.get_global_rect(), [label.global_position, label.get_combined_minimum_size()]])
 				_check(not HoverTooltip.is_trimmed(label), "%s: 스킬 이름이 잘리지 않음: %s" % [locale, label.text])
 	_close()
 	TranslationServer.set_locale(kept)

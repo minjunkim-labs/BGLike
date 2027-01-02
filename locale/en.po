@@ -2248,15 +2248,16 @@ msgid "배운 스킬"
 msgstr "Learned"
 
 #: scenes/combat/preparation.gd
-msgid "받지 않은 보상 %d개"
-msgid_plural "받지 않은 보상 %d개"
-msgstr[0] "%d Unclaimed Reward"
-msgstr[1] "%d Unclaimed Rewards"
+msgid "보상"
+msgstr "Rewards"
 
 #: scenes/combat/preparation.gd
-#: scenes/hub/shop_screen.gd
-msgid "가방 %d/%d"
-msgstr "Bag %d/%d"
+msgid "받은 골드"
+msgstr "Gold earned"
+
+#: scenes/combat/preparation.gd
+msgid "가진 골드"
+msgstr "Gold"
 
 #: scenes/combat/preparation.gd
 #: scenes/combat/preparation_detail.gd
@@ -2328,14 +2329,6 @@ msgid "착용"
 msgstr "Requires"
 
 #: scenes/combat/preparation_detail.gd
-msgid "물약 %d/%d"
-msgstr "Potions %d/%d"
-
-#: scenes/combat/preparation_detail.gd
-msgid "착용 조건"
-msgstr "Requires"
-
-#: scenes/combat/preparation_detail.gd
 msgid "받기"
 msgstr "Take"
 
@@ -2347,6 +2340,18 @@ msgstr "Equip"
 #: scenes/combat/preparation_detail.gd
 msgid "교체"
 msgstr "Swap"
+
+#: scenes/combat/preparation_detail.gd
+msgid "물약 %d/%d"
+msgstr "Potions %d/%d"
+
+#: scenes/combat/preparation_detail.gd
+msgid "착용 조건"
+msgstr "Requires"
+
+#: scenes/combat/preparation_detail.gd
+msgid "지금"
+msgstr "Now"
 
 #: scenes/combat/preparation_detail.gd
 msgid "되돌릴 수 없음"
@@ -2373,8 +2378,12 @@ msgid "눈"
 msgstr "Roll"
 
 #: scenes/combat/preparation_detail.gd
+msgid "강화 1 사용 (보유 %d)"
+msgstr "Costs 1 die upgrade (have %d)"
+
+#: scenes/combat/preparation_detail.gd
 msgid "절대성공 추가"
-msgstr "Add Absolute Success"
+msgstr "Add Success"
 
 #: scenes/combat/preparation_detail.gd
 msgid "남은 주사위 강화 없음"
@@ -2382,23 +2391,23 @@ msgstr "No die upgrades left"
 
 #: scenes/combat/preparation_detail.gd
 msgid "d6으로 강화"
-msgstr "Upgrade to d6"
+msgstr "Raise to d6"
 
 #: scenes/combat/preparation_detail.gd
 msgid "d8로 강화"
-msgstr "Upgrade to d8"
+msgstr "Raise to d8"
 
 #: scenes/combat/preparation_detail.gd
 msgid "d10으로 강화"
-msgstr "Upgrade to d10"
+msgstr "Raise to d10"
 
 #: scenes/combat/preparation_detail.gd
 msgid "d12로 강화"
-msgstr "Upgrade to d12"
+msgstr "Raise to d12"
 
 #: scenes/combat/preparation_detail.gd
 msgid "d20으로 강화"
-msgstr "Upgrade to d20"
+msgstr "Raise to d20"
 
 #: scenes/combat/preparation_detail.gd
 msgid "쓰는 곳"
@@ -2430,6 +2439,10 @@ msgid "배우기"
 msgstr "Learn"
 
 #: scenes/combat/preparation_detail.gd
+msgid "포인트 1 사용 (보유 %d)"
+msgstr "Costs 1 point (have %d)"
+
+#: scenes/combat/preparation_detail.gd
 msgid "%s 먼저"
 msgstr "Learn %s first"
 
@@ -2440,11 +2453,6 @@ msgstr "Limit: %d skills"
 #: scenes/combat/preparation_detail.gd
 msgid "스킬 포인트 없음"
 msgstr "No skill points"
-
-#: scenes/combat/preparation_detail.gd
-#: scenes/hub/hub_screen.gd
-msgid "선택"
-msgstr "Select"
 
 #: scenes/combat/props.gd
 msgid "끝까지 굴러가 멈춤"
@@ -5307,6 +5315,10 @@ msgstr "Dismantle Gear"
 msgid "정비로 이동"
 msgstr "To Gear Up"
 
+#: scenes/hub/hub_screen.gd
+msgid "선택"
+msgstr "Select"
+
 #: scenes/hub/shell_club_rules.gd
 msgid "획득함"
 msgstr "Already won"
@@ -5454,6 +5466,10 @@ msgstr "Buy prices"
 #: scenes/hub/shop_screen.gd
 msgid "판매가"
 msgstr "Sell prices"
+
+#: scenes/hub/shop_screen.gd
+msgid "가방 %d/%d"
+msgstr "Bag %d/%d"
 
 #: scenes/hub/shop_screen.gd
 msgid "흥정·감정 중 1회"

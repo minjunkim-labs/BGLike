@@ -108,6 +108,10 @@ func _run() -> void:
 	ck(loot.bag == bag_before and party[0].weapon.is_empty(), "잘못된 장비 칸은 아이템 보존")
 	var weapon_slot: Button = preparation.find_child("Weapon0", true, false)
 	var armor_slot: Button = preparation.find_child("Armor0", true, false)
+	preparation.select_cell("bag", 0)
+	var compared: Array = [0, 1].map(func(index: int) -> String: return _words(preparation.detail.find_child("Compare%d" % index, true, false)))
+	ck("▲" in compared[0] and compared[1] == "! 착용 조건 근접 무기", "고른 무기의 설명에 캐릭터마다 지금 장비와 견준 수치나 못 끼는 까닭: %s" % [compared])
+	preparation.state.clear_selection()
 	preparation.refresh()
 	weapon_slot = preparation.find_child("Weapon0", true, false)
 	armor_slot = preparation.find_child("Armor0", true, false)
@@ -117,8 +121,6 @@ func _run() -> void:
 	await _motion(_point("BagItem0"), Vector2.ZERO)
 	ck(tabs[0].get_theme_stylebox("normal") == UiFrames.box("slot_drop") and weapon_slot.get_theme_stylebox("normal") == UiFrames.box("slot_drop")
 		and tabs[1].get_theme_stylebox("normal") != UiFrames.box("slot_drop"), "철검에 올리면 전사만 밝힘")
-	var compared: Array = [0, 1].map(func(index: int) -> String: return _words(preparation.detail.find_child("Compare%d" % index, true, false)))
-	ck("▲" in compared[0] and compared[1] == "! 착용 조건 근접 무기", "올린 무기의 설명에 캐릭터마다 지금 장비와 견준 수치나 못 끼는 까닭: %s" % [compared])
 	await _motion(_point("BagItem1"), Vector2.ZERO)
 	ck(tabs.all(func(tab: Button) -> bool: return tab.get_theme_stylebox("normal") == UiFrames.box("slot_drop"))
 		and weapon_slot.get_theme_stylebox("normal") == UiFrames.box("slot_inset"), "방어구에 올리면 둘 다 밝히고 무기 칸은 되돌림")
@@ -569,19 +571,19 @@ func _test_preparation_state() -> void:
 	await process_frame
 	ck(panel.potion_notice.visible and "물약 1개" in panel.potion_notice.text and not panel.enable_button.visible,
 		"가방에 물약이 있으면 진행 버튼 옆에 안내를 보임: " + panel.potion_notice.text)
-	# 칸을 가리키면 아래 칸에 효과 한 줄만, F를 누르면 조건과 예외까지 보인다. 다른 칸으로 가면 접힌다.
+	# 칸을 누르면 아래 칸에 효과 한 줄만, F를 누르면 조건과 예외까지 보인다. 다른 칸으로 가면 접힌다.
 	panel.loot.bag.append(panel.loot.make_item("bracken_armor"))
 	panel.refresh()
-	(panel.find_child("BagItem1", true, false) as Control).grab_focus()
-	ck("자세히" in _words(panel.detail) and "보스 제외" not in _words(panel.detail), "가리키면 핵심과 F 안내만 보임: " + _words(panel.detail))
+	panel.select_cell("bag", 1)
+	ck("자세히" in _words(panel.detail) and "보스 제외" not in _words(panel.detail), "누르면 핵심과 F 안내만 보임: " + _words(panel.detail))
 	var unfold: InputEventKey = InputEventKey.new()
 	unfold.physical_keycode = KEY_F
 	unfold.pressed = true
 	panel._input(unfold)
 	ck("보스 제외" in _words(panel.detail) and "접기" in _words(panel.detail), "F를 누르면 예외가 보임: " + _words(panel.detail))
-	(panel.find_child("BagItem0", true, false) as Control).grab_focus()
+	panel.select_cell("bag", 0)
 	ck("보스 제외" not in _words(panel.detail), "다른 칸으로 가면 접힘")
-	(panel.find_child("BagItem1", true, false) as Control).grab_focus()
+	panel.select_cell("bag", 1)
 	ck("보스 제외" not in _words(panel.detail), "돌아와도 접혀 있음")
 	ck((panel.find_child("Ability_strength", true, false) as Control).get_tooltip(Vector2.ZERO).is_empty(), "능력치 칸은 기본 툴팁을 함께 띄우지 않음")
 	panel.queue_free()
