@@ -930,6 +930,7 @@ func _hover_floor(screen_position: Vector2) -> void:
 func _point_at(cell: Vector2i) -> void:
 	if cell == selection.hover_cell:
 		return
+	map.point_at(cell)
 	if selection.set_hover_cell(cell, actions):
 		_update_turn_ui()
 	else:
@@ -1921,6 +1922,7 @@ func _update_turn_ui() -> void:
 	if _facing_kept and selection.selected_action not in CombatActionRules.FREE_FACING_ACTIONS:
 		_facing_kept = false
 		selection.set_hover_cell(Vector2i(-1, -1), actions)
+		map.point_at(Vector2i(-1, -1))
 	var preview: CombatSelection.Preview = selection.build_preview(
 		turns.current_unit, actions, units,
 		not waiting_for_start and not _is_screen_open() and not actions.is_over() and _skip_shown == null)
