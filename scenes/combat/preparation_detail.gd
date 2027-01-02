@@ -3,7 +3,7 @@ extends RefCounted
 ## 정비 화면 아래의 설명 칸에 넣을 내용. 장비는 두 캐릭터의 비교, 능력치는 강화하면 바뀌는 값, 스킬은 효과와 강화를 세로줄로 나눠 나란히 보인다.
 ## 버튼은 모두 첫 줄에, 바뀔 것의 바로 옆에 둔다. 아래에 따로 두면 무엇의 버튼인지 떨어져 보인다(2027-01-02). actions에는 방향키 순서대로 모은다.
 
-const ROW_HEIGHT: float = 16.0
+const ROW_HEIGHT: float = 17.0
 const ICON_WIDTH: float = 24.0
 ## 첫 칸(이름과 수치)과 캐릭터·주사위 칸의 폭.
 const FACT_WIDTH: float = 150.0
@@ -14,7 +14,6 @@ const CHOICE_WIDTH: float = 118.0
 const SKILL_WIDTH: float = 344.0
 ## 펼치면 오른쪽에 규칙이 서므로 둘을 비슷한 폭으로 나눈다.
 const OPEN_SKILL_WIDTH: float = 296.0
-const SCROLL_WIDTH: float = 8.0
 ## 세로줄과 그 양옆의 틈.
 const DIVIDER_ROOM: float = 20.0
 ## `쓰는 곳`의 이름 하나가 이보다 길고 줄이 이보다 많으면 작은 글자로 적는다.
@@ -22,7 +21,7 @@ const USE_NAME_ROOM: float = 56.0
 const USE_LINES: int = 3
 ## 스킬의 절대성공과 강화 줄이 이보다 길면 작은 글자로 적는다.
 const GROWTH_ROOM: float = 170.0
-const BUTTON_HEIGHT: float = 18.0
+const BUTTON_HEIGHT: float = 20.0
 const DOWN_TINT: Color = Color("595959")
 const UNKNOWN_TINT: Color = Color("8a939b")
 const STAR_COLOR: Color = Color("533d29")
@@ -151,7 +150,7 @@ func _receiver(item: Dictionary, rows: Array[ItemComparison.Row], ally: int, ind
 	var top: HBoxContainer = UiType.row([face, name_label], 4)
 	top.custom_minimum_size.y = ItemComparison.FACE_SIDE
 	var worn: Dictionary = unit.weapon if item_kind == "weapon" else unit.armor
-	var button: Button = _act(top, tr("받기") if item_kind == "potion" else tr("장착") if worn.is_empty() else tr("교체"), "Ally%d" % ally)
+	var button: Button = _go(top, tr("받기") if item_kind == "potion" else tr("장착") if worn.is_empty() else tr("교체"), "Ally%d" % ally)
 	button.tooltip_text = _screen.receive_blocker(unit, item, from_bag)
 	button.disabled = not button.tooltip_text.is_empty()
 	button.pressed.connect(func() -> void:
@@ -238,7 +237,7 @@ func _add_transfer(parent: Node, source: int, slot: int, target: int) -> void:
 	var room: Label = UiType.body(tr("물약 %d/%d") % [_party[target].potions.size(), _loot.potion_limit()])
 	room.add_theme_color_override("font_color", UiType.DIM_COLOR)
 	parent.add_child(room)
-	var button: Button = _act(parent, tr("%s에게 건네기") % _party[target].get_short_name(), "TransferSlot%d_%dTo%d" % [source, slot, target])
+	var button: Button = _go(parent, tr("%s에게 건네기") % _party[target].get_short_name(), "TransferSlot%d_%dTo%d" % [source, slot, target])
 	button.tooltip_text = tr("받는 캐릭터의 물약 칸이 가득 참") if _party[target].potions.size() >= _loot.potion_limit() else ""
 	button.disabled = not button.tooltip_text.is_empty()
 	button.pressed.connect(func() -> void: _screen.transfer_potion(source, target, slot))
@@ -258,10 +257,9 @@ func show_ability(ability: CombatUnit.Ability) -> void:
 	grid.columns = 2
 	grid.add_theme_constant_override("h_separation", 12)
 	grid.add_theme_constant_override("v_separation", 0)
-	# 지금 값은 굵고 밝게, 강화한 뒤의 값은 흐리게 두어 어느 쪽이 지금인지 헷갈리지 않게 한다.
-	var long_names: bool = now.any(func(fact: DieFact) -> bool: return _width(fact.label) > FACT_NAME_ROOM)
+	# 지금 값은 이름까지 밝게, 강화한 뒤의 값은 흐리게 두어 어느 쪽이 지금인지 헷갈리지 않게 한다.
 	for fact: DieFact in now:
-		grid.add_child(_line_label(UiType.note(fact.label) if long_names else UiType.body(fact.label), UiType.TEXT_COLOR))
+		grid.add_child(_line_label(_fact_name(fact, now), UiType.VALUE_COLOR))
 		grid.add_child(_line_label(UiType.value(fact.text), UiType.VALUE_COLOR))
 	var facts: VBoxContainer = UiType.column([title, grid], 1)
 	facts.custom_minimum_size.x = DIE_FACT_WIDTH
@@ -316,16 +314,25 @@ func _die_choice(unit: CombatUnit, ability: CombatUnit.Ability, choice: CombatGr
 	var art: HBoxContainer = UiType.row([], 3)
 	_add_die(art, choice.sides, choice.absolutes)
 	var top: HBoxContainer = UiType.row([arrow, art], 7)
-	var values: VBoxContainer = UiType.column([], 0)
+	# 칸마다 이름을 다시 적는다. 맨 왼쪽의 이름과 줄을 맞춰 읽게 하면 무엇의 값인지 놓친다.
+	var values: GridContainer = GridContainer.new()
+	values.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	values.columns = 2
+	values.add_theme_constant_override("h_separation", 8)
+	values.add_theme_constant_override("v_separation", 0)
 	var tones: Dictionary[Label, Color] = {}
 	for line: int in range(facts.size()):
+		values.add_child(_line_label(_fact_name(facts[line], now), UiType.DIM_COLOR))
 		var value: Label = _line_label(UiType.value(facts[line].text), UiType.DIM_COLOR)
 		tones[value] = ItemComparison.BETTER_COLOR if facts[line].rank > now[line].rank else UiType.TEXT_COLOR
-		values.add_child(_indented(value, 11.0))
+		values.add_child(value)
 	var column: VBoxContainer = UiType.column([top, values], 1)
 	column.name = "Choice%d" % index
+	column.custom_minimum_size.x = CHOICE_WIDTH
+	if unit.growth.die_upgrades > 0:
+		column.add_child(_line_label(UiType.note(tr("강화 1 사용 (보유 %d)") % unit.growth.die_upgrades), UiType.DIM_COLOR))
 	var grows: bool = choice.sides != unit.get_ability_sides(ability)
-	var button: Button = _act(top, _upgrade_name(choice.sides) if grows else tr("절대성공 추가"), "UpgradeDie%d" % index)
+	var button: Button = _go(top, _upgrade_name(choice.sides) if grows else tr("절대성공 추가"), "UpgradeDie%d" % index)
 	button.tooltip_text = tr("남은 주사위 강화 없음") if unit.growth.die_upgrades <= 0 else ""
 	button.disabled = not button.tooltip_text.is_empty()
 	button.pressed.connect(func() -> void: _screen.upgrade_die(ability, index))
@@ -339,6 +346,11 @@ func _die_choice(unit: CombatUnit, ability: CombatUnit.Ability, choice: CombatGr
 		moved.connect(paint)
 	paint.call()
 	return column
+
+
+func _fact_name(fact: DieFact, facts: Array[DieFact]) -> Label:
+	var long: bool = facts.any(func(other: DieFact) -> bool: return _width(other.label) > FACT_NAME_ROOM)
+	return UiType.note(fact.label) if long else UiType.body(fact.label)
 
 
 ## 숫자마다 뒤에 오는 조사가 달라 통째로 적는다.
@@ -412,9 +424,10 @@ func show_skill(skill: String) -> void:
 	var tree: CombatSkillTree = growth.tree()
 	var opened: bool = _open and growth.is_ready(skill)
 	var width: float = OPEN_SKILL_WIDTH if opened else SKILL_WIDTH
-	var words: VBoxContainer = UiType.column([_skill_words(skill, unit, width) if growth.is_ready(skill) else _coming(skill, tree.coming_skill(skill))], 6)
-	words.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	root.add_child(_scroll("SkillWords", words, width))
+	var words: VBoxContainer = UiType.column([_card(skill, unit, width, CombatSkillCard.Part.SUMMARY if opened else CombatSkillCard.Part.ALL) if growth.is_ready(skill) else _coming(skill, tree.coming_skill(skill))], 6)
+	words.name = "SkillWords"
+	words.custom_minimum_size.x = width
+	root.add_child(words)
 	_divide()
 	var right: VBoxContainer = UiType.column([], 2)
 	right.name = "Growth"
@@ -451,27 +464,25 @@ func show_skill(skill: String) -> void:
 	else:
 		spark.free()
 	if opened:
-		var rules: CombatSkillCard = CombatSkillCard.new(skill, unit, true, _screen.detail_width() - width - DIVIDER_ROOM - SCROLL_WIDTH)
-		rules.compact = true
-		rules.part = CombatSkillCard.Part.RULES
-		right.add_child(_scroll("SkillRules", rules, 0.0))
+		right.add_child(_card(skill, unit, _screen.detail_width() - width - DIVIDER_ROOM, CombatSkillCard.Part.RULES))
+		words.add_child(_card(skill, unit, width, CombatSkillCard.Part.TERMS))
 	elif growth.is_ready(skill):
 		_add_warnings(right, skill, unit)
 
 
 ## 배우기나 강화 버튼과, 꺼졌으면 그 까닭. 아직 만들지 않았거나 이미 끝낸 것은 아래의 글이 알리므로 버튼이 없다.
 func _add_spend(parent: Control, growth: CombatGrowth, skill: String) -> void:
-	# 까닭이 길면(영어) 옆의 `자세히`를 밀지 않고 줄을 바꾼다. 까닭이 없어도 남는 폭을 차지한다.
+	# 누를 수 있으면 드는 포인트를, 없으면 까닭을 버튼 옆에 적는다. 길면(영어) 옆의 `자세히`를 밀지 않고 줄을 바꾼다.
 	var why: Label = UiType.wrapped(UiType.body(""))
 	why.name = "SpendBlocker"
-	why.add_theme_color_override("font_color", UiType.BAD_COLOR)
 	parent.add_child(why)
 	var known: bool = growth.knows(skill)
 	var blocker: CombatGrowth.Blocker = growth.upgrade_blocker(skill) if known else growth.learn_blocker(skill)
+	why.add_theme_color_override("font_color", UiType.BAD_COLOR)
 	if blocker in [CombatGrowth.Blocker.DONE, CombatGrowth.Blocker.COMING]:
 		return
 	var reason: String = _spend_blocker(growth, skill, blocker)
-	var button: Button = _act(parent, tr("강화하기") if known else tr("배우기"), "SpendPoint")
+	var button: Button = _go(parent, tr("강화하기") if known else tr("배우기"), "SpendPoint")
 	button.custom_minimum_size.x = SPEND_WIDTH
 	button.disabled = not reason.is_empty()
 	button.tooltip_text = reason
@@ -479,6 +490,10 @@ func _add_spend(parent: Control, growth: CombatGrowth, skill: String) -> void:
 	parent.move_child(button, 0)
 	if not reason.is_empty():
 		why.text = "! " + reason
+	else:
+		why.text = tr("포인트 1 사용 (보유 %d)") % growth.skill_points
+		why.theme_type_variation = &"NoteLabel"
+		why.add_theme_color_override("font_color", UiType.DIM_COLOR)
 
 
 ## 되돌릴 수 없는 배우기를 누르기 전에 아군 피해와 집중의 대가가 보이게 버튼과 같은 칸에 적는다. 펼치면 같은 칸의 규칙에 있다.
@@ -495,24 +510,13 @@ func _add_warnings(parent: Control, skill: String, unit: CombatUnit) -> void:
 		parent.add_child(line)
 
 
-## 전투와 같은 이름, 비용, 효과, 수치. 효과가 닿는 칸은 이름 오른쪽에 그림으로 보인다.
-func _skill_words(skill: String, unit: CombatUnit, width: float) -> Control:
-	var card: CombatSkillCard = CombatSkillCard.new(skill, unit, _open, width - SCROLL_WIDTH)
+## 전투와 같은 설명. 이름, 비용, 효과, 수치이고, 펼치면 규칙과 용어 풀이를 따로 둔다.
+func _card(skill: String, unit: CombatUnit, width: float, part: CombatSkillCard.Part) -> CombatSkillCard:
+	var card: CombatSkillCard = CombatSkillCard.new(skill, unit, _open, width)
 	card.compact = true
-	card.part = CombatSkillCard.Part.SUMMARY if _open else CombatSkillCard.Part.ALL
+	card.part = part
 	card.add_theme_constant_override("separation", 4)
 	return card
-
-
-## 넘치면 세로로 넘기는 칸.
-func _scroll(node_name: String, inside: Control, width: float) -> ScrollContainer:
-	var scroll: ScrollContainer = ScrollContainer.new()
-	scroll.name = node_name
-	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	scroll.custom_minimum_size.x = width
-	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	scroll.add_child(inside)
-	return scroll
 
 
 func _spend_blocker(growth: CombatGrowth, skill: String, blocker: CombatGrowth.Blocker) -> String:
@@ -577,20 +581,21 @@ func _line_label(label: Label, color: Color) -> Label:
 	return label
 
 
-## 화살표 아래에 주사위와 같은 자리에서 시작하는 줄.
-func _indented(label: Label, left: float) -> Control:
-	var gap: Control = Control.new()
-	gap.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	gap.custom_minimum_size.x = left
-	return UiType.row([gap, label], 0)
-
-
 func _divide() -> void:
 	var line: ColorRect = ColorRect.new()
 	line.color = UiType.LINE_COLOR
 	line.custom_minimum_size.x = 1.0
 	line.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	root.add_child(line)
+
+
+## 이 칸에서 할 일을 실제로 하는 버튼. 초록 면이라 `자세히`나 `버리기`보다 먼저 보이고, 꺼지면 보통 꺼진 버튼이다.
+func _go(parent: Node, text: String, node_name: String) -> Button:
+	var button: Button = _act(parent, text, node_name)
+	UiFrames.paint_button(button, "button_go", 8.0)
+	for state: String in ["font_color", "font_hover_color", "font_pressed_color", "font_focus_color", "font_hover_pressed_color"]:
+		button.add_theme_color_override(state, UiType.VALUE_COLOR)
+	return button
 
 
 func _act(parent: Node, text: String, node_name: String) -> Button:

@@ -2088,6 +2088,14 @@ msgid "보상"
 msgstr ""
 
 #: scenes/combat/preparation.gd
+msgid "받은 골드"
+msgstr ""
+
+#: scenes/combat/preparation.gd
+msgid "가진 골드"
+msgstr ""
+
+#: scenes/combat/preparation.gd
 #: scenes/combat/preparation_detail.gd
 msgid "방어구 없음"
 msgstr ""
@@ -2202,6 +2210,10 @@ msgid "눈"
 msgstr ""
 
 #: scenes/combat/preparation_detail.gd
+msgid "강화 1 사용 (보유 %d)"
+msgstr ""
+
+#: scenes/combat/preparation_detail.gd
 msgid "절대성공 추가"
 msgstr ""
 
@@ -2256,6 +2268,10 @@ msgstr ""
 
 #: scenes/combat/preparation_detail.gd
 msgid "배우기"
+msgstr ""
+
+#: scenes/combat/preparation_detail.gd
+msgid "포인트 1 사용 (보유 %d)"
 msgstr ""
 
 #: scenes/combat/preparation_detail.gd

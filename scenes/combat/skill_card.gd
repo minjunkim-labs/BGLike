@@ -65,8 +65,8 @@ var pinned: bool = false
 var keyboard: bool = false
 ## 참이면 정비의 아래 칸처럼 낮은 자리에 맞춰 비용을 이름 옆에, 효과가 닿는 칸을 오른쪽 위에 두고 움직이는 그림과 여닫는 키를 뺀다. 트리에 넣기 전에 정한다.
 var compact: bool = false
-## 정비에서 펼쳤을 때 이름과 수치, 규칙을 두 칸에 나눠 놓는다. 트리에 넣기 전에 정한다.
-enum Part { ALL, SUMMARY, RULES }
+## 정비에서 펼쳤을 때 이름과 수치, 규칙, 용어 풀이를 두 칸에 나눠 놓는다. 트리에 넣기 전에 정한다.
+enum Part { ALL, SUMMARY, RULES, TERMS }
 var part: Part = Part.ALL
 var _room: float
 ## 참이면 수치 줄을 보조 글로 적는다.
@@ -93,6 +93,9 @@ func _init(skill: String, actor: CombatUnit, expanded: bool, room: float, reason
 func _ready() -> void:
 	if part == Part.RULES:
 		_build_rules()
+		return
+	if part == Part.TERMS:
+		_build_terms()
 		return
 	_build_header()
 	if not _reason.is_empty():
@@ -442,7 +445,12 @@ func _build_rules() -> void:
 			keys.add_child(help)
 			add_child(keys)
 		return
-	var seen: String = CombatSkillGuide.intro(_skill, _actor) + "\n" + "\n".join(rules) + "\n" + _reason
+	if part != Part.RULES:
+		_build_terms()
+
+
+func _build_terms() -> void:
+	var seen: String = CombatSkillGuide.intro(_skill, _actor) + "\n" + "\n".join(CombatSkillGuide.rules(_actor, _skill, not compact)) + "\n" + _reason
 	if not _is_passive():
 		for fact: CombatSkillGuide.Fact in CombatSkillGuide.facts(_actor, _skill, _units):
 			seen += "\n" + fact.full

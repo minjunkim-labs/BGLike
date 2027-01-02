@@ -349,7 +349,9 @@ func _check_text_layout() -> void:
 	_check_font_audit(preparation, "정비")
 	preparation.select_cell("weapon", 0)
 	await process_frame
-	_check(_panel_is(preparation.detail_panel, "HudAccentFrame"), "칸을 고른 상세 패널은 HudAccentFrame")
+	var detail_frame: StyleBoxTexture = preparation.detail_panel.get_theme_stylebox("panel") as StyleBoxTexture
+	_check(detail_frame.texture == (_theme().get_stylebox("panel", "HudAccentFrame") as StyleBoxTexture).texture and detail_frame.draw_center,
+		"칸을 고른 상세 패널은 위의 칸을 덮어도 비치지 않게 안이 찬 HudAccentFrame")
 	_check_prep_focus(preparation)
 	await _check_discard_dialog(preparation, loot)
 	preparation.hide()

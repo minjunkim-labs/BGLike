@@ -1485,7 +1485,7 @@ func _test_english_preparation_layout() -> void:
 					"영어로 수치표가 가장 길어도 장착 버튼까지 다 보임: %s %s" % [scroll.get_global_rect(), wrapped.get_global_rect()])
 				# 설명이 더 길어져 넘치면 포커스한 버튼을 따라간다. 빈 칸으로 긴 설명을 대신한다.
 				var filler: Control = Control.new()
-				filler.custom_minimum_size.y = 120
+				filler.custom_minimum_size.y = 240
 				prep.detail.add_child(filler)
 				prep.detail.move_child(filler, 0)
 				await process_frame

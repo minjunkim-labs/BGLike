@@ -21,6 +21,8 @@ const LOCKED_NAME_COLOR: Color = Color("6e7787")
 
 ## NEEDS 순서의 칸.
 var cells: Array[Button] = []
+## 이 높이(논리 px) 아래에 걸친 칸은 그리지 않는다. 펼친 설명이 그 위를 덮는다.
+var _bottom: float = INF
 var _growth: CombatGrowth
 
 
@@ -97,12 +99,37 @@ func _add_skill(index: int, tooltip: HoverTooltip, group: ButtonGroup) -> void:
 		add_child(mark)
 
 
+## 높이 아래에 걸친 스킬을 칸, 이름, 표시, 잇는 줄까지 함께 감춘다.
+func hide_below(bottom: float) -> void:
+	_bottom = bottom
+	for index: int in range(cells.size()):
+		var covered: bool = _is_covered(index)
+		cover(cells[index], covered)
+		var label: Label = get_node("SkillName%d" % index)
+		cover(label, label.position.y + label.get_combined_minimum_size().y > bottom)
+		var mark: Control = get_node_or_null("Spend%d" % index)
+		if mark != null:
+			cover(mark, covered)
+	queue_redraw()
+
+
+## 자리와 초점은 그대로 두고 보이지 않고 눌리지 않게만 한다.
+static func cover(part: Control, covered: bool) -> void:
+	part.modulate.a = 0.0 if covered else 1.0
+	if part is Button:
+		part.mouse_filter = Control.MOUSE_FILTER_IGNORE if covered else Control.MOUSE_FILTER_STOP
+
+
+func _is_covered(index: int) -> bool:
+	return ROWS[index] + SLOT_SIDE > _bottom
+
+
 ## 배우지 않은 길을 먼저 그려, 갈라지는 곳에서 배운 길이 위에 오게 한다.
 func _draw() -> void:
 	var needs: Array[int] = CombatSkillTree.NEEDS
 	for learned: bool in [false, true]:
 		for index: int in range(needs.size()):
-			if needs[index] < 0 or _growth.knows(_growth.tree().skills[index]) != learned:
+			if needs[index] < 0 or _is_covered(index) or _growth.knows(_growth.tree().skills[index]) != learned:
 				continue
 			var color: Color = LEARNED_LINE_COLOR if learned else LINE_COLOR
 			var from: Vector2 = Vector2(COLUMNS[needs[index]], ROWS[needs[index]] + 46.0)
