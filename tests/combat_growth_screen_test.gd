@@ -37,6 +37,7 @@ func _run() -> void:
 	await _test_skill_states()
 	await _test_auto_pick()
 	await _test_opened_skill()
+	await _test_double_press()
 	await _test_upgrade_preview()
 	await _test_nothing_moves()
 	await _test_layout()
@@ -388,12 +389,19 @@ func _test_opened_skill() -> void:
 				_button("Skill%d" % index).grab_focus()
 				await _press_f()
 				var focused: Control = root.gui_get_focus_owner()
-				_check(focused != null and not prep._is_hidden(focused), "%s: 펼쳐도 포커스가 보임: %s" % [skill, focused])
+				_check(focused != null and not prep._is_hidden(focused) and focused.name != "SpendPoint", "%s: 펼쳐도 포커스가 보이고, 포인트를 쓰는 버튼으로 저절로 가지 않음: %s" % [skill, focused])
 			# 덮인 칸으로 옮기거나 다른 캐릭터를 고르면 접혀 다시 다 보인다.
 			_button("Skill0").grab_focus()
 			await process_frame
 			await process_frame
 			_check(prep.detail_panel.get_global_rect() == folded and _button("Skill7").modulate.a == 1.0, "%s %d: 다른 칸으로 옮기면 접힘" % [locale, kind])
+	# 펼친 채 배워도 포커스가 덮인 칸으로 돌아가지 않는다.
+	await _press("Skill2")
+	await _press_f()
+	await _press("SpendPoint")
+	await process_frame
+	_check(prep.shown_unit().growth.knows(prep.shown_unit().growth.tree().skills[2]) and not prep._is_hidden(root.gui_get_focus_owner()),
+		"펼친 채 배운 뒤에도 포커스가 보임: %s" % root.gui_get_focus_owner())
 	# 펼친 채 아직 보이는 칸을 마우스로 한 번 누르면 접히면서 그 칸을 바로 고른다.
 	await _press("Skill2")
 	await _press_f()
@@ -418,6 +426,18 @@ func _test_opened_skill() -> void:
 	prep.size = full
 	_close()
 	TranslationServer.set_locale(kept)
+
+
+## 장착과 받기를 두 번 눌러도, 그 사이에 대신 골라진 다음 아이템까지 주지 않는다.
+func _test_double_press() -> void:
+	_open([WARRIOR, MAGE], 1, [loot.make_item("healing_potion"), loot.make_item("healing_potion"), loot.make_item("healing_potion")] as Array[Dictionary])
+	await process_frame
+	_button("Ally0").pressed.emit()
+	_button("Ally0").pressed.emit()
+	_check(party[0].potions.size() == 1, "연달아 누르면 하나만 받음: %d" % party[0].potions.size())
+	await create_timer(CombatPreparation.SPEND_GUARD_MSEC / 1000.0 + 0.05).timeout
+	_button("Ally0").pressed.emit()
+	_check(party[0].potions.size() == 2, "잠깐 뒤에 누르면 다음 것도 받음")
 
 
 ## 펼친 설명에 걸친 능력치와 스킬은 반만 남지 않고, 안 걸친 것은 그대로 보인다.

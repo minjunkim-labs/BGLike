@@ -158,11 +158,7 @@ func _receiver(item: Dictionary, rows: Array[ItemComparison.Row], ally: int, ind
 	var button: Button = _go(top, tr("받기") if item_kind == "potion" else tr("장착") if worn.is_empty() else tr("교체"), "Ally%d" % ally)
 	button.tooltip_text = _screen.receive_blocker(unit, item, from_bag)
 	button.disabled = not button.tooltip_text.is_empty()
-	button.pressed.connect(func() -> void:
-		if from_bag:
-			_screen.receive_from_bag(index, ally)
-		else:
-			_screen.receive_reward(index, ally))
+	button.pressed.connect(func() -> void: _screen.press_receive(index, ally, from_bag))
 	var body: GridContainer = GridContainer.new()
 	body.name = "Compare%d" % ally
 	body.mouse_filter = Control.MOUSE_FILTER_IGNORE

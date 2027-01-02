@@ -142,6 +142,7 @@ var _skills_open: bool = false
 ## 한 픽셀이 되지 못해 다음 프레임으로 넘긴 스크롤.
 var _scroll_rest: float = 0.0
 var _last_spent: int = -SPEND_GUARD_MSEC
+var _last_received: int = -SPEND_GUARD_MSEC
 
 
 func _ready() -> void:
@@ -924,8 +925,7 @@ func _input(event: InputEvent) -> void:
 	_fold = ItemComparison.Detail.OPEN if _fold == ItemComparison.Detail.FOLDED else ItemComparison.Detail.FOLDED
 	_redraw_detail()
 	get_viewport().set_input_as_handled()
-	if _fold == ItemComparison.Detail.OPEN:
-		_reveal_focus()
+	_reveal_focus()
 
 
 ## 설명이 자리보다 길면 모자란 만큼 위로 키운다. 캐릭터와 가방의 탭까지는 덮지 않는다.
@@ -947,14 +947,13 @@ func _hide_covered() -> void:
 				CombatSkillTreeView.cover(part as Control, (part as Control).get_global_rect().end.y > top)
 
 
-## 키보드로 고른 칸이 덮이면 포커스를 보이는 곳으로 옮긴다. 펼친 설명의 첫 버튼이고, 버튼이 없으면 열린 탭이다.
+## 키보드로 고른 칸이 덮이면 포커스를 보이는 곳, 열린 탭으로 옮긴다. 설명의 버튼으로 옮기면 이어서 누른 Enter가 포인트를 쓴다.
 func _reveal_focus() -> void:
 	# 줄바꿈까지 끝나 패널의 높이가 정해진 뒤에 본다.
 	await get_tree().process_frame
 	if not is_inside_tree() or _fold != ItemComparison.Detail.OPEN or not _is_hidden(get_viewport().gui_get_focus_owner()):
 		return
-	var buttons: Array[Node] = detail.find_children("*", "Button", true, false)
-	(buttons[0] as Button if not buttons.is_empty() else find_child("SkillTab" if _skills_open else "BagTab", true, false) as Button).grab_focus()
+	(find_child("SkillTab" if _skills_open else "BagTab", true, false) as Button).grab_focus()
 
 
 func _is_hidden(control: Control) -> bool:
@@ -1088,6 +1087,7 @@ func _spend(action: Callable) -> void:
 	changed.emit()
 	var kept: BaseButton = _cells.get_pressed_button()
 	(kept if kept != null else continue_button).grab_focus()
+	_reveal_focus()
 
 
 func _process(delta: float) -> void:
@@ -1138,6 +1138,17 @@ func _show_drag_hint(data: Dictionary) -> void:
 			var current: Dictionary = party[index].weapon if item_kind == "weapon" else party[index].armor
 			if not current.is_empty():
 				hint_label.text += tr(" · 기존 장비는 가방으로")
+
+
+## 받거나 끼우는 버튼. 주고 나면 다음 아이템이 대신 골라져 같은 자리에 버튼이 서므로, 연타가 그것까지 주지 않게 막는다.
+func press_receive(index: int, ally: int, from_bag: bool) -> void:
+	if _auto_picked and Time.get_ticks_msec() - _last_received < SPEND_GUARD_MSEC:
+		return
+	_last_received = Time.get_ticks_msec()
+	if from_bag:
+		receive_from_bag(index, ally)
+	else:
+		receive_reward(index, ally)
 
 
 func receive_reward(index: int, ally: int) -> void:
