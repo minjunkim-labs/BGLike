@@ -88,7 +88,7 @@ static var _effects: LocalizedValue = LocalizedValue.new(func() -> Dictionary[St
 	"rock_wall": TranslationServer.tr("위치: 유닛, 오브젝트, 장판이 없는 땅\n개수: 최대 %d개, 넘으면 오래된 벽부터 소멸\n해제: 보조 행동, 거리 제한 없음\n적: 길과 조준이 모두 막히면 벽 공격"),
 	"antlion": TranslationServer.tr("아군도 걸립니다.\n함정 위: 명중굴림 불리\n함정에서 출발: 이동력 절반(올림), 탈출 판정\n탈출 실패: 그 턴의 이동력 0\n지나갈 때: 판정 없음\n나: 영향 없음\n늘리기: 내 턴마다 마법 슬롯 1로 1턴"),
 	"sandstorm": TranslationServer.tr("아군도 맞습니다.\n피해: 안에 선 유닛의 턴이 시작될 때, 판정 없이\n지나갈 때: 피해 없음\n시야: 막지 않음\n나: 영향 없음"),
-	"rock_sled": TranslationServer.tr("대상의 이동력: 소모하지 않음\n기회 공격: 받지 않음\n개미지옥, 기름: 판정 없이 탈출\n모래갑옷, 집중: 유지"),
+	"rock_sled": TranslationServer.tr("대상의 이동력: 소모하지 않음\n기회 공격: 받지 않음\n개미지옥, 기름: 판정 없이 탈출\n모래갑옷: 유지"),
 	"crust_wave": TranslationServer.tr("아군도 맞고 밀립니다.\n방향: 대각선 불가\n막혀서 2칸을 못 밀리면: 내성굴림, 실패하면 기절 1턴\n물결이 멈추는 곳: 벽, 오브젝트, 높이 차 2 이상\n보스: 피해만"),
 	"stone_armor": TranslationServer.tr("이동력으로 이동: 해제\n강제 이동: 유지"),
 	"stone_fairy": TranslationServer.tr("행동: 이동과 근접 기본 공격만\n차례: 마법사 바로 뒤, Tab으로 조종\n소멸: 쓰러지거나 전투가 끝나면")
@@ -611,6 +611,7 @@ static func concentration_breaks(actor: CombatUnit, action: String) -> Array[Arr
 
 
 ## 집중 때문에 지금 쓰지 못하는 까닭. 내 턴의 동작은 집중을 끝내고 할 수 있어 막지 않고, 적의 턴에 쓰는 반응만 막는다.
+## 지금 마법사에게는 반응이 없어 화면에 나오지 않는다.
 static func concentration_block(actor: CombatUnit, action: String) -> String:
 	if resource_of(action) != CombatUnit.TurnResource.REACTION or concentration_breaks(actor, action).is_empty():
 		return ""

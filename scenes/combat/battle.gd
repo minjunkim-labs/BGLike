@@ -872,6 +872,7 @@ func _request_end_turn() -> void:
 
 
 ## 행동이 남았고, 지금 자리나 걸어갈 수 있는 자리에서 기본 공격 사거리에 드는 적이 있는지. 엄폐는 보지 않는다. 공격하면 집중이 끝날 때는 세지 않는다.
+## 집중을 유지한 채 공격할 수 있어도 걸으면 끝나므로 지금 자리의 사거리만 본다.
 ## 넘어졌으면 일어설 이동력이 있을 때 지금 자리의 사거리만 본다.
 func _can_still_attack(unit: CombatUnit) -> bool:
 	var skill: String = CombatActionRules.basic_attack(unit)
@@ -879,11 +880,14 @@ func _can_still_attack(unit: CombatUnit) -> bool:
 			or not CombatActionRules.concentration_breaks(unit, skill).is_empty()):
 		return false
 	var attack_range: int = CombatActionRules.range_bounds(unit, skill).y
-	var can_rise: bool = actions.can_stand_up(unit)
-	var reach: Array[Vector2i] = actions.attack_reach_cells(unit, skill)
+	var holding: bool = not unit.concentrations().is_empty()
+	var in_place: bool = holding or actions.can_stand_up(unit)
+	var reach: Array[Vector2i] = []
+	if not holding:
+		reach = actions.attack_reach_cells(unit, skill)
 	return units.any(func(enemy: CombatUnit) -> bool:
 		return (not enemy.is_ally and enemy.hit_points > 0 and (enemy.cell in reach
-			or can_rise and CombatGrid.in_range(unit.cell, enemy.cell, attack_range)
+			or in_place and CombatGrid.in_range(unit.cell, enemy.cell, attack_range)
 			and (attack_range > 1 or actions.grid.are_surrounding(unit.cell, enemy.cell)))))
 
 
@@ -914,6 +918,9 @@ func _on_concentration_answered(ended: Array) -> void:
 	if command != null and not ended.is_empty() and _ally_input_open():
 		command.ended_concentrations = ended
 		await _execute_command(turns.current_unit, command)
+	else:
+		# 창이 떠 있는 동안 숨긴 안내를 되돌린다.
+		_update_turn_ui()
 
 
 ## 집중 칸의 끝내기와 1턴 더.

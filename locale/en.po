@@ -647,12 +647,12 @@ msgid ""
 "대상의 이동력: 소모하지 않음\n"
 "기회 공격: 받지 않음\n"
 "개미지옥, 기름: 판정 없이 탈출\n"
-"모래갑옷, 집중: 유지"
+"모래갑옷: 유지"
 msgstr ""
 "Movement: Uses none of the target's\n"
 "Opportunity attacks: None\n"
 "Antlion pit, oil: Leaves with no roll\n"
-"Sand Armor, concentration: Stay on"
+"Sand Armor: Stays on"
 
 #: scenes/combat/action_rules.gd
 msgid ""
@@ -1919,7 +1919,7 @@ msgstr "Attack disadvantage · half move"
 
 #: scenes/combat/grounds.gd
 msgid "안에서 턴을 시작한 유닛: 피해 %d~%d"
-msgstr "Units starting their turn inside: %d-%d damage"
+msgstr "Units starting their turn inside: %d–%d damage"
 
 #: scenes/combat/grounds.gd
 msgid "불 장판: 진입 화상은 칸마다 턴당 1회"
@@ -2812,7 +2812,7 @@ msgstr "Center tile"
 
 #: scenes/combat/selection.gd
 msgid "각자 턴 시작 시 피해 %d~%d"
-msgstr "%d-%d damage at the start of their own turn"
+msgstr "%d–%d damage at the start of their own turn"
 
 #: scenes/combat/selection.gd
 msgid "아군도 맞음"
@@ -3857,7 +3857,7 @@ msgid ""
 "이 유닛의 턴 시작 시 피해 %d~%d"
 msgstr ""
 "Sandstorm\n"
-"%d-%d damage at the start of this unit's turn"
+"%d–%d damage at the start of this unit's turn"
 
 #: scenes/combat/status_clock.gd
 msgid ""

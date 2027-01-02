@@ -51,8 +51,8 @@ var _starless: bool = false
 
 ## 아이콘과 문구로 종류를 고른다. words는 지금 언어의 낱말 → 종류다.
 static func kind_of(value: String, icon: String, words: Dictionary[String, String]) -> String:
-	if not icon.is_empty():
-		return icon if icon in ["heal", "poison", "burn"] else "damage" if icon == "sandstorm" else "plain"
+	if not icon.is_empty() and icon != "sandstorm":
+		return icon if icon in ["heal", "poison", "burn"] else "plain"
 	if words.has(value):
 		return words[value]
 	if not value.is_valid_int():

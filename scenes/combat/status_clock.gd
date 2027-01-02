@@ -463,7 +463,10 @@ func break_concentration(unit: CombatUnit, action: String) -> void:
 	var choices: Array[Array] = CombatActionRules.concentration_breaks(unit, action)
 	if choices.is_empty():
 		return
+	var start_revision: int = _resolution.revision
 	for skill: String in (chosen_break if chosen_break in choices else choices[0]):
+		if not _resolution.is_same_combat(unit, start_revision):
+			return
 		end_concentration(unit, skill)
 
 

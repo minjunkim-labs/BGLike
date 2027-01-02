@@ -1688,7 +1688,7 @@ func summon_stone_fairy(actor: CombatUnit, cell: Vector2i) -> bool:
 
 
 ## 바위 썰매(마법사, 행동·마법 슬롯 1): 아군 한 명(본인 포함)을 목적지까지 옮긴다. 마법사 문서대로 이동이 아니라서
-## 대상의 이동력을 쓰지 않고, 기회 공격·개미지옥과 기름의 이탈 판정을 건너뛰고, 모래갑옷과 집중을 끝내지 않는다.
+## 대상의 이동력을 쓰지 않고, 기회 공격·개미지옥과 기름의 이탈 판정을 건너뛰고, 옮겨지는 것으로는 모래갑옷과 집중이 끝나지 않는다.
 ## 지나는 칸의 장판·아이템은 건드리지 않고, 도착한 칸에서만 물·불·독안개·떨어진 아이템을 처리한다.
 func rock_sled(actor: CombatUnit, cell: Vector2i, destination: Vector2i) -> bool:
 	if (not status_clock.can_act(actor) or not CombatActionRules.is_ready(actor, "rock_sled")

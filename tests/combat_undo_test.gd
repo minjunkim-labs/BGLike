@@ -154,6 +154,18 @@ func _test_concentration() -> void:
 	_check(_state() == before and mage.antlion_turns == 1 and _actions.grounds.sand_cells(mage, "antlion").size() > 0, "이동을 취소하면 집중과 개미지옥이 돌아옴")
 	await _command(CombatSelection.Command.Kind.AIM, mage.cell, "stone_armor")
 	_check(not dialog.visible and mage.stone_armor_bonus > 0 and mage.antlion_turns == 1, "두 우물이 있으면 하나를 유지한 채 묻지 않고 씀")
+	for unit: CombatUnit in _units:
+		if not unit.is_ally:
+			unit.cell = Vector2i(12, 2 + _units.find(unit))
+	mage.action_left = 1
+	var foe: CombatUnit = _units[-1]
+	foe.cell = mage.cell + Vector2i(0, -4) if mage.cell.y >= 4 else mage.cell + Vector2i(0, 4)
+	_check(not _battle.call("_can_still_attack", mage), "걸어야 닿는 적은 집중을 깨야 하므로 턴 종료를 묻지 않음")
+	_actions.end_concentration(mage, "antlion")
+	_check(_battle.call("_can_still_attack", mage), "집중이 없으면 걸어서 닿는 적도 셈")
+	mage.antlion_left = 1
+	mage.action_left = 2
+	_check(_actions.cast_sand(mage, "antlion", mage.cell), "다시 개미지옥으로 집중")
 	_actions.cast_sand(mage, "sandstorm", _actions.aim_cells(mage, "sandstorm")[0])
 	mage.bonus_action_left = 1
 	await _command(CombatSelection.Command.Kind.AIM, _units[1].cell, "stone_armor")
