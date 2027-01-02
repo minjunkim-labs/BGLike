@@ -7,6 +7,8 @@ const PATH: String = "res://scenes/ui/art/frames/%s.png"
 const TEXTURE_MARGIN: float = 4.0
 ## 메뉴 화면이 뒤의 장면(타이틀의 모닥불, 멈춘 전투)을 어둡게 비추는 막. 뒤가 흰색이어도 본문 글자가 4.5:1을 넘는 가장 옅은 값에 가깝다.
 const SCREEN_DIM: Color = Color("0d0f14a8")
+## 마우스를 올린 테두리의 밝기(lit). 어두운 면이라 공용 버튼의 1.1로는 보이지 않는다.
+const LIT: Color = Color(1.7, 1.7, 1.7)
 
 static var _boxes: Dictionary[String, StyleBoxTexture] = {}
 
@@ -22,6 +24,16 @@ static func box(frame: String, margin_x: float = 0.0, margin_y: float = 0.0) -> 
 		style.content_margin_right = margin_x
 		style.content_margin_top = margin_y
 		style.content_margin_bottom = margin_y
+		_boxes[key] = style
+	return _boxes[key]
+
+
+## 마우스를 올렸을 때의 같은 테두리. 테두리 색이 뜻을 가진 것(순서 초상, 고른 캐릭터 카드)은 색을 바꾸지 않고 밝게만 한다.
+static func lit(frame: String, margin_x: float = 0.0, margin_y: float = 0.0) -> StyleBoxTexture:
+	var key: String = "lit:%s:%s:%s" % [frame, margin_x, margin_y]
+	if not _boxes.has(key):
+		var style: StyleBoxTexture = box(frame, margin_x, margin_y).duplicate() as StyleBoxTexture
+		style.modulate_color = LIT
 		_boxes[key] = style
 	return _boxes[key]
 

@@ -13,7 +13,7 @@ dest_files=["res://.godot/imported/Galmuri9.ttf-0db2e8c5838ad0675ad8ed122738f312
 [params]
 
 Rendering=null
-antialiasing=0
+antialiasing=1
 generate_mipmaps=false
 disable_embedded_bitmaps=true
 multichannel_signed_distance_field=false

@@ -27,7 +27,9 @@ func _check(condition: bool, message: String) -> void:
 
 func _run() -> void:
 	_test_stat_table()
-	_test_ally_hit_points()
+	_test_ally_stats()
+	_test_grown_ally_stats()
+	_test_monster_skill_dcs()
 	_test_overload_thresholds()
 	_test_slip_chances()
 	_test_spiderling_hit_chances()
@@ -56,7 +58,7 @@ func _test_enemy_skill_tips() -> void:
 			var tip: PackedStringArray = CombatSkillGuide.enemy_tip(unit, skill).split("\n")
 			_check(tip[0] == CombatSkillGuide.enemy_skill_name(skill) and tip.size() >= 3 and "" not in tip, "%s 설명: %s" % [skill, tip])
 			if CombatActionRules.SAVE_ABILITIES.has(skill):
-				_check("DC %d" % CombatActionRules.save_dc(unit, skill) in "\n".join(tip), "%s 설명의 DC: %s" % [skill, tip])
+				_check("%d 이상" % CombatActionRules.save_dc(unit, skill) in "\n".join(tip), "%s 설명의 DC: %s" % [skill, tip])
 	var archer: CombatUnit = _enemy(CombatUnit.Kind.ARCHER)
 	CombatActionRules.pay(archer, "disengage")
 	_check("전투마다 2회 · 1회 남음" in CombatSkillGuide.enemy_tip(archer, "disengage"), "쓴 만큼 줄어든 횟수: " + CombatSkillGuide.enemy_tip(archer, "disengage"))
@@ -85,14 +87,14 @@ func _sides(unit: CombatUnit) -> Array[int]:
 ## 몬스터마다 [종류, HP, AC, 공격 가산, 피해 보정, 이동력, 능력치 주사위(힘·민첩·솜씨·지능·의지·건강)].
 func _test_stat_table() -> void:
 	var table: Array = [
-		[CombatUnit.Kind.SPIDERLING, 1, 4, 5, 2, 8, [4, 4, 8, 4, 4, 4]],
-		[CombatUnit.Kind.WARRIOR, 36, 7, 3, 4, 6, [10, 6, 8, 4, 4, 4]],
-		[CombatUnit.Kind.ARCHER, 20, 7, 2, 3, 6, [4, 10, 8, 4, 4, 4]],
-		[CombatUnit.Kind.MOTHER_SPIDER, 40, 6, 3, 7, 4, [8, 6, 8, 4, 6, 8]],
-		[CombatUnit.Kind.FOG_SPIDER, 24, 5, 3, 6, 4, [6, 6, 8, 4, 4, 8]],
-		[CombatUnit.Kind.SCRAP_ROBOT_1000, 50, 6, 3, 5, 4, [12, 4, 8, 4, 12, 4]],
-		[CombatUnit.Kind.SCRAP_ROBOT_2000, 130, 7, 6, 8, 4, [12, 4, 8, 4, 12, 4]],
-		[CombatUnit.Kind.SCRAP_ROBOT_3000, 200, 8, 10, 8, 4, [12, 4, 8, 4, 12, 4]],
+		[CombatUnit.Kind.SPIDERLING, 1, 4, 3, 2, 8, [4, 4, 8, 4, 4, 4]],
+		[CombatUnit.Kind.WARRIOR, 36, 7, 1, 4, 6, [10, 6, 8, 4, 4, 4]],
+		[CombatUnit.Kind.ARCHER, 20, 7, 0, 3, 6, [4, 10, 8, 4, 4, 4]],
+		[CombatUnit.Kind.MOTHER_SPIDER, 40, 6, 1, 7, 4, [8, 6, 8, 4, 6, 8]],
+		[CombatUnit.Kind.FOG_SPIDER, 24, 5, 1, 6, 4, [6, 6, 8, 4, 4, 8]],
+		[CombatUnit.Kind.SCRAP_ROBOT_1000, 50, 6, 1, 5, 4, [12, 4, 8, 4, 12, 4]],
+		[CombatUnit.Kind.SCRAP_ROBOT_2000, 130, 7, 4, 8, 4, [12, 4, 8, 4, 12, 4]],
+		[CombatUnit.Kind.SCRAP_ROBOT_3000, 200, 8, 8, 8, 4, [12, 4, 8, 4, 12, 4]],
 	]
 	for row: Array in table:
 		var unit: CombatUnit = _enemy(row[0])
@@ -105,17 +107,39 @@ func _test_stat_table() -> void:
 		_check(_sides(unit) == Array(row[6], TYPE_INT, "", null), "%s 능력치 주사위 %s (실제 %s)" % [label, row[6], _sides(unit)])
 
 
-## 장비 없는 아군의 레벨 0·1·2 최대 HP = (건강 면 수 ÷ 2) × (레벨 + 1) + 직업 기본값 10.
-func _test_ally_hit_points() -> void:
-	for pair: Array in [[CombatUnit.Kind.WARRIOR, [16, 22, 28]], [CombatUnit.Kind.ARCHER, [14, 18, 22]],
-			[CombatUnit.Kind.MAGE, [13, 16, 19]]]:
-		var unit: CombatUnit = _enemy(pair[0])
+## 아군의 시작 주사위와, 장비가 없을 때의 최대 HP(건강 면 수 + 10)와 AC(민첩 단계)(#1222).
+func _test_ally_stats() -> void:
+	for row: Array in [[CombatUnit.Kind.WARRIOR, [8, 4, 4, 4, 6, 8], 18, 1], [CombatUnit.Kind.ARCHER, [4, 8, 8, 4, 4, 6], 16, 3],
+			[CombatUnit.Kind.MAGE, [4, 4, 6, 8, 6, 6], 16, 1]]:
+		var unit: CombatUnit = _enemy(row[0])
 		unit.is_ally = true
-		var hit_points: Array = []
-		for level: int in range(3):
-			unit.dice_level = level
-			hit_points.append(unit.get_max_hit_points())
-		_check(hit_points == pair[1], "%s 최대 HP %s (실제 %s)" % [unit.get_display_name(), pair[1], hit_points])
+		var label: String = unit.get_display_name()
+		_check(_sides(unit) == Array(row[1], TYPE_INT, "", null), "%s 시작 주사위 %s (실제 %s)" % [label, row[1], _sides(unit)])
+		_check(unit.get_max_hit_points() == row[2], "%s 최대 HP %d (실제 %d)" % [label, row[2], unit.get_max_hit_points()])
+		_check(unit.get_armor_class() == row[3], "%s AC %d (실제 %d)" % [label, row[3], unit.get_armor_class()])
+		unit.armor = {"stats": {"defense_bonus": 2, "max_hit_points": 4, "agility_modifier": 5}}
+		_check(unit.get_max_hit_points() == row[2] + 4 and unit.get_armor_class() == row[3] + 2, "%s 방어구는 최대 HP와 방어 가산만 더함" % label)
+
+
+## 주사위를 키울 때의 최대 HP와 AC. 건강과 민첩은 저마다 자기 수치만 정한다.
+func _test_grown_ally_stats() -> void:
+	var definition: Dictionary = CombatUnitDefinitions.ALLY_WARRIOR
+	var starting: Array = definition["abilities"]
+	var unit: CombatUnit = _enemy(CombatUnit.Kind.WARRIOR)
+	unit.is_ally = true
+	for row: Array in [[4, 14, 1], [6, 16, 2], [8, 18, 3], [10, 20, 4], [12, 22, 5], [20, 30, 6]]:
+		definition["abilities"] = [8, row[0], 4, 4, 6, row[0]]
+		_check(unit.get_max_hit_points() == row[1] and unit.get_armor_class() == row[2],
+			"건강·민첩 d%d: 최대 HP %d, AC %d (실제 %d, %d)" % (row + [unit.get_max_hit_points(), unit.get_armor_class()]))
+	definition["abilities"] = starting
+
+
+## 명중 가산을 낮췄어도 몬스터 스킬의 DC는 그대로다(#1222).
+func _test_monster_skill_dcs() -> void:
+	for row: Array in [[CombatUnit.Kind.SCRAP_ROBOT_2000, "pull", 16], [CombatUnit.Kind.SCRAP_ROBOT_3000, "pull", 20],
+			[CombatUnit.Kind.SCRAP_ROBOT_3000, "spin", 20], [CombatUnit.Kind.FOG_SPIDER, "fog", 9]]:
+		var dc: int = CombatActionRules.save_dc(_enemy(row[0]), row[1])
+		_check(dc == row[2], "%s %s DC %d (실제 %d)" % [_enemy(row[0]).get_display_name(), row[1], row[2], dc])
 
 
 ## 과부하는 최대 HP의 절반 이하에서 켜진다. 값 25·65·100.
@@ -137,10 +161,10 @@ func _test_slip_chances() -> void:
 		_check(is_equal_approx(chance, pair[1]), "%s 미끌거림 버팀 %.3f (실제 %.3f)" % [unit.get_display_name(), pair[1], chance])
 
 
-## 새끼 거미의 명중률. 힘 d4의 첫 면은 절대실패면이라 상한은 75%이고, 명중 가산 +5면 AC 8 전사도 25%로 맞힌다.
+## 새끼 거미의 명중률. 힘 d4의 첫 면은 절대실패면이라 상한은 75%이고, 명중 가산은 +3이다.
 func _test_spiderling_hit_chances() -> void:
 	var spiderling: CombatUnit = _enemy(CombatUnit.Kind.SPIDERLING)
-	for pair: Array in [[5, 0.75], [6, 0.75], [7, 0.5], [8, 0.25], [9, 0.0], [10, 0.0]]:
+	for pair: Array in [[1, 0.75], [3, 0.75], [4, 0.75], [5, 0.5], [6, 0.25], [7, 0.0]]:
 		var chance: float = CombatChecks.hit_chance(spiderling.get_ability_sides(CombatUnit.Ability.STRENGTH),
 			spiderling.get_hit_bonus(), pair[0], CombatChecks.RollMode.NORMAL,
 			spiderling.get_ability_modifier(CombatUnit.Ability.STRENGTH))
@@ -234,10 +258,10 @@ func _test_poison_tick_damage() -> void:
 	var f_actions: CombatActions = CombatActions.new()
 	f_actions.initialize(fog_units, f_turns)
 	ScriptedDice.arrange_turns(f_turns, fog_units, [fog_spider, fog_warrior])
-	f_actions.dice = ScriptedDice.new([1], [12])
+	f_actions.dice = ScriptedDice.new([1], [8])
 	_check(f_actions.cast_fog(fog_spider, Vector2i(1, 1)) and fog_warrior.get_status_count("poison") == 1,
 		"독안개 시전으로 독 1중첩 부여")
-	f_actions.dice = ScriptedDice.new([12, 1], [12, 12])
+	f_actions.dice = ScriptedDice.new([8, 1], [8, 8])
 	f_turns.end_turn()
 	_check(f_turns.current_unit == fog_warrior and fog_warrior.hit_points == fog_warrior.get_max_hit_points() - 3,
 		"독안개 독 1중첩의 턴 시작 피해는 3 (실제 HP %d / %d)" % [fog_warrior.hit_points, fog_warrior.get_max_hit_points()])
@@ -258,7 +282,7 @@ func _test_poison_tooltip() -> void:
 	await process_frame
 	var poison_buttons: Array[Button] = hud.status_buttons().filter(
 		func(button: Button) -> bool: return button.accessibility_name == "독1")
-	_check(poison_buttons.size() == 1 and "중첩마다 피해를 3 받습니다." in poison_buttons[0].tooltip_text,
+	_check(poison_buttons.size() == 1 and "중첩당 피해 3" in poison_buttons[0].tooltip_text,
 		"독 상태 호버 툴팁은 상향된 틱 피해 3을 표시한다: %s" % ["" if poison_buttons.is_empty() else poison_buttons[0].tooltip_text])
 	main.queue_free()
 	await process_frame

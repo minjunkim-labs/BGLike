@@ -95,7 +95,7 @@ func _test_initiative() -> void:
 			var sides: int = unit.get_ability_sides(CombatUnit.Ability.AGILITY)
 			var lowest: int = lowest_values[sides]
 			_check(unit.initiative_roll == maxi(lowest, lowest + expected_dice.roll(sides) - 2)
-				and unit.get_initiative() == unit.initiative_roll, "유닛마다 민첩 주사위 한 번, 레벨 0·장비 없음이면 눈과 이니셔티브가 같음")
+				and unit.get_initiative() == unit.initiative_roll, "유닛마다 민첩 주사위 한 번, 장비가 없으면 눈과 이니셔티브가 같음")
 			_check(unit.initiative_roll >= lowest and unit.initiative_roll <= lowest + sides - 2, "민첩 주사위 숫자 범위")
 		for index: int in range(3):
 			var first: CombatUnit = turns.ordered_units[index]
@@ -114,11 +114,10 @@ func _test_initiative() -> void:
 	turns.start(units, ScriptedDice.new([4, 2, 4, 3, 4], [8, 12, 8, 10, 8]))
 	_check(turns.ordered_units == [units[1], units[3], units[0], another_ally, units[2]],
 		"같은 굴림은 민첩 면 수, 아군, 같은 편의 배치 순으로 정렬")
-	units[0].dice_level = 1
-	units[0].armor = {"kind": "armor", "stats": {"agility_modifier": 2}}
+	units[0].armor = {"kind": "armor", "stats": {"agility_modifier": 3}}
 	turns.start(units, ScriptedDice.new([2, 2, 4, 3, 4], [8, 12, 8, 10, 8]))
 	_check(units[0].initiative_roll == 3 and units[0].get_initiative() == 6 and turns.ordered_units[0] == units[0],
-		"전사는 눈 3을 보존하고 이니셔티브 6(눈 3 + 레벨 1 + 민첩 가감 2)으로 5보다 먼저 행동")
+		"전사는 눈 3을 보존하고 이니셔티브 6(눈 3 + 민첩 가감 3)으로 5보다 먼저 행동")
 	var empty: CombatTurns = CombatTurns.new()
 	empty.start([], dice)
 	_check(empty.current_unit == null and not empty.end_turn(), "빈 전투에서 턴 종료 불가")
@@ -529,21 +528,21 @@ func _test_scene() -> void:
 	var panel: Node = hud.order_bar.get_child(0)
 	var portraits: Node = panel.get_child(0)
 	var archer_button: Button = portraits.get_child(1) as Button
-	# 순서가 같은 채 상태가 바뀌어도 초상 설명을 갱신한다.
+	# 이름과 상태는 오른쪽 위 유닛 정보에 있으므로 초상에는 따로 설명을 띄우지 않는다.
 	scene_units[1].stealthed = true
 	hud.refresh(turns, false)
 	_check(archer_button.text.is_empty() and archer_button.accessibility_name == "아군 궁수",
 		"같은 순서에서도 초상에 이니셔티브 숫자·팀 글자 없음")
-	_check(archer_button.tooltip_text == "아군 궁수\n상태: 은신", "초상 설명은 이름과 상태: " + archer_button.tooltip_text)
+	_check(archer_button.tooltip_text.is_empty(), "초상에 이름 상자를 띄우지 않음: " + archer_button.tooltip_text)
 	scene_units[1].stealthed = false
 	_check(not archer_button.disabled, "같은 묶음의 아군 초상 활성")
-	# 순서를 굴리지 않는 소환물도 이름과 상태만 보인다. 차례 규칙은 스킬 설명에 있다.
+	# 순서를 굴리지 않는 소환물도 같다. 차례 규칙은 스킬 설명에 있다.
 	var kind: CombatUnit.Kind = scene_units[1].kind
 	var roll: int = scene_units[1].initiative_roll
 	scene_units[1].kind = CombatUnit.Kind.STONE_FAIRY
 	scene_units[1].initiative_roll = 0
 	hud.refresh(turns, false)
-	_check(archer_button.tooltip_text == scene_units[1].get_display_name(), "돌멩이 요정 초상: " + archer_button.tooltip_text)
+	_check(archer_button.tooltip_text.is_empty() and archer_button.accessibility_name == scene_units[1].get_display_name(), "돌멩이 요정 초상: " + archer_button.tooltip_text)
 	_check("차례: 마법사 바로 뒤" in CombatActionRules.EFFECTS["stone_fairy"], "돌멩이 요정의 차례 규칙은 스킬 설명에 있음")
 	scene_units[1].kind = kind
 	scene_units[1].initiative_roll = roll
@@ -576,10 +575,12 @@ func _test_scene() -> void:
 	var actions: CombatActions = battle.get("actions") as CombatActions
 	var enemy_archer: CombatUnit = scene_units[3]
 	hud.show_unit(enemy_archer)
+	hud.set_stats_expanded(false)
 	var chips: Array[Node] = hud.enemy_skill_row.get_children()
 	_check(hud.enemy_skill_row.is_visible_in_tree() and not hud.stats_details_box.visible
 		and chips.map(func(chip: Button) -> String: return chip.text) == ["공격", "물러서며 쏘기"],
 		"능력치를 접어 두어도 적의 스킬 이름이 보임: %s" % [chips.map(func(chip: Button) -> String: return chip.text)])
+	hud.set_stats_expanded(true)
 	_check((chips[1] as Button).tooltip_text == CombatSkillGuide.enemy_tip(enemy_archer, "disengage"), "스킬 이름의 호버는 그 적의 설명")
 	hud.show_unit(enemy_archer)
 	_check(hud.enemy_skill_row.get_children() == chips, "같은 적을 다시 보이면 버튼을 새로 만들지 않음")

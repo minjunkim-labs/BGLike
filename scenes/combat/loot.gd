@@ -10,7 +10,10 @@ const OBSIDIAN_ROBE: String = "obsidian_robe"
 const DATA_PATH: String = "res://scenes/combat/item_data.json"
 const ICON_PATH: String = "res://scenes/combat/art/icons/items/%s.png"
 const VALID_DIE_SIDES: Array[int] = [4, 6, 8, 10, 12]
-const VALID_REQUIREMENT_SIDES: Array[int] = [4, 6, 8, 10, 12, 20]
+## 착용 조건으로 보는 장비 수치. 이 수치가 1이면 d4, 6이면 d20이 필요하다(유니크 아이템 1장 「착용 조건」).
+const REQUIREMENT_STATS: Dictionary[String, String] = {"weapon": "attack_bonus", "armor": "defense_bonus"}
+## 착용 조건이 기본 공격의 능력치인 일반 무기의 equip_ability. 전사는 힘, 궁수는 솜씨, 마법사는 지능이다.
+const ATTACK_ABILITY: String = "attack"
 const VALID_RANGE_TYPES: Array[String] = ["melee", "ranged"]
 static var STAT_NAMES: Dictionary:
 	get:
@@ -18,7 +21,7 @@ static var STAT_NAMES: Dictionary:
 static var _stat_names: LocalizedValue = LocalizedValue.new(func() -> Dictionary:
 	return {
 	"attack_bonus": TranslationServer.tr("명중"), "damage_bonus": TranslationServer.tr("피해"), "defense_bonus": TranslationServer.tr("방어"),
-	"max_hit_points": TranslationServer.tr("최대 HP"), "max_movement": TranslationServer.tr("최대 이동"),
+	"max_hit_points": TranslationServer.tr("최대 HP"), "max_movement": TranslationServer.tr("이동력"),
 	"strength_modifier": TranslationServer.tr("힘"), "agility_modifier": TranslationServer.tr("민첩"),
 	"finesse_modifier": TranslationServer.tr("솜씨"), "intelligence_modifier": TranslationServer.tr("지능"),
 	"will_modifier": TranslationServer.tr("의지"), "health_modifier": TranslationServer.tr("건강")
@@ -40,6 +43,26 @@ const ENHANCE_BONUS_LIMIT: int = 4
 const HIT_POINTS_PER_ENHANCE: int = 2
 
 static var _default_catalog: CombatLoot
+
+
+## 캐릭터 하나가 장비를 낄 수 있는지와 필요한 주사위, 지금 주사위. wear_check()가 만든다.
+class WearCheck extends RefCounted:
+	## 직업이 못 쓰는 무기면 그 무기의 거리 유형(melee·ranged). 쓸 수 있으면 빈 글이다.
+	var wrong_range: String = ""
+	## 조건으로 보는 능력치. needed_sides가 0이면 뜻이 없다.
+	var ability: CombatUnit.Ability = CombatUnit.Ability.STRENGTH
+	## 필요한 주사위의 면 수. 주사위 조건이 없으면 0이다.
+	var needed_sides: int = 0
+	var current_sides: int = 0
+
+	func fits() -> bool:
+		return wrong_range.is_empty() and not lacks_die()
+
+	func has_die() -> bool:
+		return needed_sides > 0
+
+	func lacks_die() -> bool:
+		return current_sides < needed_sides
 
 var _data: Dictionary = {}
 var _items_by_id: Dictionary[String, Dictionary] = {}
@@ -92,14 +115,14 @@ func _init(source_data: Variant = null) -> void:
 		if not (range_type as String).is_empty():
 			assert(range_type in VALID_RANGE_TYPES and item["kind"] == "weapon",
 				"range_type은 무기의 melee·ranged만 허용합니다.")
-		var requirements: Variant = item.get("equip_requirements", {})
-		assert(requirements is Dictionary, "equip_requirements는 객체여야 합니다.")
-		for ability_key: Variant in requirements:
-			assert(ability_key is String and ability_key in CombatUnit.ABILITY_IDS,
-				"착용 조건 능력치 키가 올바르지 않습니다.")
-			var required_sides: Variant = requirements[ability_key]
-			assert(_is_whole_number(required_sides) and int(required_sides) in VALID_REQUIREMENT_SIDES,
-				"착용 조건 주사위 면 수가 올바르지 않습니다.")
+		var equip_ability: Variant = item.get("equip_ability", "")
+		assert(equip_ability is String and (equip_ability in ["", ATTACK_ABILITY] or equip_ability in CombatUnit.ABILITY_IDS),
+			"착용 조건 능력치 키가 올바르지 않습니다.")
+		assert((equip_ability as String).is_empty() or REQUIREMENT_STATS.has(item["kind"]), "착용 조건은 장비에만 둡니다.")
+		var classes: Variant = item.get("classes", [])
+		assert(classes is Array and (classes as Array).all(func(id: Variant) -> bool:
+			return CombatUnitDefinitions.ALLY_DEFINITIONS.values().any(func(ally: Dictionary) -> bool: return ally["art_id"] == id)),
+			"classes는 아군 직업 id의 배열이어야 합니다.")
 		assert(item.get("effect_description", "") is String, "effect_description은 문자열이어야 합니다.")
 		assert(item.get("stats", null) is Dictionary, "stats가 필요합니다. 물약은 빈 객체를 둡니다.")
 		for stat: String in item["stats"]:
@@ -198,10 +221,6 @@ func range_type_of(item_or_id: Variant) -> String:
 	return str(_entry_from(item_or_id).get("range_type", ""))
 
 
-func equip_requirements_of(item_or_id: Variant) -> Dictionary:
-	return (_entry_from(item_or_id).get("equip_requirements", {}) as Dictionary).duplicate(true)
-
-
 static func ninth_life_description(unit: CombatUnit) -> String:
 	return _shared_catalog().describe(unit.armor, unit)
 
@@ -278,7 +297,19 @@ static func with_enhancement(item: Dictionary, points: Dictionary) -> Dictionary
 	return changed
 
 
+## 한 줄로 줄인 효과. 조건과 예외는 effect_detail_of가 준다.
 func effect_description_of(item: Dictionary) -> String:
+	return _effect_text(item).get_slice("\n", 0)
+
+
+## 효과의 조건과 예외. 없으면 빈 글이다. 칸의 설명 창은 F로 펼쳤을 때만 보인다.
+func effect_detail_of(item: Dictionary) -> String:
+	var lines: PackedStringArray = _effect_text(item).split("\n", true, 1)
+	return lines[1] if lines.size() > 1 else ""
+
+
+## item_data.json의 effect_description. 첫 줄이 핵심이고 다음 줄부터 조건과 예외다.
+func _effect_text(item: Dictionary) -> String:
 	var entry: Dictionary = _catalog_entry(item)
 	if entry.is_empty():
 		return ""
@@ -311,9 +342,9 @@ static func weapon_property(unit: CombatUnit, key: String, fallback: Variant) ->
 	return _shared_catalog()._catalog_entry(unit.weapon).get(key, fallback)
 
 
-## 무기가 더하는 막당 마법 슬롯 칸 수(지하수의 인도자 1). 저장 검사도 쓰므로 아이템 인스턴스를 받는다.
-static func spell_slot_bonus(weapon: Dictionary) -> int:
-	return int(_shared_catalog()._catalog_entry(weapon).get("spell_slot_bonus", 0))
+## 낀 무기가 전투마다 더 회복하는 마법 슬롯 칸 수(지하수의 인도자 1).
+static func spell_slot_recovery(unit: CombatUnit) -> int:
+	return int(weapon_property(unit, "spell_slot_recovery", 0))
 
 
 ## 저장 검사용: 이 방어구가 흑요석 로브인지. id가 문자열이 아닌 깨진 값도 받는다.
@@ -412,61 +443,73 @@ func unit_granted_actions(unit: CombatUnit) -> Array[String]:
 	return granted
 
 
-func can_unit_def_equip(unit_def: Dictionary, item_or_id: Variant) -> bool:
-	var entry: Dictionary = _entry_from(item_or_id)
-	if entry.is_empty() or unit_def.is_empty():
-		return false
-	var abilities: Array = unit_def.get("abilities", [])
-	var requirements: Dictionary = entry.get("equip_requirements", {})
-	for ability_key: String in requirements:
-		var ability_index: int = CombatUnit.ABILITY_IDS.find(ability_key)
-		if ability_index < 0 or ability_index >= abilities.size():
-			return false
-		if int(abilities[ability_index]) != int(requirements[ability_key]):
-			return false
+## unit이 item을 낄 수 있는지와 필요한 주사위, 지금 주사위. 화면과 규칙이 모두 이것을 쓴다.
+func wear_check(unit: CombatUnit, item: Dictionary) -> WearCheck:
+	return _wear_check(unit.growth, item)
+
+
+## 필요한 주사위는 재련 전 수치로 정하고, 그보다 크면 낄 수 있다.
+func _wear_check(growth: CombatGrowth, item: Dictionary) -> WearCheck:
+	var check: WearCheck = WearCheck.new()
+	var entry: Dictionary = _catalog_entry(item)
+	var definition: Dictionary = CombatUnitDefinitions.for_unit(growth.kind, growth.is_ally)
+	if not _uses_range(definition, entry):
+		check.wrong_range = entry["range_type"]
+	var needs: String = str(entry.get("equip_ability", ""))
+	var step: int = int((item.get("stats", {}) as Dictionary).get(REQUIREMENT_STATS.get(entry.get("kind", ""), ""), 0))
+	if needs.is_empty() or step <= 0:
+		return check
+	check.ability = (int(definition["attack_ability"]) if needs == ATTACK_ABILITY else CombatUnit.ABILITY_IDS.find(needs)) as CombatUnit.Ability
+	check.needed_sides = CombatChecks.DIE_SIDES[mini(step, CombatChecks.DIE_SIDES.size()) - 1]
+	check.current_sides = growth.sides(check.ability)
+	return check
+
+
+## 저장 검사처럼 유닛이 없을 때는 자란 주사위로 본다. 모르는 아이템은 끼지 못한다.
+func can_growth_equip(growth: CombatGrowth, item: Dictionary) -> bool:
+	return not _catalog_entry(item).is_empty() and _wear_check(growth, item).fits()
+
+
+func can_equip(unit: CombatUnit, item: Dictionary) -> bool:
+	return unit != null and can_growth_equip(unit.growth, item)
+
+
+## 직업의 기본 공격과 무기의 거리 유형이 맞는지. 무기가 아니면 늘 맞는다.
+static func _uses_range(definition: Dictionary, entry: Dictionary) -> bool:
 	var range_type: String = str(entry.get("range_type", ""))
-	if not range_type.is_empty():
-		var is_ranged: bool = bool(unit_def.get("is_ranged", int(unit_def.get("attack_range", 1)) > 1))
-		if range_type == "melee" and is_ranged:
-			return false
-		if range_type == "ranged" and not is_ranged:
-			return false
-	return true
+	return range_type.is_empty() or (range_type == "ranged") == bool(definition.get("is_ranged", false))
 
 
-func can_equip(unit: CombatUnit, item_or_id: Variant) -> bool:
-	if unit == null:
-		return false
-	return can_unit_def_equip(CombatUnitDefinitions.for_unit(unit.kind, unit.is_ally), item_or_id)
-
-
-func equip_requirement_blocker(unit: CombatUnit, item_or_id: Variant) -> String:
-	if unit == null:
-		return ""
-	var entry: Dictionary = _entry_from(item_or_id)
-	if entry.is_empty() or can_equip(unit, entry):
-		return ""
-	var unit_def: Dictionary = CombatUnitDefinitions.for_unit(unit.kind, unit.is_ally)
-	var abilities: Array = unit_def.get("abilities", [])
-	var requirements: Dictionary = entry.get("equip_requirements", {})
-	var req_failed: bool = false
-	var parts: PackedStringArray = []
-	for ability_key: String in requirements:
-		var ability_index: int = CombatUnit.ABILITY_IDS.find(ability_key)
-		if ability_index < 0:
-			continue
-		var required_sides: int = int(requirements[ability_key])
-		parts.append("%s d%d" % [CombatUnit.ability_name(ability_index as CombatUnit.Ability), required_sides])
-		if ability_index >= abilities.size() or int(abilities[ability_index]) != required_sides:
-			req_failed = true
-	if req_failed:
-		return TranslationServer.tr("착용 조건: %s") % " · ".join(parts)
-	var range_type: String = str(entry.get("range_type", ""))
-	if range_type == "melee":
-		return TranslationServer.tr("착용 조건: 근접 무기")
-	if range_type == "ranged":
-		return TranslationServer.tr("착용 조건: 원거리 무기")
+## 무기의 종류. 방어구처럼 종류를 가리지 않으면 빈 글이다.
+func range_type_name(item_or_id: Variant) -> String:
+	match range_type_of(item_or_id):
+		"melee":
+			return TranslationServer.tr("근접 무기")
+		"ranged":
+			return TranslationServer.tr("원거리 무기")
 	return ""
+
+
+## 주사위와 상관없이 이 직업이 쓰는 아이템인지. 드랍과 거점은 아직 끼지 못하는 장비도 내놓으므로 이것으로 거른다.
+## classes를 적은 아이템(유니크, 마나 물약)은 그 직업의 것이고, 적지 않았으면 모두의 것이다.
+func suits(unit: CombatUnit, item_or_id: Variant) -> bool:
+	var entry: Dictionary = _entry_from(item_or_id)
+	return (not entry.is_empty() and _uses_range(CombatUnitDefinitions.for_unit(unit.kind, unit.is_ally), entry)
+		and (not entry.has("classes") or unit.get_art_id() in entry["classes"]))
+
+
+## 낄 수 없는 까닭. 낄 수 있으면 빈 글이다. with_current면 지금 주사위도 적는다(거점의 물건).
+func equip_requirement_blocker(unit: CombatUnit, item: Dictionary, with_current: bool = false) -> String:
+	if unit == null or kind_of(item).is_empty():
+		return ""
+	var check: WearCheck = wear_check(unit, item)
+	# 종류가 다르면 주사위를 키워도 소용없으므로 먼저 알린다.
+	if not check.wrong_range.is_empty():
+		return TranslationServer.tr("착용 조건: %s") % range_type_name(item)
+	if not check.lacks_die():
+		return ""
+	var needed: String = TranslationServer.tr("착용 조건: %s") % ("%s d%d" % [CombatUnit.ability_name(check.ability), check.needed_sides])
+	return needed if not with_current else "%s %s" % [needed, TranslationServer.tr("(지금 d%d)") % check.current_sides]
 
 
 ## 카탈로그의 id와 수치, 얻은 막으로 런타임·저장 형식 `{id, stats, act}` 아이템을 만든다. 모르는 id는 빈 Dictionary다.
@@ -511,14 +554,15 @@ func earn_item(item: Dictionary) -> void:
 
 
 ## 드랍 아이템 하나를 굴린다. 상자 드랍과 승리 보상이 같은 추첨을 쓰고, 유니크는 나오지 않는다(#1169).
-## 카테고리(일반 무기·방어구·물약)를 비중으로 뽑고, 무기는 파티가 낄 수 있는 일반 무기 중 균등 선택한다.
+## 장비와 물약은 반반이고, 그 안에서 카테고리(일반 무기·방어구·물약)를 비중으로 뽑는다. 무기는 파티의 직업이 쓰는 일반 무기 중 균등 선택한다.
 func roll_item(dice: CombatDice, act_number: int, party: Array[CombatUnit] = []) -> Dictionary:
 	var pool: Array[Dictionary] = _drop_pool(party)
 	# 카테고리 순서는 파티와 상관없이 거르기 전 카탈로그 순서로 고정한다.
 	var weapons: Array[Dictionary] = pool.filter(is_normal_weapon)
 	var categories: Array[Dictionary] = []
 	var weapon_placed: bool = false
-	var total: int = 0
+	var gear_weight: int = 0
+	var potion_weight: int = 0
 	for entry: Dictionary in _data["items"]:
 		if is_normal_weapon(entry):
 			if weapon_placed or weapons.is_empty():
@@ -527,12 +571,18 @@ func roll_item(dice: CombatDice, act_number: int, party: Array[CombatUnit] = [])
 		elif not pool.has(entry):
 			continue
 		categories.append(entry)
-		total += int(entry["weight"])
-	if total <= 0:
+		if entry["kind"] == "potion":
+			potion_weight += int(entry["weight"])
+		else:
+			gear_weight += int(entry["weight"])
+	if categories.is_empty():
 		return {}
-	var ticket: int = dice.roll(total)
+	# 물약의 종류가 늘어도 반반이게, 표를 상대 쪽 비중의 합만큼 곱한다. 한쪽이 비면 다른 쪽만 나온다.
+	var gear_share: int = maxi(1, potion_weight)
+	var potion_share: int = maxi(1, gear_weight)
+	var ticket: int = dice.roll(gear_weight * gear_share + potion_weight * potion_share)
 	for entry: Dictionary in categories:
-		ticket -= int(entry["weight"])
+		ticket -= int(entry["weight"]) * (potion_share if entry["kind"] == "potion" else gear_share)
 		if ticket > 0:
 			continue
 		if is_normal_weapon(entry):
@@ -541,7 +591,7 @@ func roll_item(dice: CombatDice, act_number: int, party: Array[CombatUnit] = [])
 	return {}
 
 
-## 상점 진열처럼 종류를 정해 두고 유니크가 아닌 아이템 하나를 굴린다. 드랍과 같이 파티가 낄 수 있는 무기만 나오고,
+## 상점 진열처럼 종류를 정해 두고 유니크가 아닌 아이템 하나를 굴린다. 드랍과 같이 파티의 직업이 쓰는 무기만 나오고,
 ## 같은 종류 안에서는 추첨 비중을 따른다. 후보가 없으면 빈 Dictionary다.
 func roll_normal(kind: String, dice: CombatDice, act_number: int, party: Array[CombatUnit],
 		upper_half: bool = false) -> Dictionary:
@@ -560,10 +610,10 @@ func roll_normal(kind: String, dice: CombatDice, act_number: int, party: Array[C
 	return {}
 
 
-## 파티의 직업이 쓸 수 있고 이번 런에 얻은 적 없는 유니크의 id. 카탈로그 순서다. 쓰러진 아군의 직업도 센다.
+## 파티의 직업에 맞고 이번 런에 얻은 적 없는 유니크의 id. 카탈로그 순서다. 쓰러진 아군의 직업도 세고, 주사위가 모자라도 나온다.
 func unique_candidates(party: Array[CombatUnit]) -> Array[String]:
 	return item_ids().filter(func(id: String) -> bool:
-		return is_unique(id) and id not in earned_uniques and _party_can_equip(party, _items_by_id[id]))
+		return is_unique(id) and id not in earned_uniques and _party_suits(party, _items_by_id[id]))
 
 
 ## 유니크 하나를 act_number막의 수치로 굴린다.
@@ -646,9 +696,9 @@ func receive_from_bag(unit: CombatUnit, index: int) -> bool:
 ## 방어구를 해제할 수 없는 이유. 해제할 수 있으면 빈 문자열이다. 무기 해제는 지원하지 않는다.
 func armor_unequip_blocker(unit: CombatUnit) -> String:
 	if unit.armor.is_empty():
-		return tr("장착한 방어구가 없습니다.")
+		return tr("장착한 방어구 없음")
 	if bag.size() >= bag_limit():
-		return tr("공용 가방에 빈 칸이 없어 해제할 수 없습니다.")
+		return tr("가방에 빈 칸 없음")
 	return ""
 
 
@@ -758,13 +808,13 @@ func is_valid_equipment(item: Variant, expected_kind: String) -> bool:
 
 
 ## 저장 파일의 장비 칸이 해당 유닛의 착용 조건까지 만족하는지.
-func is_valid_equipment_for_unit(item: Variant, expected_kind: String, unit_kind: int, is_ally: bool) -> bool:
+func is_valid_equipment_for_unit(item: Variant, expected_kind: String, growth: CombatGrowth) -> bool:
 	if not is_valid_equipment(item, expected_kind):
 		return false
 	var dict: Dictionary = item
 	if dict.is_empty():
 		return true
-	return can_unit_def_equip(CombatUnitDefinitions.for_unit(unit_kind as CombatUnit.Kind, is_ally), dict)
+	return can_growth_equip(growth, dict)
 
 
 ## 아이템 아이콘 경로. 장착한 직업의 `unit_icons`가 있으면 그 아이콘을 쓴다.
@@ -780,27 +830,24 @@ func icon_path(item: Dictionary, unit_id: String = "") -> String:
 static func stat_label(stat: String, owner: CombatUnit = null) -> String:
 	if stat == "heal_die":
 		return TranslationServer.tr("회복")
+	if stat == "barrage_cap":
+		return TranslationServer.tr("애기살")
 	var base: String = str(STAT_NAMES.get(stat, stat))
 	if owner != null and stat in ["attack_bonus", "damage_bonus"]:
 		return "%s %s" % [CombatUnit.ability_name(owner.get_attack_ability()), base]
 	return base
 
 
-static func format_stat_comparison(current_stats: Dictionary, next_stats: Dictionary, owner: CombatUnit = null) -> String:
-	var parts: PackedStringArray = []
-	for stat: String in current_stats.merged(next_stats):
-		if stat not in STAT_NAMES and stat != "heal_die":
-			continue
-		if stat == "heal_die":
-			var prev_die: int = int(current_stats.get(stat, 0))
-			var next_die: int = int(next_stats.get(stat, 0))
-			parts.append("%s %s→%s" % [stat_label(stat, owner),
-				"d%d" % prev_die if prev_die > 0 else "0",
-				"d%d" % next_die if next_die > 0 else "0"])
-		else:
-			parts.append("%s %+d→%+d" % [stat_label(stat, owner),
-				int(current_stats.get(stat, 0)), int(next_stats.get(stat, 0))])
-	return " · ".join(parts)
+## 수치 이름 앞에 붙는 그림. 능력치 가감은 그 능력치의 그림이다.
+static func stat_icon_path(stat: String) -> String:
+	if stat.ends_with("_modifier"):
+		return CombatUnit.ability_icon_path(CombatUnit.ABILITY_MODIFIER_KEYS.find(stat) as CombatUnit.Ability)
+	if stat == "barrage_cap":
+		return "res://scenes/combat/art/icons/skills/aegisal.png"
+	if stat == "heal_die":
+		return "res://scenes/combat/art/icons/skills/potion.png"
+	return CombatUnit.stat_icon_path({"attack_bonus": "attack", "damage_bonus": "damage", "defense_bonus": "ac",
+		"max_hit_points": "hp", "max_movement": "movement"}.get(stat, "attack"))
 
 
 ## 화면에 보일 수치. 발수 상한처럼 효과 설명에 든 수치와 내부 상태는 뺀다.
@@ -839,21 +886,25 @@ func describe(item: Dictionary, owner: CombatUnit = null) -> String:
 		text += " · " + effect_text
 	elif not effect_text.is_empty():
 		text += "\n" + effect_text
+		# F로 펼칠 수 없는 전투 화면에서도 예외를 잃지 않는다.
+		var detail: String = effect_detail_of(item)
+		if not detail.is_empty():
+			text += "\n" + detail
 	return text
 
 
-## 드랍과 일반 진열에 나올 수 있는 아이템. 유니크와 파티의 누구도 못 끼는 장비를 뺀다. 파티가 비면 장비를 거르지 않는다.
+## 드랍과 일반 진열에 나올 수 있는 아이템. 유니크와 파티의 어느 직업도 못 쓰는 무기를 뺀다. 주사위가 모자란 장비는 나온다. 파티가 비면 장비를 거르지 않는다.
 func _drop_pool(party: Array[CombatUnit]) -> Array[Dictionary]:
 	var pool: Array[Dictionary] = []
 	for entry: Dictionary in _data["items"]:
-		if not bool(entry.get("unique", false)) and (party.is_empty() or _party_can_equip(party, entry)):
+		if not bool(entry.get("unique", false)) and (party.is_empty() or _party_suits(party, entry)):
 			pool.append(entry)
 	return pool
 
 
-func _party_can_equip(party: Array[CombatUnit], entry: Dictionary) -> bool:
+func _party_suits(party: Array[CombatUnit], entry: Dictionary) -> bool:
 	for member: CombatUnit in party:
-		if can_equip(member, entry):
+		if suits(member, entry):
 			return true
 	return false
 

@@ -62,7 +62,7 @@ headless 실행은 차례 복귀와 이벤트 파일을 검사한다. headless �
 
 증거의 한계:
 
-- 메뉴·확인 창·전투 HUD·정비 화면은 프로젝트 글꼴 Galmuri(`scenes/ui_theme.tres`)로 그린다. 글의 종류마다 쓰는 글꼴과 크기는 [DESIGN.md](../../DESIGN.md#글자)에 있다. Galmuri11에 없는 글자(예: ⌛)와 맵 위 유닛 글자는 운영체제의 대체 글꼴로 그린다. 컨테이너는 Noto Sans CJK, macOS는 Apple SD Gothic Neo다. 글리프 모양·폭이 달라 줄바꿈과 넘침이 macOS와 다를 수 있다. 글자 배치가 합격 기준이면 [macOS 창 실행](#macos-창-실행---mode-macos) 또는 사람의 macOS 확인을 남긴다.
+- 메뉴·확인 창·전투 HUD·정비 화면은 프로젝트 글꼴 Galmuri(`scenes/ui_theme.tres`)로 그린다. 글의 종류마다 쓰는 글꼴과 크기는 [DESIGN.md](../../DESIGN.md#글자)에 있다. Galmuri11에 없는 글자와 맵 위 유닛 글자는 운영체제의 대체 글꼴로 그린다. 컨테이너는 Noto Sans CJK, macOS는 Apple SD Gothic Neo다. 글리프 모양·폭이 달라 줄바꿈과 넘침이 macOS와 다를 수 있다. 글자 배치가 합격 기준이면 [macOS 창 실행](#macos-창-실행---mode-macos) 또는 사람의 macOS 확인을 남긴다.
 - Mesa llvmpipe는 CPU에서 도는 소프트웨어 OpenGL이다. macOS의 OpenGL(Metal 위)과 셰이더 정밀도, 필터, 안티앨리어싱 결과가 픽셀 단위로 다를 수 있다. 프레임 속도와 연출 시간도 다르다. 픽셀 비교는 같은 경로에서 찍은 변경 전후끼리만 한다.
 - Retina(HiDPI) 배율, macOS 창 관리와 실제 키보드·마우스·컨트롤러 입력 전달은 확인하지 못한다. 스크립트 입력은 OS 입력 경로를 거치지 않는다. 이 항목은 [macOS 창 실행](#macos-창-실행---mode-macos) 또는 사람의 macOS 편집기 확인으로 남기고, 체크는 [확인 등급](#확인-등급)을 따른다.
 - 오디오는 dummy 드라이버로 대체된다.
@@ -167,7 +167,7 @@ headless 실행은 차례 복귀와 이벤트 파일을 검사한다. headless �
 
 입력이나 AI 진행 전에 사례의 유닛 구성·초상 수·턴 자원을 검사한다. 조건이 맞지 않으면 사례를 종료한다. 성공 이벤트나 `READY`를 출력하지 않는다. 임시 스크립트도 같은 기준을 따른다. 공통 fixture 검사기는 만들지 않는다.
 
-통제 주사위 fixture는 실제 동작의 주사위 면 수와 소비 순서에 맞춰 `ScriptedDice`에 면 번호와 면 수를 준비한다. 기본 공격에서는 공격자가 명중굴림을 하고, 명중할 때만 피해를 굴린다(`ScriptedDice.attack_sides()` → `ScriptedDice.damage_sides()`). 방어자는 굴리지 않는다. 예상값을 구할 때는 먼저 `CombatChecks.face_value(sides, face)`로 면 번호를 눈으로 바꾼다. 예를 들어 d20의 18번 면은 눈이 20이다. 유리하거나 불리하면 두 눈 중 각각 높은 값이나 낮은 값을 고른다. 그다음 각 능력치의 예상 굴림값은 `max(1, 눈 + get_ability_modifier(ability))`로 계산한다. 이 함수는 주사위 레벨과 장비의 해당 능력치 가감을 합한 값을 반환한다. 명중 여부는 가감 전의 절대면을 먼저 확인한다. 일반면이면 공격 능력치 굴림값에 `get_hit_bonus()`를 더해 대상의 AC와 비교한다.
+통제 주사위 fixture는 실제 동작의 주사위 면 수와 소비 순서에 맞춰 `ScriptedDice`에 면 번호와 면 수를 준비한다. 기본 공격에서는 공격자가 명중굴림을 하고, 명중할 때만 피해를 굴린다(`ScriptedDice.attack_sides()` → `ScriptedDice.damage_sides()`). 방어자는 굴리지 않는다. 예상값을 구할 때는 먼저 `CombatChecks.face_value(sides, face)`로 면 번호를 눈으로 바꾼다. 예를 들어 d20의 18번 면은 눈이 22다. 유리하거나 불리하면 두 눈 중 각각 높은 값이나 낮은 값을 고른다. 그다음 각 능력치의 예상 굴림값은 `max(1, 눈 + get_ability_modifier(ability))`로 계산한다. 이 함수는 장비의 해당 능력치 가감을 반환한다. 명중 여부는 가감 전의 절대면을 먼저 확인한다. 일반면이면 공격 능력치 굴림값에 `get_hit_bonus()`를 더해 대상의 AC와 비교한다.
 
 유리/불리·반응·추가 피해·보상 확률도 순서에 포함한다. 의도한 명중·빗나감이 성립하는지 입력 전에 검사하고, 끝에는 기존 `ScriptedDice.finish()`로 면수 불일치·미소비·부족 난수를 확인한다. 통제하려는 분기의 부족한 난수를 `then_seeded()`로 숨기지 않는다. [#339](https://github.com/minjunkim-labs/BGLike/issues/339)의 개발 결정이며, 이동 기회 공격 사례가 이 작성 방식의 예다.
 
@@ -178,7 +178,7 @@ headless 실행은 차례 복귀와 이벤트 파일을 검사한다. headless �
 | `presentation_qa.gd --transitions` | #351의 실제 Mac 입력 관찰. 정상 RNG seed351·자동 저장·실제 적 `_process`를 켠다. `--case=resume --save-path=<검수 저장>`은 새 프로세스 타이틀에서 이어하기를 기다린다. resume 사전 검사는 체크포인트의 복사본으로 실제 타이틀 복원 경로를 확인한다. 장면 전환 뒤 현재 장면을 다시 찾아 상태·원본·모달 버튼을 기록한다. 창 관리/OS 입력 도우미는 실행 입력 fingerprint와 함께 보존한다. 사용자 저장과 설정은 사용하지 않는다. |
 | `soak_qa.gd` | #351의 3-1 장기 관찰. 현재 loot 데이터의 최대 허용 장비·정상 최대 HP·물약 한도와 고정 seed를 사용한다. 첫 전투 시작은 실제 입력, 이후 아군은 가까운 적 자동 정책·반응 승인이다. 적 AI는 실제 전투 `_process`가 시작하며 정상 연출/속도를 유지한다. 첫 시작 입력 뒤 300초는 관찰 종료일 뿐 게임 규칙/성능 통과선이 아니다. CSV 프레임·정적 메모리·동시 생존 수, 누적 생성·저장 비용을 기록한다. 반복 전투의 기존 장비는 다시 받지 않는다. 사람 플레이/승률로 해석하지 않는다. |
 | `terrain_qa.gd` | #347의 실제9맵 초기/우클릭 이동 미리보기와1-1 상자 파괴·1-2 바위 충돌. 아군 차례/공격 위치만 통제하고 스크립트 GUI 입력·피해 능력치 주사위 면수를 사용. `--fixture-precheck`로 같은 초기화/입력을 먼저 확인. 자연 진행·OS 입력은 제외. |
-| `layout_qa.gd` | #621의 14×14 1-1 전투 화면 배치 측정. 아군 전사 차례만 고정하고 카메라는 턴 시작의 행동 유닛 따라가기가 끝난 처음 화면이다. 처음 화면·가장 긴 스킬 설명 호버·초상 호버 원본 PNG 3장과 `measurements.json`(HUD 영역, 맵 중앙 영역 C, 바닥 네 끝, 호버 설명 영역)을 남긴다. `--fixture-precheck`는 같은 초기화를 headless로 확인한다. 스크립트 마우스 입력이고 OS 입력·Retina·macOS 글꼴은 제외. 기록은 [전투 화면 배치 #621](../design/combat/combat-ui.md#14x14-화면-기록-621). |
+| `layout_qa.gd` | #621의 14×14 1-1 전투 화면 배치 측정. 아군 전사 차례만 고정하고 카메라는 턴 시작의 행동 유닛 따라가기가 끝난 처음 화면이다. 처음 화면·가장 긴 스킬 설명 호버·적 초상 호버(이름 상자 없이 오른쪽 위 유닛 정보만 바뀐 화면) 원본 PNG 3장과 `measurements.json`(HUD 영역, 맵 중앙 영역 C, 바닥 네 끝, 호버 설명 영역)을 남긴다. `--fixture-precheck`는 같은 초기화를 headless로 확인한다. 스크립트 마우스 입력이고 OS 입력·Retina·macOS 글꼴은 제외. 기록은 [전투 화면 배치 #621](../design/combat/combat-ui.md#14x14-화면-기록-621). |
 | `preparation_qa.gd` | #366의 보상 2개·정비 상세·제품 한도까지 채운 가방·공간 부족·버리기 확인. 실제 아이템 정의와 `is_valid_item()`을 사용한다. 스크립트 포인터 입력·확인 창 신호로 취소 기본 선택과 아이템 수 보존을 확인하고 원본 PNG 10장을 남긴다. #964부터 화면 모서리 칸과 "…"로 줄인 카드 글자의 호버 설명이 화면 안·최대 폭·높이 안에 있는지 확인한다. |
 | `combat_capture_test.gd` | 3-3의 전사·궁수·고철로봇 3000, 초상 3개, 정상 HP·아군 턴 자원. 자동 모드의 반응 0과 직접 확인 모드의 정상 반응을 구분한다. |
 | `combat_feedback_test.gd` | 유닛 3개와 초상 3개, 과부하 HP 25(행동 2는 보스 턴 시작에 받음), 인접 아군과 반응 0. 주사위·배치·HP를 고정한 재현이다. 자연 플레이나 정상 HP 표시의 증거로 사용하지 않는다. 밀집 사례는 3-1 유닛 11개, 새끼 거미 차례와 궁수 대상을 확인한다. |
@@ -205,7 +205,7 @@ headless 실행은 차례 복귀와 이벤트 파일을 검사한다. headless �
 
 위 [실행 기록](#직접-확인-실행-기록)의 `run`·원본 검토·`accept`/`reject` 흐름을 그대로 쓴다. 첫 사례를 통과하면 변경 영향에 따라 대표 16:9·16:10 해상도를 추가한다. `--capture-dir`은 도우미가 전달한다. 사전 검사는 같은 초기화와 입력을 headless로 실행하고 PNG를 만들지 않는다.
 
-원본은 `maintenance-overview.png`, `maintenance-selected.png`, `finish-confirmation.png`, `bag-full-notice.png`, `bag-discard-button.png`, `discard-confirmation.png`, `honor-selected.png`, `bag-honor-selected.png`, `edge-cell-tooltip.png`, `card-trimmed-hover.png`다. `honor-selected.png`와 `bag-honor-selected.png`는 최대 수치 `honor_recovery`를 보상 칸과 가방 칸에서 골라 진행 버튼과 정비 종료 확인 다시 켜기 버튼이 화면 안에 있는지 확인한다. `edge-cell-tooltip.png`는 오른쪽 아래 가방 칸의 설명, `card-trimmed-hover.png`는 카드에 장착해 "…"로 줄인 `honor_recovery` 이름의 호버 설명이다(#964). `frames.json`은 캡처별 창·논리 화면 크기와 보이는 라벨의 문구·영역·줄 수를 남긴다. 공간 부족은 가방을 제품 한도까지 채우고 보상 2개를 남겨 재현한다. 확인 창의 취소 기본 선택과 버리기 취소 뒤 아이템 수 보존도 검사한다.
+원본은 `maintenance-overview.png`, `maintenance-selected.png`, `finish-confirmation.png`, `bag-full-notice.png`, `bag-discard-button.png`, `discard-confirmation.png`, `honor-selected.png`, `bag-honor-selected.png`, `ability-choices.png`, `skill-tree.png`다. `honor-selected.png`와 `bag-honor-selected.png`는 최대 수치 `honor_recovery`를 보상 칸과 가방 칸에서 골라 진행 버튼과 `정비를 마칠 때 다시 묻기` 버튼이 화면 안에 있는지 확인한다. `ability-choices.png`는 d12의 두 갈래, `skill-tree.png`는 배울 수 있는 스킬을 고른 스킬 탭이다([#1223](https://github.com/minjunkim-labs/BGLike/issues/1223)). `frames.json`은 캡처별 창·논리 화면 크기와 보이는 라벨의 문구·영역·줄 수를 남긴다. 공간 부족은 가방을 제품 한도까지 채우고 보상 2개를 남겨 재현한다. 확인 창의 취소 기본 선택과 버리기 취소 뒤 아이템 수 보존도 검사한다.
 
 #367부터 각 캡처에서 하단 안내와 진행 버튼의 전체 영역이 논리 화면 안에 있는지 검사한다. `frames.json`의 `footer`는 진행 버튼 영역이다. 글꼴·창 크기를 실제로 적용한 렌더링 사례에서 확인하며 headless 초기화 통과만으로 영역 검사를 완료 처리하지 않는다.
 
@@ -245,7 +245,7 @@ python3 scripts/qa_movement.py \
 
 `tests/combat_feedback_test.gd`는 실제 3-3 장면에서 고철로봇 3000의 과부하와 인접 아군 두 명을 준비한다. `ScriptedDice`로 회전회오리 두 번의 대상별 민첩 내성 실패·성공과 피해를 고정한다. 아군 반응 횟수는 소진한다. 이 실행은 자연 주사위 플레이가 아닌 통제된 결함 재현이다. 실제 전투 `_process`, AI와 연출은 유지한다.
 
-`make check`는 매 프레임 팝업끼리의 겹침, 화면 밖 이탈과 HUD 침범을 검사한다. 두 회전 공격의 횟수·피해, 차례 복귀와 팝업 제거도 검사한다.
+`make check`는 매 프레임 팝업끼리의 겹침, 유닛의 몸을 덮는지, 화면 밖 이탈과 HUD 침범을 검사한다. 두 회전 공격의 횟수·피해, 차례 복귀와 팝업 제거도 검사한다.
 
 같은 검사는 [#260](https://github.com/minjunkim-labs/BGLike/issues/260)의 밀집 배치도 재현한다. 3-1에서 궁수를 여섯 유닛이 둘러싸게 놓고 새끼 거미의 명중굴림 공격을 같은 대상에게 두 번 실행한다. 배치는 위쪽 HUD와 떨어져 있어 위로 쌓을 공간이 있다. 연속 `2` 피해 팝업(피해 1 + 피해 보정 1)이 대상의 기준 자리에서 40 논리px 안인지 확인한다. 같은 대상의 다음 팝업이 이전 팝업 위에 놓이는지도 확인한다. 이 사례는 적 AI를 멈추고 통제한 공격 두 번만 실행한다.
 

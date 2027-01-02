@@ -23,8 +23,8 @@ UNIT_MAX_CONTENT = {
     "stone_fairy": (32, 44),
     "fog_spider": (54, 49),
     "mage": (52, 55),
-    "mother_spider": (52, 50),
-    "novice_barbarian": (47, 56),
+    "mother_spider": (56, 53),
+    "novice_barbarian": (51, 55),
     "novice_archer": (43, 51),
     "scrap_robot_1000": (49, 40),
     "scrap_robot_2000": (48, 54),
@@ -35,7 +35,8 @@ FEET_ROWS = 6  # expand_unit_base.FEET_ROWS
 EDGE_PUSH = {"fog_spider": 1}  # its attack leg would leave the canvas (expand_unit_base.right_frames)
 MAX_BODY_SHIFT = {"idle": 1, "move": 2, "attack": 6}  # px the mass centre may leave idle/000: breath, step, lunge
 # The warrior's raised sword lies behind its head, so the mass centre leaves the planted feet further than a lunge does.
-SWING_BODY_SHIFT = {"warrior": 8, "archer": 6, "mage": 6}
+# The mother spider stabs with both front legs, which carry the mass centre 6.3 px ahead while its other legs stay planted.
+SWING_BODY_SHIFT = {"warrior": 8, "archer": 6, "mage": 6, "novice_barbarian": 6, "mother_spider": 7}
 RIM_COLOR = (226, 208, 160)
 RIM_UNITS = {"spiderling", "mother_spider", "fog_spider"}
 FRAME_PATHS = {
@@ -46,7 +47,7 @@ FRAME_PATHS = {
 }
 # Units whose attack has more than two frames. They are drawn on the current idle frame and used where they were drawn
 # (expand_unit_base.py --placed), so --drawn-dx does not move them.
-ATTACK_FRAMES = {"warrior": 6, "archer": 6, "mage": 6}
+ATTACK_FRAMES = {"warrior": 6, "archer": 6, "mage": 6, "novice_barbarian": 6, "mother_spider": 6}
 # The archer also swings its bow (draw_bow_bash.py). The figure steps back in the strike frame to keep the bow on the canvas.
 EXTRA_PATHS = {
     "archer": {Path("bash", direction, f"{index:03}.png") for direction in ("left", "right") for index in range(2)}

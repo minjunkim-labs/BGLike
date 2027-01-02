@@ -7,12 +7,15 @@ const HubItems = preload("res://tests/hub_items.gd")
 const THEME_PATH: String = "res://scenes/ui_theme.tres"
 const FONT_PATH: String = "res://scenes/ui/fonts/Galmuri11.ttf"
 const FONT_IMPORT_PATH: String = "res://scenes/ui/fonts/Galmuri11.ttf.import"
-const BOLD_FONT_PATH: String = "res://scenes/ui/fonts/Galmuri11-Bold.ttf"
-const NAME_FONT_PATH: String = "res://scenes/ui/fonts/Galmuri14.ttf"
+const BOLD_FONT_PATH: String = "res://scenes/ui/fonts/Galmuri11-BoldDigits.ttf"
+## 숫자와 로마자만 굵고 한글은 보통인 글꼴.
+const VALUE_FONT_PATH: String = "res://scenes/ui/fonts/value_font.tres"
+## Galmuri14를 그대로 쓰는 글꼴.
+const NAME_FONT_PATH: String = "res://scenes/ui/fonts/name_font.tres"
 const NOTE_FONT_PATH: String = "res://scenes/ui/fonts/Galmuri9.ttf"
 ## 테마 라벨 변형의 글꼴과 크기(DESIGN.md 「글자의 위계」). 그 밖의 라벨은 Galmuri11 12다.
-const LABEL_LOOKS: Dictionary[StringName, Array] = {&"HeadingLabel": [NAME_FONT_PATH, 15], &"NoteLabel": [NOTE_FONT_PATH, 10], &"NoteText": [NOTE_FONT_PATH, 10],
-	&"ValueLabel": [BOLD_FONT_PATH, 12], &"WarningLabel": [BOLD_FONT_PATH, 12]}
+const LABEL_LOOKS: Dictionary[StringName, Array] = {&"TitleLabel": [FONT_PATH, 18], &"HeadingLabel": [NAME_FONT_PATH, 15], &"ResultLabel": [FONT_PATH, 24], &"NoteLabel": [NOTE_FONT_PATH, 10], &"NoteText": [NOTE_FONT_PATH, 10],
+	&"ValueLabel": [VALUE_FONT_PATH, 12], &"WarningLabel": [VALUE_FONT_PATH, 12]}
 const LICENSE_PATH: String = "res://scenes/ui/fonts/LICENSE-Galmuri.txt"
 const NOTICES_PATH: String = "res://THIRD_PARTY_NOTICES.md"
 const FRAME_PATHS: Array[String] = [
@@ -56,6 +59,7 @@ func _run() -> void:
 	_check_font(theme)
 	_check_font_import(theme)
 	_check_other_font_imports()
+	_check_whole_scale()
 	_check_button_states(theme)
 	_check_panel(theme)
 	_check_hud_variations(theme)
@@ -75,25 +79,27 @@ func _check_font(theme: Theme) -> void:
 		var kind: String = "normal_" if variation == &"NoteText" else ""
 		_check(theme.get_font(kind + "font", variation).resource_path == LABEL_LOOKS[variation][0]
 			and theme.get_font_size(kind + "font_size", variation) == LABEL_LOOKS[variation][1], "%s의 글꼴과 크기" % variation)
-	_check(theme.get_constant("shadow_offset_x", "HeadingLabel") == 1 and theme.get_constant("shadow_offset_y", "HeadingLabel") == 0
-		and theme.get_color("font_shadow_color", "HeadingLabel") == theme.get_color("font_color", "HeadingLabel"),
-		"이름은 같은 색 그림자를 1px 옆에 겹쳐 굵게 보임")
+	_check(not theme.has_color("font_shadow_color", "HeadingLabel") and not theme.has_constant("shadow_offset_x", "HeadingLabel"), "이름은 겹쳐 그리지 않음")
+	var bold: Font = load(BOLD_FONT_PATH) as Font
+	_check(bold.has_char("7".unicode_at(0)) and bold.has_char("A".unicode_at(0)) and not bold.has_char("새".unicode_at(0)) and not bold.has_char("ㄲ".unicode_at(0)),
+		"굵은 글꼴에는 한글이 없음")
+	_check((load(VALUE_FONT_PATH) as Font).has_char("새".unicode_at(0)) and (load(NAME_FONT_PATH) as FontVariation).variation_embolden == 0.0, "한글은 보통 굵기로 그림")
 
 
 ## 다른 글꼴도 보통 글꼴과 같은 import 설정이다(#1115).
 func _check_other_font_imports() -> void:
 	var plain: String = FileAccess.get_file_as_string(FONT_IMPORT_PATH)
-	for path: String in [BOLD_FONT_PATH, NAME_FONT_PATH, NOTE_FONT_PATH]:
+	for path: String in [BOLD_FONT_PATH, "res://scenes/ui/fonts/Galmuri14.ttf", NOTE_FONT_PATH]:
 		var other: String = FileAccess.get_file_as_string(path + ".import")
 		_check(not other.is_empty() and other.substr(other.find("[params]")) == plain.substr(plain.find("[params]")), "글꼴 import 설정이 같음: " + path)
 
 
-## 픽셀 글꼴 import. Issue #518의 안티앨리어싱이 남지 않게 끈다.
-## 대기 턴 표식 ⌛(U+231B, turn_hud.gd)가 Galmuri11 cmap에 없어 system fallback은 유지한다.
+## 픽셀 글꼴 import. 가장자리만 부드럽게 해서 소수 창 배율에서도 획 굵기를 고르게 한다. 정수 배율에서는 끈 것과 같다(_check_whole_scale).
+## 게임 글꼴에 없는 글자가 들어와도 빈칸이 되지 않게 system fallback은 유지한다. 화면 글에 그런 글자가 없는지는 readability_test가 본다.
 func _check_font_import(theme: Theme) -> void:
 	var text: String = FileAccess.get_file_as_string(FONT_IMPORT_PATH)
-	_check(_import_value(text, "antialiasing") == "0",
-		"import antialiasing=0: %s" % _import_value(text, "antialiasing"))
+	_check(_import_value(text, "antialiasing") == "1",
+		"import antialiasing=1: %s" % _import_value(text, "antialiasing"))
 	_check(_import_value(text, "hinting") == "0",
 		"import hinting=0: %s" % _import_value(text, "hinting"))
 	_check(_import_value(text, "subpixel_positioning") == "0",
@@ -101,12 +107,34 @@ func _check_font_import(theme: Theme) -> void:
 	_check(_import_value(text, "allow_system_fallback") == "true",
 		"import allow_system_fallback=true: %s" % _import_value(text, "allow_system_fallback"))
 	var font: FontFile = theme.default_font as FontFile
-	_check(font != null and font.antialiasing == TextServer.FONT_ANTIALIASING_NONE,
-		"불러온 글꼴은 안티앨리어싱 없음")
+	_check(font != null and font.antialiasing == TextServer.FONT_ANTIALIASING_GRAY,
+		"불러온 글꼴은 회색 안티앨리어싱")
 	_check(font != null and font.hinting == TextServer.HINTING_NONE, "불러온 글꼴은 힌팅 없음")
 	_check(font != null and font.subpixel_positioning == TextServer.SUBPIXEL_POSITIONING_DISABLED,
 		"불러온 글꼴은 서브픽셀 위치 없음")
 	_check(font != null and font.allow_system_fallback, "불러온 글꼴은 system fallback을 유지")
+
+
+## 창 배율이 정수면 도트의 경계가 화면 픽셀과 맞아, 가장자리를 부드럽게 해도 옅은 픽셀이 생기지 않는다.
+## 제목 18은 3배 창에서 도트가 4.5px이라 뺀다(DESIGN.md 「글자」).
+func _check_whole_scale() -> void:
+	var server: TextServer = TextServerManager.get_primary_interface()
+	for look: Array in [[FONT_PATH, 12], [NOTE_FONT_PATH, 10], [BOLD_FONT_PATH, 12], [FONT_PATH, 18], [FONT_PATH, 24]]:
+		var font: RID = (load(look[0]) as FontFile).get_rids()[0]
+		for scale: int in ([2, 4] if look[1] == 18 else [2, 3, 4]):
+			var size: Vector2i = Vector2i((look[1] as int) * scale, 0)
+			for letter: String in ("AC7" if look[0] == BOLD_FONT_PATH else "굴림칸7"):
+				server.font_render_glyph(font, size, server.font_get_glyph_index(font, size.x, letter.unicode_at(0), 0))
+			var soft: int = 0
+			var solid: int = 0
+			for page: int in range(server.font_get_texture_count(font, size)):
+				var image: Image = server.font_get_texture_image(font, size, page)
+				for y: int in range(image.get_height()):
+					for x: int in range(image.get_width()):
+						var alpha: float = image.get_pixel(x, y).a
+						solid += int(alpha == 1.0)
+						soft += int(alpha > 0.0 and alpha < 1.0)
+			_check(solid > 0 and soft == 0, "%s %d의 %d배: 옅은 픽셀 %d개, 꽉 찬 픽셀 %d개" % [look[0].get_file(), look[1], scale, soft, solid])
 
 
 func _import_value(text: String, key: String) -> String:
@@ -230,7 +258,7 @@ func _check_notices() -> void:
 	_check(FileAccess.file_exists(LICENSE_PATH), "LICENSE-Galmuri.txt가 있음")
 	var notices: String = FileAccess.get_file_as_string(NOTICES_PATH)
 	_check("`scenes/ui/fonts/Galmuri11.ttf`" in notices, "고지 문서에 Galmuri11 행")
-	for path: String in [BOLD_FONT_PATH, NAME_FONT_PATH, NOTE_FONT_PATH]:
+	for path: String in [BOLD_FONT_PATH, "res://scenes/ui/fonts/Galmuri14.ttf", NOTE_FONT_PATH]:
 		_check(FileAccess.file_exists(path) and "`%s`" % path.trim_prefix("res://") in notices, "글꼴과 고지 행: " + path)
 	_check("SIL Open Font License 1.1" in notices, "고지 문서에 OFL 1.1 표기")
 	_check("`scenes/ui/art/frames/panel.png`" in notices and "`button.png`" in notices,
@@ -242,6 +270,8 @@ func _check_text_layout() -> void:
 	DirAccess.make_dir_recursive_absolute(directory)
 	GameSave.path = directory + "/save.bin"
 	GameSettings.path = directory + "/settings.cfg"
+	# 처음 여는 화면의 안내는 screen_guide_test.gd가 본다.
+	GameSettings.set_tutorial(false)
 	GameSave.autosave = false
 	root.size = TEXT_WINDOWS[0]
 	var title: TitleScreen = (load("res://scenes/main.tscn") as PackedScene).instantiate() as TitleScreen
@@ -360,6 +390,17 @@ func _check_text_layout() -> void:
 	DirAccess.remove_absolute(directory)
 
 
+func _click_center(control: Control) -> void:
+	for down: bool in [true, false]:
+		var event: InputEventMouseButton = InputEventMouseButton.new()
+		event.button_index = MOUSE_BUTTON_LEFT
+		event.pressed = down
+		event.position = control.get_global_transform_with_canvas() * (control.size / 2.0)
+		event.global_position = event.position
+		control.get_viewport().push_input(event, true)
+		await process_frame
+
+
 func _check_party_select_theme(title: TitleScreen) -> void:
 	var select: PartySelect = title.party_select
 	select.open()
@@ -367,10 +408,26 @@ func _check_party_select_theme(title: TitleScreen) -> void:
 	await process_frame
 	_check(select.start_button.theme_type_variation == &"AccentButton", "파티 선택 시작 버튼은 AccentButton")
 	_check(select.find_child("RunTrack", true, false) == null, "파티 선택에는 진행 트랙이 없음")
+	_check(select.hint.text.ends_with("(0/2)") and select.start_button.disabled, "아직 고르지 않았음을 수로 보임: %s" % select.hint.text)
 	select.cards[0].button_pressed = true
 	await process_frame
+	_check(select.hint.text.ends_with("(1/2)") and select.start_button.disabled, "한 명을 고르면 수가 오름: %s" % select.hint.text)
+	for card: Button in select.cards:
+		var unit: CombatUnit = CombatUnit.new_ally(card.get_meta("kind"))
+		var values: Array = (card.find_child("Stats", true, false) as Control).find_children("*", "Label", true, false).filter(
+			func(label: Label) -> bool: return label.theme_type_variation == &"ValueLabel").map(func(label: Label) -> String: return label.text)
+		_check(values == [str(unit.get_max_hit_points()), str(unit.get_armor_class()), str(unit.get_movement()), str(unit.get_attack_range())],
+			"카드의 수치는 그 직업의 새 유닛과 같음: %s" % [values])
+		unit.free()
 	var badge: Label = select.cards[0].find_child("Badge", true, false) as Label
-	_check(badge != null and badge.text == "✓ 선택됨", "고른 카드에 선택됨 배지 표시")
+	_check(badge != null and badge.text == "선택됨" and badge.is_visible_in_tree(), "고른 카드에 선택됨 배지 표시")
+	_check(not (select.cards[1].find_child("BadgeRow", true, false) as Control).visible, "고르지 않은 카드에는 배지와 체크 그림이 없음")
+	for card: Button in select.cards:
+		var states: Array = ["pressed", "hover_pressed"] if card.button_pressed else ["normal", "hover"]
+		var looks: Array = states.map(func(state: String) -> Array:
+			var style: StyleBoxTexture = card.get_theme_stylebox(state) as StyleBoxTexture
+			return [style.texture, style.modulate_color])
+		_check(looks[0] != looks[1], "카드에 마우스를 올리면 고르기 전에도 뒤에도 달라 보임: %s" % card.name)
 	_check(select.cards.all(func(card: Button) -> bool: return card.modulate == Color.WHITE), "한 명만 고르면 남은 카드도 밝음")
 	select.cards[2].button_pressed = true
 	_check(select.cards[1].modulate != Color.WHITE and select.cards[0].modulate == Color.WHITE and select.cards[2].modulate == Color.WHITE,
@@ -380,12 +437,6 @@ func _check_party_select_theme(title: TitleScreen) -> void:
 		"포커스는 카드 바깥 고리라 고른 카드의 금색 테두리와 구분됨")
 	select.cards[2].button_pressed = false
 	_check(select.cards[1].modulate == Color.WHITE, "선택을 풀면 남은 카드가 다시 밝음")
-	for card: Button in select.cards:
-		var concept: Label = card.find_child("Concept", true, false) as Label
-		_check(concept != null and _clip_reason(concept, _drawn_text_rect(concept)).is_empty(),
-			"파티 선택 컨셉 글자가 잘리지 않음: %s" % (concept.text if concept else ""))
-		_check(concept != null and not _splits_word(concept),
-			"파티 선택 컨셉 글이 단어 중간에서 줄을 바꾸지 않음: %s" % (concept.text if concept else ""))
 	var tooltip: HoverTooltip = select.get("_tooltip") as HoverTooltip
 	var moved: InputEventMouseMotion = InputEventMouseMotion.new()
 	var pressed_key: InputEventKey = InputEventKey.new()
@@ -399,6 +450,11 @@ func _check_party_select_theme(title: TitleScreen) -> void:
 	select.cards[0].grab_focus()
 	select.cards[1].mouse_entered.emit()
 	_check(not tooltip.is_active(), "마우스를 쓰는 동안에는 포커스나 카드 호버로 이름을 늘어놓지 않음")
+	var portrait: Control = select.cards[0].find_child("Portrait", true, false) as Control
+	portrait.mouse_entered.emit()
+	_check(tooltip.is_active(portrait) and portrait.tooltip_text == "전사\n정식 검술을 익힌 명예로운 귀족 지휘관",
+		"소개 글은 카드에 두지 않고 그림에 올리면 보임: %s" % portrait.tooltip_text)
+	portrait.mouse_exited.emit()
 	tooltip._input(pressed_key)
 	_check(tooltip.is_active(select.cards[0]), "키보드로 돌아오면 포커스를 옮기지 않아도 고른 카드의 이름을 다시 띄움")
 	# 카드에 포커스가 있어도 마우스로 띄운 스킬 설명은 F로 고정하고, 고정한 동안 카드의 이름이 끼어들지 않는다.
@@ -437,7 +493,7 @@ func _check_party_select_theme(title: TitleScreen) -> void:
 		select.open()
 		await process_frame
 		_check((select.heading.text == "Choose Characters") == (language == "en"), "파티 선택을 %s로 잼: %s" % [language, select.heading.text])
-		# 소개 글이 길면 스킬 그림의 둘째 줄이 카드 아래로 나간다.
+		# 영어 역할 이름이 길어 줄이 바뀌면 스킬 그림의 둘째 줄이 카드 아래로 나간다.
 		for card: Button in select.cards:
 			var content: Control = (card.find_child("Portrait", true, false) as Control).get_parent() as Control
 			_check(content.get_combined_minimum_size().y <= card.size.y and Rect2(Vector2.ZERO, card.size).encloses(content.get_rect()),
@@ -452,9 +508,23 @@ func _check_party_select_theme(title: TitleScreen) -> void:
 					_check(not tooltip.get_global_rect().intersects(covered.get_global_rect()),
 						"파티 선택 카드 설명이 %s 가리지 않음: %s %s %s" % [covered.name, language, size, card.name])
 				card.release_focus()
+				tooltip._input(moved)
+				var picture: Control = card.find_child("Portrait", true, false) as Control
+				picture.mouse_entered.emit()
+				await create_timer(0.6).timeout
+				_check(tooltip.is_active(picture) and tooltip.visible, "캐릭터 그림에 올리면 소개 글 표시: %s %s %s" % [language, size, card.name])
+				for covered: Control in [select.heading, select.hint, select.cancel_button, select.start_button]:
+					_check(not tooltip.get_global_rect().intersects(covered.get_global_rect()),
+						"소개 글이 %s 가리지 않음: %s %s %s" % [covered.name, language, size, card.name])
+				picture.mouse_exited.emit()
+				tooltip._input(pressed_key)
 	TranslationServer.set_locale(locale)
 	select.open()
 	await process_frame
+	await _click_center(select.cards[0].find_child("Portrait", true, false) as Control)
+	_check(select.cards[0].button_pressed, "캐릭터 그림을 눌러도 카드를 고름")
+	await _click_center(select.cards[0].find_child("Portrait", true, false) as Control)
+	_check(not select.cards[0].button_pressed, "캐릭터 그림을 다시 누르면 해제")
 	var skill_icon: Control = select.cards[0].find_child("Skill_*", true, false) as Control
 	_check(skill_icon != null, "파티 선택 카드에 스킬 아이콘 존재")
 	if skill_icon != null:
@@ -563,8 +633,7 @@ func _check_font_audit(screen: Control, screen_name: String) -> void:
 		_check(font != null and (digits or font.resource_path == look[0]),
 			"%s: 종류에 맞는 글꼴: %s (%s)" % [screen_name, _node_path(screen, control), _snippet(control)])
 		var size: int = control.get_theme_font_size("normal_font_size" if control is RichTextLabel else "font_size")
-		var exempt: bool = control.name == "StartBattle" or control.name == "Outcome" \
-			or (screen_name == "정비" and control == (screen as CombatPreparation).title_label) \
+		var exempt: bool = control.name == "StartBattle" \
 			or screen.has_node("Skills") and screen.get_node("Skills").is_ancestor_of(control)
 		if not exempt:
 			_check(size == look[1], "%s: 글자 크기 %d: %s (%s) %d" % [
@@ -628,7 +697,7 @@ func _check_shop_uniques(shop: ShopScreen, loot: CombatLoot, language: String) -
 	for kind: CombatUnit.Kind in [CombatUnit.Kind.WARRIOR, CombatUnit.Kind.ARCHER, CombatUnit.Kind.MAGE]:
 		var unit: CombatUnit = CombatUnit.new_ally(kind)
 		for id: String in loot.item_ids("weapon") + loot.item_ids("armor"):
-			if not loot.is_unique(id) and loot.can_equip(unit, id):
+			if not loot.is_unique(id) and loot.suits(unit, id):
 				unit.set(loot.definition(id)["kind"], HubItems.refined(loot, id))
 		allies.append(unit)
 	for left_out: CombatUnit in allies:
@@ -930,7 +999,7 @@ func _check_result_window(hud: Control) -> void:
 		var where: String = (hud.get("progress_label") as Label).text + ("" if outcome[1] else " · 1라운드")
 		_check((result.get_node("Panel/Contents/Stage") as Label).text == where
 			and not (hud.get("progress_label") as Label).text.is_empty(), "결과 창에 막과 스테이지 표시: %s" % outcome[0])
-		_check((result.get_node("Panel/Contents/Note") as Label).visible == (outcome[0] == "패배"), "런이 끝났다는 말은 패배에만: %s" % outcome[0])
+		_check((result.get_node("Panel/Contents/Note") as Label).visible == (outcome[0] == "패배"), "패배에만 다음에 어떻게 되는지 알림: %s" % outcome[0])
 		emblems[emblem.texture.resource_path] = true
 		colors[title.get_theme_color("font_color")] = true
 		for size: Vector2i in TEXT_WINDOWS:
@@ -938,7 +1007,7 @@ func _check_result_window(hud: Control) -> void:
 			await process_frame
 			await process_frame
 			_audit_text(result, size, "결과 창 " + outcome[0])
-			_check(panel.size == Vector2(200, 128 if outcome[0] == "패배" else 112), "까닭이 없으면 결과 창 크기가 그대로: %s %s" % [outcome[0], panel.size])
+			_check(panel.size == Vector2(200, 128 if outcome[0] == "패배" else 112), "까닭과 얻은 것이 없으면 결과 창 크기가 그대로: %s %s" % [outcome[0], panel.size])
 			var frame: Rect2 = panel.get_global_rect()
 			var art: Rect2 = emblem.get_global_rect()
 			_check(is_equal_approx(frame.get_center().x, art.get_center().x)

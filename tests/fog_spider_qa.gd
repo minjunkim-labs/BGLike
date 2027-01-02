@@ -174,7 +174,7 @@ func _two_zones_flow() -> void:
 			kept = false
 		after_two = after_two or entry[2] == 2
 	_check(kept, "두 건이 된 뒤 모든 거미 순서가 끝나면 독안개가 두 곳으로 유지됨")
-	var expired: Array[String] = log_lines.filter(func(l: String) -> bool: return "독안개 만료" in l)
+	var expired: Array[String] = log_lines.filter(func(l: String) -> bool: return "독안개 종료" in l)
 	_check(not expired.is_empty(), "시전한 장판은 거미의 순서가 돌며 만료됨: %s" % str(expired))
 	await create_timer(1.4).timeout
 
@@ -223,7 +223,7 @@ func _death_flow(resume: bool) -> Array:
 			expiry_rounds.append(turns.round_number)
 			previous = now
 	print("[FOG_SPIDER] %s 시전 라운드 %s → 소멸 라운드 %s" % [tag, str(cast_copy), str(expiry_rounds)])
-	print("[FOG_SPIDER] %s 만료 로그: %s" % [tag, str(log_lines.filter(func(l: String) -> bool: return "독안개 만료" in l))])
+	print("[FOG_SPIDER] %s 만료 로그: %s" % [tag, str(log_lines.filter(func(l: String) -> bool: return "독안개 종료" in l))])
 	_check(actions.fog_cast_count(spider) == 0 and actions.fog_cells(spider).is_empty(), "쓰러진 거미의 장판이 모두 사라짐")
 	var expected: Array[int] = [int(cast_copy[0]) + 4, int(cast_copy[1]) + 4]
 	_check(expiry_rounds == expected, "시전 라운드 %s로부터 네 번째 순서(라운드 %s)에 각각 소멸: %s"

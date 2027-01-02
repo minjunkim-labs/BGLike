@@ -1,48 +1,112 @@
 {
   "issue": "https://github.com/minjunkim-dev/BGLike/issues/519",
   "generator": {
-    "tool": "draw_dice.py",
-    "mode": "pixels placed by code from the briefs below; no generative image model and no input image",
-    "date": "2026-11-16",
+    "tool": "cut_dice_sheets.py, then draw_dice.py",
+    "mode": "cut_dice_sheets.py reads the two generated sheets into 48x48 bodies with a silhouette laid out on the pixel grid; draw_dice.py adds rings, stars, cracks, speed marks and numbers, tumbles the five dice the sheet does not show, and draws the badges",
+    "date": "2026-12-30",
+    "cut_command": "python3 -I scenes/combat/art/sources/dice/cut_dice_sheets.py scenes/combat/art/sources/dice/bodies",
     "command": "python3 scenes/combat/art/sources/dice/draw_dice.py scenes/combat/art/dice",
     "sheet_command": "python3 scenes/combat/art/sources/dice/draw_dice.py --sheet docs/design/combat/images/dice_states.png"
   },
+  "sheets": [
+    {
+      "file": "sheets/dice_rest.png",
+      "tool": "Codex CLI, built-in image generation",
+      "date": "2026-12-30",
+      "picked_from": "four sets drawn for this game: by code, by agy CLI (Nano Banana), by Codex and as 3D solids; the project owner picked this one on 2026-12-30",
+      "input_image": "not recorded",
+      "subject": "The six dice at rest without numbers on flat #FF00FF, d4 clay, d6 steel, d8 jade, d10 sapphire, d12 amethyst, d20 gold.",
+      "prompt": "not kept",
+      "model": "gpt-image, from the C2PA record inside the file; the exact version is unknown"
+    },
+    {
+      "file": "sheets/d20_roll.png",
+      "tool": "Codex CLI, built-in image generation",
+      "date": "2026-12-30",
+      "input_image": "sheets/dice_rest.png, as the reference for the gold d20",
+      "prompt": [
+        "Pixel art animation sheet: ONE yellow gold d20 die (an icosahedron) tumbling through the air, 4 frames in a strict grid of 2 columns and 2 rows, read left to right, top to bottom. One die centered in each equal cell, wide empty margins, nothing overlapping. The die has exactly the same size in all 4 frames and fills about 80 percent of the cell height.",
+        "It is the same die as the yellow gold d20 at the bottom right of the attached dice sheet: same gold material, same colors, same light face color #FFE59A, same chunky pixel size, same thick near-black outline (#090B0E), same shading and bevel highlights.",
+        "Each frame shows the solid turned about 30 degrees further around a tilted axis, so the triangle faces have moved to clearly different places and the outline changes a little:",
+        "Frame 1: one triangle face has just begun to turn away to the lower right.",
+        "Frame 2: an edge between two triangle faces points at the viewer, tilted diagonally.",
+        "Frame 3: a corner where five triangle faces meet points at the viewer, slightly off center.",
+        "Frame 4: a new large triangle face comes in from the upper left, tilted, not upright.",
+        "All faces are flat equilateral triangles of one correct icosahedron with straight edges. The light stays fixed at the upper left in every frame: faces turned to the upper left are bright, faces turned to the lower right are dark, 4 or 5 tones.",
+        "Absolutely no numbers, no letters, no pips, no symbols, no engraving. No motion lines, no speed streaks, no motion blur, no dust, no cast shadow, no sparkles, no glow, no text, no frame, no grid lines.",
+        "Crisp square pixels on one grid. No anti-aliasing, no blur, no smooth gradients, no dithering.",
+        "Background: one flat solid color #FF00FF everywhere outside the dice. Draw only the 4 gold d20 frames, nothing else from the reference sheet.",
+        "Canvas: 3:2 landscape if available, otherwise the widest landscape option."
+      ],
+      "model": "gpt-image, from the C2PA record inside the file; the exact version is unknown"
+    }
+  ],
   "spec": {
-    "canvas": [48, 48],
-    "display_scale": 0.5,
-    "logical_size": [24, 24],
-    "body_max": [36, 36],
-    "outline": "2 source px (1 logical px) of #090B0E, like the unit frames",
-    "band": "2 source px of the state color inside the outline",
-    "liquid_mask": "d{N}_liquid.png: white pixels of the glass inside the band; the runtime cuts it by height and multiplies the success or failure color",
-    "numbers": "none in the pictures; the runtime draws them beside the die (docs/design/combat/dice-presentation.md)",
+    "canvas": [
+      48,
+      48
+    ],
+    "badge_canvas": [
+      24,
+      24
+    ],
+    "display_scale": 1,
+    "logical_size": [
+      48,
+      48
+    ],
+    "outline": "1 px of #090B0E, like the unit frames",
+    "result_ring": "2 px of the result color outside the outline; the material stays the same",
+    "numbers": "the front facet is large enough to hold two digits whole; the runtime writes the rolled number there from digits.png (DiceArt.draw_number); only the badge has its number of faces and the absolute failure its cross in the picture",
     "light": "upper left",
     "filter": "nearest; no anti-aliasing",
     "palette": {
       "outline": "#090B0E",
-      "glass": "#1f2530 (CombatDiceRollView.DIE_FILL)",
-      "neutral": "#f2e9d8 (NEUTRAL_COLOR)",
-      "success": "#70c76d (CombatUnit.HEAL_COLOR)",
-      "failure": "#df6256 (CombatUnit.ENEMY_COLOR)",
-      "absolute": "#f4cf69 (ABSOLUTE_COLOR)",
-      "absolute_failure_body": "#4a2a5c with glass #1a1024 and a #b8923e crack"
+      "success": "#70C76D (CombatUnit.HEAL_COLOR)",
+      "failure": "#DF6256 (CombatUnit.ENEMY_COLOR)",
+      "absolute_success": "#F4CF69 (ABSOLUTE_COLOR)",
+      "absolute_failure": "#7A4A94 (SHARD_COLOR)",
+      "materials": "eight colors for each die: COLORS in cut_dice_sheets.py, the same as MATERIALS in draw_dice.py; DRAINED for the absolute failure"
     }
   },
-  "states": [
-    {"id": "rolling", "brief": "Original pixel-art die body, transparent background: neutral cream band, dark glass, no liquid, a ring of small spin-trail pixels around the body."},
-    {"id": "rolling_1", "brief": "Spin frame 1 of rolling (rolling_1..3 follow rolling as frame 0): same body, the trail marks turned 11.25 degrees further and the band highlight moved to the upper right. rolling_2 puts it lower right and rolling_3 lower left; the four frames close the 45 degree symmetry of the eight trail marks."},
-    {"id": "success", "brief": "Same body with a success-green band and dark glass. The liquid is added at runtime."},
-    {"id": "failure", "brief": "Same body with a failure-red band and dark glass. The liquid is added at runtime."},
-    {"id": "absolute_success", "brief": "Same body with a gold band, warm dark glass and short light rays above. The runtime fills it with success liquid."},
-    {"id": "absolute_failure", "brief": "Same body with a dark purple band, very dark glass, a gold crack line and a few shard pixels below. The runtime leaves a single row of failure liquid."}
+  "pictures": [
+    {
+      "id": "d{N}",
+      "brief": "The die at rest, cut from sheets/dice_rest.png."
+    },
+    {
+      "id": "d{N}_success, d{N}_failure",
+      "brief": "The same body with a green or red ring."
+    },
+    {
+      "id": "d{N}_absolute_success",
+      "brief": "The same body with a gold ring and small stars in the free corners."
+    },
+    {
+      "id": "d{N}_absolute_failure",
+      "brief": "The body drained to dark purple and cracked, with a purple ring, shards below where there is room and a cross in place of the number."
+    },
+    {
+      "id": "d{N}_rolling, d{N}_rolling_1..3",
+      "brief": "Four turns with six speed marks around them. The d20 is cut from sheets/d20_roll.png (the third frame is the first one flipped over the diagonal). The others are the real polyhedra, turned by code."
+    },
+    {
+      "id": "digits",
+      "brief": "80x11. The ten rolled digits, 9 px tall with two pixel strokes and a one pixel outline."
+    },
+    {
+      "id": "d{N}_badge",
+      "brief": "A small die with its number of faces."
+    }
   ],
   "shapes": {
-    "4": "triangle",
-    "6": "square with a top face line",
-    "8": "rhombus",
-    "10": "kite",
-    "12": "pentagon",
-    "20": "hexagon with a center triangle line"
+    "4": "tetrahedron, clay",
+    "6": "cube, steel",
+    "8": "octahedron, jade",
+    "10": "pentagonal trapezohedron, sapphire",
+    "12": "dodecahedron, amethyst",
+    "20": "icosahedron, gold"
   },
-  "references": "Direction only: the #516 comment (issuecomment-6797626606) reference image summary and the way Baldur's Gate 3 shows a check die. No image or asset of either was an input or copied."
+  "unused": "d{N}_liquid.png are the glass masks of the 2026-11-16 pictures. The current scripts do not write them and the game does not load them.",
+  "references": "Direction only: the #516 comment (issuecomment-6797626606) reference image summary and the way Baldur's Gate 3 shows a check die. The scripts read no image or asset of either. Whether sheets/dice_rest.png had an input image was not recorded."
 }

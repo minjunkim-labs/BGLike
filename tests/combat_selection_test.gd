@@ -52,6 +52,7 @@ func _fixture() -> Fixture:
 
 
 func _run() -> void:
+	preload("res://tests/monster_baseline.gd").learn_all_skills()
 	_test_target_mode_classification()
 	_test_self_action_two_click()
 	_test_move_and_jump_preview_and_confirm()
@@ -165,7 +166,7 @@ func _test_target_unit_and_shove_preview() -> void:
 	f.selection.choose_action(warrior, f.actions, "shove")
 	f.selection.choose_unit(warrior, f.actions, enemy)
 	var shove_preview: CombatSelection.Preview = f.selection.build_preview(warrior, f.actions, f.units)
-	_check("밀려나는 쪽: 오른쪽 아래" in shove_preview.target_note and "밀칠 확률" in shove_preview.target_note,
+	_check("밀치는 방향: 오른쪽 아래" in shove_preview.target_note and "밀치기 확률" in shove_preview.target_note,
 		"밀치기 미리보기 안내에 방향과 확률이 담긴다: " + shove_preview.target_note)
 	# 밀려난 결과는 아군이 다칠 때만 경고다.
 	var fall_cell: Vector2i = f.actions.grid.push_destination(warrior.cell, enemy.cell)
@@ -190,7 +191,7 @@ func _test_target_unit_and_shove_preview() -> void:
 	f.actions.grid.pits = [fall_cell]
 	var boss_shove: CombatActionNote = f.selection._shove_note(warrior, f.actions, enemy)
 	var boss_charge: CombatActionNote = f.selection._steel_charge_note(warrior, f.actions, enemy)
-	_check(boss_shove.warnings == ["보스는 밀리지 않음"] and "보스는 밀리지 않음: 쓰러뜨려야 전진" in boss_charge.warnings
+	_check(boss_shove.warnings == ["보스는 밀리지 않음"] and "보스는 밀리지 않음: 쓰러뜨리면 전진" in boss_charge.warnings
 		and "낙사" not in boss_charge.facts, "보스 밀치기·강철 돌진 안내: %s %s" % [boss_shove.warnings, boss_charge.warnings])
 	f.actions.grid.pits = []
 
@@ -207,8 +208,9 @@ func _test_aim_and_facing_commands() -> void:
 	var face_first: CombatSelection.Command = f.selection.choose_facing(warrior, f.actions, face_cell)
 	_check(face_first.is_empty() and f.selection.preview_cell == face_cell, "휩쓸기 첫 좌클릭은 방향 미리보기")
 	var face_preview: CombatSelection.Preview = f.selection.build_preview(warrior, f.actions, f.units)
-	_check(f.units[2] in face_preview.previewed_units and "시계방향 명중률" in face_preview.target_note,
-		"휩쓸기 방향 미리보기에 대상과 명중률이 담긴다")
+	_check(f.units[2] in face_preview.previewed_units and face_preview.chances.keys() == f.actions.sweep_targets(warrior, face_cell)
+		and "대상 %d명" % face_preview.chances.size() in face_preview.target_note,
+		"휩쓸기 방향 미리보기에 맞을 적의 수와 적마다의 명중률이 담긴다: " + face_preview.target_note)
 	var face_second: CombatSelection.Command = f.selection.choose_facing(warrior, f.actions, face_cell)
 	_check(face_second.kind == CombatSelection.Command.Kind.FACING and face_second.action == "sweep"
 		and face_second.cell == face_cell, "휩쓸기 재좌클릭은 FACING 명령 반환")
@@ -250,8 +252,8 @@ func _test_whistle_hover_and_lock() -> void:
 	for unit: CombatUnit in f.units:
 		if not unit.is_ally and (nearest == null or archer.cell.distance_squared_to(unit.cell) < archer.cell.distance_squared_to(nearest.cell)):
 			nearest = unit
-	_check(idle.aim_line == nearest.cell and idle.action_range_cells == f.actions.grid.band_cells(archer.cell, nearest.cell)
-		and f.selection.preview_cell == Vector2i(-1, -1) and "방향만 정함" in idle.target_note,
+	_check(idle.action_range_cells == f.actions.grid.band_cells(archer.cell, nearest.cell)
+		and f.selection.preview_cell == Vector2i(-1, -1) and "쏠 방향" in idle.target_note,
 		"겨누기 전에는 가장 가까운 적 쪽의 띠를 보기로 보이고, 방향은 아직 고르지 않은 채다: " + idle.target_note)
 	# 궁수 (3, 6)에서 (9, 6)으로 겨누면 동쪽 세 줄이라 y 5~7, x 4~9의 18칸이다. (7, 6)의 적만 걸리고 (4, 4)의 적은 벗어난다.
 	var east: Vector2i = Vector2i(9, 6)
@@ -261,26 +263,26 @@ func _test_whistle_hover_and_lock() -> void:
 			east_band.append(Vector2i(x, y))
 	_check(f.selection.set_hover_cell(east, f.actions), "효시를 겨누는 중에는 빈 칸 호버도 갱신이 필요하다고 알린다")
 	var hover: CombatSelection.Preview = f.selection.build_preview(archer, f.actions, f.units)
-	_check(f.selection.preview_cell == Vector2i(-1, -1) and hover.aim_line == east and hover.action_range_cells == east_band,
-		"먼 칸에 올리기만 해도 겨눈 선과 띠를 보인다: %s" % str(hover.action_range_cells))
-	_check("맞을 적 1명" in hover.target_note and "방향만 정함" in hover.target_note
+	_check(f.selection.preview_cell == Vector2i(-1, -1) and hover.action_range_cells == east_band,
+		"먼 칸에 올리기만 해도 띠를 보인다: %s" % str(hover.action_range_cells))
+	_check("대상 1명" in hover.target_note and "쏠 방향" in hover.target_note
 		and hover.previewed_units == [f.units[3]], "호버 안내에 띠에 걸리는 적 수가 담긴다: " + hover.target_note)
 	# (4, 4)는 방향 (1, -2)다. 두 적 가운데 그 칸의 적만 걸린다.
 	f.selection.set_hover_cell(Vector2i(4, 4), f.actions)
 	hover = f.selection.build_preview(archer, f.actions, f.units)
-	_check(hover.aim_line == Vector2i(4, 4) and hover.previewed_units == [f.units[2]] and "맞을 적 1명" in hover.target_note,
+	_check(hover.previewed_units == [f.units[2]] and "대상 1명" in hover.target_note,
 		"8방향이 아닌 각도로도 겨눈다: " + hover.target_note)
 	f.selection.set_hover_cell(Vector2i(0, 0), f.actions)
 	hover = f.selection.build_preview(archer, f.actions, f.units)
-	_check("맞을 적 0명" in hover.target_note and not hover.action_range_cells.is_empty(), "적이 없는 쪽은 0명으로 알린다: " + hover.target_note)
+	_check("대상 0명" in hover.target_note and not hover.action_range_cells.is_empty(), "적이 없는 쪽은 0명으로 알린다: " + hover.target_note)
 	f.selection.set_hover_cell(archer.cell, f.actions)
 	hover = f.selection.build_preview(archer, f.actions, f.units)
-	_check(hover.aim_line == Vector2i(-1, -1) and hover.action_range_cells.is_empty(), "궁수 자신의 칸은 방향이 되지 않는다")
+	_check(hover.action_range_cells.is_empty(), "궁수 자신의 칸은 방향이 되지 않는다")
 	f.selection.set_hover_cell(east, f.actions)
 	_check(f.selection.choose_facing(archer, f.actions, east).is_empty() and f.selection.preview_cell == east, "첫 좌클릭은 방향만 고정한다")
 	_check(not f.selection.set_hover_cell(Vector2i(4, 4), f.actions), "고정한 뒤의 호버는 갱신을 부르지 않는다")
 	var locked: CombatSelection.Preview = f.selection.build_preview(archer, f.actions, f.units)
-	_check(locked.aim_line == east and locked.action_range_cells == east_band and locked.previewed_units == [f.units[3]],
+	_check(locked.action_range_cells == east_band and locked.previewed_units == [f.units[3]],
 		"고정한 뒤에는 마우스를 옮겨도 방향이 그대로다")
 	var command: CombatSelection.Command = f.selection.choose_facing(archer, f.actions, east)
 	_check(command.kind == CombatSelection.Command.Kind.FACING and command.action == "whistle" and command.cell == east,
@@ -494,12 +496,12 @@ func _test_note_view() -> void:
 	var view: CombatActionNoteView = CombatActionNoteView.new()
 	root.add_child(view)
 	_check(view.text.is_empty() and view.get_child(0).get_child_count() == 0, "처음에는 빈 안내")
-	var note: CombatActionNote = CombatActionNote.of("firework_arrow").head("민첩 내성 성공률").fact("새끼 거미 25.0%").warn("아군도 맞음").confirm("쏘기")
+	var note: CombatActionNote = CombatActionNote.of("firework_arrow").head("민첩 내성 성공률").fact("새끼 거미 25%").warn("아군도 맞음").confirm("쏘기")
 	view.show_note(note)
-	_check(view.text == "폭죽 화살\n민첩 내성 성공률\n새끼 거미 25.0%\n아군도 맞음\n좌클릭 한 번 더: 쏘기", "평문은 한 줄에 하나: " + view.text)
+	_check(view.text == "폭죽 화살\n민첩 내성 성공률\n새끼 거미 25%\n아군도 맞음\n좌클릭 한 번 더: 쏘기", "평문은 한 줄에 하나: " + view.text)
 	var rows: Array[Node] = view.get_child(0).get_children()
 	_check(rows.size() == 5 and rows[0].get_child(0) is TextureRect and (rows[1] as Label).theme_type_variation == &"NoteLabel"
-		and "[b]25.0%[/b]" in (rows[2] as RichTextLabel).text.replace(HoverTooltip.WORD_JOINER, "")
+		and "[b]25%[/b]" in (rows[2] as RichTextLabel).text.replace(HoverTooltip.WORD_JOINER, "")
 		and rows[3].get_child(0) is UiType.Glyph and rows[4].get_child(0) is UiType.Glyph, "이름·수치 이름·수치·경고·누를 것을 다르게 보임")
 	view.show_note(note)
 	_check(view.get_child(0).get_children() == rows, "같은 안내는 다시 만들지 않음")
@@ -507,8 +509,8 @@ func _test_note_view() -> void:
 	_check(view.text.is_empty(), "비우면 보일 글이 없음")
 	view.show_note(note)
 	_check(view.get_child(0).get_children() == rows and not view.text.is_empty(), "HUD가 비웠다가 다시 넣은 같은 안내도 다시 만들지 않음")
-	view.show_note(CombatActionNote.of("jump").pick("착지할 칸"))
-	_check(view.text == "점프\n좌클릭 착지할 칸" and view.get_child(0).get_child_count() == 2, "다른 안내로 바뀜: " + view.text)
+	view.show_note(CombatActionNote.of("jump").pick("점프할 칸"))
+	_check(view.text == "점프\n좌클릭 점프할 칸" and view.get_child(0).get_child_count() == 2, "다른 안내로 바뀜: " + view.text)
 	view.text = ""
 	_check(view.text.is_empty(), "글을 비우면 HUD가 칸을 숨길 수 있음")
 	view.free()

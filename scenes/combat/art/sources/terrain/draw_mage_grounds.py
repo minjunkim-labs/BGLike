@@ -1,10 +1,12 @@
 #!/usr/bin/env python3
-"""Draw the mage's ground art: the antlion pit (docs/design/pixel-art.md, 마법사 바닥).
+"""Draw the mage's ground art: the antlion pit and the sandstorm (docs/design/pixel-art.md, 마법사 바닥).
 
 Usage: python3 scenes/combat/art/sources/terrain/draw_mage_grounds.py <terrain-directory>
 Writes into <terrain-directory>:
 - antlion_pit.png (576x32): one 3x3 sand funnel with mandibles, cut into nine 64x32 cell diamonds.
   Column = (row of the cell in the 3x3) * 3 + (column of the cell in the 3x3).
+- sandstorm.png (576x256): sand streaks blowing round the same 3x3. Same columns; four rows are the frames of one loop.
+  Rows 0-3 also cover the ground with loose sand. Rows 4-7 are only the streaks and the rim, for cells that already hold a pit.
 
 Standard library only (reuses write_png from make_act_terrain.py), so the same command writes the same bytes.
 Every colour is a master palette colour (palettes/master_palette.hex) and every pixel is fully opaque or transparent.
@@ -28,6 +30,10 @@ JAW_TEETH = ((0.40, 11), (0.58, 11), (0.74, 8))  # 안쪽 이빨 (곡선 위의 
 JAW_ORIGIN = (96, 52)
 PIT_WIDTH, PIT_HEIGHT = 192, 96
 CELL_WIDTH, CELL_HEIGHT = 64, 32
+GUSTS = ("533D29", "B07848", "C88E6A", "EDC39C", "F2E9D8")  # 그림자, 꼬리에서 머리까지
+DUST = ("6E5638", "8A5C38", "C88E6A")
+GUST_FRAMES = 4
+GUST_RINGS = 9
 RIM = 1.42  # 깔때기의 반지름. 단 네 개가 이 안에서 구멍까지 내려간다.
 STEPS = 4
 
@@ -137,9 +143,63 @@ def draw_jaws(pit):
     pit.update({at: colour for at, colour in colours.items() if pit.get(at)})
 
 
+def gust_place(x, y):
+    """(ring, place inside the ring 0..1, turn 0..1, margin to the 3x3 edge) of one pixel. The rings are rounded squares on the ground."""
+    sx, sy = x + 0.5 - PIT_WIDTH / 2, y + 0.5 - PIT_HEIGHT / 2
+    u, v = sx / 64 + sy / 32, sy / 32 - sx / 64
+    reach = max(abs(u), abs(v))
+    radius = (0.62 * reach + 0.38 * math.hypot(u, v) / 1.15) / 1.5 * GUST_RINGS
+    return int(radius), radius % 1, math.atan2(v, u) / math.tau % 1, 1.5 - reach
+
+
+def loose_sand(x, y):
+    """Colour of the sand lying on the ground, or None where the ground shows through. The edge of the 3x3 is a denser rim."""
+    margin = gust_place(x, y)[3]
+    if margin < 0.04:
+        return None
+    drift = smooth_noise(x / 9, y / 5, 14)
+    if margin < 0.12:
+        return DUST[2] if noise(x // 2, y, 15) < 0.8 else DUST[1]
+    if (x // 2 + y) % 2 and drift < 0.62:
+        return None
+    return DUST[0] if drift < 0.36 else DUST[1]
+
+
+def sandstorm(frame, over_pit):
+    """One frame: every ring carries a few arcs, brighter toward the head, and they move on by a quarter of their spacing."""
+    storm = {}
+    for y in range(PIT_HEIGHT):
+        for x in range(PIT_WIDTH):
+            ring, inside, turn, margin = gust_place(x, y)
+            if margin < 0.04 or ring == 0 or inside > 0.42:
+                continue
+            arcs = 2 + ring // 3
+            place = (turn * arcs + noise(ring, 5, 11) - frame / GUST_FRAMES) % 1
+            long = 0.40 + 0.22 * noise(ring, 8, 12)
+            if place < long:
+                along = place / long
+                if along < 0.25 and noise(x // 2, y, 21) < 0.45:
+                    continue
+                storm[x, y] = GUSTS[1 + min(3, int(along * 4))]
+            elif noise(x, y, 31 + frame) > 0.985:
+                storm[x, y] = GUSTS[2]
+    for x, y in list(storm):
+        below = (x, y + 1)
+        if below not in storm and y + 1 < PIT_HEIGHT and gust_place(*below)[3] >= 0.04:
+            storm[below] = GUSTS[0]
+    ground = {(x, y): loose_sand(x, y) for y in range(PIT_HEIGHT) for x in range(PIT_WIDTH)
+              if not over_pit or gust_place(x, y)[3] < 0.12}
+    return {**{at: colour for at, colour in ground.items() if colour}, **storm}
+
+
 def antlion_pit():
     pit = {(x, y): sand_colour(x, y) for y in range(PIT_HEIGHT) for x in range(PIT_WIDTH)}
     draw_jaws(pit)
+    return cut_cells(pit)
+
+
+def cut_cells(picture):
+    """The 3x3 picture cut into nine cell diamonds side by side."""
     rows = [[(0, 0, 0, 0)] * (CELL_WIDTH * 9) for _ in range(CELL_HEIGHT)]
     for cell_y in range(3):
         for cell_x in range(3):
@@ -148,7 +208,7 @@ def antlion_pit():
             for y in range(CELL_HEIGHT):
                 for x in range(CELL_WIDTH):
                     inside = abs(x + 0.5 - 32) / 32 + abs(y + 0.5 - 16) / 16 <= 1
-                    colour = pit.get((left + x, top + y))
+                    colour = picture.get((left + x, top + y))
                     if inside and colour:
                         rows[y][(cell_y * 3 + cell_x) * CELL_WIDTH + x] = rgb(colour) + (255,)
     return rows
@@ -163,6 +223,8 @@ def main():
         raise SystemExit(__doc__)
     output = Path(sys.argv[1])
     write(output / "antlion_pit.png", antlion_pit())
+    write(output / "sandstorm.png", [row for over_pit in (False, True) for frame in range(GUST_FRAMES)
+                                       for row in cut_cells(sandstorm(frame, over_pit))])
 
 
 if __name__ == "__main__":

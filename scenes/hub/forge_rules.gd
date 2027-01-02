@@ -7,8 +7,8 @@ const STONE_COST: int = 3
 const GOLD_COST: int = 20
 const UNIQUE_STONES: int = 8
 const ACT_STONES: Array[int] = [2, 3, 4]
-## 일반 눈의 총점. 총점 n을 받는 가장 높은 눈이다(1~3은 0점, 4~5는 1점, …). 마지막보다 높은 눈은 모두 6점이다.
-const TOTAL_TOP_FACES: Array[int] = [3, 5, 8, 10, 13, 15, 17]
+## 총점 n을 받는 가장 높은 눈(1~3은 0점, 4~5는 1점, …). 마지막보다 높은 눈, 곧 16 이상은 모두 6점이다.
+const TOTAL_TOP_FACES: Array[int] = [3, 5, 8, 10, 13, 15]
 
 
 ## 확정한 굴림 하나. 장비는 부서졌거나(broken) 새 강화를 받을지 고르기를 기다린다.
@@ -26,12 +26,22 @@ class Roll extends RefCounted:
 
 ## 굴리기 전에 보이는 주사위 하나의 결과.
 class Odds extends RefCounted:
-	## 1부터 sides까지 면마다의 총점. 절대실패는 -1, 절대성공은 ABSOLUTE다.
-	const ABSOLUTE: int = 99
-	var faces: Array[int] = []
+	var sides: int
+	## 절대성공이 되는 면의 수.
+	var absolutes: int
 	var break_chance: float = 0.0
-	## 부서지면 0점으로 세고, 고정한 수치는 빼고 더한 강화 점수의 평균.
-	var average: float = 0.0
+	## 부서지지 않았을 때, 고정하지 않은 수치가 받는 강화의 합마다 확률. break_chance와 더하면 1이다.
+	var gains: Dictionary[int, float] = {}
+
+	## 고정하지 않은 수치의 강화가 지금 합 now보다 커질 확률.
+	func better_chance(now: int) -> float:
+		var chance: float = 0.0
+		for gain: int in gains:
+			chance += gains[gain] if gain > now else 0.0
+		return chance
+
+	func _add_gain(gain: int, chance: float) -> void:
+		gains[gain] = gains.get(gain, 0.0) + chance
 
 
 ## 굴림을 마치고 고르기를 기다리는 결과 `{place, index, enhance}`. 비용은 이미 냈다. 저장에 들어가 불러와도 같은 결과가 남는다.
@@ -168,21 +178,25 @@ func dismantle(place: String, index: int) -> int:
 ## 절대성공이 absolutes면인 sides 주사위로 수치 stat_count개 가운데 open_count개를 굴릴 때의 결과.
 static func odds(sides: int, stat_count: int, open_count: int, absolutes: int = 0) -> Odds:
 	var result: Odds = Odds.new()
-	var sum: float = 0.0
+	result.sides = sides
+	result.absolutes = absolutes
 	for face: int in range(1, sides + 1):
 		var kind: CombatChecks.Face = CombatChecks.face_kind(sides, face, absolutes)
 		if kind == CombatChecks.Face.ABSOLUTE_FAILURE:
-			result.faces.append(-1)
 			result.break_chance += 1.0 / sides
 		elif kind == CombatChecks.Face.ABSOLUTE_SUCCESS:
-			result.faces.append(Odds.ABSOLUTE)
 			# 모두 +3이고, 무작위 한 수치의 +1은 고정한 수치가 뽑히면 사라진다.
-			sum += open_count * CombatLoot.ENHANCE_LIMIT + float(open_count) / stat_count
+			var bonus: float = float(open_count) / stat_count
+			result._add_gain(open_count * CombatLoot.ENHANCE_LIMIT + 1, bonus / sides)
+			if bonus < 1.0:
+				result._add_gain(open_count * CombatLoot.ENHANCE_LIMIT, (1.0 - bonus) / sides)
 		else:
 			var total: int = total_of(CombatChecks.face_value(sides, face))
-			result.faces.append(total)
-			sum += _average_kept(total, stat_count, open_count)
-	result.average = sum / sides
+			# 첫째가 0~총점을 고르게 받고 둘째가 나머지를 받는다. 수치가 하나면 모두 첫째의 몫이다.
+			var splits: int = 1 if stat_count == 1 else total + 1
+			for rest: int in range(splits):
+				var kept: int = mini(total - rest, CombatLoot.ENHANCE_LIMIT) + (mini(rest, CombatLoot.ENHANCE_LIMIT) if open_count > 1 else 0)
+				result._add_gain(kept, 1.0 / sides / splits)
 	return result
 
 
@@ -191,17 +205,7 @@ static func total_of(value: int) -> int:
 	for total: int in range(TOTAL_TOP_FACES.size()):
 		if value <= TOTAL_TOP_FACES[total]:
 			return total
-	return TOTAL_TOP_FACES.size() - 1
-
-
-static func _average_kept(total: int, stat_count: int, open_count: int) -> float:
-	if stat_count == 1:
-		return minf(total, CombatLoot.ENHANCE_LIMIT)
-	# 첫째가 0~총점을 고르게 받으므로 두 수치의 몫은 같은 분포다. 하나를 고정하면 나머지 하나의 평균만 남는다.
-	var kept: float = 0.0
-	for share: int in range(total + 1):
-		kept += mini(share, CombatLoot.ENHANCE_LIMIT)
-	return kept / (total + 1) * open_count
+	return TOTAL_TOP_FACES.size()
 
 
 func _new_enhancement(item: Dictionary, stats: Array[String], held: Array[String], roll: Roll) -> Dictionary:
@@ -242,7 +246,7 @@ func _remove(place: String, index: int) -> void:
 		_replace(place, index, {})
 
 
-## 착용 중인 장비는 유닛의 설정자를 지나 잃은 HP와 마법 슬롯을 지킨다.
+## 착용 중인 장비는 유닛의 설정자를 지나 잃은 HP를 지킨다.
 func _replace(place: String, index: int, item: Dictionary) -> void:
 	match place:
 		"weapon":

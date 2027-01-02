@@ -46,11 +46,11 @@ static func arrange_turns(turns: CombatTurns, units: Array[CombatUnit], desired:
 	turns.turn_started.emit(ordered[0])
 
 
-## 명중굴림의 면 수: 굴리는 유닛의 공격 능력치 주사위. 유리/불리면 count 2다 (#387).
-static func attack_sides(attacker: CombatUnit, count: int = 1) -> Array[int]:
+## 명중굴림의 면 수: 동작의 명중 능력치 주사위. 유리/불리면 count 2다 (#387).
+static func attack_sides(attacker: CombatUnit, count: int = 1, action: String = "attack") -> Array[int]:
 	var sides: Array[int] = []
 	sides.resize(count)
-	sides.fill(attacker.get_ability_sides(attacker.get_attack_ability()))
+	sides.fill(attacker.get_ability_sides(CombatActionRules.hit_ability(attacker, action)))
 	return sides
 
 
@@ -94,6 +94,7 @@ func chance() -> float:
 		if not _seeded:
 			_mismatches.append("확률 준비값 부족")
 		return super()
+	rolls += 1
 	var value: float = _chances.pop_front()
 	if value < 0.0 or value >= 1.0:
 		_mismatches.append("확률 %s은 0 이상 1 미만 밖" % value)
@@ -105,6 +106,7 @@ func roll_between(low: int, high: int) -> int:
 		if not _seeded:
 			_mismatches.append("준비값 부족 d%d" % high)
 		return super(low, high)
+	rolls += 1
 	var value: int = _values.pop_front()
 	var expected_high: int = _sides.pop_front() if not _sides.is_empty() else high
 	if expected_high != high:

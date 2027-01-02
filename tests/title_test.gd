@@ -96,8 +96,8 @@ func _run() -> void:
 	await _tap(_action("ui_accept"))
 	_check(title.party_select.visible, "새 게임은 캐릭터 선택 화면을 엶")
 	var firework: Control = title.party_select.find_child("Skill_firework_arrow", true, false) as Control
-	_check(firework != null and "주사위 레벨과 솜씨 보너스" in firework.tooltip_text and "%" not in firework.tooltip_text,
-		"캐릭터 선택의 폭죽 화살은 수치 자리표시자 없이 피해 보정 원칙을 표시")
+	_check(firework != null and "아군과 자신도 맞습니다" in firework.tooltip_text and "%" not in firework.tooltip_text,
+		"캐릭터 선택의 폭죽 화살은 수치 자리표시자 없이 효과를 표시")
 	title.party_select.cards[0].button_pressed = true
 	title.party_select.cards[1].button_pressed = true
 	title.party_select.start_button.pressed.emit()
@@ -348,9 +348,18 @@ func _check_settings(title: TitleScreen) -> void:
 		and not GameSettings.shake_enabled, "Enter로 화면 흔들림을 끄고 파일에 쓰고 적용")
 	await _tap(_action("ui_down"))
 	_check(settings.end_turn_box.has_focus() and settings.end_turn_box.button_pressed, "아래로 턴 종료 확인 칸, 처음은 켬")
+	for state: String in ["hover", "hover_pressed"]:
+		_check(settings.end_turn_box.get_theme_stylebox(state) is StyleBoxTexture
+			and settings.end_turn_box.get_theme_stylebox(state).get_minimum_size() == settings.end_turn_box.get_theme_stylebox("normal").get_minimum_size(),
+			"켜고 끄는 칸에 마우스를 올리면 바탕이 보이고 글자는 움직이지 않음: %s" % state)
 	await _tap(_action("ui_accept"))
 	_check(not settings.end_turn_box.button_pressed and not GameSettings.end_turn_check()
 		and not GameSettings.end_turn_check_enabled, "Enter로 턴 종료 확인을 끄고 파일에 쓰고 적용")
+	await _tap(_action("ui_down"))
+	_check(settings.tutorial_box.has_focus() and settings.tutorial_box.button_pressed, "아래로 튜토리얼 칸, 처음은 켬")
+	await _tap(_action("ui_accept"))
+	_check(not settings.tutorial_box.button_pressed and not GameSettings.tutorial() and not GameSettings.tutorial_enabled,
+		"Enter로 튜토리얼을 끄고 파일에 쓰고 적용")
 	await _tap(_action("ui_down"))
 	await _tap(_action("ui_down"))
 	_check(settings.back_button.has_focus(), "아래로 뒤로 버튼, 끝에서 멈춤")
@@ -361,7 +370,7 @@ func _check_settings(title: TitleScreen) -> void:
 	await _tap(_action("ui_accept"))
 	_check(settings.visible and settings.volume_slider.value == 10 and settings.fullscreen_box.button_pressed
 		and not settings.fill_box.button_pressed and not settings.shake_box.button_pressed
-		and not settings.end_turn_box.button_pressed, "다시 열면 저장한 값")
+		and not settings.end_turn_box.button_pressed and not settings.tutorial_box.button_pressed, "다시 열면 저장한 값")
 	_check(settings.bgm_slider.value == 70 and settings.sfx_slider.value == 10
 		and settings.bgm_label.text == "70%" and settings.sfx_label.text == "10%", "다시 열면 저장한 배경음·효과음 음량")
 	await _tap(_action("ui_cancel"))
@@ -379,7 +388,7 @@ func _check_settings_panel(settings: SettingsScreen) -> void:
 				(settings.find_child(name) as Control).get_global_rect()), "패널이 %s를 감쌈" % name)
 		_check(settings.get_global_rect().encloses(panel.get_global_rect()), "패널이 화면 안")
 	var order: Array[Control] = [settings.volume_slider, settings.bgm_slider, settings.sfx_slider,
-		settings.fullscreen_box, settings.fill_box, settings.shake_box, settings.end_turn_box, settings.language_button, settings.back_button]
+		settings.fullscreen_box, settings.fill_box, settings.shake_box, settings.end_turn_box, settings.tutorial_box, settings.language_button, settings.back_button]
 	for index: int in range(1, order.size()):
 		_check(order[index - 1].get_node(order[index - 1].focus_neighbor_bottom) == order[index]
 			and order[index].get_node(order[index].focus_neighbor_top) == order[index - 1],
@@ -410,9 +419,9 @@ func _check_language() -> void:
 	_check(GameSettings.language() == "ko", "모르는 언어가 저장돼 있으면 무시")
 	settings.open()
 	_check(settings.language_button.visible and settings.language_button.text == "한국어", "번역이 둘이면 언어 칸이 나오고 지금 언어를 보임")
-	settings.end_turn_box.grab_focus()
+	settings.tutorial_box.grab_focus()
 	await _tap(_action("ui_down"))
-	_check(settings.language_button.has_focus(), "턴 종료 확인 아래가 언어 칸")
+	_check(settings.language_button.has_focus(), "튜토리얼 아래가 언어 칸")
 	settings.volume_slider.value = 0
 	await _tap(_action("ui_accept"))
 	var barbarian: String = "풋내기 야만인"
@@ -442,7 +451,7 @@ func _check_language() -> void:
 	root.add_child(paused.get_parent())
 	paused.open()
 	_check(paused.language_button.visible and paused.language_button.disabled and not paused.language_button.tooltip_text.is_empty()
-		and paused.end_turn_box.get_node(paused.end_turn_box.focus_neighbor_bottom) == paused.back_button,
+		and paused.tutorial_box.get_node(paused.tutorial_box.focus_neighbor_bottom) == paused.back_button,
 		"일시정지 메뉴에서는 언어를 바꿀 수 없고 이유를 보임")
 	paused.get_parent().queue_free()
 	settings.language_button.grab_focus()
@@ -598,10 +607,12 @@ func _check_debug_entry() -> void:
 	title.queue_free()
 	await process_frame
 	# 세 직업의 모든 조합을 막마다 하나씩 연다. 카드 번호는 직업 목록 순서다.
+	GameSettings.set_tutorial(false)
 	for run: Array in [[0, [0, 1]], [4, [0, 2]], [8, [1, 2]]]:
 		await _check_debug_run(run[0], run[1], before)
 	for item: int in range(10, 16):
 		await _check_debug_facility(item, before)
+	GameSettings.set_tutorial(true)
 	await _check_new_game_after_debug_cancel()
 	GameSave.delete()
 	TitleScreen.debug_entry = original
@@ -649,11 +660,21 @@ func _check_debug_run(stage_index: int, picks: Array, before: PackedByteArray) -
 	_check(battle.get("waiting_for_start"), "%s: 정비 중에는 전투를 시작하지 않음" % place)
 	# 낄 수 있는 유니크를 칸마다 차례로 낀다. 못 끼는 직업의 버튼은 꺼져 있다.
 	for index: int in range(party.size()):
+		# 받은 강화를 제 유니크에 쓴 것처럼, 필요한 주사위까지 키운다.
+		var growth: CombatGrowth = party[index].growth
+		var kept: Array[int] = [growth.die_upgrades, growth.skill_points]
+		growth.earn(8)
+		for item: Dictionary in loot.bag.filter(func(each: Dictionary) -> bool: return loot.suits(party[index], each)):
+			var check: CombatLoot.WearCheck = loot.wear_check(party[index], item)
+			while party[index].get_ability_sides(check.ability) < check.needed_sides and party[index].upgrade_die(check.ability):
+				pass
+		growth.die_upgrades = kept[0]
+		growth.skill_points = kept[1]
 		for id: String in unique_ids:
 			var at: int = loot.bag.find_custom(func(item: Dictionary) -> bool: return item["id"] == id)
 			if at < 0:
 				continue
-			var wearable: bool = loot.can_equip(party[index], id)
+			var wearable: bool = loot.can_equip(party[index], loot.bag[at])
 			prep.select_cell("bag", at)
 			var button: Button = prep.find_child("Ally%d" % index, true, false) as Button
 			_check(button != null and button.disabled != wearable, "%s: %s 장착 버튼은 착용 조건대로" % [place, id])
@@ -668,13 +689,19 @@ func _check_debug_run(stage_index: int, picks: Array, before: PackedByteArray) -
 	space.keycode = KEY_SPACE
 	space.physical_keycode = KEY_SPACE
 	await _tap(space)
+	# 테스트 진입은 깬 스테이지만큼 강화와 포인트를 주므로, 쓰지 않고 마치면 먼저 묻는다(#1223).
+	var left: int = prep.state.units_with_leftovers().size()
+	_check(left == (party.size() if stage_index > 0 else 0) and prep.discard_dialog.visible == (left > 0)
+		and prep.confirmation_rows.get_child_count() == left, "%s: 남은 강화와 포인트를 알림" % place)
+	prep.discard_dialog.confirmed.emit()
+	await process_frame
 	_check(not prep.visible and hud.visible and battle.get("waiting_for_start") and hud.start_button.has_focus()
 		and progress.stage_index == stage_index
 		and (hud.get_node("Progress") as Label).text == "%d막 · %d스테이지" % [act, progress.stage_in_act()],
 		"%s: 정비를 마치면 같은 스테이지의 전투 준비" % place)
 	_check(party.map(func(unit: CombatUnit) -> Array: return [unit.weapon, unit.armor]) == gear, "%s: 낀 장비를 유지" % place)
 	for unit: CombatUnit in party:
-		_check(unit.hit_points == unit.get_max_hit_points() and unit.spell_slots == CombatActionRules.max_spell_slots(unit)
+		_check(unit.hit_points == unit.get_max_hit_points() and unit.spell_slots == CombatActionRules.SPELL_SLOTS
 			and unit.movement_left == unit.get_movement(), "%s: 낀 장비의 HP·마법 슬롯·이동으로 시작" % place)
 	hud.start_button.pressed.emit()
 	for frame: int in range(5):
@@ -721,6 +748,7 @@ func _check_debug_facility(item: int, before: PackedByteArray) -> void:
 	await process_frame
 	_check(battle.get("hub_screen") == null and prep.visible and prep.continue_button.text == "전투 준비", "%s: 나가면 정비" % place)
 	prep.continue_button.pressed.emit()
+	prep.discard_dialog.confirmed.emit()
 	await process_frame
 	_check(not prep.visible and hud.visible and battle.get("waiting_for_start") and progress.stage_index == entry[0],
 		"%s: 정비를 마치면 다음 막의 전투 준비" % place)
@@ -784,7 +812,10 @@ func _check_notices(title: TitleScreen) -> void:
 	for name: String in ["SrdNotice", "EngineLicense"]:
 		_check((notices.get_node(name) as Node).auto_translate_mode == Node.AUTO_TRANSLATE_MODE_DISABLED,
 			"법적 고지문 %s은 번역하지 않음" % name)
-	_check("Kenney" in (notices.get_node("Sound") as Label).text, "효과음 원본 표기")
+	var sounds: PackedStringArray = (notices.get_node("Sound") as Label).text.split("\n")
+	# 빠뜨린 소리는 "그 밖"으로 읽히므로, 그 줄이 AI여야 새 AI 소리를 자체 합성음으로 잘못 알리지 않는다.
+	_check("Kenney" in sounds[0] and "그 밖의 효과음" in sounds[-1] and "AI" in sounds[-1]
+		and not "자체 합성음" in sounds[-1], "효과음 원본 표기: 적지 않은 소리는 AI")
 	var music: String = (notices.get_node("Music") as Label).text
 	_check(notices.get_node("MusicHeading") != null and notices.get_node("MusicHeading").get_index() == notices.get_node("Sound").get_index() + 1
 		and notices.get_node("Music").get_index() == notices.get_node("MusicHeading").get_index() + 1, "배경음 절은 효과음 절 다음")

@@ -35,6 +35,10 @@ static var path: String = "user://settings.cfg"
 static var shake_enabled: bool = true
 ## 적용한 턴 종료 확인. apply()와 설정 칸, 확인 창의 다시 묻지 않기가 바꾸고, 파일 쓰기에 실패해도 이 값을 따른다.
 static var end_turn_check_enabled: bool = true
+## 적용한 튜토리얼 켜고 끄기. 끄면 단계 안내와 처음 만날 때의 안내가 모두 나오지 않는다.
+static var tutorial_enabled: bool = true
+## 튜토리얼을 켜거나 끄거나 처음부터 다시 볼 때마다 오른다. 열려 있는 화면이 이 값이 바뀐 것을 보고 안내를 다시 고른다.
+static var tutorial_revision: int = 0
 
 
 ## 저장한 값. 파일이 없거나 읽을 수 없거나 값의 타입이 fallback과 다르면 fallback이다.
@@ -97,13 +101,18 @@ static func mark_tutorial_seen(id: String) -> Error:
 	return write("tutorial_seen", seen)
 
 
-## `튜토리얼 다시 보기`를 눌러 두었는지. 진행 중인 판이 본 것을 계속 적으므로 지우는 일은 다음 1-1에 미룬다.
-static func tutorial_replay() -> bool:
-	return read("tutorial_replay", false)
+## 튜토리얼을 보일지. 처음은 켬이다.
+static func tutorial() -> bool:
+	return read("tutorial", true)
 
 
-static func request_tutorial_replay() -> Error:
-	return write("tutorial_replay", true)
+## 켜면 이미 본 안내도 처음부터 다시 보인다. 다 본 사람이 켜도 아무 일이 없으면 고장으로 읽힌다.
+static func set_tutorial(on: bool) -> void:
+	write("tutorial", on)
+	tutorial_enabled = on
+	if on:
+		reset_tutorial()
+	tutorial_revision += 1
 
 
 ## 1-1을 이긴 적이 있는지. 없으면 새 1-1이 첫 판용 배치다(#900). 안내를 다시 봐도 이 기록은 지우지 않는다.
@@ -116,13 +125,11 @@ static func mark_first_stage_won() -> Error:
 	return OK if read("first_stage_won", false) else write("first_stage_won", true)
 
 
-## 본 것을 모두 지우고 다시 보기 예약을 푼다.
+## 본 것을 모두 지운다.
 static func reset_tutorial() -> Error:
 	# 이긴 기록을 옮겨 적지 못하면 본 것도 지우지 않는다.
 	var error: Error = mark_first_stage_won() if first_stage_won() else OK
-	if error == OK:
-		error = write("tutorial_seen", PackedStringArray())
-	return error if error != OK else write("tutorial_replay", false)
+	return error if error != OK else write("tutorial_seen", PackedStringArray())
 
 
 ## 번역 파일이 등록된 언어. 하나뿐이면 설정 화면이 언어 칸을 숨긴다.
@@ -156,6 +163,7 @@ static func apply(window: Window) -> void:
 	apply_screen_fit(window, fill_screen())
 	shake_enabled = screen_shake()
 	end_turn_check_enabled = end_turn_check()
+	tutorial_enabled = tutorial()
 
 
 static func apply_volume(percent: int, bus: StringName = BUS_MASTER) -> void:

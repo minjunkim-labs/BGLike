@@ -37,10 +37,11 @@ static var _texts: LocalizedValue = LocalizedValue.new(func() -> Dictionary[Stri
 	"fog_spider": {"name": TranslationServer.tr("독안개 거미")},
 })
 
-## 아군 최대 HP 식의 직업 기본값(능력치 기획서 4-9).
+## 아군 최대 HP 식의 기본값(능력치 기획서 4-9). 건강 주사위의 면 수에 더한다.
 static var ally_base_hit_points: int = 10
+## 아군의 abilities는 시작 주사위다(능력치 기획서 6-1). 순서는 CombatUnit.Ability와 같다. 올린 만큼은 CombatGrowth가 더한다.
 static var ALLY_WARRIOR: Dictionary = {
-	"abilities": [20, 8, 6, 4, 8, 12],
+	"abilities": [8, 4, 4, 4, 6, 8],
 	"art_id": "warrior",
 	"attack_ability": CombatUnit.Ability.STRENGTH,
 	"is_ranged": false,
@@ -48,13 +49,15 @@ static var ALLY_WARRIOR: Dictionary = {
 	"attack_range": 1,
 	"movement": 3,
 	"extra_reward": false,
+	## 새 게임을 시작할 때 가진 스킬. 나머지는 정비에서 배운다(능력치 기획서 6-3). 순서와 강화는 skill_trees/의 직업별 파일에 있다.
+	"starting_skills": ["sweep", "holy_veil"],
 	"class_actions": [
 		"sweep", "cross_slash", "steel_charge", "holy_veil", "battle_cry",
 		"phalanx", "brawn", "counter"
 	]
 }
 static var ALLY_ARCHER: Dictionary = {
-	"abilities": [6, 12, 20, 6, 4, 8],
+	"abilities": [4, 8, 8, 4, 4, 6],
 	"art_id": "archer",
 	"attack_ability": CombatUnit.Ability.FINESSE,
 	"is_ranged": true,
@@ -64,6 +67,7 @@ static var ALLY_ARCHER: Dictionary = {
 	"attack_range": 4,
 	"movement": 4,
 	"extra_reward": false,
+	"starting_skills": ["aegisal", "firework_arrow"],
 	"class_actions": [
 		"aegisal", "bow_bash", "oil_throw", "trick_arrow",
 		"firework_arrow", "reflex", "whistle", "stealth"
@@ -72,7 +76,7 @@ static var ALLY_ARCHER: Dictionary = {
 ## 마법사(docs/design/characters/mage.md). 기본 공격 쐐기돌은 공용 "attack"을 갖지 않고 칸을 겨누는 곡사다(basic_attack).
 ## attack_range는 쐐기돌의 최대 사거리와 같아 기회 공격(사거리 1 전용)을 못 쓰게 한다. lob_effect는 곡사 투사체 그림 폴더다.
 static var ALLY_MAGE: Dictionary = {
-	"abilities": [4, 8, 10, 20, 8, 6],
+	"abilities": [4, 4, 6, 8, 6, 6],
 	"art_id": "mage",
 	"attack_ability": CombatUnit.Ability.INTELLIGENCE,
 	"is_ranged": true,
@@ -84,16 +88,18 @@ static var ALLY_MAGE: Dictionary = {
 	"lob_effect": "keystone",
 	## 쐐기돌이 떠나는 점. 오른쪽을 보는 그림(64px)에서 attack/002의 쐐기돌보다 조금 앞이다.
 	"lob_point": Vector2(58, 8),
-	# 두더지 발(mole_feet) 패시브: 개미지옥·기름 장판의 이동 제약을 받지 않는다(명중 불리는 받는다).
-	"class_actions": ["keystone", "rock_wall", "rock_wall_dismiss", "antlion", "stone_armor", "rock_sled", "stone_fairy", "mole_feet"]
+	"starting_skills": ["stone_armor", "rock_wall"],
+	"class_actions": ["keystone", "rock_wall", "antlion", "sandstorm", "two_wells", "crust_wave", "stone_armor", "rock_sled", "stone_fairy"]
 }
 ## 마법사가 부르는 소환수 돌멩이 요정(마법사 문서 「돌멩이 요정 (소환)」). 아군 편이지만 파티가 아니라서
-## 몬스터처럼 고정 수치를 쓰고 레벨·장비와 무관하다. 동작은 이동과 근접 기본 공격(과 공용 기회 공격)뿐이다.
-## 힘 d4 말고 다른 능력치는 기획이 정하지 않아 가장 작은 d4로 둔다(개발 결정, #955).
+## 몬스터처럼 고정 수치를 쓰고 장비와 무관하다. 동작은 이동과 근접 기본 공격(과 공용 기회 공격)이고, 공격이 절대성공이면 그 턴에 밀치기를 한 번 얻는다.
+## 명중은 힘 d12(절대성공 1면) 고정이고, 최대 HP와 피해는 부른 마법사의 솜씨와 지능이 정한다(CombatUnit.summoner). max_hit_points는 마법사와
+## 이어지기 전의 값이다. 힘 말고 다른 능력치는 기획이 정하지 않아 가장 작은 d4로 둔다(개발 결정, #955).
 static var STONE_FAIRY: Dictionary = {
-	"abilities": [4, 4, 4, 4, 4, 4], "defense_bonus": 0,
+	"abilities": [12, 4, 4, 4, 4, 4], "defense_bonus": 0,
+	"absolute_faces": {CombatUnit.Ability.STRENGTH: 1},
 	"art_id": "stone_fairy",
-	"max_hit_points": 10, "armor_class": 5,
+	"max_hit_points": 6, "armor_class": 3,
 	"attack_bonus": 0, "damage_bonus": 0, "attack_range": 1, "movement": 3,
 	"attack_ability": CombatUnit.Ability.STRENGTH, "is_ranged": false, "direct_fire": false,
 	"extra_reward": false,
@@ -103,7 +109,7 @@ static var NOVICE_BARBARIAN: Dictionary = {
 	"abilities": [10, 6, 8, 4, 4, 4], "defense_bonus": 0,
 	"art_id": "novice_barbarian",
 	"max_hit_points": 36, "armor_class": 7,
-	"attack_bonus": 3, "damage_bonus": 4, "attack_range": 1,
+	"attack_bonus": 1, "damage_bonus": 4, "attack_range": 1,
 	"attack_ability": CombatUnit.Ability.STRENGTH, "is_ranged": false, "direct_fire": false,
 	"actions": ["attack", "second_wind"]
 }
@@ -111,7 +117,7 @@ static var NOVICE_ARCHER: Dictionary = {
 	"abilities": [4, 10, 8, 4, 4, 4], "defense_bonus": 0,
 	"art_id": "novice_archer",
 	"max_hit_points": 20, "armor_class": 7,
-	"attack_bonus": 2, "damage_bonus": 3, "attack_range": 6,
+	"attack_bonus": 0, "damage_bonus": 3, "attack_range": 6,
 	"attack_ability": CombatUnit.Ability.AGILITY, "is_ranged": true, "direct_fire": true,
 	## 화살이 떠나는 점. 오른쪽을 보는 attack/000 그림(64px)에서 시위에 건 화살의 자리다.
 	"arrow_point": Vector2(44, 22),
@@ -122,7 +128,7 @@ static var SCRAP_ROBOT_1000: Dictionary = {
 	"art_id": "scrap_robot_1000",
 	"boss": true, "max_hit_points": 50, "armor_class": 6,
 	"movement": 4,
-	"attack_bonus": 3, "damage_bonus": 5, "attack_range": 1,
+	"attack_bonus": 1, "damage_bonus": 5, "attack_range": 1,
 	"attack_ability": CombatUnit.Ability.STRENGTH, "is_ranged": false, "direct_fire": false,
 	"actions": ["attack"]
 }
@@ -131,7 +137,7 @@ static var SCRAP_ROBOT_2000: Dictionary = {
 	"art_id": "scrap_robot_2000",
 	"boss": true, "max_hit_points": 130, "armor_class": 7,
 	"movement": 4,
-	"attack_bonus": 6, "damage_bonus": 8, "attack_range": 1,
+	"attack_bonus": 4, "damage_bonus": 8, "attack_range": 1,
 	"attack_ability": CombatUnit.Ability.STRENGTH, "is_ranged": false, "direct_fire": false,
 	"actions": ["attack", "pull"]
 }
@@ -140,7 +146,7 @@ static var SCRAP_ROBOT_3000: Dictionary = {
 	"art_id": "scrap_robot_3000",
 	"boss": true, "max_hit_points": 200, "armor_class": 8,
 	"movement": 4,
-	"attack_bonus": 10, "damage_bonus": 8, "attack_range": 1,
+	"attack_bonus": 8, "damage_bonus": 8, "attack_range": 1,
 	"attack_ability": CombatUnit.Ability.STRENGTH, "is_ranged": false, "direct_fire": false,
 	"actions": ["attack", "pull", "spin"]
 }
@@ -149,7 +155,7 @@ static var SPIDERLING: Dictionary = {
 	"art_id": "spiderling",
 	"max_hit_points": 1, "poison_immune": true, "extra_reward": false,
 	"movement": 8, "armor_class": 4,
-	"attack_bonus": 5, "damage_bonus": 2, "attack_range": 1,
+	"attack_bonus": 3, "damage_bonus": 2, "attack_range": 1,
 	"attack_ability": CombatUnit.Ability.STRENGTH, "is_ranged": false, "direct_fire": false,
 	"actions": ["attack"]
 }
@@ -158,7 +164,7 @@ static var MOTHER_SPIDER: Dictionary = {
 	"art_id": "mother_spider",
 	"max_hit_points": 40, "armor_class": 6, "poison_immune": true,
 	"movement": 4,
-	"attack_bonus": 3, "damage_bonus": 7, "attack_range": 1,
+	"attack_bonus": 1, "damage_bonus": 7, "attack_range": 1,
 	"attack_ability": CombatUnit.Ability.STRENGTH, "is_ranged": false, "direct_fire": false,
 	"actions": ["attack", "spawn"]
 }
@@ -167,7 +173,7 @@ static var FOG_SPIDER: Dictionary = {
 	"art_id": "fog_spider",
 	"max_hit_points": 24, "armor_class": 5, "poison_immune": true,
 	"movement": 4,
-	"attack_bonus": 3, "damage_bonus": 6, "attack_range": 1,
+	"attack_bonus": 1, "damage_bonus": 6, "attack_range": 1,
 	"attack_ability": CombatUnit.Ability.STRENGTH, "is_ranged": false, "direct_fire": false,
 	"actions": ["attack", "fog"]
 }

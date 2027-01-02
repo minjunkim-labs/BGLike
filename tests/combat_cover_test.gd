@@ -10,8 +10,12 @@ func _init() -> void:
 
 
 func _run() -> void:
+	# 기름병 던지기의 사거리는 민첩 면 수의 절반이다. 엄폐를 사이에 둘 만큼 먼 사거리로 본다.
+	preload("res://tests/monster_baseline.gd").use_grown_dice()
+	preload("res://tests/monster_baseline.gd").learn_all_skills()
 	_test_cover_20_cases()
 	_test_round_bodies()
+	_test_thin_walls()
 	_test_prop_target_and_dynamic_updates()
 	await _test_direct_vs_indirect_actions()
 	_test_aimed_cell_height()
@@ -180,36 +184,96 @@ func _test_cover_20_cases() -> void:
 	_check(r.blocked and r.blocking_cells == [Vector2i(2, 0)] and r.reason == "나무에 가려짐", "케이스 20: 나무 중간·공격자 바닥 3 -> 막힘 (2,0)")
 
 
-## 가운데에 서 있는 것(나무·바위·상자·적)은 반지름 0.4칸만 가린다. 칸을 채우는 벽·집·높은 바닥은 그대로다(cover.md 2-3).
+## 가운데에 서 있는 것은 몸만 가린다(바위·상자·적은 반지름 0.4칸, 나무는 0.3칸). 칸을 채우는 집·바위벽·높은 바닥은 그대로다(cover.md 2-3).
 func _test_round_bodies() -> void:
 	var from: Vector2i = Vector2i(0, 0)
-	# 21. 한 칸 옆으로 비낀 선(가운데에서 0.447칸) -> 통과. 같은 자리의 벽은 막힌다.
+	# 21. 한 칸 옆으로 비낀 선(가운데에서 0.447칸) -> 통과. 같은 자리에 칸을 채우는 집이 있으면 막힌다.
 	var g: CombatGrid = _tree_grid([Vector2i(1, 1)])
 	_check(not CombatCover.evaluate(g, from, 2, Vector2i(2, 1), 2, true).blocked, "케이스 21: 나무를 비낀 선 -> 통과")
-	g.trees = []
+	g = _scenery_grid([Vector2i(1, 1)], "cottage")
 	var r: CombatCover.Result = CombatCover.evaluate(g, from, 2, Vector2i(2, 1), 2, true)
-	_check(r.blocked and r.blocking_cells == [Vector2i(1, 1)], "케이스 22: 같은 자리의 벽 -> 막힘 (1,1)")
+	_check(r.blocked and r.blocking_cells == [Vector2i(1, 1)], "케이스 22: 같은 자리의 집 -> 막힘 (1,1)")
 
-	# 23. 양옆 두 그루 사이 -> 막힘
-	g = _tree_grid([Vector2i(1, 0), Vector2i(1, 1)])
+	# 23. 양옆 두 바위는 그림이 맞닿아 막히고, 두 나무는 줄기 사이가 비어 통과한다.
+	g = CombatGrid.new()
+	for cell: Vector2i in [Vector2i(1, 0), Vector2i(1, 1)]:
+		g.props.append(CombatGrid.Prop.new(cell, "rock"))
 	r = CombatCover.evaluate(g, from, 2, Vector2i(2, 1), 2, true)
-	_check(r.blocked and r.blocking_cells == [Vector2i(1, 0), Vector2i(1, 1)] and r.reason == "나무에 가려짐",
-		"케이스 23: 두 나무 사이 -> 막힘 (1,0), (1,1)")
+	_check(r.blocked and r.blocking_cells == [Vector2i(1, 0), Vector2i(1, 1)] and r.reason == "바위에 가려짐",
+		"케이스 23: 두 바위 사이 -> 막힘 (1,0), (1,1)")
+	_check(not CombatCover.evaluate(_tree_grid([Vector2i(1, 0), Vector2i(1, 1)]), from, 2, Vector2i(2, 1), 2, true).blocked,
+		"케이스 33: 두 나무 줄기 사이 -> 통과")
+	_check(not CombatCover.evaluate(_tree_grid([Vector2i(1, 0), Vector2i(0, 1)]), from, 2, Vector2i(2, 2), 2, true).blocked,
+		"케이스 34: 정대각선으로 두 나무 사이 -> 통과")
 
 	# 24. 모서리만 스치는 긴 선(0.6칸) -> 통과. 15번 피드백의 배치.
 	g = _tree_grid([Vector2i(1, 0)])
 	_check(not CombatCover.evaluate(g, from, 2, Vector2i(4, -3), 2, true).blocked, "케이스 24: 나무 모서리를 스치는 선 -> 통과")
 
-	# 25. 가운데에서 0.243칸 -> 막힘
+	# 25. 가운데에서 0.243칸 -> 줄기에 막힘
 	g = _tree_grid([Vector2i(1, 0)])
 	r = CombatCover.evaluate(g, from, 2, Vector2i(4, 1), 2, true)
-	_check(r.blocked and r.blocking_cells == [Vector2i(1, 0)], "케이스 25: 나무 가운데 가까이 -> 막힘 (1,0)")
+	_check(r.blocked and r.blocking_cells == [Vector2i(1, 0)], "케이스 25: 나무 줄기에 닿는 선 -> 막힘 (1,0)")
+	_check(r.hit_t > 0.125 and r.hit_t < 0.25, "막히는 지점은 칸 가장자리가 아니라 줄기에 닿는 곳이다: %f" % r.hit_t)
+
+	# 나무가 선 바닥이 높아 땅에 먼저 막히면 막히는 지점도 땅이다. 칸에 들며 막히는 선과 칸 안에서 땅으로 내려가는 선.
+	g = _tree_grid([Vector2i(1, 0)])
+	g.heights[Vector2i(1, 0)] = 3
+	r = CombatCover.evaluate(g, from, 2, Vector2i(2, 0), 2, true)
+	_check(r.blocked and is_equal_approx(r.hit_t, 0.25), "높은 바닥의 나무: 칸 가장자리의 땅에 막힘 %f" % r.hit_t)
+	g.heights = {from: 1, Vector2i(1, 0): 2}
+	r = CombatCover.evaluate(g, from, 2, Vector2i(2, 0), 2, true)
+	_check(r.blocked and is_equal_approx(r.hit_t, 1.0 / 3.0), "높은 바닥의 나무: 줄기 앞의 땅에 막힘 %f" % r.hit_t)
 
 	# 26. 비껴가도 나무가 선 바닥이 높으면 지형이 막는다.
 	g = _tree_grid([Vector2i(1, 1)])
 	g.heights[Vector2i(1, 1)] = 2
 	r = CombatCover.evaluate(g, from, 2, Vector2i(2, 1), 2, true)
 	_check(r.blocked and r.reason == "지형에 가려짐", "케이스 26: 높은 바닥의 나무를 비낀 선 -> 지형에 막힘")
+
+	# 35. 가운데에서 0.316칸은 줄기(0.3)를 비끼지만 바위(0.4)에는 닿는다.
+	_check(not CombatCover.evaluate(_tree_grid([Vector2i(1, 0)]), from, 2, Vector2i(3, 1), 2, true).blocked,
+		"케이스 35: 줄기 바로 옆을 지나는 선 -> 통과")
+	g = CombatGrid.new()
+	g.props.append(CombatGrid.Prop.new(Vector2i(1, 0), "rock"))
+	_check(CombatCover.evaluate(g, from, 2, Vector2i(3, 1), 2, true).blocked, "케이스 36: 같은 선 앞의 바위 -> 막힘")
+
+
+## 무너진 벽은 벽 그림에 겹쳐 보이는 땅만 가린다. 벽 앞과 오른쪽 끝 바깥을 지나는 선은 통과하고, 벽을 건너거나 왼쪽 끝 바로 뒤를 지나는 선은 막힌다.
+func _test_thin_walls() -> void:
+	var wall: CombatGrid = _scenery_grid([Vector2i(2, 2)], "ruin_wall")
+	var r: CombatCover.Result = CombatCover.evaluate(wall, Vector2i(2, 4), 2, Vector2i(2, 0), 2, true)
+	_check(r.blocked and r.blocking_cells == [Vector2i(2, 2)] and r.reason == "벽에 가려짐" and is_equal_approx(r.hit_t, 0.475),
+		"케이스 37: 앞에서 벽을 건너는 선 -> 앞면에서 막힘: %f" % r.hit_t)
+	r = CombatCover.evaluate(wall, Vector2i(2, 0), 2, Vector2i(2, 4), 2, true)
+	_check(r.blocked and is_equal_approx(r.hit_t, 0.375), "케이스 38: 뒤에서 건너는 선 -> 칸에 들며 막힘: %f" % r.hit_t)
+	_check(CombatCover.evaluate(wall, Vector2i(0, 2), 2, Vector2i(4, 2), 2, true).blocked, "케이스 39: 벽을 따라 쏘는 선 -> 막힘")
+	# (0,2)에서 (4,1)로 가는 선은 (2,2)의 왼쪽 반에서 세로 -0.375..-0.5를 지난다. (0,3)에서 (4,2)는 앞쪽 0.375..0.5다.
+	_check(CombatCover.evaluate(wall, Vector2i(0, 2), 2, Vector2i(4, 1), 2, true).blocked, "케이스 40: 벽 왼쪽 끝 바로 뒤를 지나는 선 -> 막힘")
+	_check(not CombatCover.evaluate(wall, Vector2i(0, 3), 2, Vector2i(4, 2), 2, true).blocked, "케이스 41: 벽 앞 빈 땅을 지나는 선 -> 통과")
+	# (0,4)에서 (3,1)로 가는 정대각선은 (2,2)의 가운데를 지나고, (1,3)에서 (3,2)는 앞면에서 0.15칸 떨어져 지난다.
+	_check(CombatCover.evaluate(wall, Vector2i(0, 4), 2, Vector2i(4, 0), 2, true).blocked, "케이스 42: 벽 가운데를 비스듬히 건너는 선 -> 막힘")
+	_check(not CombatCover.evaluate(wall, Vector2i(1, 3), 2, Vector2i(3, 2), 2, true).blocked, "케이스 43: 벽 앞면을 스치듯 지나는 선 -> 통과")
+	# (1,1)에서 (5,3)으로 가는 선은 벽 오른쪽 끝 바깥의 모서리만 지난다. 화면에서 벽 그림에 겹치지 않는다.
+	_check(not CombatCover.evaluate(wall, Vector2i(1, 1), 2, Vector2i(5, 3), 2, true).blocked, "케이스 45: 벽 오른쪽 끝 바깥을 지나는 선 -> 통과")
+	# 정대각선이 두 벽의 모서리 점을 지난다. 한 벽의 앞쪽 모서리와 다른 벽의 오른쪽 모서리라 비어 있다.
+	_check(not CombatCover.evaluate(_scenery_grid([Vector2i(1, 0), Vector2i(0, 1)], "ruin_wall"), Vector2i(0, 0), 2, Vector2i(2, 2), 2, true).blocked,
+		"케이스 44: 두 벽의 모서리 사이 -> 통과")
+	# 벽은 칸의 (-x, -y) 모서리만 막는다. 그 모서리가 집과 맞닿으면 사이로 지나갈 수 없다.
+	for wall_first: bool in [true, false]:
+		var corner: CombatGrid = _scenery_grid([Vector2i(3, 3), Vector2i(2, 2)], "ruin_wall")
+		corner.scenery_kinds[Vector2i(2, 2) if wall_first else Vector2i(3, 3)] = "cottage"
+		for ends: Array in [[Vector2i(2, 3), Vector2i(3, 2)], [Vector2i(3, 2), Vector2i(2, 3)]]:
+			_check(CombatCover.evaluate(corner, ends[0], 2, ends[1], 2, true).blocked == wall_first,
+				"케이스 %d: 벽 모서리와 집 사이 %s" % [46 if wall_first else 47, ends])
+
+
+func _scenery_grid(cells: Array[Vector2i], kind: String) -> CombatGrid:
+	var g: CombatGrid = CombatGrid.new()
+	g.blocked_cells = cells.duplicate()
+	for cell: Vector2i in cells:
+		g.scenery_kinds[cell] = kind
+	return g
 
 
 func _tree_grid(cells: Array[Vector2i]) -> CombatGrid:
@@ -269,10 +333,10 @@ func _test_direct_vs_indirect_actions() -> void:
 	var archer: CombatUnit = f["units"][0]
 	var enemy: CombatUnit = f["units"][1]
 	_check(not actions.can_target(archer, enemy, "attack"), "바위 뒤 적은 궁수 기본 공격(직사) 대상 불가")
-	archer.potions.assign(["oil_bottle"])
-	for action: String in ["trick_arrow", "firework_arrow", "oil_throw", "oil_bottle"]:
-		# 기름병의 사거리는 3이라 바위 바로 뒤의 빈 칸을, 두 화살은 빈 칸과 적의 칸을 겨눈다.
-		for cell: Vector2i in ([Vector2i(3, 0)] if action.begins_with("oil") else [Vector2i(3, 0), enemy.cell]) as Array[Vector2i]:
+	archer.potions.assign(["oil_bottle", "poison_fog_bottle", "water_bottle"])
+	for action: String in ["trick_arrow", "firework_arrow", "oil_throw", "oil_bottle", "poison_fog_bottle", "water_bottle"]:
+		# 병은 바위 바로 뒤의 빈 칸을, 두 화살은 빈 칸과 적의 칸을 겨눈다.
+		for cell: Vector2i in ([Vector2i(3, 0)] if action not in CombatActionRules.FIRE_ACTIONS else [Vector2i(3, 0), enemy.cell]) as Array[Vector2i]:
 			var cover: CombatCover.Result = actions.cover_for_cell(archer, cell, action)
 			_check(not actions.can_aim(archer, action, cell) and cell not in actions.aim_cells(archer, action)
 				and cell in actions.open_aim_cells(archer, action)
@@ -281,8 +345,8 @@ func _test_direct_vs_indirect_actions() -> void:
 		_check(actions.can_aim(archer, action, Vector2i(2, 0)) and actions.can_aim(archer, action, Vector2i(3, 2)),
 			"%s: 바위 칸과 옆으로 비킨 칸은 겨눔" % action)
 	_check(not await actions.trick_arrow(archer, enemy.cell) and not await actions.firework_arrow(archer, enemy.cell)
-		and not actions.throw_oil(archer, Vector2i(3, 0)) and not actions.throw_oil(archer, Vector2i(3, 0), "oil_bottle")
-		and archer.action_left == 1 and archer.bonus_action_left == 1 and archer.potions == ["oil_bottle"]
+		and not actions.throw_oil(archer, Vector2i(3, 0)) and not actions.throw_bottle(archer, Vector2i(3, 0), "oil_bottle")
+		and archer.action_left == 1 and archer.bonus_action_left == 1 and archer.potions.size() == 3
 		and archer.firework_arrow_left == 1 and archer.oil_throw_left == 1, "가려진 칸에 쓰면 거부하고 아무것도 쓰지 않음")
 	_check(actions.can_aim(archer, "firework_arrow", archer.cell), "폭죽 화살은 자기 발밑을 겨눔")
 	_check(actions.can_aim(archer, "fog", enemy.cell) and not actions.cover_for_cell(archer, enemy.cell, "keystone").blocked,
@@ -467,6 +531,9 @@ func _test_enemy_archer_ai() -> void:
 	for y: int in range(0, 8):
 		walls.append(Vector2i(5, y))
 	var f3: Dictionary = _setup_ai_fixture(Vector2i(7, 1), [Vector2i(2, 1)], [], walls)
+	# 무너진 벽은 옆 칸과의 사이가 비어 있으므로 칸을 채우는 집으로 이어진 벽을 세운다.
+	for cell: Vector2i in walls:
+		(f3["grid"] as CombatGrid).scenery_kinds[cell] = "cottage"
 	var archer3: CombatUnit = f3["archer"]
 	var visited: Array[Vector2i] = [archer3.cell]
 	var revisited: bool = false
@@ -532,66 +599,129 @@ func _test_ui_preview_and_selection_block() -> void:
 	await process_frame
 	_check(selection.preview_target == null and archer.action_left == 1,
 		"엄폐에 막힌 적은 좌클릭으로 선택·미리보기 불가")
-	# 호버 시 초록·빨강 선분 + 사유 툴팁 표시
+	# 가리키면 막는 것 앞에서 점줄과 까닭을 보인다
 	battle.call("_hover_cover", enemy_screen, enemy_world, enemy)
-	var lines: Array = map.get("_cover_lines")
 	var tip: PanelContainer = hud.get("_cover_tooltip") as PanelContainer
 	var tip_label: Label = hud.get("_cover_tooltip_label") as Label
-	_check(lines.size() == 2 and tip.visible and tip_label.text == "바위에 가려짐",
-		"막힌 대상 호버 시 통과(초록)·차단(빨강) 2구간 선분과 사유 툴팁 표시")
+	_check(_beam(map) == "cut" and tip.visible and tip_label.text == "바위에 가려짐", "막힌 적을 가리키면 끊긴 점줄과 까닭을 보임")
+	var view: CombatAimView = map.get("_aim_view") as CombatAimView
+	var cover: CombatCover.Result = actions.cover_for_unit(archer, enemy, "attack")
+	var bow: Vector2 = map.map_to_surface(archer.cell) + CombatPresentation.muzzle(archer, archer.facing_left)
+	_check(view.from.is_equal_approx(bow) and view.to.is_equal_approx(bow.lerp(CombatPresentation.body_of(enemy), cover.hit_t)) and cover.hit_t < 1.0
+		and view.mark == CombatAimView.NO_MARK, "점줄은 활에서 판정이 막힌 자리까지이고, 맞힐 수 없는 적에는 겹화살표가 없음")
+	var focus: PackedVector2Array = map.aim_focus_on_screen()
+	_check(focus.size() == 2 and focus[1].is_equal_approx(map.get_global_transform_with_canvas() * CombatPresentation.body_of(enemy)),
+		"막혔어도 겨눈 적의 몸까지 결과 창이 가리는지 봄")
+	_check(not view.dots().is_empty() and _hidden_by_aim(view, units).is_empty(), "점줄과 ×가 유닛을 덮지 않음")
+	var marks: Array = map.get("_aim_marks")
+	_check(marks.map(func(mark: Node2D) -> Vector2i: return map.local_to_map(mark.position)) == [actions.grid.props[0].cell],
+		"막는 바위가 선 칸에 붉은 테두리를 두른다: %s" % [marks])
+	# 행동을 쓴 뒤에도 가려진 적은 회색이므로 까닭은 남는다.
+	archer.action_left = 0
+	battle.call("_update_turn_ui")
+	_check(enemy.is_cover_blocked and _beam(map) == "cut" and tip.visible, "행동을 썼어도 가려진 적의 까닭은 보임")
+	battle.set("_threat_unit", enemy)
+	battle.call("_refresh_threat")
+	_check(not (map.get("_threat_overlays") as Array).is_empty(), "쏠 수 없을 때는 가려진 적의 공격 범위를 숨기지 않음")
+	battle.set("_threat_unit", null)
+	battle.call("_refresh_threat")
+	archer.action_left = 1
 	# 바위 제거 뒤 즉시 해제 및 같은 좌표 좌클릭 시 미리보기 선택 가능
 	actions.grid.props.clear()
 	battle.call("_update_turn_ui")
 	await process_frame
-	_check(not enemy.is_cover_blocked and (map.get("_cover_lines") as Array).size() == 1 and not tip.visible,
-		"바위가 없어지면 회색·툴팁이 풀리고 초록 단일 선분으로 갱신")
+	_check(not enemy.is_cover_blocked and _beam(map) == "clear" and not tip.visible,
+		"바위가 없어지면 회색과 까닭, 점줄이 사라짐")
+	marks = map.get("_aim_marks")
+	_check(marks.map(func(mark: Node2D) -> Vector2i: return map.local_to_map(mark.position)) == [enemy.cell]
+		and view.mark != CombatAimView.NO_MARK and view.mark.y <= enemy.position.y + enemy.overhead_rect().position.y,
+		"맞힐 수 있으면 적의 발밑 칸과 HP 바 위 겹화살표로 알림")
 	battle.call("_unhandled_input", click)
 	await process_frame
 	_check(selection.preview_target == enemy,
 		"바위 제거 뒤 같은 좌표 좌클릭 시 적 대상 미리보기 선택 가능")
-	# 적이 포인터 밖으로 이동하면 저장된 화면 좌표로 다시 판정해 선분·사유를 지움
+	# 고른 뒤에는 마우스가 다른 곳에 있어도 남고, 쏘기 시작하면 모두 거둔다.
+	battle.call("_hover_cover", Vector2(4, 4), Vector2(-999, -999), null)
+	_check(_beam(map) == "clear" and view.mark != CombatAimView.NO_MARK, "고른 적은 마우스를 떼어도 겨눈 채로 남음")
+	battle.set("_threat_unit", enemy)
+	battle.call("_refresh_threat")
+	_check((map.get("_threat_overlays") as Array).is_empty(), "겨누는 적의 공격 범위는 겨누는 동안 숨김")
+	battle.set("_portrait_hover_unit", enemy)
+	battle.call("_refresh_threat")
+	_check(not (map.get("_threat_overlays") as Array).is_empty(), "순서 초상으로 묻는 공격 범위는 그대로 보임")
+	battle.set("_portrait_hover_unit", null)
+	# 앞 판정의 남은 결과 창은 새로 겨눈 적을 가릴 때만 거둔다.
+	var dice_view: CombatDiceRollView = battle.dice_view
+	var roll_result: CombatChecks.RollResult = CombatChecks.RollResult.new()
+	roll_result.rolls = [15] as Array[int]
+	roll_result.total = 15
+	dice_view.call("_begin", CombatDiceRoll.hit(archer, 20, roll_result, 0, 4))
+	dice_view.set("_tumbling", false)
+	for covering: bool in [false, true]:
+		dice_view.set("_backdrop_rect", Rect2(enemy_screen - Vector2(20, 30) if covering else Vector2(-200, -200), Vector2(40, 40)))
+		battle.call("_hover_cover", enemy_screen, enemy_world, enemy)
+		var fade: Tween = dice_view.get("_fade")
+		_check((fade != null and fade.is_valid()) == covering, "남은 결과 창은 겨눈 적을 가리면 거두고 아니면 둠: %s" % covering)
+	dice_view.hide()
+	actions.busy = true
+	battle.call("_refresh_cover_hover")
+	battle.call("_refresh_threat")
+	_check(_beam(map) == "none" and (map.get("_aim_marks") as Array).is_empty(), "쏘기 시작하면 표시를 거둠")
+	_check((map.get("_threat_overlays") as Array).is_empty(), "쏘는 동안에도 겨눈 적의 공격 범위는 켜지지 않음")
+	actions.busy = false
+	battle.set("_threat_unit", null)
+	battle.call("_refresh_threat")
+	# 적이 포인터 밖으로 이동하면 저장된 화면 좌표로 다시 판정해 표시와 까닭을 지움
 	enemy.cell = Vector2i(6, 4)
 	battle.call("_update_turn_ui")
 	await process_frame
-	_check((map.get("_cover_lines") as Array).is_empty() and not tip.visible,
-		"적이 포인터 위치에서 벗어나면 엄폐 선분과 차단 사유가 지워짐")
-	# 바람 활 장착 시 엄폐 선분·회색조·사유 툴팁을 숨기고, 해제 시 복원(unique-items.md 22번 UI)
 	selection.clear_preview()
+	battle.call("_hover_cover", enemy_screen, enemy_world, null)
+	_check(_beam(map) == "none" and not tip.visible,
+		"적이 포인터 위치에서 벗어나고 고른 것도 없으면 표시와 까닭이 지워짐")
+	# 바람 활을 끼면 막힌 표시 대신 엄폐를 넘는 곡선을 보이고, 빼면 되돌아온다(unique-items.md 22번 UI)
 	enemy.cell = Vector2i(5, 4)
 	actions.create_prop(Vector2i(3, 4), "rock")
 	battle.call("_update_turn_ui")
 	await process_frame
 	battle.call("_hover_cover", enemy_screen, enemy_world, enemy)
-	_check(enemy.is_cover_blocked and (map.get("_cover_lines") as Array).size() == 2
+	_check(enemy.is_cover_blocked and _beam(map) == "cut"
 		and tip.visible and tip_label.text == "바위에 가려짐",
-		"바람 활 장착 전 바위 뒤 적에게 엄폐 회색조·선분·사유 툴팁 표시")
+		"바람 활 장착 전 바위 뒤 적에게 엄폐 회색조·끊긴 점줄·사유 툴팁 표시")
 	var loot: CombatLoot = battle.get("loot") as CombatLoot
 	var prev_weapon: Dictionary = archer.weapon
 	archer.weapon = loot.make_item("wind_bow", {"attack_bonus": 1, "damage_bonus": 1})
 	battle.call("_update_turn_ui")
+	_check(_beam(map) == "none", "바람 활은 사거리가 1 줄어 네 칸 떨어진 적을 겨누지 못함")
+	archer.cell = Vector2i(2, 4)
+	battle.call("_update_turn_ui")
 	await process_frame
-	_check(not enemy.is_cover_blocked and (map.get("_cover_lines") as Array).is_empty() and not tip.visible,
-		"바람 활 장착 시 엄폐 회색조·선분·차단 사유 툴팁을 숨김")
+	_check(not enemy.is_cover_blocked and _beam(map) == "clear" and not tip.visible,
+		"바람 활 장착 시 회색조와 까닭, 점줄 없이 맞힐 적으로 짚음")
 	battle.call("_unhandled_input", click)
 	await process_frame
 	_check(selection.preview_target == enemy, "바람 활 장착 시 바위 뒤 적을 좌클릭으로 선택 가능")
 	selection.clear_preview()
 	archer.weapon = prev_weapon
+	archer.cell = Vector2i(1, 4)
 	battle.call("_update_turn_ui")
 	await process_frame
 	battle.call("_hover_cover", enemy_screen, enemy_world, enemy)
-	_check(enemy.is_cover_blocked and (map.get("_cover_lines") as Array).size() == 2
+	_check(enemy.is_cover_blocked and _beam(map) == "cut"
 		and tip.visible and tip_label.text == "바위에 가려짐",
-		"바람 활 해제 시 엄폐 회색조·선분·차단 사유 툴팁 복구")
+		"바람 활 해제 시 엄폐 회색조·끊긴 점줄·차단 사유 툴팁 복구")
 	battle.call("_unhandled_input", click)
 	await process_frame
 	_check(selection.preview_target == null, "바람 활 해제 시 바위 뒤 적은 다시 선택 불가")
 	await _check_aimed_cell_hover(battle, archer, enemy)
+	await _check_target_marks(battle, units[0], archer, enemy)
+	_check_aim_behind_units(battle, units, archer)
+	await _check_beam_gone_while_shooting(battle, archer, enemy)
 	battle.queue_free()
 	await process_frame
 
 
-## 칸을 겨누는 동작과 효시도 기본 공격처럼 막힌 칸과 적에 이유와 선분을 보인다(#1202). 궁수 (1, 4), 바위 (3, 4), 적 (5, 4)이다.
+## 칸을 겨누는 동작과 효시도 기본 공격처럼 막힌 칸과 적에 이유와 점줄을 보인다(#1202). 궁수 (1, 4), 바위 (3, 4), 적 (5, 4)이다.
 func _check_aimed_cell_hover(battle: Node2D, archer: CombatUnit, enemy: CombatUnit) -> void:
 	var map: CombatMap = battle.get_node("Map") as CombatMap
 	var hud: CombatTurnHud = battle.get_node("UI/TurnHud") as CombatTurnHud
@@ -602,18 +732,18 @@ func _check_aimed_cell_hover(battle: Node2D, archer: CombatUnit, enemy: CombatUn
 	for action: String in ["trick_arrow", "firework_arrow", "oil_throw", "oil_bottle", "whistle"]:
 		battle.call("_on_action_selected", action)
 		await _hover_cell(battle, Vector2i(5, 4) if action == "whistle" else Vector2i(4, 4))
-		_check((map.get("_cover_lines") as Array).size() == 2 and tip.visible and tip_label.text == "바위에 가려짐",
-			"%s: 막힌 곳에 올리면 이유와 막는 곳까지의 선분" % action)
-		_check(enemy.is_cover_blocked == (not action.begins_with("oil")), "%s: 사거리 안의 가려진 적만 회색" % action)
+		_check(_beam(map) == "cut" and tip.visible and tip_label.text == "바위에 가려짐",
+			"%s: 막힌 곳에 올리면 이유와 막는 곳까지의 점줄" % action)
+		_check(enemy.is_cover_blocked == (CombatGrid.distance(archer.cell, enemy.cell) <= CombatActionRules.aim_range(archer, action) or action == "whistle"), "%s: 사거리 안의 가려진 적만 회색" % action)
 		if action == "whistle":
 			continue
 		_check(battle.get("actions").can_use(archer, action), "%s: 일부 칸만 막혔으면 쓸 수 있음" % action)
 		await _hover_cell(battle, Vector2i(3, 6))
-		_check((map.get("_cover_lines") as Array).size() == 1 and not tip.visible, "%s: 보이는 칸은 초록 선분만" % action)
+		_check(_beam(map) == "clear" and not tip.visible, "%s: 보이는 칸은 줄 없이 칸만 칠함" % action)
 		await _hover_cell(battle, archer.cell)
-		_check((map.get("_cover_lines") as Array).is_empty() and not tip.visible, "%s: 자기 칸에는 선분이 없음" % action)
+		_check(_beam(map) == "none" and not tip.visible, "%s: 자기 칸에는 표시가 없음" % action)
 		await _hover_cell(battle, Vector2i(9, 9))
-		_check((map.get("_cover_lines") as Array).is_empty() and not tip.visible, "%s: 사거리 밖에는 선분이 없음" % action)
+		_check(_beam(map) == "none" and not tip.visible, "%s: 사거리 밖에는 표시가 없음" % action)
 		battle.call("_select_aim_cell", Vector2i(4, 4))
 		battle.call("_select_aim_cell", Vector2i(4, 4))
 		_check(archer.action_left == 1 and archer.bonus_action_left == 1 and Vector2i(4, 4) not in battle.get("action_range_cells"),
@@ -622,6 +752,188 @@ func _check_aimed_cell_hover(battle: Node2D, archer: CombatUnit, enemy: CombatUn
 	battle.call("_select_aim_cell", Vector2i(4, 5))
 	_check(selection.preview_cell == Vector2i(4, 5) and Vector2i(5, 4) in battle.get("action_range_cells") and not enemy.is_cover_blocked,
 		"폭죽 화살로 고른 폭발 범위 안의 적은 가려졌어도 회색이 아님")
+
+
+## 앞의 적에게 막힐 때, 어느 쪽 몇 칸이든 점줄과 ×가 앞의 적·뒤의 적·쏘는 유닛을 덮지 않는다.
+func _check_aim_behind_units(battle: Node2D, units: Array[CombatUnit], archer: CombatUnit) -> void:
+	var map: CombatMap = battle.get_node("Map") as CombatMap
+	var actions: CombatActions = battle.get("actions") as CombatActions
+	var selection: CombatSelection = battle.get("selection") as CombatSelection
+	actions.grid.props.clear()
+	actions.grid.heights.clear()
+	(battle.get("turns") as CombatTurns).current_unit = archer
+	archer.action_left = 1
+	var enemies: Array[CombatUnit] = units.filter(func(unit: CombatUnit) -> bool: return not unit.is_ally)
+	for unit: CombatUnit in units:
+		unit.cell = Vector2i(units.find(unit), 0)
+	archer.cell = Vector2i(6, 6)
+	var cut: int = 0
+	var crossed: int = 0
+	var lined: int = 0
+	var plain: CombatUnit.Kind = enemies[0].kind
+	for kind: CombatUnit.Kind in [plain, CombatUnit.Kind.FOG_SPIDER, CombatUnit.Kind.MOTHER_SPIDER, CombatUnit.Kind.SCRAP_ROBOT_1000, CombatUnit.Kind.SCRAP_ROBOT_2000, CombatUnit.Kind.SCRAP_ROBOT_3000] as Array[CombatUnit.Kind]:
+		enemies[0].kind = kind
+		enemies[0].call("_ready")
+		for way: Vector2i in [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1), Vector2i(1, 1), Vector2i(-1, -1), Vector2i(1, -1), Vector2i(-1, 1)] as Array[Vector2i]:
+			for near: int in [1, 2]:
+				enemies[0].cell = archer.cell + way * near
+				enemies[1].cell = archer.cell + way * (near + 1)
+				selection.clear_preview()
+				battle.call("_on_action_selected", "attack")
+				battle.call("_update_turn_ui")
+				var world: Vector2 = map.to_global(map.map_to_surface(enemies[1].cell))
+				battle.call("_hover_cover", battle.get_canvas_transform() * world, world, enemies[1])
+				if _beam(map) != "cut":
+					continue
+				cut += 1
+				crossed += int((map.get("_aim_view") as CombatAimView).cross_point() != CombatAimView.NO_MARK)
+				lined += int(not (map.get("_aim_view") as CombatAimView).dots().is_empty())
+				var hidden: Array[CombatUnit] = _hidden_by_aim(map.get("_aim_view") as CombatAimView, units)
+				_check(hidden.is_empty(), "종류 %d %s %d칸: 점줄이 유닛을 덮지 않음 %s" % [kind, way, near, hidden])
+	enemies[0].kind = plain
+	enemies[0].call("_ready")
+	# 밀려나는 유닛이 ×가 있던 자리로 들어오면 비켜난다.
+	var view: CombatAimView = map.get("_aim_view") as CombatAimView
+	var stood: Vector2 = enemies[0].position
+	enemies[0].position += view.cross_point() - (stood + enemies[0].body_center())
+	_check(_hidden_by_aim(view, units).is_empty(), "유닛이 움직이면 ×를 다시 정함")
+	enemies[0].position = stood
+	# 바로 옆에서 막혀 칸 안에만 ×가 있다가, 막던 유닛이 비켜 가면 점줄이 돌아온다.
+	enemies[0].cell = archer.cell + Vector2i(1, 0)
+	enemies[1].cell = archer.cell + Vector2i(3, 0)
+	battle.call("_update_turn_ui")
+	var beyond: Vector2 = map.to_global(map.map_to_surface(enemies[1].cell))
+	battle.call("_hover_cover", battle.get_canvas_transform() * beyond, beyond, enemies[1])
+	_check(_beam(map) == "cut" and view.dots().is_empty() and view.cross_point() != CombatAimView.NO_MARK, "붙어 서면 막는 칸 안에 ×만 있음")
+	var beside: Vector2 = enemies[0].position
+	enemies[0].position += Vector2(200, 0)
+	_check(not view.dots().is_empty(), "막던 유닛이 비켜 가면 점줄이 돌아옴")
+	enemies[0].position = beside
+	_check(cut >= 72 and crossed == cut and lined >= 24, "막히면 어느 방향이든 ×가 있음: 막힘 %d, × %d, 점줄 %d" % [cut, crossed, lined])
+
+
+## 유닛·상자를 실제로 쏘는 동안에는 화살이 나는 내내 겨눈 표시가 없다.
+func _check_beam_gone_while_shooting(battle: Node2D, archer: CombatUnit, enemy: CombatUnit) -> void:
+	var map: CombatMap = battle.get_node("Map") as CombatMap
+	var actions: CombatActions = battle.get("actions") as CombatActions
+	actions.dice = CombatDice.new()
+	enemy.hit_points = 1000
+	enemy.reaction_left = 0
+	enemy.cell = Vector2i(9, 9)
+	archer.cell = Vector2i(5, 5)
+	actions.grid.props.clear()
+	var crate: CombatGrid.Prop = actions.create_prop(Vector2i(7, 5), "crate")
+	(battle.get("turns") as CombatTurns).current_unit = archer
+	for at_crate: bool in [true, false]:
+		if not at_crate:
+			actions.grid.props.clear()
+			enemy.cell = Vector2i(7, 5)
+		archer.action_left = 1
+		battle.call("_on_action_selected", "attack")
+		await _hover_cell(battle, Vector2i(7, 5))
+		_check(_beam(map) == "clear", "쏘기 전에는 겨눈 표시가 있음")
+		var command: CombatSelection.Command = CombatSelection.Command.new()
+		command.kind = CombatSelection.Command.Kind.PROP if at_crate else CombatSelection.Command.Kind.TARGET
+		command.action = "attack"
+		if at_crate:
+			command.prop = crate
+		else:
+			command.target = enemy
+		var seen: Array[String] = []
+		var watch: Callable = func() -> void:
+			if actions.busy:
+				seen.append("표시" if _beam(map) != "none" or not (map.get("_aim_marks") as Array).is_empty() else "")
+		process_frame.connect(watch)
+		await battle.call("_execute_command", archer, command)
+		process_frame.disconnect(watch)
+		_check(not seen.is_empty() and "표시" not in seen, "%s 쏘는 동안 겨눈 표시가 없음: %d장" % ["상자를" if at_crate else "적을", seen.size()])
+
+
+## 명중률 표는 화면 위쪽 적을 겨눌 때도 공격하는 유닛을 덮지 않고, 근접 공격도 고른 적을 발밑 칸과 겹화살표로 짚는다.
+func _check_target_marks(battle: Node2D, warrior: CombatUnit, archer: CombatUnit, enemy: CombatUnit) -> void:
+	var map: CombatMap = battle.get_node("Map") as CombatMap
+	var tag: CombatAimTag = (battle.get_node("UI/TurnHud") as CombatTurnHud).aim_tag
+	var selection: CombatSelection = battle.get("selection") as CombatSelection
+	var turns: CombatTurns = battle.get("turns") as CombatTurns
+	(battle.get("actions") as CombatActions).grid.props.clear()
+	archer.cell = Vector2i(7, 7)
+	enemy.cell = Vector2i(5, 5)
+	warrior.cell = Vector2i(5, 6)
+	battle.call("_on_action_selected", "attack")
+	battle.call("_hover_cover", Vector2(4, 4), Vector2(-999, -999), null)
+	battle.call("preview_enemy", enemy)
+	battle.call("_update_turn_ui")
+	await process_frame
+	await process_frame
+	var ends: PackedVector2Array = battle.call("_actor_on_screen")
+	_check(tag.visible and ends.size() == 2 and range(11).all(func(step: int) -> bool:
+		return not tag.get_global_rect().has_point(ends[0].lerp(ends[1], step / 10.0))), "명중률 표가 공격하는 유닛을 덮지 않음: %s %s" % [tag.get_global_rect(), ends])
+	# 밀려나 미끄러지는 중이어도 도착할 칸을 겨눈다.
+	var aim: CombatAimView = map.get("_aim_view") as CombatAimView
+	var aimed: Vector2 = aim.mark
+	enemy.position += Vector2(-14, 9)
+	battle.call("_refresh_cover_hover")
+	_check(aim.mark == aimed, "미끄러지는 적은 도착할 칸에서 겨눔")
+	enemy.position -= Vector2(-14, 9)
+	# 왼쪽 적을 고른 채 오른쪽 적을 스쳐도 몸은 고른 쪽을 본다.
+	var passing: CombatUnit = (battle.get("units") as Array[CombatUnit]).filter(func(unit: CombatUnit) -> bool: return not unit.is_ally and unit != enemy)[0]
+	enemy.cell = Vector2i(5, 8)
+	passing.cell = Vector2i(8, 5)
+	battle.call("_update_turn_ui")
+	battle.call("preview_enemy", enemy)
+	_check(archer.looks_left(), "왼쪽 적을 고르면 왼쪽을 봄")
+	var passing_world: Vector2 = map.to_global(map.map_to_surface(passing.cell))
+	battle.call("_hover_cover", battle.get_canvas_transform() * passing_world, passing_world, passing)
+	_check(aim.mark.x > archer.position.x and archer.looks_left(), "다른 적을 스쳐도 고른 쪽을 계속 봄")
+	battle.call("_hover_cover", Vector2(4, 4), Vector2(-999, -999), null)
+	enemy.cell = Vector2i(5, 5)
+	passing.cell = Vector2i(12, 12)
+	selection.clear_preview()
+	turns.current_unit = warrior
+	battle.call("_on_action_selected", "attack")
+	battle.call("preview_enemy", enemy)
+	battle.call("_update_turn_ui")
+	await process_frame
+	var view: CombatAimView = map.get("_aim_view") as CombatAimView
+	_check(_beam(map) == "clear" and view.mark != CombatAimView.NO_MARK
+		and (map.get("_aim_marks") as Array).map(func(mark: Node2D) -> Vector2i: return map.local_to_map(mark.position)) == [enemy.cell],
+		"근접 공격으로 고른 적에도 발밑 칸과 겹화살표만 붙음")
+	selection.clear_preview()
+	battle.call("_update_turn_ui")
+	_check(not view.visible and (map.get("_aim_marks") as Array).is_empty(), "고른 것을 풀면 표시도 사라짐")
+
+
+## 겨눈 표시: 없음(none), 맞힐 수 있음(clear), 막힘(cut).
+func _beam(map: CombatMap) -> String:
+	var view: CombatAimView = map.get("_aim_view") as CombatAimView
+	if view != null and view.blocked:
+		return "cut"
+	return "none" if (map.get("_aim_marks") as Array).is_empty() else "clear"
+
+
+## 점줄이나 ×가 몸이나 HP 바를 덮은 유닛들.
+func _hidden_by_aim(view: CombatAimView, units: Array[CombatUnit]) -> Array[CombatUnit]:
+	var pieces: Array[Rect2] = view.dots()
+	if view.cross_point() != CombatAimView.NO_MARK:
+		pieces.append(Rect2(view.cross_point(), Vector2.ZERO).grow(CombatAimView.CROSS_REACH - 0.5))
+	return units.filter(func(unit: CombatUnit) -> bool:
+		var overhead: Rect2 = unit.overhead_rect()
+		overhead.position += unit.position
+		return pieces.any(func(piece: Rect2) -> bool: return overhead.intersects(piece) or _has_ink(unit, piece)))
+
+
+## 유닛의 지금 그림에서 칠해진 픽셀이 rect(맵 좌표) 안에 있는지. 게임의 covers()를 거치지 않고 센다.
+func _has_ink(unit: CombatUnit, rect: Rect2) -> bool:
+	var sprite: AnimatedSprite2D = unit.get("_sprite") as AnimatedSprite2D
+	var image: Image = sprite.sprite_frames.get_frame_texture(sprite.animation, sprite.frame).get_image()
+	var place: Transform2D = unit.transform * sprite.transform
+	var area: Rect2 = place.affine_inverse() * rect
+	area.position -= sprite.offset
+	for y: int in range(maxi(floori(area.position.y), 0), mini(ceili(area.end.y), image.get_height())):
+		for x: int in range(maxi(floori(area.position.x), 0), mini(ceili(area.end.x), image.get_width())):
+			if image.get_pixel(x, y).a > 0.0:
+				return true
+	return false
 
 
 func _hover_cell(battle: Node2D, cell: Vector2i) -> void:
@@ -692,8 +1004,9 @@ func _test_all_nine_stages_opening_cover() -> void:
 		enemy_root.free()
 
 
-## 나무·벽·집은 모두 싸움터 안에 있다(#1011). 아군과 적이 첫 두 턴에 닿는 칸 사이의 짧은 사선 가운데 2% 이상을 하나하나가 가린다.
-## 칸 가운데 0.4칸만 가리는 나무는 1.5% 이상이면 된다(cover.md 2-1).
+## 나무·벽·집은 모두 싸움터 안에 있다(#1011). 아군과 적이 첫 두 턴에 닿는 칸 사이의 짧은 사선을 하나하나가 가린다.
+## 칸을 채우는 집은 2%, 그려진 만큼만 가리는 나무는 1.2%, 무너진 벽은 1.4% 이상이다(cover.md 2-1).
+## 지금 가장 적게 가리는 것은 나무 1.33%(3-1), 벽 1.46%(3-2)다.
 ## 가장자리로 밀려난 장식은 1%도 가리지 못해 여기서 걸린다.
 func _test_scenery_stands_in_the_fight() -> void:
 	for index: int in range(9):
@@ -739,7 +1052,7 @@ func _test_scenery_stands_in_the_fight() -> void:
 					if Rect2i(anchor, CombatStage.SCENERY_SIZE[stage.scenery[anchor]]).has_point(cover.blocking_cells[0]):
 						hidden[anchor] = hidden.get(anchor, 0) + 1
 		for anchor: Vector2i in stage.scenery:
-			var needed: float = 0.015 if stage.scenery[anchor] == "tree" else 0.02
+			var needed: float = {"cottage": 0.02, "tree": 0.012, "ruin_wall": 0.014}[stage.scenery[anchor]]
 			_check(hidden.get(anchor, 0) >= lines * needed, "%d-%d %s %s가 교전 사선을 가림: %d/%d" % [
 				index / 3 + 1, index % 3 + 1, stage.scenery[anchor], anchor, hidden.get(anchor, 0), lines])
 		units[0].free()

@@ -28,11 +28,12 @@
     {"id": "distracted", "harmful": true, "shape": "thick spiral", "palette": [[9, 11, 14], [68, 71, 142], [114, 112, 200], [180, 188, 200]]},
     {"id": "stealth", "harmful": false, "shape": "eye crossed out", "palette": [[9, 11, 14], [72, 128, 132], [111, 176, 168], [158, 240, 230], [242, 233, 216]]},
     {"id": "shield", "harmful": false, "shape": "shield with a steel rim and a ridge", "palette": [[9, 11, 14], [34, 128, 196], [92, 200, 255], [180, 188, 200], [186, 236, 255]]},
-    {"id": "stone_armor", "harmful": false, "shape": "stone breastplate", "palette": [[9, 11, 14], [104, 94, 98], [150, 140, 121], [226, 208, 160]]},
+    {"id": "stone_armor", "harmful": false, "shape": "sand tunic crumbling at the hem", "palette": [[9, 11, 14], [138, 92, 56], [200, 142, 106], [226, 208, 160], [242, 233, 216]], "issue": "https://github.com/minjunkim-labs/BGLike/issues/1227"},
     {"id": "battle_cry", "harmful": false, "shape": "two chevrons pointing up", "palette": [[9, 11, 14], [160, 106, 48], [229, 169, 82], [255, 229, 154]]}
   ],
   "panel_icons": [
     {"id": "antlion", "harmful": true, "shape": "sand pit with jaws", "palette": [[9, 11, 14], [74, 46, 38], [138, 92, 56], [176, 120, 72], [242, 233, 216]]},
+    {"id": "sandstorm", "harmful": true, "shape": "tornado", "palette": [[9, 11, 14], [138, 92, 56], [200, 142, 106], [226, 208, 160], [242, 233, 216]], "issue": "https://github.com/minjunkim-labs/BGLike/issues/1227"},
     {"id": "water", "harmful": true, "shape": "two waves", "palette": [[9, 11, 14], [34, 128, 196], [92, 200, 255], [186, 236, 255]]},
     {"id": "disengaged", "harmful": false, "shape": "two chevrons pointing right", "palette": [[9, 11, 14], [72, 128, 132], [111, 176, 168], [158, 240, 230]]},
     {"id": "cooldown", "harmful": false, "shape": "hourglass", "palette": [[9, 11, 14], [160, 106, 48], [229, 169, 82], [255, 229, 154], [242, 233, 216]]},

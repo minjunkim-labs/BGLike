@@ -560,8 +560,10 @@ func _test_spawned_portrait_input() -> void:
 	status_unit.pull_cooldown = 1
 	status_unit.aegisal_left = 12
 	for stack: int in range(3):
-		status_unit.status_effects.append(CombatUnit.StatusEffect.new("burn", status_unit, 2))
 		status_unit.status_effects.append(CombatUnit.StatusEffect.new("poison", status_unit, 2))
+	status_unit.burn_stacks = 6
+	status_unit.burn_limit = CombatActionRules.OIL_BURN_LIMIT
+	status_unit.burn_turns = 3
 	hud.show_unit(status_unit)
 	await process_frame
 	await process_frame
@@ -573,9 +575,10 @@ func _test_spawned_portrait_input() -> void:
 	status_unit.pull_cooldown = 0
 	status_unit.aegisal_left = 0
 	status_unit.status_effects.clear()
+	status_unit.clear_burn()
 	var spawn_events: Array[int] = [0]
 	actions.logged.connect(func(message: String) -> void:
-		if " 1마리를 낳음" in message:
+		if " 1마리 소환" in message:
 			spawn_events[0] += 1)
 	actions.movement_animation = Callable()
 	actions.attack_animation = Callable()

@@ -16,7 +16,13 @@ signal status_applied(target: CombatUnit, kind: String)
 signal status_ticked(unit: CombatUnit, kind: String, amount: int)
 signal oil_ignited(cells: Array[Vector2i])
 signal prop_impacted(cell: Vector2i, broken: bool)
+## 유닛이 스스로 걷지 않고 옮겨졌다(밀치기·끌기·돌진·바위). 표시용이며 칸은 이미 바뀌어 있다. 도약처럼 연출이 먼저 옮긴 착지에서도 나온다.
+signal displaced(unit: CombatUnit)
 signal prop_raised(prop: CombatGrid.Prop)
+signal acted(unit: CombatUnit, action: String)
+
+## 피해 주사위를 굴리는 방식. HIGHER는 애기살(두 번 굴려 높은 값), SUM은 기본 공격의 절대성공(두 번 굴려 더함)이다.
+enum DamageRoll { ONCE, HIGHER, SUM }
 
 var grid: CombatGrid = CombatGrid.new()
 var units: Array[CombatUnit]:
@@ -30,6 +36,10 @@ var act_number: int = 1
 ## 상자에서 떨어진 아이템과 이번 전투에서 주운 아이템.
 var floor_loot: CombatFloorLoot = CombatFloorLoot.new()
 var busy: bool = false
+## 지금 주는 피해가 턴 시작 틱이면 그 상태(burn·poison). damaged를 받는 쪽이 소리를 고른다.
+var ticking: String = ""
+## 지금 주는 피해를 방어막이 다 막았는지. ticking처럼 damaged를 받는 쪽이 소리를 고른다.
+var shielded: bool = false
 ## 마지막 내성굴림. 회전회오리처럼 시전자가 굴리지 않는 동작의 대상 굴림이다.
 var last_save: CombatChecks.RollResult
 var last_damage_rolls: Array[int] = []
@@ -132,6 +142,7 @@ func pick_up(unit: CombatUnit) -> void:
 	var item_name: String = loot.name_of(item)
 	logged.emit(tr("%s: %s 획득") % [unit.get_display_name(), item_name])
 	icon_feedback.emit(unit, loot.icon_path(item), "")
+	acted.emit(unit, "pick_up")
 	changed.emit()
 
 
@@ -151,6 +162,9 @@ func land(target: CombatUnit, destination: Vector2i) -> void:
 	var start_revision: int = revision
 	var amount: int = fall_damage(target, destination)
 	target.cell = destination
+	displaced.emit(target)
+	if not is_same_combat(target, start_revision):
+		return
 	if grid.pits.has(destination):
 		# 낙사는 피해가 아니라 전투 불능이라 방어막이 받지 않는다.
 		damage(target, target.hit_points, true, tr("낙사"))
@@ -200,7 +214,7 @@ func damage(target: CombatUnit, amount: int, pierce: bool = false, cause: String
 		elif target.shield_points == 0:
 			target.shield_turns = 0
 		amount -= absorbed
-		logged.emit(tr("%s 방어막: %d 흡수 · 남은 방어막 %d") % [target.get_display_name(), absorbed, remaining_shield])
+		logged.emit(tr("%s 방어막: 피해 %d 흡수 · 남은 방어막 %d") % [target.get_display_name(), absorbed, remaining_shield])
 		if not is_same_combat(target, start_revision):
 			return
 		if shattered:
@@ -211,9 +225,13 @@ func damage(target: CombatUnit, amount: int, pierce: bool = false, cause: String
 	target.hit_points = maxi(0, target.hit_points - amount)
 	var lost_hp: bool = target.hit_points < before
 	var revived: bool = lost_hp and target.hit_points == 0 and not pierce and _revive_with_ninth_life(target)
+	shielded = absorbed > 0 and not lost_hp
 	if lost_hp or absorbed > 0:
 		hit_landed.emit()
 		damaged.emit(target)
+	# 이 피해로 쓰러지면 같은 호출 안에서 다음 유닛의 턴이 시작될 수 있어, 그 피해까지 틱으로 듣지 않게 먼저 비운다.
+	ticking = ""
+	shielded = false
 	if not is_same_combat(target, start_revision):
 		return
 	if revived:
@@ -237,7 +255,7 @@ func _revive_with_ninth_life(unit: CombatUnit) -> bool:
 ## 피해·방어막·함성의 대괄호 안 값은 가감을 적용한 결과다. 눈과 구별하도록 가감이 있으면 화살표를 붙인다.
 static func rolled_die_text(actor: CombatUnit, ability: CombatUnit.Ability) -> String:
 	var die_text: String = CombatUnit.ability_text(actor, ability)
-	if actor.dice_level != 0 or actor.get_equipment_modifier(ability) != 0:
+	if actor.get_ability_modifier(ability) != 0:
 		return die_text + " →"
 	return die_text
 
@@ -280,53 +298,57 @@ static func damage_text(target: CombatUnit, amount: int, formula: String) -> Str
 ## 내성굴림 로그 한 줄. title은 무엇에 대한 굴림인지다. 예: `독안개 건강 내성굴림`.
 func log_save(unit: CombatUnit, title: String, ability: CombatUnit.Ability, result: CombatChecks.RollResult, dc: int,
 		factors: CombatChecks.RollFactors) -> void:
-	logged.emit(tr("%s %s: %s · %s (필요 DC %d)") % [unit.get_display_name(), title, save_outcome(result),
+	logged.emit(tr("%s %s: %s · %s (%d 이상 필요)") % [unit.get_display_name(), title, save_outcome(result),
 		check_text(unit, ability, result, factors), dc])
 
 
 ## 쓰러진 까닭: 누구의 무슨 동작인지.
 static func cause_text(actor: CombatUnit, action: String) -> String:
-	return "%s · %s" % [actor.get_display_name(), CombatActionRules.NAMES[action]]
+	return "%s · %s" % [actor.get_display_name(), CombatActionRules.name_of(action, actor)]
 
 
 ## 피해는 명중·내성 굴림과 무관하게 피해 능력치 주사위를 새로 굴린다 (능력치 기획서 4-9).
-func deal_damage(actor: CombatUnit, target: CombatUnit, action: String, halved: bool, best_of_two: bool = false) -> void:
+func deal_damage(actor: CombatUnit, target: CombatUnit, action: String, halved: bool, rolling: DamageRoll = DamageRoll.ONCE) -> void:
 	var damage_ability: CombatUnit.Ability = CombatActionRules.damage_ability(actor, action)
-	var damage_sides: int = actor.get_ability_sides(damage_ability)
-	last_damage_rolls.append(CombatChecks.damage_roll(damage_sides, dice, actor.get_ability_modifier(damage_ability),
-		actor.get_absolute_faces(damage_ability)))
-	# 애기살: 피해 굴림을 두 번 해서 높은 값을 쓴다.
-	if best_of_two:
-		last_damage_rolls.append(CombatChecks.damage_roll(damage_sides, dice, actor.get_ability_modifier(damage_ability),
-			actor.get_absolute_faces(damage_ability)))
+	var roller: CombatUnit = CombatActionRules.damage_roller(actor)
+	last_damage_rolls.clear()
+	for _roll: int in 1 if rolling == DamageRoll.ONCE else 2:
+		last_damage_rolls.append(CombatChecks.damage_roll(roller.get_ability_sides(damage_ability), dice,
+			roller.get_ability_modifier(damage_ability), roller.get_absolute_faces(damage_ability)))
+	var rolled: int = last_damage_rolls.max() if rolling == DamageRoll.HIGHER else last_damage_rolls.reduce(func(sum: int, roll: int) -> int: return sum + roll)
+	# 무기 피해는 주사위를 두 번 굴려도 한 번만 더한다.
 	var damage_bonus: int = CombatActionRules.damage_bonus(actor, action)
-	var rolled_total: int = damage_bonus + (int(last_damage_rolls.max()) if best_of_two else 0)
-	if not best_of_two:
-		for rolled: int in last_damage_rolls:
-			rolled_total += rolled
-	rolled_total = maxi(1, rolled_total)
-	if action in CombatActionRules.HALVED_DAMAGE_ACTIONS:
-		# 휩쓸기·쐐기돌: max(1, ⌈굴림값 ÷ 2⌉ + 기타 가산치). 굴림값에 주사위 레벨과 장비의 피해 능력치 가감을 이미 반영했다.
-		# #407 질문 4의 답(레벨은 한 번만, 전사 문서 휩쓸기)과 같은 식이다. 파티 레벨은 #477에서 오른다.
-		last_damage = CombatActionRules.halved_damage(actor, action, last_damage_rolls[0])
+	var halves: bool = CombatActionRules.is_halved(actor, action)
+	if halves:
+		# 휩쓸기·쐐기돌·돌멩이 요정: max(1, ⌈굴림값 ÷ 2⌉ + 기타 가산치). 굴림값에 장비의 피해 능력치 가감을 이미 반영했다.
+		last_damage = CombatActionRules.halved_damage(actor, action, rolled)
 	else:
-		last_damage = CombatChecks.halve_damage(rolled_total) if halved else rolled_total
-	var die_text: String = rolled_die_text(actor, damage_ability)
-	damage(target, last_damage, false, cause_text(actor, action))
+		last_damage = maxi(1, rolled + damage_bonus)
+		if halved:
+			last_damage = CombatChecks.halve_damage(last_damage)
+	var die_text: String = rolled_die_text(roller, damage_ability)
+	# 턴 시작에 쓰러지면 damage() 안에서 다음 유닛의 턴이 시작되고, 같은 모래폭풍의 피해가 두 값을 덮어쓴다. 기록과 팝업은 이 대상의 값을 쓴다.
+	var amount: int = last_damage
+	var rolls: Array[int] = last_damage_rolls.duplicate()
+	damage(target, amount, false, cause_text(actor, action))
+	last_damage = amount
+	last_damage_rolls = rolls
 	if action == "arrow_barrage":
 		# 퍼붓기는 발마다 명중 여부와 피해를 한 줄로 기록한다.
 		pass
 	else:
-		var formula: String = dice_text(die_text, last_damage_rolls, damage_bonus, best_of_two)
-		if action in CombatActionRules.HALVED_DAMAGE_ACTIONS:
-			formula = "%s · %s" % [CombatActionRules.NAMES[action], _with_bonus("%s %d ÷ 2 → %d" % [
-				die_text, last_damage_rolls[0], ceili(last_damage_rolls[0] / 2.0)], damage_bonus)]
+		var formula: String = dice_text(die_text, last_damage_rolls, damage_bonus, rolling == DamageRoll.HIGHER)
+		if halves:
+			formula = "%s · %s" % [CombatActionRules.NAMES[action], _with_bonus("%s %s ÷ 2 → %d" % [
+				die_text, " + ".join(last_damage_rolls.map(str)), ceili(rolled / 2.0)], damage_bonus)]
 		elif action == "counter":
-			formula = tr("반격, 반드시 명중") + " · " + formula
-		elif best_of_two:
+			formula = (tr("반격, 피해 절반") if halved else tr("반격, 반드시 명중")) + " · " + formula
+		elif rolling == DamageRoll.HIGHER:
 			formula = tr("애기살") + " · " + formula
 		elif halved:
 			formula = tr("내성 성공으로 절반") + " · " + formula
+		if rolling == DamageRoll.SUM:
+			formula = tr("절대성공") + " · " + formula
 		logged.emit(damage_text(target, last_damage, formula))
 	feedback.emit(target, str(last_damage))
 	if is_instance_valid(target):
@@ -354,30 +376,73 @@ func show_roll_in_background(roll: CombatDiceRoll) -> void:
 
 ## 내성굴림을 실행하고 배경 연출용 굴림을 보낸다.
 func perform_background_save(unit: CombatUnit, ability: CombatUnit.Ability, dc: int) -> CombatChecks.RollResult:
-	var sides: int = unit.get_ability_sides(ability)
-	var saved: CombatChecks.RollResult = CombatChecks.saving_throw(sides, unit.get_defense_bonus(),
-		dc, CombatActionRules.save_mode(unit, ability), dice, unit.get_ability_modifier(ability),
-		unit.get_absolute_faces(ability))
-	show_roll_in_background(CombatDiceRoll.save(unit, sides, saved, saved.added(), tr("DC"), dc, ability))
+	var saved: CombatChecks.RollResult = _saving_throw(unit, ability, dc)
+	show_roll_in_background(_save_roll(unit, ability, saved, dc))
 	return saved
+
+
+## 여러 유닛의 내성굴림을 한 번에 하고 배경 연출 하나로 보인다. 로그와 결과의 처리는 부른 쪽이 한다. 결과는 유닛마다 하나다.
+func perform_background_saves(targets: Array[CombatUnit], ability: CombatUnit.Ability, dc: int) -> Dictionary[CombatUnit, CombatChecks.RollResult]:
+	var rolls: Array[CombatDiceRoll] = []
+	var saves: Dictionary[CombatUnit, CombatChecks.RollResult] = _roll_saves(targets, ability, dc, "", rolls)
+	if not rolls.is_empty():
+		show_roll_in_background(CombatDiceRoll.together(rolls))
+	return saves
+
+
+## 광역 동작의 대상들이 함께 하는 내성굴림. 모두 한 번에 굴려 한 창에 함께 보이고, 주사위가 멈춘 뒤 로그를 남기고 유닛마다의 결과를 돌려준다.
+## 연출이 끝난 뒤 돌아오므로 부른 쪽은 전투가 그대로인지 다시 확인하고, 대상마다 결과를 적용한다.
+func save_together(targets: Array[CombatUnit], action: String, dc: int) -> Dictionary[CombatUnit, CombatChecks.RollResult]:
+	var ability: CombatUnit.Ability = CombatActionRules.SAVE_ABILITIES[action]
+	var rolls: Array[CombatDiceRoll] = []
+	var saves: Dictionary[CombatUnit, CombatChecks.RollResult] = _roll_saves(targets, ability, dc, action, rolls)
+	if rolls.is_empty():
+		return saves
+	var rolled_revision: int = revision
+	await show_roll(CombatDiceRoll.together(rolls))
+	for target: CombatUnit in saves:
+		if rolled_revision != revision or is_over():
+			break
+		last_save = saves[target]
+		_log_action_save(target, action, dc)
+	return saves
+
+
+## 대상마다 내성굴림을 하고 보일 굴림을 rolls에 모은다.
+func _roll_saves(targets: Array[CombatUnit], ability: CombatUnit.Ability, dc: int, action: String,
+		rolls: Array[CombatDiceRoll]) -> Dictionary[CombatUnit, CombatChecks.RollResult]:
+	var saves: Dictionary[CombatUnit, CombatChecks.RollResult] = {}
+	for target: CombatUnit in targets:
+		saves[target] = _saving_throw(target, ability, dc, action)
+		rolls.append(_save_roll(target, ability, saves[target], dc))
+	return saves
+
+
+func _saving_throw(unit: CombatUnit, ability: CombatUnit.Ability, dc: int, action: String = "") -> CombatChecks.RollResult:
+	return CombatChecks.saving_throw(unit.get_ability_sides(ability), unit.get_defense_bonus() + grid.phalanx_save_bonus(unit), dc,
+		CombatActionRules.save_mode(unit, ability, action), dice, unit.get_ability_modifier(ability), unit.get_absolute_faces(ability))
+
+
+func _save_roll(unit: CombatUnit, ability: CombatUnit.Ability, saved: CombatChecks.RollResult, dc: int) -> CombatDiceRoll:
+	return CombatDiceRoll.save(unit, unit.get_ability_sides(ability), saved, saved.added(), tr("DC"), dc, ability)
 
 
 ## 대상이 동작의 내성 능력치로 DC에 내성굴림하고 로그를 남긴다. 결과는 last_save에도 둔다 (4-1).
 func roll_save(target: CombatUnit, action: String, dc: int) -> CombatChecks.RollResult:
+	last_save = _saving_throw(target, CombatActionRules.SAVE_ABILITIES[action], dc, action)
+	_log_action_save(target, action, dc)
+	return last_save
+
+
+func _log_action_save(target: CombatUnit, action: String, dc: int) -> void:
 	var ability: CombatUnit.Ability = CombatActionRules.SAVE_ABILITIES[action]
-	var sides: int = target.get_ability_sides(ability)
-	last_save = CombatChecks.saving_throw(sides, target.get_defense_bonus(), dc, CombatActionRules.save_mode(target, ability, action), dice,
-		target.get_ability_modifier(ability), target.get_absolute_faces(ability))
 	log_save(target, tr("%s 내성굴림") % CombatUnit.ability_name(ability), ability, last_save, dc,
 		CombatActionRules.save_factors(target, ability, action))
-	return last_save
 
 
 ## 방금 굴린 내성굴림(last_save)을 화면용 굴림으로 만든다. 기준값은 DC다.
 func save_roll(target: CombatUnit, action: String, dc: int) -> CombatDiceRoll:
-	var ability: CombatUnit.Ability = CombatActionRules.SAVE_ABILITIES[action]
-	var sides: int = target.get_ability_sides(ability)
-	return CombatDiceRoll.save(target, sides, last_save, last_save.added(), tr("DC"), dc, ability)
+	return _save_roll(target, CombatActionRules.SAVE_ABILITIES[action], last_save, dc)
 
 
 func save_outcome(result: CombatChecks.RollResult) -> String:

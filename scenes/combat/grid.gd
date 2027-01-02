@@ -22,13 +22,20 @@ class Prop extends RefCounted:
 	var cell: Vector2i
 	var kind: String
 	var hit_points: int = 6
-	## 바위벽을 세운 마법사. 다른 오브젝트는 null이다.
-	var caster: CombatUnit
+	var max_hit_points: int = 6
+	## 바위벽을 세운 마법사. 다른 오브젝트는 null이다. 정하면 내구도도 그 마법사의 것으로 가득 찬다.
+	var caster: CombatUnit:
+		set(value):
+			caster = value
+			if caster != null:
+				max_hit_points = CombatProps.wall_durability(caster)
+				hit_points = max_hit_points
 
 	func _init(position: Vector2i, object_kind: String) -> void:
 		cell = position
 		kind = object_kind
-		hit_points = CombatProps.max_hit_points(object_kind)
+		max_hit_points = CombatProps.max_hit_points(object_kind)
+		hit_points = max_hit_points
 
 
 var props: Array[Prop] = []
@@ -37,9 +44,14 @@ var map_size: Vector2i = Vector2i(10, 10)
 var heights: Dictionary[Vector2i, int] = {}
 var pits: Array[Vector2i] = []
 var blocked_cells: Array[Vector2i] = []
+## 맵에 처음부터 있는 물 칸. 물 칸의 규칙은 물병으로 만든 칸까지 보는 is_water()로 묻는다.
 var water_cells: Array[Vector2i] = []
+## 물병이 잠시 물로 바꾼 칸(#1229). CombatGrounds가 장판이 바뀔 때 맞춘다.
+var poured_cells: Array[Vector2i] = []
 ## 개미지옥 장판 칸. CombatGrounds가 장판이 바뀔 때 맞추고, 그 칸에 선 공격자의 명중굴림이 불리다(마법사 문서).
 var antlion_cells: Array[Vector2i] = []
+## 개미지옥 칸을 혼자 깐 유닛. 자기 개미지옥은 자신에게 듣지 않는다. 여럿이 겹쳐 깐 칸은 null이다.
+var antlion_owners: Dictionary[Vector2i, CombatUnit] = {}
 ## 서 있는 나무 칸. blocked_cells의 부분집합이고, 화염이 닿으면 둘 다에서 빠진다(환경요소 5장).
 var trees: Array[Vector2i] = []
 ## 장식 칸의 종류(tree, ruin_wall, cottage). 비어 있으면 blocked_cells는 기본 벽(높이 3)으로 본다(#358).
@@ -49,6 +61,11 @@ var scenery_kinds: Dictionary[Vector2i, String] = {}
 class Routes extends RefCounted:
 	var parents: Dictionary[Vector2i, Vector2i] = {}
 	var costs: Dictionary[Vector2i, int] = {}
+
+
+## 지금 물 칸인지. 맵의 물 칸과 물병으로 만든 물 칸은 규칙이 같다.
+func is_water(cell: Vector2i) -> bool:
+	return cell in water_cells or cell in poured_cells
 
 
 ## 체비쇼프 거리. 이동 비용, 사거리, 영역이 모두 이 거리를 쓴다.
@@ -299,7 +316,7 @@ func can_target(actor: CombatUnit, target: CombatUnit, action: String,
 				and (not check_cover or not CombatCover.is_direct_fire(actor, action)
 					or not CombatCover.check_unit(self, actor, target, origin).blocked))
 		CombatActionRules.RangeKind.ADJACENT:
-			return are_surrounding(origin, target.cell) and (action != "shove" or can_shove(actor, target))
+			return are_surrounding(origin, target.cell) and (action != "shove" or can_shove(actor, target, origin))
 		CombatActionRules.RangeKind.FIXED:
 			return in_range(origin, target.cell, bounds.y, bounds.x) and (action != "pull" or not pull_cells(actor, target, origin).is_empty())
 		CombatActionRules.RangeKind.AIM:
@@ -339,18 +356,32 @@ func area_cells(center: Vector2i, radius: int, props_block: bool = true, trees_o
 
 
 ## 휩쓸기 (전사 문서): 주변 8칸의 고리에서 facing 칸과 그 좌우 2칸씩 이어진 반달 5칸을 시계방향으로 준다.
+## around(강화)면 고리 8칸을 모두, wide(절대성공)면 그 뒤에 거리 2인 고리의 앞쪽 반달 9칸을 더한다.
 ## origin 바닥과 높이 차 1 이하인 칸만 넣고 맵 밖·낭떠러지·막힌 칸은 뺀다. 시야, 중간 칸, 벽 모서리는 보지 않는다.
 ## 정면은 맵 안의 주변 8칸 중 하나다.
-func sweep_cells(origin: Vector2i, facing: Vector2i) -> Array[Vector2i]:
+func sweep_cells(origin: Vector2i, facing: Vector2i, around: bool = false, wide: bool = false) -> Array[Vector2i]:
 	var cells: Array[Vector2i] = []
 	if distance(origin, facing) != 1 or not is_inside(facing):
 		return cells
-	var front: int = RING.find(facing - origin)
-	for turn: int in range(-2, 3):
-		var cell: Vector2i = origin + RING[posmod(front + turn, RING.size())]
+	for step: Vector2i in sweep_steps(facing - origin, around, wide):
+		var cell: Vector2i = origin + step
 		if is_floor(cell) and not is_blocked(cell) and absi(height_at(origin) - height_at(cell)) <= 1:
 			cells.append(cell)
 	return cells
+
+
+## 정면이 toward일 때 휩쓸기가 닿는 칸까지의 걸음. 지형은 보지 않는다.
+static func sweep_steps(toward: Vector2i, around: bool = false, wide: bool = false) -> Array[Vector2i]:
+	var steps: Array[Vector2i] = []
+	var front: int = RING.find(toward)
+	for turn: int in range(-2, 6 if around else 3):
+		steps.append(RING[posmod(front + turn, RING.size())])
+	if wide:
+		# 거리 2인 고리의 16칸은 RING의 칸을 두 배로 늘린 자리와 그 사이의 자리가 번갈아 온다.
+		for turn: int in range(-4, 5):
+			var half: int = posmod(front * 2 + turn, RING.size() * 2)
+			steps.append(RING[half / 2] + RING[(half + 1) / 2 % RING.size()])
+	return steps
 
 
 ## 효시의 띠 (diagonal.md 2장): origin에서 aim으로 겨눈 선에서 중심까지의 거리가 1칸 이하인 앞쪽의 맵 안 칸. 맵 끝까지 이어진다.
@@ -367,6 +398,51 @@ func band_cells(origin: Vector2i, aim: Vector2i) -> Array[Vector2i]:
 			if gap.x * line.x + gap.y * line.y > 0 and cross * cross <= line.length_squared():
 				cells.append(Vector2i(x, y))
 	return cells
+
+
+## origin에서 aim 쪽에 가장 가까운 상하좌우 방향. 두 축이 같으면 가로다. 같은 칸이면 (0, 0)이다.
+static func straight_direction(origin: Vector2i, aim: Vector2i) -> Vector2i:
+	var gap: Vector2i = aim - origin
+	return Vector2i(signi(gap.x), 0) if absi(gap.x) >= absi(gap.y) else Vector2i(0, signi(gap.y))
+
+
+## 지각 해일이 지나는 칸 (마법사 문서): origin 바로 앞부터 한 줄. 벽·오브젝트나 origin과 높이 차가 2 이상인 칸 앞에서 멈춘다.
+## 낭떠러지는 길이를 쓰지만 결과에서는 뺀다.
+func crust_wave_cells(origin: Vector2i, direction: Vector2i) -> Array[Vector2i]:
+	var cells: Array[Vector2i] = []
+	if direction not in DIRECTIONS:
+		return cells
+	for step: int in range(1, CombatActionRules.CRUST_WAVE_LENGTH + 1):
+		var cell: Vector2i = origin + direction * step
+		if is_blocked(cell):
+			break
+		if pits.has(cell):
+			continue
+		if absi(height_at(origin) - height_at(cell)) > 1:
+			break
+		cells.append(cell)
+	return cells
+
+
+## target이 주변 칸 쪽인 direction으로 최대 limit칸 밀리며 지나는 칸. 벽·벽 모서리·오브젝트·유닛·오르막 앞에서 멈추고 낭떠러지에서 끝난다.
+## moved는 미리보기에서 먼저 옮긴 유닛의 칸이다. 낭떠러지로 떨어진 유닛은 자리를 비운다.
+func push_path(target: CombatUnit, direction: Vector2i, limit: int, moved: Dictionary[CombatUnit, Vector2i] = {}) -> Array[Vector2i]:
+	var path: Array[Vector2i] = []
+	if target.is_push_immune():
+		return path
+	var cell: Vector2i = moved.get(target, target.cell)
+	for _step: int in range(limit):
+		var next: Vector2i = cell + direction
+		if not _is_open_slide(cell, next):
+			break
+		if units.any(func(unit: CombatUnit) -> bool:
+				return unit != target and unit.hit_points > 0 and moved.get(unit, unit.cell) == next and not pits.has(next)):
+			break
+		path.append(next)
+		if pits.has(next):
+			break
+		cell = next
+	return path
 
 
 func opponents_in_area(actor: CombatUnit, radius: int) -> Array[CombatUnit]:
@@ -432,12 +508,21 @@ func pull_cells(actor: CombatUnit, target: CombatUnit,
 	return cells
 
 
-func can_shove(actor: CombatUnit, target: CombatUnit) -> bool:
-	if actor == null or target == null or target.is_push_immune() or not are_surrounding(actor.cell, target.cell):
+## from_cell을 주면 그 칸에 가서 미는 것으로 본다. 떠난 자리는 비어 있으므로 그리로도 밀 수 있다.
+func can_shove(actor: CombatUnit, target: CombatUnit, from_cell: Vector2i = Vector2i(-1, -1)) -> bool:
+	if actor == null or target == null:
 		return false
-	var destination: Vector2i = push_destination(actor.cell, target.cell)
-	return (not is_blocked(destination) and not is_corner_blocked(target.cell, destination) and unit_at(destination) == null
-		and (pits.has(destination) or height_at(destination) <= height_at(target.cell)))
+	var origin: Vector2i = actor.cell if from_cell == Vector2i(-1, -1) else from_cell
+	if target.is_push_immune() or not are_surrounding(origin, target.cell):
+		return false
+	var destination: Vector2i = push_destination(origin, target.cell)
+	return unit_at(destination) in [null, actor] and _is_open_slide(target.cell, destination)
+
+
+## 밀린 유닛이 from에서 주변 칸 to로 갈 수 있는 지형인지. 막힌 칸, 벽 모서리, 더 높은 칸이면 멈춘다. to의 유닛은 보지 않는다.
+func _is_open_slide(from: Vector2i, to: Vector2i) -> bool:
+	return (not is_blocked(to) and not is_corner_blocked(from, to)
+		and (pits.has(to) or height_at(to) <= height_at(from)))
 
 
 func nearest_distance(cell: Vector2i, targets: Array[CombatUnit]) -> int:
@@ -447,20 +532,39 @@ func nearest_distance(cell: Vector2i, targets: Array[CombatUnit]) -> int:
 	return nearest
 
 
-## 팔랑크스 (전사 문서): 기절하지 않은 전사와 인접한(상하좌우) 같은 편 아군의 AC +1. 인접 아군이 있으면 전사도 +1.
-## 위치로 바로 계산하는 상시 효과이고 중첩하지 않는다.
+## 팔랑크스 (전사 문서): 기절하지 않은 전사와 인접한(상하좌우) 같은 편 아군의 AC가 오른다. 인접 아군이 있으면 전사도 같은 값을 받는다.
+## 위치로 바로 계산하는 상시 효과이고 중첩하지 않는다. 값은 전사의 건강 주사위가 정한다.
 func phalanx_bonus(unit: CombatUnit) -> int:
+	var owner: CombatUnit = phalanx_owner(unit)
+	return 0 if owner == null else CombatActionRules.phalanx_value(owner)
+
+
+## 강화한 팔랑크스가 내성굴림에 더하는 값.
+func phalanx_save_bonus(unit: CombatUnit, moved: Dictionary[CombatUnit, Vector2i] = {}) -> int:
+	var owner: CombatUnit = phalanx_owner(unit, moved)
+	return CombatActionRules.phalanx_value(owner) if owner != null and owner.has_upgrade("phalanx") else 0
+
+
+## unit에게 팔랑크스를 주고 있는 전사. 없으면 null이다. moved는 아직 옮기지 않은 유닛이 가 있을 칸이고, 낭떠러지면 없는 것으로 본다.
+func phalanx_owner(unit: CombatUnit, moved: Dictionary[CombatUnit, Vector2i] = {}) -> CombatUnit:
 	if unit == null or unit.hit_points <= 0:
-		return 0
+		return null
 	for owner: CombatUnit in units:
-		if (owner.hit_points <= 0 or owner.is_stunned or owner.is_ally != unit.is_ally
+		var owner_cell: Vector2i = moved.get(owner, owner.cell)
+		if (owner.hit_points <= 0 or owner.is_stunned or owner.is_ally != unit.is_ally or pits.has(owner_cell)
 				or not CombatActionRules.belongs_to(owner, "phalanx")):
 			continue
 		for ally: CombatUnit in units:
-			if (ally != owner and ally.hit_points > 0 and ally.is_ally == owner.is_ally
-					and (unit == owner or unit == ally) and are_bordering(owner.cell, ally.cell)):
-				return 1
-	return 0
+			var ally_cell: Vector2i = moved.get(ally, ally.cell)
+			if (ally != owner and ally.hit_points > 0 and ally.is_ally == owner.is_ally and not pits.has(ally_cell)
+					and (unit == owner or unit == ally) and are_bordering(owner_cell, ally_cell)):
+				return owner
+	return null
+
+
+## unit이 남이 깐 개미지옥 위에 있는지. 마법사는 자기 개미지옥에 영향을 받지 않는다(마법사 문서).
+func antlion_hinders(unit: CombatUnit) -> bool:
+	return unit.cell in antlion_cells and antlion_owners.get(unit.cell) != unit
 
 
 ## 지금 위치의 AC. 유닛 AC에 팔랑크스를 더한다.
@@ -498,15 +602,15 @@ func attack_preview(attacker: CombatUnit, target: CombatUnit, action: String = "
 		for unit: CombatUnit in opponents_in_range(attacker, 1):
 			if not unit.is_stunned and are_surrounding(attacker.cell, unit.cell):
 				disadvantages += 1
-				preview.reasons.append(tr("옆에 적"))
-				preview.factors.add_disadvantage(tr("옆에 적"))
+				preview.reasons.append(tr("주변 적"))
+				preview.factors.add_disadvantage(tr("주변 적"))
 				break
 	# 물 험지(환경요소 6장): 굴림 순간 공격자가 선 칸만 본다. 근접·원거리·스킬·기회 공격 모두다.
-	if attacker.cell in water_cells:
+	if is_water(attacker.cell):
 		disadvantages += 1
 		preview.reasons.append(tr("물 위: 불리"))
 		preview.factors.add_disadvantage(tr("물 위"))
-	if attacker.cell in antlion_cells:
+	if antlion_hinders(attacker):
 		disadvantages += 1
 		preview.reasons.append(tr("개미지옥: 불리"))
 		preview.factors.add_disadvantage(tr("개미지옥"))
@@ -516,9 +620,22 @@ func attack_preview(attacker: CombatUnit, target: CombatUnit, action: String = "
 		preview.reasons.append(tr("산만함"))
 		preview.factors.add_disadvantage(tr("산만함"))
 	preview.mode = CombatChecks.roll_mode(advantages, disadvantages)
+	preview.armor_class = armor_class(target)
 	if preview.in_range and preview.blocked_reason.is_empty():
-		var ability: CombatUnit.Ability = CombatActionRules.hit_ability(attacker, action)
-		preview.chance = CombatChecks.hit_chance(attacker.get_ability_sides(ability),
-			attacker.get_hit_bonus(), armor_class(target), preview.mode, attacker.get_ability_modifier(ability),
-			attacker.get_absolute_faces(ability))
+		fill_chances(preview, attacker, CombatActionRules.hit_ability(attacker, action))
+		preview.absolute_bonus = CombatActionRules.absolute_bonus_text(attacker, action, target)
 	return preview
+
+
+## 유리·불리를 넣은 명중률과 뺀 명중률, 그것을 셈할 수 있는 굴림의 범위와 면 수.
+func fill_chances(preview: CombatChecks.AttackPreview, attacker: CombatUnit, ability: CombatUnit.Ability) -> void:
+	var sides: int = attacker.get_ability_sides(ability)
+	var bonus: int = attacker.get_hit_bonus()
+	var modifier: int = attacker.get_ability_modifier(ability)
+	var absolutes: int = attacker.get_absolute_faces(ability)
+	preview.base_chance = CombatChecks.hit_chance(sides, bonus, preview.armor_class, CombatChecks.RollMode.NORMAL, modifier, absolutes)
+	preview.chance = CombatChecks.hit_chance(sides, bonus, preview.armor_class, preview.mode, modifier, absolutes)
+	preview.lowest_roll = maxi(1, CombatChecks.step(sides) + modifier) + bonus
+	preview.highest_roll = maxi(1, CombatChecks.highest_value(sides) + modifier) + bonus
+	preview.sides = sides
+	preview.absolute_faces = absolutes

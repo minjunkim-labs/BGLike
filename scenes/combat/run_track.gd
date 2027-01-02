@@ -1,11 +1,9 @@
 class_name CombatRunTrack
 extends HBoxContainer
-## 막 문양과 스테이지 칸으로 지금까지 온 길을 보인다. 깬 곳은 체크, 지금(정비에서는 다음에 갈 곳)은 금색 칸과 깃발,
+## 막 이름과 스테이지 칸으로 지금까지 온 길을 보인다. 깬 곳은 체크, 지금(정비에서는 다음에 갈 곳)은 금색 칸과 깃발,
 ## 막의 마지막 칸은 그 막 보스의 얼굴이다. 뜻마다 모양이 다르다. 지금이 보스 칸이면 얼굴을 가리지 않게 깃발을 빼며,
 ## 그때는 앞 두 칸이 모두 체크라 색을 못 봐도 지금 자리를 알 수 있다.
 
-const EMBLEM: String = "res://scenes/ui/art/acts/act%d.png"
-const SMALL_EMBLEM: String = "res://scenes/ui/art/acts/act%d_small.png"
 const ACT_COUNT: int = 3
 const STAGES_PER_ACT: int = CombatActProgress.STAGES_PER_ACT
 const PIXEL_ART: Material = preload("res://scenes/combat/art/pixel_art.tres")
@@ -16,6 +14,9 @@ const BOSSES: Array[Dictionary] = [
 	{"art": "scrap_robot_3000", "small": Vector2i(17, 3), "large": Vector2i(13, 0)},
 ]
 const BOSS_FRAME: String = "res://scenes/combat/art/units/%s/idle/left/000.png"
+## 막 사이를 잇는 선과 그 양옆. 좁으면 선이 다음 막 이름의 빼기 기호로 읽힌다.
+const ACT_LINK: float = 12.0
+const ACT_GAP: float = 6.0
 const LINE_COLOR: Color = Color("3a4354")
 const PASSED_COLOR: Color = Color("9aa3b2")
 const MARK_COLOR: Color = Color("b4bcc8")
@@ -25,8 +26,9 @@ const POLE_COLOR: Color = Color("f2e9d8")
 const FLAG_COLOR: Color = CombatUnit.TEAM_ALLY_COLOR
 const TEXT_COLOR: Color = Color("f2e9d8")
 const GOLD_COLOR: Color = Color("e5a952")
-## 아직 가지 않은 막의 문양과 보스, 이미 깬 보스에 곱하는 색.
-const AHEAD_EMBLEM_TINT: Color = Color("8a939b")
+## 지금 있지 않은 막의 이름. 지금 막보다 작고 흐리지만 읽힌다.
+const OTHER_NAME_COLOR: Color = Color("9aa3b2")
+## 아직 가지 않은 막의 보스, 이미 깬 보스에 곱하는 색.
 const AHEAD_BOSS_TINT: Color = Color("9999a6")
 const CLEARED_BOSS_TINT: Color = Color("595959")
 const CHECK: Array[String] = ["......##", ".....###", "#...###.", "##.###..", "#####...", ".###....", "..#....."]
@@ -103,7 +105,7 @@ func _init(large_cells: bool = false) -> void:
 
 
 ## acts에 든 막을 차례로 보인다. now는 1막 첫 스테이지를 0으로 센 지금 자리다. 9면 모두 깼다.
-## 막 이름은 지금 있는 막에만 붙인다. with_title이 꺼지면 문양과 이름 없이 칸만 보인다.
+## 막마다 이름을 붙이고, 지금 있는 막만 크고 밝게 쓴다. with_title이 꺼지면 이름 없이 칸만 보인다.
 func show_acts(acts: Array[int], now: int, with_title: bool = true) -> void:
 	var next: Array = [acts.duplicate(), now, with_title, TranslationServer.get_locale()]
 	if next == _shown:
@@ -115,22 +117,19 @@ func show_acts(acts: Array[int], now: int, with_title: bool = true) -> void:
 	for act: int in acts:
 		var first: int = (act - 1) * STAGES_PER_ACT
 		if act != acts[0]:
-			_gap(3.0)
-			_link(8.0, now >= first)
-			_gap(3.0)
+			_gap(ACT_GAP)
+			_link(ACT_LINK, now >= first)
+			_gap(ACT_GAP)
 		if with_title:
-			_emblem(act, now >= first)
-			_gap(2.0)
-			if act == named_act(acts, now):
-				_title(act)
-				_gap(3.0)
+			_title(act, act == named_act(acts, now))
+			_gap(3.0)
 		for index: int in range(first, first + STAGES_PER_ACT):
 			if index > first:
 				_link(3.0, index <= now)
 			_cell(act, index, now)
 
 
-## 이름을 붙이는 막. 보인 막을 모두 깼으면 그 가운데 마지막 막이다.
+## 지금 있는 막. 보인 막을 모두 깼으면 그 가운데 마지막 막이다.
 static func named_act(acts: Array[int], now: int) -> int:
 	return clampi(now / STAGES_PER_ACT + 1, acts[0], acts[-1])
 
@@ -152,24 +151,13 @@ func _cell(act: int, index: int, now: int) -> void:
 	add_child(StageCell.new(state, side, act if boss else 0, large))
 
 
-func _emblem(act: int, reached: bool) -> void:
-	var emblem: TextureRect = TextureRect.new()
-	emblem.name = "Emblem%d" % act
-	emblem.texture = load((EMBLEM if large else SMALL_EMBLEM) % act) as Texture2D
-	emblem.material = PIXEL_ART
-	emblem.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	emblem.custom_minimum_size = emblem.texture.get_size() / 2.0
-	emblem.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	emblem.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	emblem.self_modulate = Color.WHITE if reached else AHEAD_EMBLEM_TINT
-	add_child(emblem)
-
-
-func _title(act: int) -> void:
+func _title(act: int, current: bool) -> void:
 	var title: Label = Label.new()
-	title.name = "ActName"
+	title.name = "ActName" if current else "OtherActName%d" % act
 	title.text = tr("%d막") % act
-	if large:
+	if not current:
+		title.add_theme_color_override("font_color", OTHER_NAME_COLOR)
+	elif large:
 		UiType.as_subject(title, GOLD_COLOR)
 	else:
 		title.add_theme_color_override("font_color", TEXT_COLOR)

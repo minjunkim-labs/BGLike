@@ -129,19 +129,19 @@ func _reach_edges(map: CombatMap) -> Array:
 
 func _check_ability_slots(expected_dice: Array[String], label: String) -> void:
 	var slots: Array = hud.get("_ability_slots")
-	_check(slots.size() == 6 and hud.ability_grid.columns == 2, "%s: 2열 3줄 능력치 칸 6개" % label)
+	_check(slots.size() == 6 and hud.ability_grid.columns == 3, "%s: 두 줄에 세 칸씩 능력치 6개" % label)
 	for index: int in range(expected_dice.size()):
-		var slot: CombatTurnHud.AbilitySlot = slots[index] as CombatTurnHud.AbilitySlot
+		var slot: CombatUnitCard.AbilitySlot = slots[index]
 		var ability: CombatUnit.Ability = index as CombatUnit.Ability
-		var expected_text: String = "%s %s" % [CombatUnit.ability_name(ability), expected_dice[index]]
-		_check(slot.die_label.get_parsed_text() == expected_text,
-			"%s [%s]: %s != %s" % [label, CombatUnit.ABILITY_IDS[index], slot.die_label.get_parsed_text(), expected_text])
-		_check(slot.icon_rect.texture == CombatUnit.ability_icon(ability)
-			and slot.icon_rect.custom_minimum_size == Vector2(12, 12)
+		var expected: String = "%s %s" % [CombatUnit.ability_name(ability), expected_dice[index]]
+		var sides: int = expected_dice[index].substr(1).to_int()
+		_check(slot.accessibility_name == expected and slot.tooltip_text.begins_with(expected + "\n주사위: %d~" % CombatChecks.step(sides)),
+			"%s [%s]: 설명은 능력치 이름과 주사위로 시작: %s != %s" % [label, CombatUnit.ABILITY_IDS[index], slot.tooltip_text, expected])
+		_check(slot.icon_rect.texture == CombatUnit.ability_icon(ability) and slot.icon_rect.texture.get_size() == slot.icon_rect.custom_minimum_size * 2.0
 			and slot.icon_rect.material == preload("res://scenes/combat/art/pixel_art.tres"),
-			"%s [%s]: 12 논리px 아이콘과 sharp bilinear 셰이더" % [label, CombatUnit.ABILITY_IDS[index]])
-		_check(slot.tooltip_text.begins_with("%s · %s\n" % [CombatUnit.ability_name(ability), expected_dice[index]]) and "나오는 주사위" not in slot.tooltip_text,
-			"%s [%s]: 호버 문구에 능력치 이름과 주사위, 쓰는 곳: %s" % [label, CombatUnit.ABILITY_IDS[index], slot.tooltip_text])
+			"%s [%s]: 능력치 그림을 0.5배로 보임" % [label, CombatUnit.ABILITY_IDS[index]])
+		_check(slot.name_label.visible and slot.name_label.text == CombatUnit.ability_name(ability) and slot.die_label.text == "d%d" % sides,
+			"%s [%s]: 그림 옆에 이름과 주사위 %s" % [label, CombatUnit.ABILITY_IDS[index], slot.die_label.text])
 
 
 ## 공격자의 절대실패면 1이라 AC와 가산에 관계없이 빗나간다.
@@ -173,11 +173,11 @@ func _plain_rich_text(rtl: RichTextLabel) -> String:
 	return plain
 
 
-# 스킬 설명 창이 그 스킬의 이름과 소개를 보이는지.
+# 스킬 설명 창이 그 스킬의 이름과 핵심 효과를 보이는지.
 func _shows_card(tooltip: HoverTooltip, skill: String) -> bool:
 	var title: String = CombatActionRules.PASSIVE_NAMES[skill] if skill in CombatActionRules.PASSIVES else CombatActionRules.NAMES[skill]
 	return tooltip.visible and tooltip.shown_text().begins_with(title + "\n") \
-		and CombatSkillGuide.intro(hud.get("_tip_actor") as CombatUnit, skill) in tooltip.shown_text()
+		and (CombatSkillGuide.intro(skill).is_empty() or CombatSkillGuide.intro(skill) in tooltip.shown_text())
 
 
 func _reset_units() -> void:

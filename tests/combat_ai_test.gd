@@ -33,7 +33,7 @@ func _check(condition: bool, message: String) -> void:
 		push_error(message)
 
 
-## 만능팔은 대상인 아군 궁수가 힘 d6으로 한 번 내성굴림한다. 여기서는 레벨·장비 가감·방어 가산이 0이라 DC 13에 못 미친다.
+## 만능팔은 대상인 아군 궁수가 힘 d6으로 한 번 내성굴림한다. 여기서는 장비 가감·방어 가산이 0이라 DC 13에 못 미친다.
 func _pull_sides() -> Array[int]:
 	return [6]
 
@@ -166,7 +166,7 @@ func _test_ground_paths() -> void:
 	pit.units[1].cell = Vector2i(9, 9)
 	pit.units[2].cell = Vector2i(5, 5)
 	pit.actions.grid.blocked_cells = [Vector2i(4, 4), Vector2i(3, 5), Vector2i(7, 5)]
-	pit.actions.grounds.place_antlion(pit.units[0], Vector2i(5, 4))
+	pit.actions.grounds.place_sand(pit.units[0], Vector2i(5, 4), "antlion")
 	_check(pit.actions.can_move(pit.units[2], ai.approach_cell(pit.units[2], pit.actions)),
 		"개미지옥에서 출발해도 걸어서 닿는 칸을 고름: %s" % [ai.approach_cell(pit.units[2], pit.actions)])
 	var f: Fixture = _fixture()
@@ -440,7 +440,7 @@ func _test_scrap_robot_pull_movement_and_combo() -> void:
 		moving.actions.resolve_reaction(true)
 	)
 	# 기회 공격이 명중하면 괴력의 사내로 멈추므로(#434) 빗나가게 한다.
-	moving.actions.dice = ScriptedDice.new([1, 6], ScriptedDice.attack_sides(moving.units[0]) + _pull_sides())
+	moving.actions.dice = ScriptedDice.new([1, 6], ScriptedDice.attack_sides(moving.units[0], 1, "opportunity") + _pull_sides())
 	await ai.play_turn(boss, moving.actions)
 	_check(boss.cell == Vector2i(6, 4) and boss.movement_left == 4
 		and moving.units[1].cell == Vector2i(7, 4), "주변 아군이 있어도 이동해서 사거리 3의 만능팔 실행")
@@ -458,8 +458,8 @@ func _test_scrap_robot_pull_movement_and_combo() -> void:
 		stopped.actions.resolve_reaction(true)
 	)
 	# 명중하면 괴력의 사내로 멈춘 로봇은 만능팔 대신 주변의 전사를 공격한다(절대실패 1로 빗나감).
-	stopped.actions.dice = ScriptedDice.new([12, 4, 1], ScriptedDice.attack_sides(stopped.units[0])
-		+ ScriptedDice.damage_sides(stopped.units[0]) + ScriptedDice.attack_sides(boss))
+	stopped.actions.dice = ScriptedDice.new([12, 5, 1], ScriptedDice.attack_sides(stopped.units[0], 1, "opportunity")
+		+ ScriptedDice.damage_sides(stopped.units[0], "opportunity") + ScriptedDice.attack_sides(boss))
 	await ai.play_turn(boss, stopped.actions)
 	_check(boss.cell == Vector2i(4, 4) and boss.movement_left == 0 and boss.hit_points == 37
 		and stopped.units[1].cell == Vector2i(9, 4) and boss.pull_cooldown == 0
@@ -849,7 +849,7 @@ func _test_spiderling() -> void:
 	opportunity.actions.reaction_requested.connect(func(_kind: String, _prompt: String) -> void:
 		opportunity.actions.resolve_reaction(true)
 	)
-	opportunity.actions.dice = ScriptedDice.new([20, 1], ScriptedDice.attack_sides(opportunity.units[0]) + ScriptedDice.damage_sides(opportunity.units[0]))
+	opportunity.actions.dice = ScriptedDice.new([12, 1], ScriptedDice.attack_sides(opportunity.units[0], 1, "opportunity") + ScriptedDice.damage_sides(opportunity.units[0], "opportunity"))
 	_check(await opportunity.actions.move_to(spiderling, Vector2i(3, 4))
 		and spiderling.hit_points == 0 and spiderling.cell == Vector2i(4, 4)
 		and spiderling.movement_left == 6 and opportunity.units[0].reaction_left == 0,
@@ -1151,7 +1151,7 @@ func _test_rock_walls() -> void:
 	var actor: CombatUnit = corridor.units[2]
 	var wall: CombatGrid.Prop = corridor.actions.create_prop(Vector2i(3, 0), "rock_wall")
 	await ai.play_turn(actor, corridor.actions)
-	_check(actor.cell == Vector2i(2, 0) and actor.action_left == 0 and wall.hit_points < 10
+	_check(actor.cell == Vector2i(2, 0) and actor.action_left == 0 and wall.hit_points < wall.max_hit_points
 		and corridor.logs.any(func(line: String) -> bool: return "바위벽 공격" in line),
 		"길이 바위벽에 완전히 막힌 근접 적은 벽 주변에서 기본 공격")
 	var detour: Fixture = _rock_wall_fixture(false, Vector2i(7, 3), Vector2i(6, 1))
@@ -1159,7 +1159,7 @@ func _test_rock_walls() -> void:
 	actor.cell = Vector2i(0, 1)
 	wall = detour.actions.create_prop(Vector2i(3, 1), "rock_wall")
 	await ai.play_turn(actor, detour.actions)
-	_check(wall.hit_points == 10 and CombatGrid.distance(actor.cell, detour.units[0].cell) == 1
+	_check(wall.hit_points == wall.max_hit_points and CombatGrid.distance(actor.cell, detour.units[0].cell) == 1
 		and actor.action_left == 0, "우회로가 있으면 바위벽을 치지 않고 돌아가 대상을 공격")
 	var crate: Fixture = _rock_wall_fixture(false, Vector2i(7, 1), Vector2i(6, 0))
 	actor = crate.units[2]
@@ -1170,7 +1170,7 @@ func _test_rock_walls() -> void:
 	actor = ranged.units[3]
 	wall = ranged.actions.create_prop(Vector2i(4, 0), "rock_wall")
 	await ai.play_turn(actor, ranged.actions)
-	_check(actor.cell == Vector2i.ZERO and actor.action_left == 0 and wall.hit_points < 10,
+	_check(actor.cell == Vector2i.ZERO and actor.action_left == 0 and wall.hit_points < wall.max_hit_points,
 		"사선이 바위벽에 완전히 막힌 원거리 적은 제자리에서 벽을 사격")
 	var nearest: Fixture = _rock_wall_fixture(false, Vector2i(7, 2), Vector2i(6, 0))
 	actor = nearest.units[2]
@@ -1178,7 +1178,7 @@ func _test_rock_walls() -> void:
 	var aside: CombatGrid.Prop = nearest.actions.create_prop(Vector2i(1, 1), "rock_wall")
 	wall = nearest.actions.create_prop(Vector2i(3, 0), "rock_wall")
 	await ai.play_turn(actor, nearest.actions)
-	_check(aside.hit_points == 10 and wall.hit_points < 10 and actor.cell == Vector2i(2, 0),
+	_check(aside.hit_points == aside.max_hit_points and wall.hit_points < wall.max_hit_points and actor.cell == Vector2i(2, 0),
 		"길을 막지 않는 더 가까운 바위벽보다 길을 막는 벽을 침")
 	# 벽을 칠 자리는 둘레 8곳이다. 높은 길에서 내려오면 대각선 자리 (2,0)이 2걸음, 옆자리 (2,1)이 3걸음이다.
 	var slanted: Fixture = _rock_wall_fixture(false, Vector2i(7, 2), Vector2i(6, 1))
@@ -1189,20 +1189,20 @@ func _test_rock_walls() -> void:
 	var slanted_costs: Dictionary[Vector2i, int] = slanted.actions.grid.walk_costs(actor.cell)
 	_check(slanted_costs.get(Vector2i(2, 0)) == 2 and slanted_costs.get(Vector2i(2, 1)) == 3, "대각선 자리가 옆자리보다 가까운 지형")
 	await ai.play_turn(actor, slanted.actions)
-	_check(actor.cell == Vector2i(2, 0) and actor.action_left == 0 and wall.hit_points < 10,
+	_check(actor.cell == Vector2i(2, 0) and actor.action_left == 0 and wall.hit_points < wall.max_hit_points,
 		"벽 둘레 8곳 중 대각선 자리가 가장 가까우면 거기서 벽을 침: " + str(actor.cell))
 	var far: Fixture = _rock_wall_fixture(false, Vector2i(15, 1), Vector2i(14, 0))
 	actor = far.units[2]
 	wall = far.actions.create_prop(Vector2i(12, 0), "rock_wall")
 	await ai.play_turn(actor, far.actions)
-	_check(actor.cell == Vector2i(actor.get_movement(), 0) and wall.hit_points == 10 and actor.action_left == 1,
+	_check(actor.cell == Vector2i(actor.get_movement(), 0) and wall.hit_points == wall.max_hit_points and actor.action_left == 1,
 		"이번 턴에 칠 자리까지 못 가면 벽 쪽으로 다가가기만 함")
 	var joint: Fixture = _rock_wall_fixture(false, Vector2i(7, 2), Vector2i(6, 0))
 	actor = joint.units[2]
 	var upper: CombatGrid.Prop = joint.actions.create_prop(Vector2i(3, 0), "rock_wall")
 	var lower: CombatGrid.Prop = joint.actions.create_prop(Vector2i(3, 1), "rock_wall")
 	await ai.play_turn(actor, joint.actions)
-	_check(upper.hit_points < 10 and lower.hit_points == 10 and actor.cell == Vector2i(2, 0),
+	_check(upper.hit_points < upper.max_hit_points and lower.hit_points == lower.max_hit_points and actor.cell == Vector2i(2, 0),
 		"두 벽이 함께 막으면 가장 가까운 벽을 침(같으면 먼저 세운 벽)")
 	var boss_fixture: Fixture = _rock_wall_fixture(false, Vector2i(7, 1), Vector2i(6, 0))
 	var boss: CombatUnit = boss_fixture.units[2]
@@ -1312,7 +1312,8 @@ func _test_water_positions() -> void:
 			f.actions.grid.map_size = Vector2i(4, 3)
 			f.actions.grid.water_cells.assign(case[0])
 			if burning:
-				actor.status_effects.append(CombatUnit.StatusEffect.new("burn", f.units[0], 2, 0))
+				actor.burn_stacks = 1
+				actor.burn_turns = 2
 			_check(ai.approach_cell(actor, f.actions) == case[2],
 				"%s%s: %s" % [case[3], " (화상이어도 같음)" if burning else "", ai.approach_cell(actor, f.actions)])
 	# 비용이 같고 물도 없으면 지금 자리에서 가까운 칸이 맵 순서보다 먼저다(diagonal.md 1-6). 물이 아닌 칸은 그보다 먼저다.
@@ -1595,7 +1596,7 @@ func _test_reaction_pause() -> void:
 	_check(f.units[0].reaction_left == 1, "기회 공격 넘기기는 반응 유지")
 	var lethal: Fixture = _reaction_pause_fixture()
 	lethal.units[2].hit_points = 1
-	lethal.actions.dice = ScriptedDice.new([20, 1], ScriptedDice.attack_sides(lethal.units[0]) + ScriptedDice.damage_sides(lethal.units[0]))
+	lethal.actions.dice = ScriptedDice.new([12, 1], ScriptedDice.attack_sides(lethal.units[0], 1, "opportunity") + ScriptedDice.damage_sides(lethal.units[0], "opportunity"))
 	lethal.actions.reaction_requested.connect(func(_kind: String, _prompt: String) -> void:
 		lethal.actions.resolve_reaction(true)
 	)

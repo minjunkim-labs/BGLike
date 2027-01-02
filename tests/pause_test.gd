@@ -457,7 +457,7 @@ func _check_fallen(battle: Node2D) -> void:
 	actions.status_clock.on_turn_started(party[1])
 	actions.changed.emit()
 	await process_frame
-	_check(_fallen_rows(hud) == ["아군 전사", "앞서 쓰러짐", "아군 궁수", "화상"], "턴 시작 피해로 쓰러진 까닭: %s" % [_fallen_rows(hud)])
+	_check(_fallen_rows(hud) == ["아군 전사", "전투 불능", "아군 궁수", "화상"], "턴 시작 피해로 쓰러진 까닭: %s" % [_fallen_rows(hud)])
 	_check((hud.get_node("Result/Panel/Contents/Stage") as Label).text == "1막 · 1스테이지 · 1라운드", "진 라운드까지 보임")
 	# 마지막 아군이 순서의 끝이면 빠지면서 라운드가 넘어가지만 쓰러진 라운드를 보인다.
 	(battle.get("turns") as CombatTurns).round_number += 1
@@ -501,7 +501,7 @@ func _check_give_up_round(battle: Node2D) -> void:
 
 func _fallen_rows(hud: CombatTurnHud) -> Array[String]:
 	var rows: Array[String] = []
-	for label: Node in hud.get_node("Result/Panel/Contents/Fallen").find_children("*", "Label", true, false).slice(1):
+	for label: Node in hud.get_node("Result/Panel/Contents/Fallen").find_children("*", "Label", true, false):
 		rows.append((label as Label).text)
 	return rows
 

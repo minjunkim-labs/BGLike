@@ -80,15 +80,17 @@ func _make_honor(loot: CombatLoot, attack_bonus: int = 1, damage_bonus: int = 1,
 	})
 
 
-func _make_bracken(loot: CombatLoot, defense: int = 2, max_hp: int = 4, int_mod: int = 3) -> Dictionary:
-	return loot.make_item("bracken_armor", {
-		"defense_bonus": defense, "max_hit_points": max_hp, "intelligence_modifier": int_mod
-	})
+func _make_bracken(loot: CombatLoot, defense: int = 2, max_hp: int = 4) -> Dictionary:
+	return loot.make_item("bracken_armor", {"defense_bonus": defense, "max_hit_points": max_hp})
 
 
 func _run() -> void:
+	# 착용 조건은 주사위로 정해지므로 시작 주사위로 본다.
+	MonsterBaseline.use_starting_dice()
 	await _test_01_equip_requirements_and_ui()
 	_test_02_candidate_filter()
+	_test_10_honor_recovery_act_drops_and_save()
+	MonsterBaseline.apply()
 	_test_03_nolbu_stacking_and_cap()
 	_test_04_16_nolbu_shatter_expiry_and_hud_tooltip()
 	_test_05_nolbu_damage_sources()
@@ -96,7 +98,6 @@ func _run() -> void:
 	await _test_07_honor_recovery_triggers()
 	await _test_08_honor_recovery_non_triggers_and_reset()
 	await _test_09_honor_recovery_cap_raw_die_and_log()
-	_test_10_honor_recovery_act_drops_and_save()
 	await _test_17_18_honor_recovery_props_and_incapacitate()
 	_test_11_bracken_grant_availability_and_preview()
 	await _test_12_bracken_saves_and_overflow()
@@ -121,29 +122,37 @@ func _test_01_equip_requirements_and_ui() -> void:
 	var loot: CombatLoot = CombatLoot.new()
 	var warrior: CombatUnit = _make_unit(CombatUnit.Kind.WARRIOR, true, Vector2i(1, 1))
 	var archer: CombatUnit = _make_unit(CombatUnit.Kind.ARCHER, true, Vector2i(2, 1))
-	var nolbu: Dictionary = _make_nolbu(loot)
+	# 전사의 힘 d8, 건강 d8, 의지 d6에 맞는 수치다. 궁수는 근접 무기를 못 쓰고 건강 d6, 의지 d4라 모두 못 낀다.
+	var nolbu: Dictionary = _make_nolbu(loot, 3, 5)
 	var honor: Dictionary = _make_honor(loot, 2, 3, 8)
 	var bracken: Dictionary = _make_bracken(loot)
 	var items: Array[Dictionary] = [nolbu, honor, bracken]
+	# 무기 종류가 맞지 않는 것은 주사위를 키워도 낄 수 없으므로 먼저 알린다.
+	var reasons: Array[String] = ["착용 조건: 건강 d8", "착용 조건: 근접 무기", "착용 조건: 의지 d6"]
 
 	for item: Dictionary in items:
 		var id: String = str(item["id"])
 		_check(loot.can_equip(warrior, item) and loot.equip_requirement_blocker(warrior, item).is_empty(),
-			"1번: 전사(힘 d20·건강 d12)는 장착 가능: " + id)
+			"1번: 전사는 장착 가능: " + id)
 		_check(not loot.can_equip(archer, item)
-			and loot.equip_requirement_blocker(archer, item) == "착용 조건: 힘 d20 · 건강 d12",
-			"1번: 궁수(솜씨 d20·민첩 d12)는 장착 불가 + 이유 문구: " + id)
+			and loot.equip_requirement_blocker(archer, item) == reasons[items.find(item)],
+			"1번: 궁수는 장착 불가 + 이유 문구: " + id)
 		_check(not loot.can_receive(archer, item) and not loot.receive(archer, item),
 			"1번: 궁수는 receive로도 장착 불가: " + id)
 
 	# 명예 회복의 근접(melee) range_type 검사
 	_check(loot.range_type_of("honor_recovery") == "melee", "1번: 명예 회복 range_type은 melee")
-	var ranged_str_unit_def: Dictionary = {"abilities": [20, 8, 8, 4, 8, 12], "is_ranged": true}
-	var melee_str_unit_def: Dictionary = {"abilities": [20, 8, 8, 4, 8, 12], "is_ranged": false}
-	_check(not loot.can_unit_def_equip(ranged_str_unit_def, honor),
-		"1번: 힘 d20·건강 d12여도 원거리 유닛은 근접 무기 명예 회복 장착 불가")
-	_check(loot.can_unit_def_equip(melee_str_unit_def, honor),
-		"1번: 힘 d20·건강 d12 근접 유닛은 명예 회복 장착 가능")
+	var grown_archer: CombatGrowth = CombatGrowth.new()
+	grown_archer.kind = CombatUnit.Kind.ARCHER
+	grown_archer.earn(1)
+	_check(not loot.can_growth_equip(grown_archer, nolbu) and grown_archer.upgrade_die(CombatUnit.Ability.HEALTH)
+		and loot.can_growth_equip(grown_archer, nolbu), "1번: 건강을 d8로 키운 궁수는 방어 +3인 놀부네 곳간을 장착")
+	_check(not loot.can_growth_equip(grown_archer, honor), "1번: 원거리 유닛은 주사위와 상관없이 근접 무기 명예 회복을 장착 불가")
+	warrior.growth.earn(6)
+	for step: int in range(6):
+		warrior.upgrade_die(CombatUnit.Ability.STRENGTH if step < 3 else CombatUnit.Ability.HEALTH)
+	_check(items.all(func(item: Dictionary) -> bool: return loot.can_equip(warrior, item)), "1번: 필요한 것보다 큰 주사위로 키워도 계속 낄 수 있음")
+	warrior.growth = CombatGrowth.new()
 
 	# 아이템 설명 라벨: 전사(힘 명중/힘 피해), 궁수(솜씨 명중/솜씨 피해), 소유자 없음(명중/피해)
 	var trial_weapon: Dictionary = loot.make_item("trial_weapon", {"attack_bonus": 2, "damage_bonus": 3})
@@ -176,7 +185,7 @@ func _test_01_equip_requirements_and_ui() -> void:
 		_check(warrior_btn != null and not warrior_btn.disabled and warrior_btn.tooltip_text.is_empty(),
 			"1번: 정비 화면 전사 장착 버튼 활성: %s" % items[index]["id"])
 		_check(archer_btn != null and archer_btn.disabled
-			and archer_btn.tooltip_text == "착용 조건: 힘 d20 · 건강 d12",
+			and archer_btn.tooltip_text == reasons[index],
 			"1번: 정비 화면 궁수 장착 버튼 비활성 + 툴팁: %s" % items[index]["id"])
 		_check(prep.state.can_drop("reward", index, items[index], "ally", 0),
 			"1번: 드래그 드롭 전사 허용: %s" % items[index]["id"])
@@ -194,7 +203,7 @@ func _test_01_equip_requirements_and_ui() -> void:
 		await process_frame
 		var archer_swap: Button = prep.detail.find_child("Ally1", true, false) as Button
 		_check(archer_swap != null and "교체" in archer_swap.text and archer_swap.disabled
-			and archer_swap.tooltip_text == "착용 조건: 힘 d20 · 건강 d12",
+			and archer_swap.tooltip_text == reasons[index],
 			"1번: 정비 화면 궁수 교체 버튼도 비활성 + 툴팁: %s" % items[index]["id"])
 		_check(not prep.state.can_drop("reward", index, items[index], "ally", 1),
 			"1번: 교체 상태에서도 궁수 드래그 드롭 거부: %s" % items[index]["id"])
@@ -319,14 +328,14 @@ func _test_04_16_nolbu_shatter_expiry_and_hud_tooltip() -> void:
 	var nolbu_shield: Array = nolbu_entries.filter(func(e: Dictionary) -> bool: return "방어막" in str(e.get("label", "")))
 	_check(nolbu_shield.size() == 1
 		and "피격 소멸" in str(nolbu_shield[0].get("label", ""))
-		and "피해를 한 번이라도 받으면 남은 방어막도 모두 사라집니다." in str(nolbu_shield[0].get("tooltip", "")),
+		and "피해를 받으면 모두 소멸" in str(nolbu_shield[0].get("tooltip", "")),
 		"4번: 놀부네 곳간 장착 시 HUD 방어막 라벨·툴팁에 소멸 규칙 포함")
 	warrior.armor = {}
 	var plain_entries: Array[Dictionary] = CombatStatusClock.status_entries(warrior, 0)
 	var plain_shield: Array = plain_entries.filter(func(e: Dictionary) -> bool: return "방어막" in str(e.get("label", "")))
 	_check(plain_shield.size() == 1
 		and "피격 소멸" not in str(plain_shield[0].get("label", ""))
-		and "남은 방어막이 전부 사라집니다" not in str(plain_shield[0].get("tooltip", "")),
+		and "모두 소멸" not in str(plain_shield[0].get("tooltip", "")),
 		"4번: 놀부네 곳간 해제 시 HUD 방어막 라벨·툴팁은 기본 문구")
 
 
@@ -339,7 +348,8 @@ func _test_05_nolbu_damage_sources() -> void:
 	w_burn.hit_points = w_burn.get_max_hit_points()
 	w_burn.shield_points = 10
 	w_burn.shield_turns = 3
-	w_burn.status_effects.append(CombatUnit.StatusEffect.new("burn", burn_f.units[2], 2))
+	w_burn.burn_stacks = 1
+	w_burn.burn_turns = 2
 	burn_f.actions.dice = _dice([2], [4])
 	burn_f.turns.turn_started.emit(w_burn)
 	_check(w_burn.hit_points == 15 and w_burn.shield_points == 0 and w_burn.shield_turns == 0
@@ -399,7 +409,7 @@ func _test_06_nolbu_cross_slash_two_hits() -> void:
 	defender.shield_points = 10
 	defender.shield_turns = 3
 	# 1타: 명중 19, 피해 6(방어막 6 흡수 후 남은 4 소멸) / 2타: 명중 19, 피해 7(HP 직격 12→5)
-	f.actions.dice = _dice([15, 2, 15, 3], [20, 20, 20, 20])
+	f.actions.dice = _dice([15, 2, 3], [20, 20, 20])
 	_check(await f.actions.cross_slash(warrior, defender), "6번: 십자 베기 실행")
 	_check(defender.shield_points == 0 and defender.shield_turns == 0 and defender.hit_points == 5,
 		"6번: 1타에서 방어막 소멸 후 2타 피해 7이 HP에 그대로 들어감(12→5)")
@@ -415,7 +425,7 @@ func _test_07_honor_recovery_triggers() -> void:
 	cs_w.weapon = _make_honor(cs_f.loot, 1, 1, 6)
 	cs_w.hit_points = 5
 	# 1타(명중 19, 피해 7), 2타(명중 19, 피해 7), 명예 회복(d6=4)
-	cs_f.actions.dice = _dice([15, 2, 15, 2, 4], [20, 20, 20, 20, 6])
+	cs_f.actions.dice = _dice([15, 2, 2, 4], [20, 20, 20, 6])
 	_check(await cs_f.actions.cross_slash(cs_w, cs_f.units[2]), "7번(A): 십자 베기 2타")
 	_check(cs_w.hit_points == 9 and cs_w.honor_recovery_hits == 2,
 		"7번(A): 십자 베기 2타 명중 시 1회 회복(5+4=9)")
@@ -427,7 +437,7 @@ func _test_07_honor_recovery_triggers() -> void:
 	sw2_w.hit_points = 5
 	sw2_f.units[2].cell = Vector2i(5, 4)
 	sw2_f.units[3].cell = Vector2i(5, 3)
-	sw2_f.actions.dice = _dice([15, 2, 15, 2, 3], [20, 20, 20, 20, 6])
+	sw2_f.actions.dice = _dice([15, 2, 2, 3], [20, 20, 20, 6])
 	_check(await sw2_f.actions.sweep(sw2_w, Vector2i(5, 4)), "7번(B): 휩쓸기 2명")
 	_check(sw2_w.hit_points == 8 and sw2_w.honor_recovery_hits == 2,
 		"7번(B): 휩쓸기 2명 명중 시 1회 회복(5+3=8)")
@@ -445,7 +455,7 @@ func _test_07_honor_recovery_triggers() -> void:
 	sw4_f.units.append(extra2)
 	sw4_f.actions.initialize(sw4_f.units, sw4_f.turns)
 	# 1·2번째 명중 직후 d6=4 한 번만 굴리고, 3·4번째 명중에는 회복 굴림이 없다.
-	sw4_f.actions.dice = _dice([15, 2, 15, 2, 4, 15, 2, 15, 2], [20, 20, 20, 20, 6, 20, 20, 20, 20])
+	sw4_f.actions.dice = _dice([15, 2, 2, 4, 2, 2], [20, 20, 20, 6, 20, 20])
 	_check(await sw4_f.actions.sweep(sw4_w, Vector2i(5, 4)), "7번(C): 휩쓸기 4명")
 	_check(sw4_w.hit_points == 7 and sw4_w.honor_recovery_hits == 4,
 		"7번(C): 휩쓸기 4명 명중해도 턴당 1회만 회복(3+4=7)")
@@ -483,7 +493,7 @@ func _test_08_honor_recovery_non_triggers_and_reset() -> void:
 	f.turns.end_turn()
 	f.turns.end_turn()
 	_check(f.turns.current_unit == warrior, "8번: 다음 라운드 전사 턴 복귀")
-	f.actions.dice = _dice([15, 1, 15, 1, 4], [20, 20, 20, 20, 6])
+	f.actions.dice = _dice([15, 1, 1, 4], [20, 20, 20, 6])
 	_check(await f.actions.cross_slash(warrior, f.units[2]), "8번: 다음 턴 십자 베기 2타")
 	_check(warrior.hit_points == 9 and warrior.honor_recovery_hits == 2, "8번: 다음 턴에는 0에서 시작해 다시 발동")
 
@@ -496,7 +506,7 @@ func _test_08_honor_recovery_non_triggers_and_reset() -> void:
 	opp_w.reaction_left = 1
 	opp_f.actions.reaction_requested.connect(func(_kind: String, _prompt: String) -> void:
 		opp_f.actions.resolve_reaction(true))
-	opp_f.actions.dice = _dice([20, 1], ScriptedDice.attack_sides(opp_w) + ScriptedDice.damage_sides(opp_w))
+	opp_f.actions.dice = _dice([12, 1], ScriptedDice.attack_sides(opp_w, 1, "opportunity") + ScriptedDice.damage_sides(opp_w, "opportunity"))
 	_check(await opp_f.actions.move_to(opp_f.units[2], Vector2i(5, 6)), "8번: 적 이탈 시 전사 기회 공격 명중")
 	_check(opp_w.hit_points == 5 and opp_w.honor_recovery_hits == 1,
 		"8번: 기회 공격 명중은 명예 회복 횟수에 들지 않음")
@@ -516,23 +526,22 @@ func _test_08_honor_recovery_non_triggers_and_reset() -> void:
 		"8번: 반격 명중은 명예 회복 횟수에 들지 않음")
 
 
-## 9번: 최대 HP 상한, 순수 주사위 눈만 사용(레벨·가감·가산 미가산), 로그·아이템 설명 검증.
+## 9번: 최대 HP 상한, 순수 주사위 눈만 사용(가감·가산 미가산), 로그·아이템 설명 검증.
 func _test_09_honor_recovery_cap_raw_die_and_log() -> void:
 	var f: Fixture = _fixture()
 	var warrior: CombatUnit = f.units[0]
-	warrior.dice_level = 3
 	var honor: Dictionary = _make_honor(f.loot, 2, 3, 8)
 	warrior.weapon = honor
-	warrior.armor = f.loot.make_item("trial_armor", {"defense_bonus": 2, "max_hit_points": 4, "health_modifier": 2})
-	# 레벨 3 전사 최대 HP = (12/2)*(3+1)+5 + 방어구 4 = 33
+	warrior.armor = f.loot.make_item("trial_armor", {"defense_bonus": 2, "max_hit_points": 9, "health_modifier": 2})
+	# 건강 가감은 최대 HP에 들지 않는다. 전사 11 + 방어구 9 = 20
 	var max_hp: int = warrior.get_max_hit_points()
-	_check(max_hp == 33, "9번: 레벨 3 + 방어구 최대 HP 33")
+	_check(max_hp == 20, "9번: 방어구를 낀 최대 HP 20")
 	warrior.hit_points = 10
 	f.units[2].hit_points = 40
-	f.actions.dice = _dice([15, 2, 15, 2, 5], [20, 20, 20, 20, 8])
-	_check(await f.actions.cross_slash(warrior, f.units[2]), "9번: 레벨·보너스 보유 상태에서 십자 베기")
+	f.actions.dice = _dice([15, 2, 2, 5], [20, 20, 20, 8])
+	_check(await f.actions.cross_slash(warrior, f.units[2]), "9번: 보너스 보유 상태에서 십자 베기")
 	_check(warrior.hit_points == 15,
-		"9번: 회복은 주사위 눈(5)만 사용(레벨 3·장비 건강 가감 2·피해 보정 3 제외, 10→15)")
+		"9번: 회복은 주사위 눈(5)만 사용(장비 건강 가감 2·피해 보정 3 제외, 10→15)")
 	_check(f.logs.any(func(line: String) -> bool: return "명예 회복: 회복 d8 [5] → HP +5" in line),
 		"9번: 로그에 '명예 회복: 회복 d8 [5] → HP +5' 기록")
 
@@ -543,7 +552,7 @@ func _test_09_honor_recovery_cap_raw_die_and_log() -> void:
 	warrior.bonus_action_left = 1
 	warrior.hit_points = max_hp - 2
 	f.logs.clear()
-	f.actions.dice = _dice([15, 2, 15, 2, 7], [20, 20, 20, 20, 8])
+	f.actions.dice = _dice([15, 2, 2, 7], [20, 20, 20, 8])
 	_check(await f.actions.cross_slash(warrior, f.units[2]), "9번: 최대 HP 근처에서 십자 베기")
 	_check(warrior.hit_points == max_hp, "9번: 회복이 최대 HP를 넘지 않음")
 	_check(f.logs.any(func(line: String) -> bool: return "명예 회복: 회복 d8 [7] → HP +2" in line),
@@ -551,7 +560,7 @@ func _test_09_honor_recovery_cap_raw_die_and_log() -> void:
 
 	# 아이템 설명에 '회복 d8' 포함
 	var desc: String = f.loot.describe(honor, warrior)
-	_check("회복 d8" in desc and "HP를 d8만큼 회복합니다." in desc,
+	_check("회복 d8" in desc and "HP d8 회복" in desc,
 		"9번: 명예 회복 아이템 설명에 '회복 d8' 표시: " + desc)
 
 
@@ -641,8 +650,7 @@ func _test_10_honor_recovery_act_drops_and_save() -> void:
 	var r_progress: CombatActProgress = CombatActProgress.new(9)
 	var r_loot: CombatLoot = CombatLoot.new()
 	CombatSnapshot.apply_combat(loaded.sections.combat, r_progress, r_loot, r_units, r_actions, r_turns,
-		func(saved: Dictionary) -> CombatUnit: return _make_unit(saved.kind, false, saved.cell),
-		func() -> void: pass)
+		func(saved: Dictionary) -> CombatUnit: return _make_unit(saved.kind, false, saved.cell))
 	_check(r_warrior.weapon.get("id") == "honor_recovery"
 		and int(r_warrior.weapon.get("stats", {}).get("heal_die", 0)) == 10,
 		"10번: 저장·복원 후 장착 명예 회복 heal_die(10) 보존")
@@ -687,7 +695,7 @@ func _test_17_18_honor_recovery_props_and_incapacitate() -> void:
 		if u == kw:
 			events.append("healed"))
 	# 1타: 명중 19, 피해 7(대상 HP 9→2, damage_bonus 1 포함) / 2타: 명중 19, 피해 10(대상 HP 0, 전투 불능) → 회복 d6=4
-	kill_f.actions.dice = _dice([15, 2, 15, 5, 4], [20, 20, 20, 20, 6])
+	kill_f.actions.dice = _dice([15, 2, 5, 4], [20, 20, 20, 6])
 	_check(await kill_f.actions.cross_slash(kw, target), "18번: 2타로 대상을 쓰러뜨리는 십자 베기")
 	_check(target.hit_points == 0 and kw.hit_points == 9,
 		"18번: 2타로 대상이 전투 불능이 되어도 전사 회복(5+4=9)")
@@ -700,11 +708,11 @@ func _test_11_bracken_grant_availability_and_preview() -> void:
 	var f: Fixture = _fixture()
 	var warrior: CombatUnit = f.units[0]
 	_check(not CombatActionRules.belongs_to(warrior, "vine_pull"), "11번: 미장착 시 덩굴 끌기 없음")
-	warrior.armor = _make_bracken(f.loot, 2, 4, 3)
+	warrior.armor = _make_bracken(f.loot)
 	_check(CombatActionRules.belongs_to(warrior, "vine_pull"), "11번: 고사리 갑주 장착 시 덩굴 끌기 부여")
 	warrior.armor = {}
 	_check(not CombatActionRules.belongs_to(warrior, "vine_pull"), "11번: 고사리 갑주 해제 시 덩굴 끌기 제거")
-	warrior.armor = _make_bracken(f.loot, 2, 4, 3)
+	warrior.armor = _make_bracken(f.loot)
 
 	# 거리 2인 적이 없음 (units[2]는 주변(5,4), units[3]은 거리 3(7,4))
 	_check(not f.actions.can_use(warrior, "vine_pull")
@@ -748,29 +756,29 @@ func _test_11_bracken_grant_availability_and_preview() -> void:
 
 ## 12번: 힘 내성굴림(동점 포함 버팀, 미만 끌림), 가까운 적 우선, 빈 칸 부족 시 제자리 + '끌려올 칸 없음'.
 func _test_12_bracken_saves_and_overflow() -> void:
-	# 동점 버팀 vs 실패 끌림 (DC = max(1, 2+3) = 5)
+	# 동점 버팀 vs 실패 끌림 (DC = 의지 d8의 표준값 6)
 	var f: Fixture = _fixture()
 	var warrior: CombatUnit = f.units[0]
-	warrior.armor = _make_bracken(f.loot, 2, 4, 3)
+	warrior.armor = _make_bracken(f.loot)
 	var enemy_near: CombatUnit = f.units[2]
 	var enemy_far: CombatUnit = f.units[3]
 	enemy_near.kind = CombatUnit.Kind.WARRIOR
 	enemy_far.kind = CombatUnit.Kind.WARRIOR
 	enemy_near.cell = Vector2i(6, 4) # dist^2 = 4, 1번째 처리
 	enemy_far.cell = Vector2i(6, 6)  # dist^2 = 8, 2번째 처리
-	# enemy_near는 힘 d10 눈 5(동점 ≥ DC 5 → 버팀), enemy_far는 힘 d10 눈 4(< DC 5 → (5,5)로 끌림)
-	f.actions.dice = _dice([3, 2], [10, 10])
+	# enemy_near는 힘 d10 눈 6(동점 ≥ DC 6 → 버팀), enemy_far는 힘 d10 눈 5(< DC 6 → (5,5)로 끌림)
+	f.actions.dice = _dice([4, 3], [10, 10])
 	_check(await f.actions.vine_pull(warrior), "12번: 덩굴 끌기 실행")
 	_check(enemy_near.cell == Vector2i(6, 4) and enemy_far.cell == Vector2i(5, 5),
-		"12번: 동점(5==5)은 버티고 미만(4<5)은 가장 가까운 주변 빈 칸(5,5)으로 끌림")
-	_check(f.logs.any(func(line: String) -> bool: return "버팀" in line)
+		"12번: 동점(6==6)은 버티고 미만(5<6)은 가장 가까운 주변 빈 칸(5,5)으로 끌림")
+	_check(f.logs.any(func(line: String) -> bool: return "저항" in line)
 		and f.logs.any(func(line: String) -> bool: return "끌려옴" in line),
 		"12번: 버팀·끌려옴 로그 기록")
 
 	# 빈 칸 부족: 주변 빈 칸 1개((5,4))만 남기고 2명 모두 실패 → 가까운 적이 차지, 먼 적은 제자리 + '끌려올 칸 없음'
 	var ov_f: Fixture = _fixture()
 	var ov_w: CombatUnit = ov_f.units[0]
-	ov_w.armor = _make_bracken(ov_f.loot, 2, 4, 3)
+	ov_w.armor = _make_bracken(ov_f.loot)
 	ov_f.units[1].cell = Vector2i(3, 4) # 서쪽 점유
 	ov_f.actions.create_prop(Vector2i(4, 3), "crate") # 북쪽 막힘
 	ov_f.actions.create_prop(Vector2i(4, 5), "crate") # 남쪽 막힘
@@ -795,7 +803,7 @@ func _test_13_bracken_forced_movement_rules() -> void:
 	# 기회 공격 미유발 + 장판 진입 효과
 	var f: Fixture = _fixture()
 	var warrior: CombatUnit = f.units[0]
-	warrior.armor = _make_bracken(f.loot, 2, 4, 3)
+	warrior.armor = _make_bracken(f.loot)
 	# 아군 근접 감시자를 적(6,4) 주변 칸(6,3)에 배치해도 끌려올 때 기회 공격 없음
 	var watcher: CombatUnit = _make_unit(CombatUnit.Kind.WARRIOR, true, Vector2i(6, 3))
 	watcher.reaction_left = 1
@@ -819,7 +827,7 @@ func _test_13_bracken_forced_movement_rules() -> void:
 	# 더 높은 칸·막힌 칸·낭떠러지·점유 칸 모두 제외
 	var ex_f: Fixture = _fixture()
 	var ex_w: CombatUnit = ex_f.units[0]
-	ex_w.armor = _make_bracken(ex_f.loot, 2, 4, 3)
+	ex_w.armor = _make_bracken(ex_f.loot)
 	var target: CombatUnit = ex_f.units[2]
 	target.cell = Vector2i(6, 4) # 높이 0
 	ex_f.units[3].cell = Vector2i(9, 9)
@@ -852,71 +860,59 @@ func _test_13_bracken_forced_movement_rules() -> void:
 		"13번: 벽 모서리에 막힌 대각선 칸(5,5)은 끌림 목적지에서 제외")
 
 
-## 14번: 덩굴 끌기 DC = max(1, max(1, 지능 표준값 2 + 주사위 레벨 + 장비의 지능 가감) + 무기 명중 가산).
-## 레벨 0에서 무기 없음·일반 무기·명예 회복·음수 하한을 확인한다.
+## 14번: 덩굴 끌기 DC = max(1, 의지 표준값 + 의지 가감) + 무기 명중 가산. 지능은 보지 않는다.
 func _test_14_bracken_dc_calculation() -> void:
 	var f: Fixture = _fixture()
 	var warrior: CombatUnit = f.units[0]
-	warrior.armor = _make_bracken(f.loot, 2, 4, 3)
-	_check(CombatActionRules.save_dc(warrior, "vine_pull") == 5,
-		"14번: 무기 없음 + 지능 가감 +3 → DC 5")
-
+	warrior.armor = _make_bracken(f.loot)
+	_check(CombatActionRules.save_dc(warrior, "vine_pull") == 6, "14번: 무기 없음 + 의지 d8 → DC 6")
+	warrior.growth.earn(3)
+	warrior.upgrade_die(CombatUnit.Ability.INTELLIGENCE)
+	_check(CombatActionRules.save_dc(warrior, "vine_pull") == 6, "14번: 지능을 키워도 DC는 그대로")
 	warrior.weapon = f.loot.make_item("trial_weapon", {"attack_bonus": 2, "damage_bonus": 1})
-	_check(CombatActionRules.save_dc(warrior, "vine_pull") == 7,
-		"14번: 일반 무기(명중 +2) + 지능 가감 +3 → DC 7")
-
-	warrior.armor = _make_bracken(f.loot, 3, 6, 4)
+	_check(CombatActionRules.save_dc(warrior, "vine_pull") == 8, "14번: 일반 무기(명중 +2) + 의지 d8 → DC 8")
+	warrior.upgrade_die(CombatUnit.Ability.WILL)
 	warrior.weapon = _make_honor(f.loot, 3, 4, 8)
-	_check(CombatActionRules.save_dc(warrior, "vine_pull") == 9,
-		"14번: 명예 회복(명중 +3) + 지능 가감 +4 → DC 9")
+	_check(CombatActionRules.save_dc(warrior, "vine_pull") == 11, "14번: 명예 회복(명중 +3) + 의지 d10 → DC 11")
 
-	# 실제 시전 로그에도 계산된 DC 9 표시
+	# 실제 시전 로그에도 계산된 DC 11 표시
 	f.units[2].cell = Vector2i(6, 4)
 	f.units[3].cell = Vector2i(9, 9)
 	f.actions.dice = _dice([1], [10])
-	_check(await f.actions.vine_pull(warrior), "14번: DC 9로 덩굴 끌기 시전")
-	_check(f.logs.any(func(line: String) -> bool: return "힘 내성 DC 9" in line),
-		"14번: 시전 로그에 '힘 내성 DC 9' 표시")
+	_check(await f.actions.vine_pull(warrior), "14번: DC 11로 덩굴 끌기 시전")
+	_check(f.logs.any(func(line: String) -> bool: return "힘 내성 11 이상" in line),
+		"14번: 시전 로그에 '힘 내성 11 이상' 표시")
 
-	warrior.dice_level = 2
-	_check(CombatActionRules.save_dc(warrior, "vine_pull") == 11,
-		"14번: 지능 표준값 2 + 주사위 레벨 2 + 장비 지능 가감 4 + 명중 가산 3 = DC 11")
-
-	# 음수 지능 가감 하한 1 확인
-	warrior.dice_level = 0
+	# 음수 가감 하한 1 확인
 	warrior.weapon = {}
-	warrior.armor = {"stats": {"intelligence_modifier": -5}}
-	_check(CombatActionRules.save_dc(warrior, "vine_pull") == 1,
-		"14번: 음수 지능 가감이어도 DC 하한 1 유지")
+	warrior.armor = {"stats": {"will_modifier": -9}}
+	_check(CombatActionRules.save_dc(warrior, "vine_pull") == 1, "14번: 음수 의지 가감이어도 DC 하한 1 유지")
 
 
-## 14번: 지능 가감 +3에서 주사위 레벨과 철검 장착 여부를 조합한다.
+## 14번: 의지 d8에서 철검 장착 여부에 따른 확률.
 func _test_14_bracken_pull_chance() -> void:
 	var f: Fixture = _fixture()
 	f.units[0].armor = _make_bracken(f.loot)
 	var sword: Dictionary = f.loot.make_item("trial_weapon", {"attack_bonus": 1, "damage_bonus": 1})
-	_check_bracken_pull(f, 0, {}, 5, 0.2)
-	_check_bracken_pull(f, 0, sword, 6, 0.3)
-	_check_bracken_pull(f, 1, {}, 6, 0.3)
-	_check_bracken_pull(f, 1, sword, 7, 0.4)
+	_check_bracken_pull(f, {}, 6, 0.3)
+	_check_bracken_pull(f, sword, 7, 0.4)
 
 
-func _check_bracken_pull(f: Fixture, level: int, weapon: Dictionary, expected_dc: int, expected_chance: float) -> void:
+func _check_bracken_pull(f: Fixture, weapon: Dictionary, expected_dc: int, expected_chance: float) -> void:
 	var warrior: CombatUnit = f.units[0]
 	var barbarian: CombatUnit = f.units[2]
-	warrior.dice_level = level
 	warrior.weapon = weapon
-	var label: String = "14번: 레벨 %d, %s" % [level, "무기 없음" if weapon.is_empty() else "철검"]
+	var label: String = "14번: %s" % ("무기 없음" if weapon.is_empty() else "철검")
 	var dc: int = CombatActionRules.save_dc(warrior, "vine_pull")
 	_check(dc == expected_dc, "%s → DC %d" % [label, expected_dc])
 	var chance: float = 1.0 - CombatActionRules.save_chance(warrior, barbarian, "vine_pull")
 	_check(is_equal_approx(chance, expected_chance),
 		"%s → 풋내기 야만인이 끌려올 확률 %.0f%%" % [label, expected_chance * 100.0])
-	# d10의 숫자는 면 2부터 면 + 2다. 면 1은 절대실패인데, 여기 DC는 모두 4 이상이라 같은 식으로 실패한다.
+	# d10의 숫자는 면 2부터 면 + 2다. 면 1은 절대실패다.
 	for face: int in range(1, 11):
 		f.actions.dice = _dice([face], [10])
 		var save: CombatChecks.RollResult = f.actions.resolution.roll_save(barbarian, "vine_pull", dc)
-		_check(save.success == (face + 2 >= expected_dc),
+		_check(save.success == (face > 1 and face + 2 >= expected_dc),
 			"%s → 풋내기 야만인 힘 내성 d10 면 %d, DC %d" % [label, face, expected_dc])
 
 
@@ -924,7 +920,7 @@ func _check_bracken_pull(f: Fixture, level: int, weapon: Dictionary, expected_dc
 func _test_15_bracken_per_combat_use() -> void:
 	var f: Fixture = _fixture()
 	var warrior: CombatUnit = f.units[0]
-	warrior.armor = _make_bracken(f.loot, 2, 4, 3)
+	warrior.armor = _make_bracken(f.loot)
 	f.units[2].cell = Vector2i(6, 4)
 	f.units[3].cell = Vector2i(9, 9)
 	f.actions.dice = _dice([1], [10])
@@ -947,7 +943,7 @@ func _test_15_bracken_per_combat_use() -> void:
 func _test_19_bracken_stunned_incapacitated_and_allies() -> void:
 	var f: Fixture = _fixture()
 	var warrior: CombatUnit = f.units[0]
-	warrior.armor = _make_bracken(f.loot, 2, 4, 3)
+	warrior.armor = _make_bracken(f.loot)
 	var ally: CombatUnit = f.units[1]
 	var stunned_enemy: CombatUnit = f.units[2]
 	var dead_enemy: CombatUnit = f.units[3]
@@ -963,7 +959,7 @@ func _test_19_bracken_stunned_incapacitated_and_allies() -> void:
 	_check(await f.actions.vine_pull(warrior), "19번: 기절 적 대상 덩굴 끌기")
 	_check(stunned_enemy.cell == Vector2i(5, 4) and ally.cell == Vector2i(4, 6) and dead_enemy.cell == Vector2i(2, 4),
 		"19번: 기절 적은 판정 없이 (5,4)로 끌리고 아군·전투 불능 적은 제자리")
-	_check(f.logs.any(func(line: String) -> bool: return "기절 — 내성 판정 없음" in line),
+	_check(f.logs.any(func(line: String) -> bool: return "기절: 내성굴림 없음" in line),
 		"19번: 기절 무판정 로그 기록")
 
 
@@ -971,7 +967,7 @@ func _test_19_bracken_stunned_incapacitated_and_allies() -> void:
 func _test_20_bracken_distance_order_and_occupancy() -> void:
 	var f: Fixture = _fixture()
 	var warrior: CombatUnit = f.units[0]
-	warrior.armor = _make_bracken(f.loot, 2, 4, 3)
+	warrior.armor = _make_bracken(f.loot)
 	var area: Array[Vector2i] = f.actions.vine_pull_area_cells(warrior)
 	_check(Vector2i(5, 5) in area and Vector2i(6, 4) in area and Vector2i(6, 5) in area and Vector2i(6, 6) in area
 		and Vector2i(4, 4) in area and Vector2i(7, 4) not in area and Vector2i(7, 5) not in area,

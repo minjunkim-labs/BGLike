@@ -6,6 +6,9 @@ extends RefCounted
 const TILE: Vector2i = Vector2i(64, 32)
 ## 9칸을 이어 붙인 구덩이. 열 = 3×3 안의 행 × 3 + 열이다. draw_mage_grounds.py가 만든다.
 const ANTLION_PIT: Texture2D = preload("res://scenes/combat/art/terrain/antlion_pit.png")
+## 모래폭풍. 열은 구덩이와 같다. 줄은 바람결의 그림 STORM_FRAMES장이고, 그다음 줄들은 구덩이 위에 겹칠 때 쓰는 바람결만의 그림이다.
+const SANDSTORM: Texture2D = preload("res://scenes/combat/art/terrain/sandstorm.png")
+const STORM_FRAMES: int = 4
 ## 불·독안개·기름. 줄은 HAZARD_ROWS다. 불의 열은 같은 그림의 다른 모습 셋이고, 독안개와 기름의 열은 이웃과 이어진 모양(LINKED)이다.
 ## draw_hazard_grounds.py가 만든다.
 const HAZARDS: Texture2D = preload("res://scenes/combat/art/terrain/hazard_grounds.png")
@@ -41,8 +44,7 @@ static func antlion_center(cells: Array[Vector2i], grid: CombatGrid) -> Vector2i
 			for dy: int in range(-1, 2):
 				for dx: int in range(-1, 2):
 					var cell: Vector2i = center + Vector2i(dx, dy)
-					if (cell not in cells and grid.is_floor(cell) and not grid.is_blocked(cell)
-							and absi(grid.height_at(cell) - grid.height_at(center)) <= 1):
+					if cell not in cells and not grid.is_blocked(cell) and _pit_reaches(cell, center, grid):
 						missing += 2
 			if missing < fewest:
 				fewest = missing
@@ -50,9 +52,30 @@ static func antlion_center(cells: Array[Vector2i], grid: CombatGrid) -> Vector2i
 	return best
 
 
+## 구덩이를 그릴 칸: 개미지옥 칸과, 같은 3×3에서 나무·집·벽·상자·바위가 막아 규칙에서 빠진 칸. 구덩이가 끊기지 않고 막은 것은 그 위에 선다.
+static func antlion_drawn(cells: Array[Vector2i], center: Vector2i, grid: CombatGrid) -> Array[Vector2i]:
+	var drawn: Array[Vector2i] = cells.duplicate()
+	for dy: int in range(-1, 2):
+		for dx: int in range(-1, 2):
+			var cell: Vector2i = center + Vector2i(dx, dy)
+			if cell not in cells and grid.is_blocked(cell) and _pit_reaches(cell, center, grid):
+				drawn.append(cell)
+	return drawn
+
+
+## 구덩이는 가운데와 한 단까지 차이 나는 바닥으로만 이어진다.
+static func _pit_reaches(cell: Vector2i, center: Vector2i, grid: CombatGrid) -> bool:
+	return grid.is_floor(cell) and absi(grid.height_at(cell) - grid.height_at(center)) <= 1
+
+
 static func antlion_region(cell: Vector2i, center: Vector2i) -> Rect2:
 	var part: Vector2i = cell - center + Vector2i.ONE
 	return Rect2(Vector2((part.y * 3 + part.x) * TILE.x, 0), TILE)
+
+
+## 구덩이와 같은 조각 자리의 모래폭풍 그림. 첫 바람결의 자리다.
+static func storm_region(piece: Rect2, over_pit: bool) -> Rect2:
+	return Rect2(Vector2(piece.position.x, STORM_FRAMES * TILE.y if over_pit else 0.0), TILE)
 
 
 ## 불은 이웃한 칸이 같은 모습으로 반복되지 않게 칸 자리로 모습을 고른다. 독안개와 기름은 이웃과 이어진 모양을 고른다.

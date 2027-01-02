@@ -32,7 +32,7 @@
 
 | 기본 공격 | 공격 능력치 | 명중 가산 | 피해 | 사거리 | 기회 공격 |
 |---|---|---|---|---|---|
-| 근접 | 힘 d8 | +3 | 힘 d8+7 | 1 (주변) | 가능 |
+| 근접 | 힘 d8 | +1 | 힘 d8+7 | 1 (주변) | 가능 |
 
 - **독 면역**: 거미 계열이라 독에 면역입니다 ([독안개 거미](fog-spider.md#독-면역)). 몬스터 정의의 `poison_immune` 속성이며, 독안개 장판 칸은 이동 경로 비용 0으로 보고 불 장판은 기존대로 피합니다 ([#460](https://github.com/minjunkim-labs/BGLike/issues/460), [#465](https://github.com/minjunkim-labs/BGLike/issues/465)에서 구현).
 
@@ -69,7 +69,7 @@
 ## 기절
 
 - 기절한 턴에는 새끼 낳기도 하지 못합니다. 기절은 행동을 막기 때문입니다.
-- 지금 아군이 기절을 거는 수단은 바위 굴리기 충돌뿐입니다([환경요소 4장](../combat/environment.md#4-바위-굴리기와-기절)). 충격 화살은 [#528](https://github.com/minjunkim-labs/BGLike/issues/528)에서 폐지했습니다.
+- 지금 아군이 기절을 거는 수단은 바위 굴리기 충돌([환경요소 4장](../combat/environment.md#4-바위-굴리기와-기절)), 강화한 [강철 돌진](../characters/warrior.md#강철-돌진), 2칸을 다 밀리지 못했을 때의 [지각 해일](../characters/mage.md#지각-해일)입니다. 충격 화살은 [#528](https://github.com/minjunkim-labs/BGLike/issues/528)에서 폐지했습니다.
 
 ## 미정
 

@@ -3,12 +3,13 @@ extends SceneTree
 ## 정비 → 거점 → 장착 정비의 순서, 거래마다 하는 저장, 이어하기, 키보드 조작을 본다. 글자 크기와 넘침은 readability_test와 ui_theme_test가 본다.
 
 const HubItems = preload("res://tests/hub_items.gd")
+const MonsterBaseline = preload("res://tests/monster_baseline.gd")
 const WARRIOR: CombatUnit.Kind = CombatUnit.Kind.WARRIOR
 const ARCHER: CombatUnit.Kind = CombatUnit.Kind.ARCHER
 const MAGE: CombatUnit.Kind = CombatUnit.Kind.MAGE
 ## 기획 3장의 표. 종류마다 [1막, 2막] 구매가다.
 const PRICES: Dictionary[String, Array] = {"trial_weapon": [40, 60], "trial_armor": [40, 60], "healing_potion": [15, 15],
-	"oil_bottle": [20, 20], "ninth_life": [120, 160]}
+	"mana_potion": [25, 25], "oil_bottle": [20, 20], "poison_fog_bottle": [25, 25], "water_bottle": [15, 15], "ninth_life": [120, 160]}
 const HUB_ERROR: String = "저장한 거점 시설이 전투 상태와 맞지 않음"
 ## 여러 worktree가 같은 user://를 쓰므로 실행마다 폴더를 나눈다 (docs/adr/0003).
 var directory: String = "user://tests/hub/%d" % OS.get_process_id()
@@ -31,6 +32,8 @@ func _run() -> void:
 	DirAccess.make_dir_recursive_absolute(directory)
 	GameSave.path = directory + "/save.bin"
 	GameSettings.path = directory + "/settings.cfg"
+	# 처음 여는 화면의 안내는 screen_guide_test.gd가 본다.
+	GameSettings.set_tutorial(false)
 	GameSave.autosave = false
 	root.size = Vector2i(1280, 720)
 	_test_pick()
@@ -45,6 +48,7 @@ func _run() -> void:
 	await _test_flow()
 	await _test_pause_while_rolling()
 	await _test_shown_values()
+	await _test_item_preview()
 	await _test_fallen_ally_and_full_bag()
 	await _test_no_hub()
 	await _test_receivers()
@@ -148,10 +152,16 @@ func _test_stock() -> void:
 			var item: Dictionary = shop.stock[slot]
 			_check(shop.loot.is_valid_item(item) and item.act == index % 2 + 1 and shop.loot.is_unique(item) == (slot == 2)
 				and (slot == 2 or shop.loot.kind_of(item) == ["weapon", "armor", "", "potion"][slot]), "%d번 칸은 정해진 종류의 이번 막 아이템: %s" % [slot, item])
-		_check(shop.party.any(func(unit: CombatUnit) -> bool: return shop.loot.can_equip(unit, shop.stock[0])), "무기는 파티가 낄 수 있는 것만")
+		_check(shop.party.any(func(unit: CombatUnit) -> bool: return shop.loot.suits(unit, shop.stock[0])), "무기는 파티의 직업이 쓰는 것만")
 		potions[shop.stock[3].id] = potions.get(shop.stock[3].id, 0) + 1
 		_free_party(shop)
-	_check(potions.size() == 2, "물약 칸에는 회복 물약과 기름병이 모두 나옴: %s" % potions)
+	_check(potions.size() == 4 and not potions.has("mana_potion"), "마법사가 없으면 물약 칸에 마나 물약을 뺀 네 종류가 나옴: %s" % potions)
+	var with_mage: Dictionary[String, bool] = {}
+	for index: int in range(60):
+		var shop: ShopRules = _shop([WARRIOR, CombatUnit.Kind.MAGE], 1, index + 1)
+		with_mage[shop.stock[3].id] = true
+		_free_party(shop)
+	_check(with_mage.has("mana_potion"), "마법사가 있으면 물약 칸에 마나 물약도 나옴: %s" % with_mage)
 	var first: ShopRules = _shop([WARRIOR, ARCHER], 1, 77)
 	var second: ShopRules = _shop([WARRIOR, ARCHER], 1, 77)
 	_check(first.stock == second.stock, "같은 주사위면 같은 진열")
@@ -200,7 +210,7 @@ func _test_unique_slot() -> void:
 			var shop: ShopRules = _shop(kinds, 1, index + 1)
 			var item: Dictionary = shop.stock[2]
 			seen[item.id] = true
-			_check(shop.party.any(func(unit: CombatUnit) -> bool: return shop.loot.can_equip(unit, item)), "파티가 쓸 수 있는 유니크만: %s" % item.id)
+			_check(shop.party.any(func(unit: CombatUnit) -> bool: return shop.loot.suits(unit, item)), "파티의 직업에 맞는 유니크만: %s" % item.id)
 			_free_party(shop)
 		_check(seen.size() == case[1], "파티 %s의 유니크 %d개가 모두 나옴: %s" % [kinds, case[1], seen.keys()])
 	var shop: ShopRules = _shop([WARRIOR, MAGE])
@@ -261,8 +271,8 @@ func _test_trades() -> void:
 
 func _test_deal() -> void:
 	var shop: ShopRules = _shop([WARRIOR, MAGE])
-	_check(shop.die_sides(0) == 4 and shop.die_sides(1) == 20, "전사는 지능 d4, 마법사는 d20")
-	shop.party[0].dice_level = 2
+	_check(shop.die_sides(0) == 4 and shop.die_sides(1) == 8, "전사는 지능 d4, 마법사는 d8")
+	shop.party[0].armor = {"stats": {"intelligence_modifier": 2}}
 	shop.party[1].hit_points = 0
 	_check(not shop.can_roll(1) and not shop.make_deal(ShopRules.HAGGLE, 1), "쓰러진 아군은 굴릴 수 없음")
 	_check(not shop.make_deal("훔치기", 0) and not shop.make_deal(ShopRules.HAGGLE, 2) and not shop.has_dealt(), "모르는 행동과 없는 아군은 거부")
@@ -273,7 +283,7 @@ func _test_deal() -> void:
 		faces[shop.deal_face] = true
 	var rolled: Array = faces.keys()
 	rolled.sort()
-	_check(rolled == [1, 2, 3, 4], "레벨 2여도 d4의 면 그대로: %s" % [rolled])
+	_check(rolled == [1, 2, 3, 4], "장비의 지능 가감이 있어도 d4의 면 그대로: %s" % [rolled])
 	var face: int = shop.deal_face
 	_check(not shop.make_deal(ShopRules.HAGGLE, 0) and not shop.make_deal(ShopRules.APPRAISE, 0) and shop.deal == ShopRules.APPRAISE
 		and shop.deal_face == face, "흥정과 감정은 합쳐서 한 번")
@@ -281,9 +291,13 @@ func _test_deal() -> void:
 	_free_party(shop)
 
 
+func _saved_member(kind: CombatUnit.Kind, hit_points: int) -> Dictionary:
+	return {"kind": kind, "ally": true, "hit_points": hit_points, "growth": CombatGrowth.new().save_state()}
+
+
 func _test_state_validation() -> void:
 	var shop: ShopRules = _shop([WARRIOR, MAGE])
-	var party: Array = [{"kind": WARRIOR, "hit_points": 5}, {"kind": MAGE, "hit_points": 0}]
+	var party: Array = [_saved_member(WARRIOR, 5), _saved_member(MAGE, 0)]
 	var fresh: Dictionary = shop.save_state().duplicate(true)
 	_check(shop.is_valid_state(fresh, shop.loot, 1, party), "처음 도착한 상점의 저장은 정상")
 	var dealt: Dictionary = fresh.merged({"deal": "haggle", "deal_ally": 0, "deal_face": 4}, true)
@@ -300,9 +314,9 @@ func _test_state_validation() -> void:
 		_check(not shop.is_valid_state(fresh.merged(change, true), shop.loot, 1, party), "잘못된 상점 저장 거부: %s" % [change])
 	_check(not shop.is_valid_state(fresh, shop.loot, 2, party), "다른 막의 진열 거부")
 	party[1].hit_points = 9
-	_check(shop.is_valid_state(fresh.merged({"deal": "haggle", "deal_ally": 1, "deal_face": 20}, true), shop.loot, 1, party)
-		and not shop.is_valid_state(fresh.merged({"deal": "haggle", "deal_ally": 1, "deal_face": 21}, true), shop.loot, 1, party),
-		"d20의 면은 20까지만 저장")
+	_check(shop.is_valid_state(fresh.merged({"deal": "haggle", "deal_ally": 1, "deal_face": 8}, true), shop.loot, 1, party)
+		and not shop.is_valid_state(fresh.merged({"deal": "haggle", "deal_ally": 1, "deal_face": 9}, true), shop.loot, 1, party),
+		"d8의 면은 8까지만 저장")
 	var again: ShopRules = ShopRules.new()
 	again.load_state(dealt)
 	_check(again.save_state() == dealt, "저장한 상태로 되돌림")
@@ -390,6 +404,8 @@ func _test_flow() -> void:
 	await _until_rolled(shop)
 	_check(not shop.locked and (shop.find_child("Price0", true, false) as Label).text == str(shop.shop.buy_price(0))
 		and shop.find_child("DealResult", true, false) != null and shop.find_child("Haggle0", true, false) == null, "굴린 뒤에는 결과와 바뀐 값만 보임")
+	_check(shop.find_child("DealResult", true, false).get_parent().find_children("*", "Label", true, false).any(func(label: Label) -> bool:
+		return label.text.ends_with(" d%d" % shop.shop.die_sides(shop.shop.deal_ally))), "굴린 주사위의 면 수가 결과에 남음")
 
 	# 이어하면 같은 진열, 산 칸, 흥정이 남고 다시 굴릴 수 없다.
 	battle = await _check_saved(battle, "흥정")
@@ -403,6 +419,7 @@ func _test_flow() -> void:
 	var price: int = shop.shop.sell_price(loot.bag[0])
 	var count: int = loot.bag.size()
 	shop.choose("Bag0")
+	_check((shop.find_child("Sell", true, false) as Button).get_meta(&"press_cue", &"") == &"coins", "판매 버튼은 동전 소리를 냄")
 	(shop.find_child("Sell", true, false) as Button).pressed.emit()
 	_check(loot.gold == gold + price and loot.bag.size() == count - 1 and shop.selected.is_empty(), "판매하면 골드를 받고 고른 칸이 풀림")
 	battle = await _check_saved(battle, "판매")
@@ -423,6 +440,7 @@ func _test_flow() -> void:
 	battle.preparation.receive_from_bag(0, 0)
 	_check(battle.party[0].weapon == bought and battle.loot.bag.is_empty(), "상점에서 산 무기를 다음 막 전에 낌")
 	battle.preparation.continue_button.pressed.emit()
+	battle.preparation.discard_dialog.confirmed.emit()
 	await process_frame
 	_check(battle.progress.stage_index == 3 and battle.hub_screen == null, "두 번째 정비를 마치면 거점을 다시 열지 않고 2막")
 	GameSave.autosave = false
@@ -465,6 +483,8 @@ func _test_pause_while_rolling() -> void:
 
 ## 눈마다의 결과, 굴린 결과, 장비 비교처럼 플레이어가 믿고 고르는 글이 규칙과 같다.
 func _test_shown_values() -> void:
+	# 눈마다의 결과가 갈리게 큰 주사위로 본다.
+	MonsterBaseline.use_grown_dice()
 	var battle: Node2D = await _battle([WARRIOR, MAGE], 2)
 	battle.party[1].absolute_faces[CombatUnit.Ability.INTELLIGENCE] = 3
 	battle.party[0].weapon = battle.loot.make_item("trial_weapon", {"attack_bonus": 1, "damage_bonus": 3})
@@ -473,8 +493,8 @@ func _test_shown_values() -> void:
 	battle.party[0].armor = same.duplicate(true)
 	_to_hub(battle)
 	var shop: ShopScreen = battle.hub_screen
-	for case: Array in [["Haggle0", ["×", "+20%", "1~3", "0 ~ -2%"]], ["Haggle1", ["×", "+20%", "6~21", "-5 ~ -20%", "22~24", "-25%"]],
-			["Appraise1", ["×", "-20%", "6~21", "+5 ~ +20%", "22~24", "+25%"]]]:
+	for case: Array in [["Haggle0", ["25%", "+20%", "75%", "0 ~ -2%"]], ["Haggle1", ["5%", "+20%", "80%", "-5 ~ -20%", "15%", "-25%"]],
+			["Appraise1", ["5%", "-20%", "80%", "+5 ~ +20%", "15%", "+25%"]]]:
 		shop.choose(case[0])
 		var shown: Array[String] = _texts(shop.detail)
 		_check(case[1].all(func(text: String) -> bool: return text in shown), "%s의 눈마다의 결과: %s" % [case[0], shown])
@@ -489,15 +509,25 @@ func _test_shown_values() -> void:
 	shop.shop.stock[0] = battle.loot.make_item("trial_weapon", {"attack_bonus": 2, "damage_bonus": 1})
 	shop.refresh()
 	shop.choose("Stock0")
-	var badges: Array[Node] = shop.detail.find_children("*", "RichTextLabel", true, false)
-	_check(badges.size() == 1 and "힘 명중 +1→+2" in (badges[0] as RichTextLabel).get_parsed_text()
-		and "힘 피해 +3→+1" in (badges[0] as RichTextLabel).get_parsed_text(), "살 무기는 낄 수 있는 아군의 지금 무기와 견줌")
+	_check(shop.detail.find_child("Compare1", true, false) == null and _texts(shop.detail.find_child("Compare0", true, false)) == ["▲1", "▼2"],
+		"살 무기는 낄 수 있는 아군의 지금 무기와 견줌")
 	# 고르지 않아도 진열대의 수치 색과 얼굴 옆 화살표로 낫고 못함이 보인다.
 	var sword: Control = shop.find_child("Stock0", true, false) as Control
 	_check(_color_of(sword, "+2") == ItemComparison.BETTER_COLOR and _color_of(sword, "+1") == ItemComparison.WORSE_COLOR, "오르는 명중은 초록, 내리는 피해는 빨강")
-	_check(sword.find_child("Wearers", true, false).get_child_count() == 1 and _arrows(sword) == 2, "낄 수 있는 전사만 세우고 오르내림을 함께 보임")
+	_check(sword.find_child("Wearers", true, false).get_child_count() == 1 and _arrows(sword) == 2, "낄 수 있는 전사만 세우고 얼굴 아래에 ▲와 ▼가 하나씩")
+	# 회복을 주는 무기를 끼고 있으면 물건의 두 수치가 모두 올라도 잃는 회복이 얼굴 아래 ▼로 남는다.
+	battle.party[0].weapon = battle.loot.make_item("honor_recovery", {"attack_bonus": 1, "damage_bonus": 0, "heal_die": 6})
+	shop.refresh()
+	sword = shop.find_child("Stock0", true, false) as Control
+	_check(_color_of(sword, "+1") == ItemComparison.BETTER_COLOR and _arrows(sword) == 2, "바꾸면 잃는 수치를 진열대에서도 알림")
+	shop.shop.sold[0] = true
+	shop.refresh()
+	sword = shop.find_child("Stock0", true, false) as Control
+	_check(sword.find_children("*", "", true, false).filter(func(node: Node) -> bool: return node is UiType.Glyph).size() == _arrows(sword),
+		"산 물건은 수치 옆에 화살표가 없음")
+	shop.shop.sold[0] = false
 	for kind: CombatUnit.Kind in CombatUnitDefinitions.playable_allies():
-		_check(ShopScreen.FACES.has(CombatUnitDefinitions.for_unit(kind, true)["art_id"]), "고를 수 있는 직업마다 진열대에 세울 얼굴이 있음")
+		_check(ItemComparison.FACES.has(CombatUnitDefinitions.for_unit(kind, true)["art_id"]), "고를 수 있는 직업마다 진열대에 세울 얼굴이 있음")
 	shop.shop.stock[1] = same.duplicate(true)
 	shop.refresh()
 	var armor: Control = shop.find_child("Stock1", true, false) as Control
@@ -512,6 +542,78 @@ func _test_shown_values() -> void:
 	await _press(KEY_T)
 	_check(battle.get("threat_visible") == threat, "상점에서 T는 적 공격 범위를 켜지 않음")
 	await _close(battle)
+	MonsterBaseline.use_starting_dice()
+
+
+## 가리킨 아이템은 아래 칸에 나온다. 떠 있는 설명이 다른 글자를 가리지 않고, 고르기 전과 뒤에 배치가 그대로다. F는 조건을 펼치고 접는다.
+func _test_item_preview() -> void:
+	var battle: Node2D = await _battle([WARRIOR, MAGE], 2)
+	var loot: CombatLoot = battle.loot
+	await _win(battle)
+	_to_hub(battle)
+	var unique: Dictionary = loot.make_item("bracken_armor", {"defense_bonus": 3, "max_hit_points": 6})
+	loot.bag.clear()
+	for index: int in range(ShopScreen.BAG_COLUMNS + 1):
+		loot.bag.append(unique)
+	var shop: ShopScreen = battle.hub_screen
+	shop.shop.stock[2] = unique
+	for locale: String in ["en", "ko"]:
+		TranslationServer.set_locale(locale)
+		shop.choose("")
+		shop.refresh()
+		await process_frame
+		await process_frame
+		var body: Rect2 = shop.body.get_global_rect()
+		var panel: Rect2 = shop.detail_panel.get_global_rect()
+		_check(shop.detail_panel.visible and shop.detail.find_child("Buy", true, false) == null, "%s: 고르기 전에도 아래 칸이 비지 않고, 살 수는 없음" % locale)
+		for cell_name: String in ["Stock0", "Stock2", "Stock3", "Bag0", "Bag6"]:
+			var cell: Control = shop.find_child(cell_name, true, false) as Control
+			var item: Dictionary = shop.shop.stock[int(cell_name[5])] if cell_name.begins_with("Stock") else unique
+			cell.mouse_entered.emit()
+			await create_timer(0.6).timeout
+			_check(loot.name_of(item) in _texts(shop.detail) and not shop.tooltip.visible, "%s: %s을 가리키면 아래 칸에만 나옴: %s" % [locale, cell_name, _texts(shop.detail)])
+			cell.mouse_exited.emit()
+			_check(loot.name_of(item) in _texts(shop.detail), "%s: 떠나도 마지막에 본 것이 남음" % locale)
+			shop.choose(cell_name)
+			await process_frame
+			await process_frame
+			_check(shop.body.get_global_rect() == body and shop.detail_panel.get_global_rect() == panel, "%s: %s을 골라도 배치가 그대로" % [locale, cell_name])
+			_check(shop.detail.get_combined_minimum_size().y <= panel.size.y - 12.0, "%s: %s의 설명이 칸에서 넘치지 않음" % [locale, cell_name])
+			shop.choose("")
+	# 고른 뒤 다른 것을 가리키면 그것을 보였다가, 떠나면 고른 것으로 돌아온다.
+	shop.choose("Stock0")
+	var chosen: String = loot.name_of(shop.shop.stock[0])
+	(shop.find_child("Stock2", true, false) as Control).mouse_entered.emit()
+	var folded: int = _texts(shop.detail).size()
+	_check(loot.name_of(unique) in _texts(shop.detail) and shop.detail.find_child("Buy", true, false) == null and "자세히" in _texts(shop.detail), "고른 뒤에도 가리킨 것을 보임")
+	await _press(KEY_F)
+	_check(_texts(shop.detail).size() == folded + 1 and "접기" in _texts(shop.detail), "F로 조건을 펼침: %s" % [_texts(shop.detail)])
+	await _press(KEY_F)
+	_check(_texts(shop.detail).size() == folded and "자세히" in _texts(shop.detail), "F로 다시 접음")
+	(shop.find_child("Stock2", true, false) as Control).mouse_exited.emit()
+	# 아무도 못 끼는 장비는 착용 조건을 적는다.
+	var bow: Dictionary = loot.make_item("oji_bow", {"attack_bonus": 6, "damage_bonus": 7, "barrage_cap": 2})
+	loot.bag[0] = bow
+	(shop.find_child("Bag0", true, false) as Control).mouse_entered.emit()
+	_check(loot.equip_requirement_blocker(battle.party[0], bow) in _texts(shop.detail), "아무도 못 끼는 장비의 착용 조건: %s" % [_texts(shop.detail)])
+	(shop.find_child("Bag0", true, false) as Control).mouse_exited.emit()
+	# 거점의 물건은 필요한 주사위와 지금 주사위를 함께 적고, 모자란 캐릭터에만 `!`가 붙는다. 같은 물건의 비교는 그대로 선다.
+	for case: Array in [[2, "건강 d6 필요", 0], [4, "건강 d10 필요", 2]]:
+		shop.shop.stock[1] = loot.make_item("trial_armor", {"defense_bonus": case[0], "max_hit_points": 5})
+		shop.refresh()
+		(shop.find_child("Stock1", true, false) as Control).mouse_entered.emit()
+		var found: Array[String] = _texts(shop.detail)
+		_check(found.count(case[1]) == 2 and "(지금 d8)" in found and "(지금 d6)" in found, "두 캐릭터의 필요한 주사위와 지금 주사위: %s" % [found])
+		_check(_alerts(shop.detail.find_child("Conditions", true, false)) == case[2] and _alerts(shop.find_child("Stock1", true, false)) == case[2]
+			and shop.detail.find_child("Compare1", true, false) != null, "방어 +%d: 모자란 캐릭터 %d명에 !" % [case[0], case[2]])
+		(shop.find_child("Stock1", true, false) as Control).mouse_exited.emit()
+	_check(chosen in _texts(shop.detail) and shop.detail.find_child("Buy", true, false) != null, "떠나면 고른 것과 구매 버튼으로 돌아옴")
+	await _close(battle)
+
+
+func _alerts(top: Node) -> int:
+	return top.find_children("*", "Control", true, false).filter(func(node: Node) -> bool:
+		return node is UiType.Glyph and (node as UiType.Glyph).rows == UiType.GLYPHS["alert"]).size()
 
 
 func _texts(top: Node) -> Array[String]:
@@ -554,7 +656,7 @@ func _test_fallen_ally_and_full_bag() -> void:
 	_check(not (shop.find_child("Haggle0", true, false) as Button).disabled and (shop.find_child("Haggle1", true, false) as Button).disabled
 		and (shop.find_child("Appraise1", true, false) as Button).disabled, "쓰러진 아군의 주사위는 고를 수 없음")
 	shop.choose("Stock0")
-	_check((shop.find_child("Buy", true, false) as Button).disabled and (shop.find_child("Blocker", true, false) as Label).text == "공용 가방에 빈 칸 없음",
+	_check((shop.find_child("Buy", true, false) as Button).disabled and (shop.find_child("Blocker", true, false) as Label).text == "가방에 빈 칸 없음",
 		"가방이 가득 차면 구매 버튼을 끄고 이유를 보임")
 	loot.gold = 0
 	loot.bag.remove_at(0)
@@ -573,7 +675,7 @@ func _test_fallen_ally_and_full_bag() -> void:
 	await _close(battle)
 
 
-## 재련한 몫은 견준 값에 없으므로 설명에 수치를 남긴다. 가방이 가득 차도 보상을 낄 수 있는 캐릭터는 보인다.
+## 재련해도 견주는 수치는 강화까지 더한 값이다. 가방이 가득 차도 보상을 낄 수 있는 캐릭터는 보인다.
 func _test_receivers() -> void:
 	var battle: Node2D = await _battle([WARRIOR, MAGE], 2)
 	var loot: CombatLoot = battle.loot
@@ -588,7 +690,8 @@ func _test_receivers() -> void:
 	_check("강화 +" in ItemCell.format_tooltip(preparation.find_child("BagItem0", true, false)), "재련한 무기의 설명에 강화의 몫이 남음")
 	(preparation.find_child("Item0", true, false) as Control).grab_focus()
 	var green: StyleBox = UiFrames.box("slot_drop")
-	_check(preparation.cards.get_child(0).get_theme_stylebox("panel") == green and preparation.cards.get_child(1).get_theme_stylebox("panel") != green,
+	_check((preparation.find_child("Tab0", true, false) as Control).get_theme_stylebox("normal") == green
+		and (preparation.find_child("Tab1", true, false) as Control).get_theme_stylebox("normal") != green,
 		"가방이 가득 차도 낄 수 있는 전사를 밝힘")
 	await _close(battle)
 
@@ -656,7 +759,7 @@ func _test_unique_once_a_run() -> void:
 	shop.shop.sold.assign([true, true, false, false])
 	shop.refresh()
 	shop.focus_first()
-	_check((shop.find_child("Stock2", true, false) as Button).disabled and "내놓을 유니크가 없습니다." in _texts(shop.find_child("Stock2", true, false))
+	_check((shop.find_child("Stock2", true, false) as Button).disabled and "유니크 없음" in _texts(shop.find_child("Stock2", true, false))
 		and (shop.find_child("Stock3", true, false) as Control).has_focus(), "빈 유니크 칸은 고를 수 없음")
 	GameSave.autosave = false
 	await _close(battle)

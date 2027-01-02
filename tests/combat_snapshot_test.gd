@@ -84,19 +84,13 @@ func _fixture() -> Dictionary:
 
 func _test_act_progress_validation() -> void:
 	var loot: CombatLoot = CombatLoot.new()
-	var valid: Dictionary = {"stage": 2, "rewarded": true, "rewards": [], "level": 1, "facilities": []}
-	_check(CombatActProgress.is_valid_state(valid, 9, loot), "1막 마지막 스테이지 승리 후 레벨 1 허용")
+	var valid: Dictionary = {"stage": 2, "rewarded": true, "rewards": [], "facilities": []}
+	_check(CombatActProgress.is_valid_state(valid, 9, loot), "1막 마지막 스테이지 승리 뒤의 진행 허용")
 	for case: Array in [[2, true, ["shop"], true], [2, false, ["shop"], false], [1, true, ["shop"], false], [8, true, ["shop"], true],
 			[5, true, ["shop", "shop"], false], [2, true, ["forge"], true], [2, true, ["forge", "shop"], false], [5, true, ["forge", "shop"], true], [2, true, ["없는 시설"], false], [2, true, [1], false],
 			[2, true, "shop", false], [2, true, null, false]]:
-		var hub: Dictionary = {"stage": case[0], "rewarded": case[1], "rewards": [], "level": 0, "facilities": case[2]}
+		var hub: Dictionary = {"stage": case[0], "rewarded": case[1], "rewards": [], "facilities": case[2]}
 		_check(CombatActProgress.is_valid_state(hub, 9, loot) == case[3], "나온 거점 시설 저장 검사: %s" % [case])
-	var unrewarded_level: Dictionary = valid.duplicate(true)
-	unrewarded_level.rewarded = false
-	_check(not CombatActProgress.is_valid_state(unrewarded_level, 9, loot), "막 마지막 스테이지 미승리 시 다음 레벨 거부")
-	var over_level: Dictionary = valid.duplicate(true)
-	over_level.level = 2
-	_check(not CombatActProgress.is_valid_state(over_level, 9, loot), "깬 막 수를 넘는 레벨 거부")
 	var bad_stage: Dictionary = valid.duplicate(true)
 	bad_stage.stage = 9
 	_check(not CombatActProgress.is_valid_state(bad_stage, 9, loot), "스테이지 범위 밖 거부")
@@ -146,7 +140,8 @@ func _test_rock_wall_props() -> void:
 	var damaged: CombatGrid.Prop = actions.props.place_wall(caster, Vector2i(7, 7))
 	damaged.hit_points = 3
 	var state: Dictionary = CombatSnapshot.capture_combat(f.progress, false, actions, f.loot, f.units, f.turns, f.units[0])
-	_check(state.props == [["crate", Vector2i(3, 3), 6], ["rock_wall", Vector2i(6, 6), 10, 1], ["rock_wall", Vector2i(7, 7), 3, 1]],
+	_check(state.props == [["crate", Vector2i(3, 3), 6], ["rock_wall", Vector2i(6, 6), CombatProps.wall_durability(caster), 1],
+		["rock_wall", Vector2i(7, 7), 3, 1]],
 		"바위벽은 [종류, 칸, 내구도, 시전자 번호]로 세운 순서대로 저장: %s" % [state.props])
 	_check(CombatSnapshot.is_valid_combat(state, 9, f.lookup, f.loot), "바위벽이 든 저장 검증 통과")
 	var restored: Dictionary = _fixture()
@@ -159,14 +154,14 @@ func _test_rock_wall_props() -> void:
 	restored.turns.current_unit = restored.units[1]
 	restored_actions.props.place_wall(restored.units[1], Vector2i(8, 8))
 	_check(restored_actions.grid.prop_at(Vector2i(6, 6)) == null, "복원 뒤 세 번째 벽은 저장 순서상 가장 오래된 벽을 없앰")
-	for bad: Array in [["rock_wall", Vector2i(6, 6), 11, 1], ["rock_wall", Vector2i(6, 6), 10], ["rock_wall", Vector2i(6, 6), 10, 3],
+	for bad: Array in [["rock_wall", Vector2i(6, 6), CombatProps.wall_durability(caster) + 1, 1], ["rock_wall", Vector2i(6, 6), 10], ["rock_wall", Vector2i(6, 6), 10, 3],
 			["rock_wall", Vector2i(6, 6), 10, -1], ["crate", Vector2i(6, 6), 6, 1], ["crate", Vector2i(6, 6), 7]]:
 		var broken: Dictionary = state.duplicate(true)
 		broken.props[1] = bad
 		_check(not CombatSnapshot.is_valid_combat(broken, 9, f.lookup, f.loot), "잘못된 오브젝트 저장 거부: %s" % [bad])
 	var crowded: Dictionary = state.duplicate(true)
-	crowded.props.append(["rock_wall", Vector2i(8, 8), 10, 1])
-	_check(not CombatSnapshot.is_valid_combat(crowded, 9, f.lookup, f.loot), "한 시전자의 바위벽이 2개를 넘으면 거부")
+	crowded.props.append(["rock_wall", Vector2i(8, 8), 1, 1])
+	_check(not CombatSnapshot.is_valid_combat(crowded, 9, f.lookup, f.loot), "강화하지 않은 시전자의 바위벽이 2개를 넘으면 거부")
 	_check(GameSave.FORMAT_VERSION >= 22, "바위벽 저장은 형식 22부터")
 
 func _test_cross_invariants() -> void:
@@ -285,14 +280,12 @@ func _test_apply_combat_with_spawned_spiderling() -> void:
 	_check(CombatSnapshot.is_valid_combat(state, 9, f.lookup, f.loot),
 		"소환된 새끼 거미(initiative_roll 0) 포함 상태 검증 통과")
 	var target: Dictionary = _fixture()
-	var synced: Array[int] = [0]
 	var restored: CombatSnapshot.AppliedCombat = CombatSnapshot.apply_combat(
 		state, target.progress, target.loot, target.units, target.actions, target.turns,
-		func(saved: Dictionary) -> CombatUnit: return _make_unit(saved.kind, false, saved.cell),
-		func() -> void: synced[0] += 1)
+		func(saved: Dictionary) -> CombatUnit: return _make_unit(saved.kind, false, saved.cell))
 	_check(target.units.size() == 4 and target.units[3].kind == CombatUnit.Kind.SPIDERLING
-		and synced[0] == 1 and restored.last_ally == target.units[1] and target.turns.round_number == 2,
-		"apply_combat가 소환 유닛·레벨 동기화·last_ally·턴을 순서대로 복원")
+		and restored.last_ally == target.units[1] and target.turns.round_number == 2,
+		"apply_combat가 소환 유닛·last_ally·턴을 순서대로 복원")
 	_check(not restored.waiting_for_start and restored.replay_actions == 0,
 		"apply_combat 결과가 전투 준비 여부와 리플레이 행동 수를 담음")
 

@@ -1,0 +1,6 @@
+[gd_resource type="FontVariation" format=3 uid="uid://hv2oe8igxxaq"]
+
+[ext_resource type="FontFile" uid="uid://c81pxo2mh37bj" path="res://scenes/ui/fonts/Galmuri14.ttf" id="1_base"]
+
+[resource]
+base_font = ExtResource("1_base")

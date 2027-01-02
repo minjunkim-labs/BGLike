@@ -1,4 +1,6 @@
-"""Draw the passive slot icons (32x32, shown at 0.5 = 16 logical px) with the shared icon kit (#517, #1010).
+"""Not used since 2026-12-30: cut_icon_sheets.py makes the passive icons now. Don't run this into the game folder.
+
+Drew the passive slot icons (32x32, shown at 0.5 = 16 logical px) with the shared icon kit (#517, #1010).
 
 Style: icon_style.py (docs/design/pixel-art.md 아이콘): 1px #090B0E outline plus dark inner part lines, upper-left light,
 3-4 shades per material from the 32-colour unit palette in clean stepped bands (ramp()/rim(), no dither). Requires Pillow; no generative

@@ -3,7 +3,7 @@
 
 Usage: python3 scenes/combat/art/sources/effects/draw_skill_effects.py <output-directory>
 Writes <output-directory>/<effect>/000.png ... for shield, heal, buff (64x64, 8 frames each) and
-sweep_front, sweep_back (128x64, 6 frames each), and a glow layer <effect>_glow with as many frames for each.
+sweep_front, sweep_back (128x64, 6 frames each), sweep_wide_front, sweep_wide_back (288x144, 6 frames each), and a glow layer <effect>_glow with as many frames for each.
 
 Standard library only. The canvas, palette and PNG encoder come from effect_canvas.py, so the same command writes the
 same bytes without Pillow. Effect frames have no anti-aliasing: every pixel is fully opaque or fully transparent.
@@ -156,9 +156,27 @@ def buff_glow(index):
 
 
 def sweep_front_frame(index):
-    canvas = Canvas(128, 64)
-    cx, rx, ry = 64, 57, 29
-    outer_cy, inner_cy = 26, 15
+    return sweep_trail(index, (128, 64), 57, 29, 26, 11, 7)
+
+
+def sweep_back_frame(index):
+    return sweep_front_frame(index).flipped_vertically()
+
+
+def sweep_wide_front_frame(index):
+    """The same trail for an absolute success: it reaches the cells two steps away."""
+    return sweep_trail(index, (288, 144), 128, 65, 58, 17, 13)
+
+
+def sweep_wide_back_frame(index):
+    return sweep_wide_front_frame(index).flipped_vertically()
+
+
+def sweep_trail(index, size, rx, ry, outer_cy, blade, sparks):
+    """A crescent of radii rx and ry whose thickest part is blade pixels, with sparks along its outer edge."""
+    canvas = Canvas(*size)
+    cx = size[0] // 2
+    inner_cy = outer_cy - blade
     # The blade runs from left to right in three frames; the tail catches up and the trail thins from the inside.
     head = (0.42, 0.82, 1.0, 1.0, 1.0, 1.0)[index]
     tail = (0.0, 0.0, 0.05, 0.28, 0.52, 0.74)[index]
@@ -178,18 +196,14 @@ def sweep_front_frame(index):
                 GOLD if depth < 0.9 else GOLD_DARK)))
     # Sparks fly off the outer edge once the blade has passed.
     if index >= 2:
-        for number in range(7):
-            u = 0.2 + number * 0.12
+        for number in range(sparks):
+            u = 0.2 + number * 0.12 * 7 / sparks
             bow = math.sqrt(1.0 - (2 * u - 1) ** 2)
             drift = 2 + (index - 2) * 2 + number % 3
             canvas.put(round(cx - rx + 2 * rx * u + drift), round(outer_cy + ry * bow + drift * 0.4),
                        GOLD_LIGHT if index < 4 else GOLD)
     canvas.outline()
     return canvas
-
-
-def sweep_back_frame(index):
-    return sweep_front_frame(index).flipped_vertically()
 
 
 def sweep_glow(draw):
@@ -202,6 +216,8 @@ EFFECTS = (
     ("buff", FRAMES, buff_frame),
     ("sweep_front", SWEEP_FRAMES, sweep_front_frame),
     ("sweep_back", SWEEP_FRAMES, sweep_back_frame),
+    ("sweep_wide_front", SWEEP_FRAMES, sweep_wide_front_frame),
+    ("sweep_wide_back", SWEEP_FRAMES, sweep_wide_back_frame),
 )
 GLOWS = (
     ("shield_glow", FRAMES, shield_glow, (64, 64)),
@@ -209,6 +225,8 @@ GLOWS = (
     ("buff_glow", FRAMES, buff_glow, (64, 64)),
     ("sweep_front_glow", SWEEP_FRAMES, sweep_glow(sweep_front_frame), (128, 64)),
     ("sweep_back_glow", SWEEP_FRAMES, sweep_glow(sweep_back_frame), (128, 64)),
+    ("sweep_wide_front_glow", SWEEP_FRAMES, sweep_glow(sweep_wide_front_frame), (288, 144)),
+    ("sweep_wide_back_glow", SWEEP_FRAMES, sweep_glow(sweep_wide_back_frame), (288, 144)),
 )
 
 

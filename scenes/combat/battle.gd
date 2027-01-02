@@ -2,6 +2,10 @@ extends Node2D
 ## 전투 화면과 3막 진행. 적 묶음은 이니셔티브 순서대로 실행한다.
 
 const ENEMY_PAUSE_TIME: float = 0.35
+## 적 한 명의 턴이 화면에 머무는 가장 짧은 시간(기본 초). 할 수 있는 일이 없던 적도 이만큼은 보인다.
+const ENEMY_TURN_MIN_TIME: float = 1.05
+## 아무것도 못 한 까닭을 머리 위에 띄우는 시간(기본 초).
+const IDLE_NOTE_TIME: float = 0.7
 ## 적 턴에 Space를 누르고 있는 동안의 시간 배율. 규칙이 아니라 표시 속도다.
 const ENEMY_FAST_SPEED: float = 4.0
 ## 마지막 적 처치 슬로우모션 길이(실제 초, #799). 일시정지 메뉴를 열면 함께 멈춘다.
@@ -49,15 +53,23 @@ var units: Array[CombatUnit] = []
 var turns: CombatTurns = CombatTurns.new()
 var actions: CombatActions = CombatActions.new()
 var enemy_ai: CombatEnemyAi = CombatEnemyAi.new()
+var move_undo: CombatMoveUndo = CombatMoveUndo.new()
 var _enemy_turn_running: bool = false
 ## _batch_turn_ui 안에서 요청된 화면 갱신을 끝에 한 번만 하려고 세는 값.
 var _ui_batch: int = 0
 var _ui_dirty: bool = false
 var _enemy_shown: bool = false
-var _enemy_acted: bool = false
+## 기절해 턴을 건너뛴 유닛. 다음 차례로 넘어가기 전에 누가 왜 쉬었는지 보인다.
+var _skipped_units: Array[CombatUnit] = []
+## 지금 건너뛴 턴을 보이는 유닛. 발밑 칸 표시와 카메라가 이 유닛을 따라간다.
+var _skip_shown: CombatUnit
 var selection: CombatSelection = CombatSelection.new()
 var movement_cells: Array[Vector2i] = []
 var attack_reach_cells: Array[Vector2i] = []
+## 닿는 칸을 보이고 있는 이동 칸. 없으면 (-1, -1)이다.
+var _reach_stand: Vector2i = Vector2i(-1, -1)
+## 마우스가 버튼이나 설명 위에 있는데 효시의 띠를 위해 가리킨 칸을 남겨 두었는지.
+var _facing_kept: bool = false
 var action_range_cells: Array[Vector2i] = []
 var _last_ally: CombatUnit
 var loot: CombatLoot = CombatLoot.new():
@@ -69,7 +81,7 @@ var preparation: CombatPreparation
 ## 막 사이에 열린 거점 시설 화면(#1166). 닫혀 있으면 null이다.
 var hub_screen: HubScreen
 var _save_pending: bool = false
-## `전투 포기`로 끝낸 전투인지. 쓰러진 까닭 대신 런이 끝났다는 줄만 보인다.
+## `전투 포기`로 끝낸 전투인지. 쓰러진 까닭을 보이지 않는다.
 var _gave_up: bool = false
 var _gave_up_round: int = 0
 ## 진행 중인 적 턴이 시작한 순간의 상태와 그 뒤 끝낸 적 행동 수. 적 턴 중간 저장에 쓴다.
@@ -84,6 +96,8 @@ var waiting_for_start: bool = true
 var _turn_tile_unit: CombatUnit
 ## 마지막 적 처치 시 사라짐 애니메이션과 승리 여운을 기다리는 중인지(#728).
 var _victory_waiting: bool = false
+## 승리는 정해졌지만 마지막 적이 쓰러지는 그림이 아직 시작되지 않았는가.
+var _victory_held: bool = false
 ## 마지막 적 처치 슬로우모션이 진행 중인지(#799).
 var _last_kill_slowmo: bool = false
 var _last_kill_slowmo_left: float = 0.0
@@ -113,6 +127,8 @@ func _ready() -> void:
 		var ally: CombatUnit = (preload("res://scenes/combat/unit.tscn") as PackedScene).instantiate() as CombatUnit
 		ally.name = "Ally%d" % index
 		ally.kind = party_kinds[index]
+		# 중간 스테이지에서 시작하는 테스트 진입도 앞 스테이지를 깬 만큼 자란다. 이어하기는 저장한 성장으로 덮는다.
+		ally.growth.earn(start_stage)
 		$Units.add_child(ally)
 		party.append(ally)
 	sounds = CombatSounds.new()
@@ -133,10 +149,17 @@ func _ready() -> void:
 	hud.action_hovered.connect(func(action: String) -> void:
 		if selection.set_hover_action(action):
 			_update_turn_ui())
+	hud.concentration_panel.ended.connect(_run_concentration.bind(CombatSelection.Command.Kind.END_CONCENTRATION))
+	hud.concentration_panel.extended.connect(_run_concentration.bind(CombatSelection.Command.Kind.EXTEND_CONCENTRATION))
+	hud.concentration_panel.hovered.connect(func(skill: String) -> void:
+		if selection.set_hover_concentration(skill):
+			_update_turn_ui())
 	hud.reaction_selected.connect(actions.resolve_reaction)
 	hud.result_confirmed.connect(_confirm_result)
 	hud.start_battle_requested.connect(start_battle)
 	hud.threat_toggled.connect(_toggle_threat)
+	hud.aim_tag.keep_clear = _actor_on_screen
+	hud.undo_requested.connect(_undo_move)
 	hud.menu_requested.connect(_open_pause_menu)
 	preparation.menu_requested.connect(_open_pause_menu)
 	_threat_hover_timer.name = "ThreatHoverTimer"
@@ -163,6 +186,7 @@ func _ready() -> void:
 	presentation_callbacks.follow_turn_tile = _follow_turn_tile
 	presentation_callbacks.camera_shift = _camera_shift
 	presentation_callbacks.edge_mark_rects = edge_marks.mark_rects
+	presentation_callbacks.shake_offset = func() -> Vector2: return camera.applied_shake
 	presentation_callbacks.on_victory_downed = _on_victory_downed
 	presentation.bind(actions, turns, map, hud, dice_view, sounds, hit_effects, presentation_callbacks)
 	actions.reaction_requested.connect(_on_reaction_requested)
@@ -177,7 +201,11 @@ func _ready() -> void:
 	tutorial.bind(turns, actions, selection, map, hud, dice_view, _ally_input_open,
 		func() -> bool: return waiting_for_start and not _is_screen_open())
 	tutorial.skipped.connect(_update_turn_ui)
+	tutorial.switched.connect(func() -> void:
+		camera.follow_again()
+		_update_turn_ui())
 	turns.changed.connect(_on_turn_changed)
+	turns.turn_skipped.connect(_on_turn_skipped)
 	turns.order_rotated.connect(hud.prepare_order_rotation)
 	if _entry_plan != null:
 		var plan: CombatSnapshot.SavePlan = _entry_plan
@@ -188,6 +216,9 @@ func _ready() -> void:
 			hud.focus_start_battle()
 	else:
 		_start_stage(true)
+		# 다른 화면을 먼저 여는 시험용 진입에서는 가려진 전투의 막 시작 소리를 내지 않는다.
+		if _test_loadout or not _test_facility.is_empty():
+			sounds.stop_all()
 		if not _test_facility.is_empty():
 			_open_test_facility()
 		elif _test_loadout:
@@ -227,9 +258,14 @@ func configure_restore(sections: Variant) -> bool:
 	return true
 
 
-func _on_victory_downed(unit: CombatUnit) -> void:
-	if (is_processing() and not _victory_waiting and not unit.is_ally
-			and actions.is_over() and actions.is_victory()):
+func _on_victory_downed(unit: CombatUnit, shown: bool) -> void:
+	if (not is_processing() or (_victory_waiting and not _victory_held) or unit.is_ally
+			or not actions.is_over() or not actions.is_victory()):
+		return
+	# 쓰러지는 그림을 기다리는 동안에도 결과 창과 입력은 막는다.
+	_victory_waiting = true
+	_victory_held = not shown
+	if shown:
 		_begin_victory_wait(unit)
 
 
@@ -241,7 +277,7 @@ var _reflex_index: int = -1
 func _on_reaction_requested(kind: String, prompt: String) -> void:
 	_reflex_index = -1
 	camera.drop_press()
-	hud.show_reaction(kind, prompt, actions.pending_cells)
+	hud.show_reaction(kind, prompt, actions.pending_cells, actions.pending_reactor, actions.pending_target)
 	tutorial.reaction_opened()
 	if kind == "reflex":
 		_update_turn_ui()
@@ -274,6 +310,7 @@ func _exit_tree() -> void:
 	actions.counter_animation = Callable()
 	actions.cell_attack_animation = Callable()
 	actions.prop_animation = Callable()
+	actions.wave_animation = Callable()
 	actions.roll_animation = Callable()
 	Engine.time_scale = 1.0
 
@@ -286,8 +323,6 @@ func _start_stage(restore_act: bool) -> void:
 	actions.replay_answers.clear()
 	for unit: CombatUnit in party:
 		unit.begin_stage(restore_act)
-	if _is_first_stage():
-		tutorial.apply_replay()
 	# 1-1을 이긴 적이 없으면 첫 판용 배치로 연다(#900). 자동 저장이 꺼진 검사·테스트 진입은 늘 지금 배치다.
 	progress.first_layout = _is_first_stage() and GameSave.autosave and not GameSettings.first_stage_won()
 	var stage: CombatStage = _build_stage()
@@ -313,6 +348,7 @@ func _start_stage(restore_act: bool) -> void:
 	# 첫 전투 안내가 화면을 어둡게 하고 누를 곳을 짚는 동안에는 겹치지 않게 띄우지 않는다.
 	if progress.starts_act() and tutorial.current_step().is_empty():
 		hud.act_card.play(progress.act_number())
+		sounds.play(&"act_start")
 
 
 ## 유니크를 모두 지금 막의 수치로 굴려 가방에 넣고 정비를 연다. 마치면 `_finish_preparation()`이 이 스테이지를 새로 시작한다.
@@ -324,6 +360,7 @@ func _open_test_loadout() -> void:
 	# 뒤에 가려진 `전투 시작` 버튼으로 방향키 포커스가 넘어가지 않게 한다.
 	hud.hide()
 	preparation.open_before_battle(loot, party)
+	ScreenGuide.open_on(preparation, TutorialContent.PREPARATION)
 
 
 ## 앞 막을 막 깬 것처럼 일반 장비를 끼고 재화를 가진 채 거점 시설을 연다(기획자 플레이 피드백 9번).
@@ -334,9 +371,14 @@ func _open_test_facility() -> void:
 	for unit: CombatUnit in party:
 		var wearer: Array[CombatUnit] = [unit]
 		for kind: String in ["weapon", "armor"]:
-			loot.receive(unit, loot.roll_normal(kind, dice, act, wearer))
+			var item: Dictionary = loot.roll_normal(kind, dice, act, wearer)
+			# 앞 막에서 받은 강화를 이 장비에 필요한 주사위에 쓴 것으로 본다.
+			var check: CombatLoot.WearCheck = loot.wear_check(unit, item)
+			while unit.get_ability_sides(check.ability) < check.needed_sides and unit.upgrade_die(check.ability):
+				pass
+			loot.receive(unit, item)
 			loot.earn_item(loot.roll_normal(kind, dice, act, wearer))
-		loot.earn_item(loot.roll_normal("potion", dice, act, wearer))
+		loot.earn_item(loot.roll_normal("potion", dice, act, party))
 	loot.earn_gold(TEST_GOLD)
 	loot.refining_stones = TEST_REFINING_STONES
 	progress.facilities.append(_test_facility)
@@ -356,7 +398,9 @@ func start_battle() -> void:
 	_save_pending = true
 	get_viewport().gui_release_focus()
 	sounds.start_ambient(actions.grid)
-	presentation.on_turn_started(turns.current_unit)
+	# 보스가 있으면 보스 등장 소리가 첫 턴 신호를 대신한다.
+	if _boss_to_introduce() == null:
+		presentation.on_turn_started(turns.current_unit)
 	actions.apply_battle_start_effects()
 	_update_turn_ui()
 	_show_boss_intro()
@@ -391,7 +435,7 @@ func _build_stage() -> CombatStage:
 	actions.grid.scenery_kinds = stage.scenery_cell_kinds()
 	actions.grid.water_cells = stage.water_cells.duplicate()
 	map.build_grid(actions.grid, stage.tile_set, stage, progress.act_number())
-	backdrop.build(map, map_size, progress.act_number())
+	backdrop.build(map, stage, progress.act_number())
 	var enemies: Node = stage.enemies.instantiate()
 	$Units.add_child(enemies)
 	for child: Node in enemies.get_children():
@@ -406,6 +450,9 @@ func _build_stage() -> CombatStage:
 	actions.loot = loot
 	actions.act_number = progress.act_number()
 	actions.initialize(units, turns)
+	move_undo.bind(actions)
+	_skipped_units.clear()
+	_skip_shown = null
 	return stage
 
 
@@ -454,7 +501,7 @@ func _apply_combat(state: Dictionary) -> void:
 		GameSettings.mark_first_stage_won()
 	_build_stage()
 	var applied: CombatSnapshot.AppliedCombat = CombatSnapshot.apply_combat(state, progress, loot, units, actions,
-		turns, _spawn_saved_enemy, _sync_party_level)
+		turns, _spawn_saved_enemy)
 	waiting_for_start = applied.waiting_for_start
 	_last_ally = applied.last_ally
 	_replay_actions = applied.replay_actions
@@ -514,11 +561,11 @@ func _is_screen_open() -> bool:
 
 
 func _open_preparation() -> void:
-	preparation.first_hint = tutorial.take_preparation_hint()
 	preparation.hub_next = progress.opens_hub() and not HubFacilities.left(progress.facilities).is_empty()
 	# 거점을 다녀온 뒤의 정비는 거기서 얻은 것을 끼는 자리다. 사라진 아이템은 앞의 정비에서 이미 알렸다.
 	preparation.open_rewards(loot, party, progress.rewards, progress.is_final_stage(), progress.is_last_in_act(),
 		0 if progress.hub_visited else actions.floor_loot.cells().size(), progress.stage_gold())
+	ScreenGuide.open_on(preparation, TutorialContent.PREPARATION)
 	hud.hide_result()
 	_sync_music()
 
@@ -555,6 +602,7 @@ func _open_hub(facility: String, saved: Variant = null) -> void:
 	# 뒤에 가려진 전투 버튼으로 방향키 포커스가 넘어가지 않게 한다.
 	hud.hide()
 	$UI.add_child(hub_screen)
+	ScreenGuide.open_on(hub_screen, facility)
 	_sync_music()
 
 
@@ -593,7 +641,7 @@ func _fallen_party() -> Dictionary[CombatUnit, String]:
 	var fallen: Dictionary[CombatUnit, String] = {}
 	if _is_run_lost() and not _gave_up:
 		for unit: CombatUnit in party:
-			fallen[unit] = actions.resolution.fallen_causes.get(unit, tr("앞서 쓰러짐"))
+			fallen[unit] = actions.resolution.fallen_causes.get(unit, tr("전투 불능"))
 	return fallen
 
 
@@ -610,7 +658,7 @@ func _delete_ended_save() -> void:
 
 func _finish_preparation() -> void:
 	if preparation.before_battle:
-		# 다음 스테이지로 넘기지 않는다. 막을 시작할 때처럼 낀 장비의 HP·스킬 횟수·마법 슬롯까지 채운다.
+		# 다음 스테이지로 넘기지 않는다. 막을 시작할 때처럼 낀 장비의 HP와 스킬 횟수를 채우고 마법 슬롯을 회복한다.
 		preparation.before_battle = false
 		hud.show()
 		_start_stage(true)
@@ -639,6 +687,9 @@ func _process(delta: float) -> void:
 		_autosave(combat_state())
 	_sync_time_scale()
 	_refresh_status_hover()
+	_refresh_camera_card()
+	if not _skipped_units.is_empty() and not _enemy_turn_running and not actions.busy:
+		_show_skipped_turns()
 	var actor: CombatUnit = turns.current_unit
 	if (not waiting_for_start and actor != null and not actor.is_ally and not actions.busy
 		and not actions.is_over() and not _enemy_turn_running):
@@ -649,7 +700,7 @@ func _desired_time_scale() -> float:
 	if _last_kill_slowmo:
 		return LAST_KILL_SLOWMO_SCALE
 	# 반응 확인 창과 전투 종료·승리 대기 중에는 가속하지 않고 보통 속도로 둔다.
-	if (_enemy_turn_running and not actions.is_over() and not _victory_waiting
+	if ((_enemy_turn_running or _skip_shown != null) and not actions.is_over() and not _victory_waiting
 			and not hud.is_reaction_open() and Input.is_key_pressed(KEY_SPACE)):
 		return ENEMY_FAST_SPEED
 	return 1.0
@@ -662,12 +713,21 @@ func _sync_time_scale() -> void:
 func _play_enemy_turn(actor: CombatUnit) -> void:
 	_enemy_turn_running = true
 	_enemy_shown = false
-	_enemy_acted = false
 	_turn_actions = 0
 	actions.reaction_answers.clear()
 	if GameSave.autosave:
 		_turn_start = combat_state()
+	# 연출이 없는 적도 누구의 차례인지 먼저 보인다. 이어하기로 다시 실행하는 행동 앞에서는 멈추지 않는다.
+	var turn_timer: SceneTreeTimer = null
+	if not _replaying():
+		turn_timer = get_tree().create_timer(CombatPresentation.duration(ENEMY_TURN_MIN_TIME), false)
+		await _show_enemy_action()
+	var before: Array = _action_state(actor)
 	await enemy_ai.play_turn(actor, actions, _pause_enemy_action)
+	if turn_timer != null and is_inside_tree() and not actions.is_over():
+		await _explain_idle_turn(actor, _action_state(actor) == before)
+		if turn_timer.time_left > 0.0:
+			await turn_timer.timeout
 	_replay_actions = 0
 	actions.replay_answers.clear()
 	_turn_start = {}
@@ -678,7 +738,61 @@ func _play_enemy_turn(actor: CombatUnit) -> void:
 		_update_turn_ui())
 
 
-## 적 행동 하나가 끝날 때마다 AI가 부른다. 저장한 뒤, 이동·공격하지 않은 적 행동 뒤에는 기다리지 않는다.
+## 유닛이 턴에 무엇이든 했는지 견줄 값. 자리와 남은 행동·보조 행동이 그대로면 아무것도 하지 못한 것이다.
+func _action_state(unit: CombatUnit) -> Array:
+	return [unit.cell, unit.action_left, unit.bonus_action_left]
+
+
+## 넘어졌거나 아무것도 하지 못한 적의 까닭을 머리 위에 띄우고 기록에 남긴다. 읽을 만큼 기다린다.
+func _explain_idle_turn(actor: CombatUnit, idle: bool) -> void:
+	if actor.hit_points <= 0 or not (idle or actor.fallen):
+		return
+	if actor.fallen or actor.oil_slipped:
+		await _show_idle_note(actor, tr("넘어짐"))
+	elif actor.movement_left <= 0:
+		await _show_idle_note(actor, tr("이동 불가"))
+	else:
+		await _show_idle_note(actor, tr("대기"))
+
+
+## 유닛이 쉰 까닭 하나를 IDLE_NOTE_TIME 동안 보인다. 그림은 머리 위 상태 아이콘이 이미 보이므로 글만 붙인다.
+func _show_idle_note(unit: CombatUnit, reason: String) -> void:
+	hud.add_log(tr("%s 턴 넘김: %s") % [unit.get_display_name(), reason])
+	hud.note_tag.show_note(unit, reason)
+	await get_tree().create_timer(CombatPresentation.duration(IDLE_NOTE_TIME), false).timeout
+	hud.note_tag.clear()
+
+
+func _on_turn_skipped(unit: CombatUnit) -> void:
+	if not _replaying() and not waiting_for_start:
+		_skipped_units.append(unit)
+
+
+## 기절해 건너뛴 턴을 차례대로 보인다. 그동안은 다음 유닛이 움직이지 않는다.
+func _show_skipped_turns() -> void:
+	var generation: int = map.revision
+	actions.busy = true
+	while not _skipped_units.is_empty() and not actions.is_over():
+		var unit: CombatUnit = _skipped_units.pop_front()
+		if unit.hit_points <= 0:
+			continue
+		_skip_shown = unit
+		_update_turn_ui()
+		hud.show_unit(unit)
+		# 적 턴처럼 누구의 차례인지 먼저 보이고 까닭을 띄운다. 둘을 더하면 ENEMY_TURN_MIN_TIME이다.
+		await get_tree().create_timer(CombatPresentation.duration(ENEMY_TURN_MIN_TIME - IDLE_NOTE_TIME), false).timeout
+		if is_inside_tree() and generation == map.revision and not actions.is_over():
+			await _show_idle_note(unit, tr("기절"))
+		# 기다리는 동안 전투를 떠났거나 새 스테이지를 만들었으면 새 상태를 건드리지 않는다.
+		if not is_inside_tree() or generation != map.revision:
+			return
+	_skipped_units.clear()
+	_skip_shown = null
+	actions.busy = false
+	_update_turn_ui()
+
+
+## 적 행동 하나가 끝날 때마다 AI가 부른다. 저장한 뒤 무엇을 했는지 볼 만큼 기다린다.
 func _pause_enemy_action() -> void:
 	_turn_actions += 1
 	if _turn_actions < _replay_actions:
@@ -692,18 +806,16 @@ func _pause_enemy_action() -> void:
 		var state: Dictionary = _turn_start.duplicate()
 		state["replay"] = {"actions": _turn_actions, "reactions": actions.reaction_answers.duplicate()}
 		_autosave(state)
-	if actions.is_over() or not _enemy_acted:
+	if actions.is_over():
 		return
-	_enemy_acted = false
 	# 연출 타이머는 일시정지 메뉴가 열린 동안 멈춘다.
 	await get_tree().create_timer(CombatPresentation.duration(ENEMY_PAUSE_TIME), false).timeout
 
 
-## 적 턴의 첫 이동·공격 연출 전에 한 번 멈춰 행동할 적을 보여 준다.
+## 적 턴의 첫 행동 전에 한 번 멈춰 행동할 적을 보여 준다. 이어하기로 다시 실행한 턴에서는 새 행동의 연출 앞에서 멈춘다.
 func _show_enemy_action() -> void:
 	if not _enemy_turn_running:
 		return
-	_enemy_acted = true
 	if not _enemy_shown:
 		_enemy_shown = true
 		await get_tree().create_timer(CombatPresentation.duration(ENEMY_PAUSE_TIME), false).timeout
@@ -777,6 +889,7 @@ func _end_turn() -> void:
 	if (not waiting_for_start and turns.current_unit != null and turns.current_unit.is_ally
 		and not actions.busy and not actions.is_over() and not _victory_waiting):
 		tutorial.turn_ending()
+		move_undo.clear()
 		camera.center_after_turn()
 		_batch_turn_ui(turns.end_turn)
 
@@ -792,14 +905,50 @@ func _on_action_selected(action: String) -> void:
 	_update_turn_ui()
 
 
-## 바닥 아이템 이름과 효시의 겨눈 방향을 마우스가 올라간 칸에 맞춘다.
+## 집중 칸의 끝내기와 1턴 더.
+func _run_concentration(skill: String, kind: CombatSelection.Command.Kind) -> void:
+	if _ally_input_open():
+		await _execute_command(turns.current_unit, selection.concentration_command(kind, skill))
+
+
+## 바닥 아이템 이름과 효시·지각 해일의 겨눈 방향을 마우스가 올라간 칸에 맞춘다.
 func _hover_floor(screen_position: Vector2) -> void:
 	var local_point: Vector2 = map.to_local(get_canvas_transform().affine_inverse() * screen_position)
-	# 효시는 누르기 전에도 마우스가 가리키는 쪽의 띠를 보이므로, 누를 때와 같은 칸을 읽는다.
-	var aiming: bool = selection.selected_action == "whistle" and turns.current_unit != null
-	var cell: Vector2i = _facing_at(turns.current_unit, local_point) if aiming else map.surface_to_map(local_point)
+	# 효시와 지각 해일은 누르기 전에도 마우스가 가리키는 쪽을 보이므로, 누를 때와 같은 칸을 읽는다.
+	var aiming: bool = selection.selected_action in CombatActionRules.FREE_FACING_ACTIONS and turns.current_unit != null
+	var cell: Vector2i = map.surface_to_map(local_point)
+	if aiming:
+		cell = _facing_at(turns.current_unit, local_point)
+	# 창이나 버튼 위에서는 그 아래 깔린 칸을 가리키는 것이 아니다.
+	elif get_viewport().gui_get_hovered_control() != null:
+		cell = Vector2i(-1, -1)
+	_facing_kept = aiming and get_viewport().gui_get_hovered_control() != null
+	_point_at(cell)
+
+
+## 마우스가 가리키는 칸을 바꾸고, 그 칸에 따라 달라지는 표시를 맞춘다.
+func _point_at(cell: Vector2i) -> void:
+	if cell == selection.hover_cell:
+		return
 	if selection.set_hover_cell(cell, actions):
 		_update_turn_ui()
+	else:
+		_refresh_stand_reach()
+
+
+## 마우스가 이동 칸을 옮겨 갈 때 그 칸에서 닿는 칸과 맞힐 수 있는 적만 다시 보인다. 화면 전체 갱신을 되풀이하지 않는다.
+func _refresh_stand_reach() -> void:
+	# 도착 칸을 고른 동안에는 어디를 가리켜도 고른 칸을 보인다.
+	if waiting_for_start or _skip_shown != null or not selection.preview_path.is_empty():
+		return
+	var reach: CombatSelection.StandReach = selection.stand_reach(turns.current_unit, actions, units)
+	# 가리킨 칸도 방금까지 가리키던 칸도 없으면 다른 동작의 강조를 건드리지 않는다.
+	if reach.stand == _reach_stand:
+		return
+	_reach_stand = reach.stand
+	map.show_stand_reach(reach.cells, reach.target_cells(), reach.stand)
+	for unit: CombatUnit in units:
+		unit.is_previewed = unit in reach.targets
 
 
 ## 적 위협 범위(#556). T로 켜고 끄며 기본은 꺼짐이다. 저장하지 않는다.
@@ -823,6 +972,8 @@ var _cover_hover_screen: Vector2 = Vector2.INF
 var _status_hovering: bool = false
 var _cover_hover_unit: CombatUnit
 var _cover_hover_prop: CombatGrid.Prop
+## 겹화살표로 겨누고 있는 유닛.
+var _aimed_unit: CombatUnit
 ## 칸을 겨누는 동작을 고른 동안, 누르면 골라질 칸.
 var _cover_hover_cell: Vector2i = Vector2i(-1, -1)
 
@@ -878,13 +1029,14 @@ func _refresh_body_hover() -> void:
 	_sync_threat_hover()
 
 
-## 유닛 위 상태 아이콘에 마우스가 오르면 그 상태 설명을, "+n"이면 숨은 상태 모두의 설명을 띄운다(#963).
+## 유닛 위 상태 아이콘에 마우스가 오르면 그 상태 설명을, 점 셋이면 숨은 상태 모두의 설명을 띄운다(#963).
 ## 아이콘이 겹치면 앞에 그려진 유닛의 것을 고른다(#986).
 func _hover_status_icons(screen_position: Vector2, in_place: bool = false) -> void:
 	if not in_place:
 		_status_hovering = false
 	# 창이 설명을 가린 동안에는 글도 비워, 창이 닫히면 설명을 새로 띄운다.
-	if get_viewport().gui_get_hovered_control() == null and not _is_screen_open() and not hud.is_status_tip_blocked():
+	if (get_viewport().gui_get_hovered_control() == null and not _is_screen_open()
+			and not hud.is_status_tip_blocked() and not hud.is_aiming()):
 		var world_position: Vector2 = get_canvas_transform().affine_inverse() * screen_position
 		var front: CombatUnit = null
 		var front_slot: Dictionary = {}
@@ -898,14 +1050,14 @@ func _hover_status_icons(screen_position: Vector2, in_place: bool = false) -> vo
 			_status_hovering = true
 			var tips: PackedStringArray = []
 			for entry: Dictionary in front_slot["entries"]:
-				tips.append(entry["tooltip"] as String)
+				tips.append(CombatStatusClock.map_tip(entry))
 			hud.show_status_tip(tips, front.get_global_transform_with_canvas() * (front_slot["rect"] as Rect2), in_place)
 			return
 	hud.hide_status_tip()
 
 
 ## 마우스가 멈춘 채 상태가 바뀌거나 유닛이 쓰러지거나 카메라가 움직여도 설명이 지금 화면과 맞게 한다(#986).
-## 마우스가 아이콘 위에서 멈춘 동안이나 개미지옥이 깔린 동안에만 다시 찾아, 평소 프레임에는 비용이 없다. 아이콘이 잠깐 비켰다 돌아와도 설명이 다시 뜬다.
+## 마우스가 아이콘 위에서 멈춘 동안이나 개미지옥이 깔렸거나 맵 설명이 떠 있는 동안에만 다시 찾아, 평소 프레임에는 비용이 없다. 아이콘이 잠깐 비켰다 돌아와도 설명이 다시 뜬다.
 ## 화면이 흔들리는 순간(#982)에는 아이콘이 몇 px 밀렸다 돌아오므로 설명을 그대로 둔다.
 ## 반응 창·정비 화면·일시정지는 마우스 이동을 가로채므로 마지막 이동 입력이 아니라 지금 마우스 자리를 본다.
 func _refresh_status_hover() -> void:
@@ -914,28 +1066,73 @@ func _refresh_status_hover() -> void:
 	if get_canvas_transform() != _hover_view:
 		_hover_view = get_canvas_transform()
 		_refresh_body_hover()
+		var mouse: Vector2 = get_viewport().get_mouse_position()
+		if _cover_hover_screen != Vector2.INF and not _is_screen_open() and not hud.is_over_pinned(mouse):
+			_hover_floor(mouse)
+		_hover_place()
 	# 마우스를 둔 채 키로 고정하면 이동 입력 없이 창이 유닛을 덮는다.
 	if _cover_hover_screen != Vector2.INF and hud.is_over_pinned(get_viewport().get_mouse_position()):
 		_leave_field()
 	if _status_hovering:
 		_hover_status_icons(get_viewport().get_mouse_position(), true)
-	# 개미지옥 안내도 지금 마우스 아래 유닛과 맞춘다. 아이콘 설명이 뜨거나 사라지면 자리를 비우거나 잇는다. 장판이 없으면 찾지 않는다.
-	if not actions.grid.antlion_cells.is_empty():
-		_hover_antlion()
+	# 칸 설명도 지금 마우스 아래와 맞춘다. 아이콘 설명이 뜨거나 사라지면 자리를 비우거나 잇는다. 설명이 떠 있는 동안에는 걸어가는 유닛도 피한다.
+	# 떠 있는 설명도 모래 장판도 없으면 찾지 않는다.
+	if actions.grounds.has_sand() or not hud.unit_tip_text().is_empty():
+		_hover_place()
 
 
-## 개미지옥에 선 유닛의 칸(#735의 호버 판정)에 마우스를 올리면 그 칸의 제약을 띄운다(마법사 문서 「개미지옥」 표시).
+## 유닛이 없는 칸에 마우스를 올리면 그 칸의 사물, 장판, 지형이 하는 일을 띄운다. 유닛이 있으면 개미지옥과 모래폭풍의 제약만 띄운다(마법사 문서 「개미지옥」 표시).
 ## 마우스가 멈춘 채 장판이나 유닛이 바뀌어도 맞도록 화면 갱신에서도 부른다. 상태 아이콘 설명이 있으면 그것을 먼저 보인다.
-func _hover_antlion() -> void:
-	var unit: CombatUnit = null
-	if (_cover_hover_screen != Vector2.INF and not _is_screen_open() and not actions.grid.antlion_cells.is_empty()
-			and hud.status_tip_text().is_empty() and get_viewport().gui_get_hovered_control() == null):
+func _hover_place() -> void:
+	var tips: PackedStringArray = []
+	var details: PackedStringArray = []
+	var spot: Rect2
+	if (_cover_hover_screen != Vector2.INF and not _is_screen_open() and not _is_aiming()
+			and hud.status_tip_text().is_empty() and not dice_view.visible and get_viewport().gui_get_hovered_control() == null):
 		# 반사신경 칸을 고르는 동안에는 이동 입력이 여기까지 오지 않으므로 지금 마우스 자리를 본다.
-		unit = _hovered_unit_at(get_global_mouse_position())
-	if unit == null or unit.cell not in actions.grid.antlion_cells:
+		var unit: CombatUnit = _hovered_unit_at(get_global_mouse_position())
+		if unit == null:
+			var point: Vector2 = map.to_local(get_global_mouse_position())
+			var cell: Vector2i = map.surface_to_map(point)
+			# 낭떠러지에는 바닥이 없어 윗면으로 찾지 못한다.
+			if cell == Vector2i(-1, -1) and map.local_to_map(point) in actions.grid.pits:
+				cell = map.local_to_map(point)
+			if cell != Vector2i(-1, -1):
+				tips = actions.place_tips(cell)
+				details = actions.place_details(cell)
+				# 칸 윗면에, 그 위로 솟은 사물이나 나무의 높이를 더한다.
+				var top: Vector2 = Vector2(map.tile_set.tile_size) / 2.0
+				var rise: float = 24.0 if cell in actions.grid.trees else 14.0 if actions.grid.prop_at(cell) != null else 0.0
+				spot = map.get_global_transform_with_canvas() * Rect2(
+					map.map_to_surface(cell) - top - Vector2(0, rise), top * 2.0 + Vector2(0, rise))
+		else:
+			for entry: Dictionary in actions.grounds.sand_entries(unit):
+				var layers: PackedStringArray = (entry["tooltip"] as String).split(HoverTooltip.DETAIL_BREAK)
+				tips.append(layers[0])
+				details.append_array(layers.slice(1))
+			spot = _body_screen_rect(unit)
+	if tips.is_empty():
 		hud.hide_unit_tip()
-		return
-	hud.show_unit_tip(CombatStatusClock.antlion_entry(unit)["tooltip"] as String)
+	else:
+		var bodies: Array[Rect2] = []
+		for other: CombatUnit in units:
+			if other.is_visible_in_tree():
+				bodies.append(_body_screen_rect(other))
+		hud.show_unit_tip(tips, details, spot, bodies)
+
+
+## 유닛의 몸과 머리 위 HP 바, 상태 아이콘이 차지하는 화면 자리.
+func _body_screen_rect(unit: CombatUnit) -> Rect2:
+	var body: Rect2 = (unit.get_global_transform_with_canvas() * Rect2(-12, unit.floor_offset_y - 24, 24, 30)).merge(unit.bar_screen_rect())
+	var icons: Rect2 = unit.get_status_area()
+	return body.merge(icons) if icons.has_area() else body
+
+
+## 아군이 동작을 골랐거나 대상·칸을 한 번 눌러 미리 보는 중인지.
+func _is_aiming() -> bool:
+	return (turns.current_unit != null and turns.current_unit.is_ally and not waiting_for_start
+		and (not selection.is_default_mode() or selection.preview_target != null
+			or selection.preview_prop != null or not selection.preview_path.is_empty()))
 
 
 ## 마우스가 맵을 가린 고정 설명 위로 갔을 때, 그 아래 유닛과 칸의 호버 표시를 모두 거둔다.
@@ -947,24 +1144,39 @@ func _leave_field() -> void:
 	_status_hovering = false
 	hud.hide_status_tip()
 	hud.hide_unit_tip()
+	# 효시와 지각 해일은 설명 위에서도 마지막 방향을 지킨다. 그만두면 그때 비운다(_update_turn_ui).
+	_facing_kept = selection.selected_action in CombatActionRules.FREE_FACING_ACTIONS
+	if not _facing_kept:
+		_point_at(Vector2i(-1, -1))
 
 
-func _direct_fire_active() -> bool:
-	return (not waiting_for_start and not _is_screen_open() and not actions.is_over()
-		and selection.is_direct_fire_active(turns.current_unit))
+## 겨눈 것을 보일 때인지. 쏘기 시작하면(actions.busy) 모두 거둔다.
+func _aim_open() -> bool:
+	return not waiting_for_start and not _is_screen_open() and not actions.is_over() and not actions.busy and _skip_shown == null
+
+
+func _shot_open() -> bool:
+	return _aim_open() and (selection.is_direct_fire_active(turns.current_unit) or not selection.shot_action(turns.current_unit, actions).is_empty())
 
 
 func _hover_cover(screen_position: Vector2, world_position: Vector2, hovered_unit: CombatUnit) -> void:
 	_cover_hover_screen = screen_position
 	_find_cover_hover(world_position, hovered_unit)
 	_refresh_cover_hover(false)
+	# 앞 판정의 남은 결과 창이 새로 겨눈 적이나 막힌 점줄을 가리면 거둔다.
+	var ends: PackedVector2Array = map.aim_focus_on_screen()
+	var window: Rect2 = dice_view.window_rect()
+	if not ends.is_empty() and window.has_area():
+		var corners: PackedVector2Array = [window.position, Vector2(window.end.x, window.position.y), window.end, Vector2(window.position.x, window.end.y)]
+		if not Geometry2D.intersect_polyline_with_polygon(ends, corners).is_empty():
+			dice_view.dismiss()
 
 
 func _find_cover_hover(world_position: Vector2, hovered_unit: CombatUnit) -> void:
 	_cover_hover_unit = hovered_unit
 	_cover_hover_prop = null
 	_cover_hover_cell = Vector2i(-1, -1)
-	if not _direct_fire_active():
+	if not _shot_open():
 		return
 	var local_point: Vector2 = map.to_local(world_position)
 	_cover_hover_prop = map.prop_at_point(local_point)
@@ -974,27 +1186,80 @@ func _find_cover_hover(world_position: Vector2, hovered_unit: CombatUnit) -> voi
 
 ## 마우스 아래 유닛·사물을 다시 찾는다. 마우스가 막 움직여 호출자가 이미 구한 값이면 recompute를 false로 재사용한다(#840).
 func _refresh_cover_hover(recompute: bool = true) -> void:
-	if not _direct_fire_active() or _cover_hover_screen == Vector2.INF:
+	var hover: CombatSelection.CoverHover = CombatSelection.CoverHover.new()
+	if not _shot_open() or _cover_hover_screen == Vector2.INF:
 		_cover_hover_unit = null
 		_cover_hover_prop = null
 		_cover_hover_cell = Vector2i(-1, -1)
-		map.clear_cover_line()
+	else:
+		if recompute:
+			var world_position: Vector2 = get_canvas_transform().affine_inverse() * _cover_hover_screen
+			_find_cover_hover(world_position, _hovered_unit_at(world_position))
+		hover = selection.evaluate_cover_hover(
+			turns.current_unit, actions, units, _cover_hover_unit, _cover_hover_prop, _cover_hover_cell)
+	if hover.active and hover.result.blocked:
+		hud.show_cover_reason(hover.result.reason, _cover_hover_screen,
+			map.map_to_surface(hover.target_cell).x < map.map_to_surface(turns.current_unit.cell).x)
+	else:
 		hud.hide_cover_reason()
+	_show_aim(hover)
+
+
+## 마우스가 가리킨 것을, 없으면 눌러 고른 것을 짚는다. 맞힐 수 있으면 발밑 칸과 머리 위 화살표만, 막히면 막는 것 앞까지의 점줄을 보인다.
+## 근접 공격은 고른 유닛에만 표시를 단다.
+func _show_aim(hover: CombatSelection.CoverHover) -> void:
+	var actor: CombatUnit = turns.current_unit
+	var target: CombatUnit = null
+	var side: int = 0
+	map.clear_aim()
+	if _aim_open() and actor != null and actor.is_ally:
+		var picked: CombatSelection.CoverHover = selection.evaluate_chosen_shot(actor, actions, units)
+		if not hover.active:
+			hover = picked
+		target = hover.unit if hover.active else selection.chosen_unit(actor, actions)
+		if picked.active:
+			# 눌러 고른 쪽으로 몸을 돌린다. 마우스가 스치기만 할 때는 돌지 않는다.
+			side = signi(roundi(map.map_to_surface(picked.target_cell).x - map.map_to_surface(actor.cell).x))
+		if hover.active and hover.result.blocked:
+			_show_blocked_aim(actor, hover, side)
+		elif hover.active or target != null:
+			map.show_clear_aim(hover.target_cell if hover.active else target.cell)
+			if target != null:
+				# 밀려나는 중인 유닛은 도착할 칸에 선 것으로 짚는다.
+				map.mark_target(map.map_to_surface(target.cell) + Vector2(0, target.overhead_rect().position.y - target.floor_offset_y))
+	# 쏘기 시작한 뒤에는 공격 동작이 몸을 돌린다. 그 전에 되돌리면 한 번 번쩍 뒤돈다.
+	if not actions.busy:
+		for unit: CombatUnit in units:
+			unit.aim_side = side if unit == actor else 0
+	# 행동을 써서 쏠 수 없으면 까닭만 알리는 것이라 겨눈 것으로 치지 않는다.
+	if hover.active and selection.shot_action(actor, actions).is_empty():
+		target = null
+	# 겨누는 적의 공격 범위는 겨누고 쏘는 동안 숨긴다. 쏘는 순간 풀면 주사위를 보는 동안 붉은 범위가 새로 켜진다.
+	if target == _aimed_unit or actions.busy:
 		return
-	if recompute:
-		var world_position: Vector2 = get_canvas_transform().affine_inverse() * _cover_hover_screen
-		_find_cover_hover(world_position, _hovered_unit_at(world_position))
-	var hover: CombatSelection.CoverHover = selection.evaluate_cover_hover(
-		turns.current_unit, actions, units, _cover_hover_unit, _cover_hover_prop, _cover_hover_cell)
-	if hover.active:
-		map.show_cover_line(hover.origin, hover.target_cell, hover.result)
-		if hover.result.blocked:
-			hud.show_cover_reason(hover.result.reason, _cover_hover_screen)
-		else:
-			hud.hide_cover_reason()
-		return
-	map.clear_cover_line()
-	hud.hide_cover_reason()
+	_aimed_unit = target
+	if _threat_unit != null:
+		_refresh_threat()
+
+
+## 활에서 막힌 자리까지 점줄을 잇는다. 등진 쪽을 가리켰으면 활이 반대쪽에 있으므로 몸에서 시작한다.
+func _show_blocked_aim(actor: CombatUnit, hover: CombatSelection.CoverHover, side: int) -> void:
+	var surface: Vector2 = map.map_to_surface(actor.cell)
+	var aimed: Vector2 = map.map_to_surface(hover.target_cell) + (hover.unit.body_center() - Vector2(0, hover.unit.floor_offset_y) if hover.unit != null else Vector2(0, -8))
+	var turn: int = signi(roundi(aimed.x - surface.x))
+	var left: bool = actor.facing_left if side == 0 else side < 0
+	var away: bool = turn != 0 and (turn < 0) != left
+	var start: Vector2 = surface + (actor.body_center() - Vector2(0, actor.floor_offset_y) if away else CombatPresentation.muzzle(actor, left))
+	map.show_blocked_aim(start, aimed, hover.result.hit_t, hover.result.blocking_cells, units)
+
+
+## 조작하는 유닛의 HP 바부터 발밑까지(화면 자리). 명중률 표가 덮지 않는다.
+func _actor_on_screen() -> PackedVector2Array:
+	var actor: CombatUnit = turns.current_unit
+	if actor == null or not actor.is_visible_in_tree():
+		return []
+	var bar: Vector2 = actor.bar_screen_rect().get_center()
+	return [bar, actor.get_global_transform_with_canvas() * Vector2(0, actor.floor_offset_y)]
 
 
 ## 유닛(몸통이나 순서 초상)에 THREAT_HOVER_DELAY초 머물면 유닛 정보 칸에 그 유닛을 보이고, 적이면 공격 범위도 그린다.
@@ -1040,24 +1305,26 @@ func _show_threat_hover() -> void:
 var _threat_cache: Dictionary[Array, Array] = {}
 
 
-## 적 하나에 머물면 그 적의 공격 범위를, T를 켜 두면 갈 수 있는 칸마다 때릴 수 있는 적의 수를 보인다.
-## 전투 시작 전에는 아직 갈 칸이 없으므로 T가 적 전체의 공격 범위를 겹쳐 보인다.
+## 붉은 칸은 거기 서면 맞는 칸이다. 조작하는 아군이 갈 수 있는 칸만 칠해, 넓은 범위가 맵을 덮지 않게 한다.
+## T를 켜 두면 적 모두를, 적 하나에 머물면 그 적만 센다. 적 하나에는 지금 선 자리에서 바로 닿는 칸의 둘레도 두른다.
+## 전투 시작 전에는 아군들이 첫 턴에 갈 수 있는 칸에서 같은 뜻으로 보인다.
 func _refresh_threat() -> void:
 	var cells: Dictionary[Vector2i, bool] = {}
 	var counts: Dictionary[Vector2i, int] = {}
 	if not _is_screen_open() and not actions.is_over():
-		if _threat_unit != null and _threat_unit.hit_points > 0 and _threat_unit in units:
-			for cell: Vector2i in _threat_of(_threat_unit):
+		var picked: Array[CombatUnit] = []
+		if (_threat_unit != null and _threat_unit.hit_points > 0 and _threat_unit in units
+				and (_threat_unit != _aimed_unit or _portrait_hover_unit != null)):
+			picked.append(_threat_unit)
+			for cell: Vector2i in actions.strike_cells(_threat_unit):
 				cells[cell] = true
-		elif threat_visible and waiting_for_start:
-			for enemy: CombatUnit in _threat_enemies():
-				for cell: Vector2i in _threat_of(enemy):
-					cells[cell] = true
 		elif threat_visible:
-			counts = _threat_counts()
+			picked = _threat_enemies()
+		if not picked.is_empty():
+			counts = _opening_threat_counts(picked) if waiting_for_start else _threat_counts(picked)
 	map.show_threat(cells.keys())
-	map.show_threat_counts(counts, turns.current_unit.cell if turns.current_unit != null else Vector2i(-1, -1),
-		selection.preview_cell if not selection.preview_path.is_empty() else Vector2i(-1, -1))
+	var acting: CombatUnit = _acting_unit()
+	map.show_threat_counts(counts, acting.cell if acting != null else Vector2i(-1, -1))
 	hud.set_threat_active(threat_visible)
 
 
@@ -1066,16 +1333,16 @@ func _threat_enemies() -> Array[CombatUnit]:
 		return not unit.is_ally and unit.visible and unit.hit_points > 0 and not unit.stealthed)
 
 
-func _threat_of(enemy: CombatUnit, vacated: Vector2i = Vector2i(-1, -1)) -> Array[Vector2i]:
+func _threat_of(enemy: CombatUnit, vacated: Vector2i) -> Array[Vector2i]:
 	var key: Array = [enemy.get_instance_id(), vacated]
 	if not _threat_cache.has(key):
 		_threat_cache[key] = actions.threat_cells(enemy, vacated)
 	return _threat_cache[key]
 
 
-## 조작하는 아군이 갈 수 있는 칸과 서 있는 칸에서 때릴 수 있는 적의 수. 적의 차례와 행동 중에는 비어 있다.
+## 조작하는 아군이 갈 수 있는 칸과 서 있는 칸에서 enemies 가운데 때릴 수 있는 적의 수. 적의 차례와 행동 중에는 비어 있다.
 ## 아군이 떠나면 선 칸이 비므로, 적이 그 칸으로 들어와 때리는 경우까지 센다.
-func _threat_counts() -> Dictionary[Vector2i, int]:
+func _threat_counts(enemies: Array[CombatUnit]) -> Dictionary[Vector2i, int]:
 	var counts: Dictionary[Vector2i, int] = {}
 	var actor: CombatUnit = _acting_unit()
 	if actor == null or not actor.is_ally or actions.busy:
@@ -1085,19 +1352,74 @@ func _threat_counts() -> Dictionary[Vector2i, int]:
 	if CombatActionRules.target_mode(selection.selected_action) != CombatActionRules.TargetMode.AIM_CELL:
 		for cell: Vector2i in movement_cells:
 			reachable[cell] = true
-	for enemy: CombatUnit in _threat_enemies():
-		for cell: Vector2i in _threat_of(enemy, actor.cell):
+	_count_threats(enemies, actor.cell, reachable, counts)
+	return counts
+
+
+## 전투 시작 전에 아군마다 서 있는 칸과 첫 턴에 걸어갈 수 있는 칸에서 때릴 수 있는 적의 수. 두 아군이 갈 수 있는 칸은 큰 쪽을 쓴다.
+func _opening_threat_counts(enemies: Array[CombatUnit]) -> Dictionary[Vector2i, int]:
+	var counts: Dictionary[Vector2i, int] = {}
+	for ally: CombatUnit in units:
+		if not ally.is_ally or ally.hit_points <= 0:
+			continue
+		var reachable: Dictionary[Vector2i, bool] = {ally.cell: true}
+		for cell: Vector2i in actions.grid.reachable_cells(ally, ally.get_movement()):
+			reachable[cell] = true
+		var own: Dictionary[Vector2i, int] = {}
+		_count_threats(enemies, ally.cell, reachable, own)
+		for cell: Vector2i in own:
+			counts[cell] = maxi(own[cell], counts.get(cell, 0))
+	return counts
+
+
+func _count_threats(enemies: Array[CombatUnit], vacated: Vector2i, reachable: Dictionary[Vector2i, bool],
+		counts: Dictionary[Vector2i, int]) -> void:
+	for enemy: CombatUnit in enemies:
+		for cell: Vector2i in _threat_of(enemy, vacated):
 			if reachable.has(cell):
 				counts[cell] = counts.get(cell, 0) + 1
-	return counts
+
+
+## T를 켠 채 옮겨 갈 칸을 고르면, 그 칸에서 때릴 수 있는 적의 수를 안내에 적는다. 칸마다 숫자를 깔지 않고 고른 칸에만 알린다.
+func _note_danger(preview: CombatSelection.Preview) -> void:
+	if not threat_visible or preview.path.is_empty() or selection.preview_path.is_empty() or actions.busy:
+		return
+	var count: int = _threat_counts(_threat_enemies()).get(selection.preview_cell, 0)
+	if count > 0:
+		preview.note.warn(tr("적 %d명의 공격 범위") % count)
+		preview.show_move_mode = false
 
 
 func _toggle_threat() -> void:
 	if _is_screen_open():
 		return
 	threat_visible = not threat_visible
-	tutorial.threat_used()
-	_refresh_threat()
+	_update_turn_ui()
+
+
+## 마지막 이동 하나를 되돌린다. 버튼과 `Z`가 함께 쓴다.
+func _undo_move() -> void:
+	var actor: CombatUnit = turns.current_unit
+	if not _ally_input_open():
+		return
+	# UiSounds 이름을 바로 쓰면 자동 로드 없이 이 스크립트만 읽는 검사가 컴파일되지 않는다.
+	var sounds: Node = get_node("/root/UiSounds")
+	if not move_undo.can_undo(actor):
+		if move_undo.is_locked(actor):
+			sounds.call("play", &"ui_disabled")
+		return
+	sounds.call("play", &"ui_cancel")
+	presentation.leave_undone(actor)
+	move_undo.undo()
+	presentation.settle_undone(actor)
+	hud.add_log(tr("%s 이동 취소") % actor.get_display_name())
+	selection.reset()
+	# 취소한 것이 무빙샷이면 다시 도약할 칸을 고르게 한다.
+	selection.offer_moving_shot(actor, actor)
+	tutorial.move_undone(actor)
+	camera.follow_again()
+	_save_pending = true
+	_update_turn_ui()
 
 
 ## Esc·Start와 화면의 `[Esc] 메뉴` 버튼이 함께 쓴다.
@@ -1112,6 +1434,9 @@ func _open_pause_menu() -> void:
 
 
 func _input(event: InputEvent) -> void:
+	if _skip_roll(event):
+		get_viewport().set_input_as_handled()
+		return
 	if actions.pending_kind == "reflex" and hud.reflex_banner.visible:
 		if event is InputEventMouseMotion:
 			var world_pos: Vector2 = get_canvas_transform().affine_inverse() * event.position
@@ -1153,12 +1478,22 @@ func _input(event: InputEvent) -> void:
 		_hover_floor(event.position)
 		_hover_enemy_body(event.position)
 		_hover_status_icons(event.position)
-		_hover_antlion()
+		_hover_place()
 	if (event is InputEventKey and event.physical_keycode == KEY_T and not _is_screen_open()
 			and not event.is_command_or_control_pressed()):
 		get_viewport().set_input_as_handled()
 		if event.pressed and not event.echo:
 			_toggle_threat()
+		return
+	# Ctrl+Z와 Cmd+Z도 받는다.
+	if event is InputEventKey and event.physical_keycode == KEY_Z and not _is_screen_open():
+		get_viewport().set_input_as_handled()
+		if event.pressed and not event.echo:
+			_undo_move()
+		return
+	if HoverTooltip.is_detail_key(event) and not _is_screen_open() and hud.aim_tag.toggle_detail():
+		get_viewport().set_input_as_handled()
+		_update_turn_ui()
 		return
 	# 반응·정비 확인 창이 떠 있으면 그 창이 Esc·Start를 먼저 받는다. Esc는 지금처럼 반응을 넘긴다.
 	if event.is_action_pressed("pause"):
@@ -1202,6 +1537,26 @@ func _input(event: InputEvent) -> void:
 			return
 
 
+## 굴림을 기다리는 동안의 왼쪽 클릭·Space·확인 키는 굴림을 바로 넘기는 데만 쓰고 참을 돌려준다. 누름을 여기서 소비하므로
+## 다음 명령이나 카메라의 클릭으로 새지 않는다. 누를 수 있는 버튼 위의 클릭은 그 버튼에 남긴다.
+## 굴림이 끝났으면 누름은 남아 있는 결과 창만 거두고 원래 쓰임으로 이어진다.
+func _skip_roll(event: InputEvent) -> bool:
+	var click: bool = event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT and event.pressed
+	var key: bool = not event.is_echo() and (event.is_action_pressed("ui_accept")
+		or (event is InputEventKey and event.pressed and event.keycode == KEY_SPACE))
+	if not (click or key) or _is_screen_open() or hud.is_reaction_open() or hud.is_result_open():
+		return false
+	if not (actions.busy and dice_view.is_waiting()):
+		dice_view.dismiss()
+		return false
+	if click:
+		var button: BaseButton = get_viewport().gui_get_hovered_control() as BaseButton
+		if button != null and not button.disabled:
+			return false
+	dice_view.skip()
+	return true
+
+
 ## 아군 턴의 키보드 조작을 받을 수 있는지. 연출·반응 확인·결과·정비 화면에서는 잠근다.
 func _ally_input_open() -> bool:
 	var actor: CombatUnit = turns.current_unit
@@ -1210,8 +1565,8 @@ func _ally_input_open() -> bool:
 		and not hud.is_reaction_open() and not hud.is_end_turn_open() and not hud.is_result_open() and not _is_screen_open())
 
 
-## 방향 동작(휩쓸기·효시)이 가리키는 방향 칸. 고를 수 있는 칸의 몸통이나 사물을 눌러도 그 칸을 방향으로 고른다.
-## 휩쓸기는 주변 칸만, 효시는 자기 칸이 아닌 아무 칸을 고른다. 고를 수 없는 몸통(자기 자신 등)이 가린 칸은 격자 위치로 고르고,
+## 방향 동작(휩쓸기·효시·지각 해일)이 가리키는 방향 칸. 고를 수 있는 칸의 몸통이나 사물을 눌러도 그 칸을 방향으로 고른다.
+## 휩쓸기는 주변 칸만, 효시와 지각 해일은 자기 칸이 아닌 아무 칸을 고른다. 고를 수 없는 몸통(자기 자신 등)이 가린 칸은 격자 위치로 고르고,
 ## 그래도 고를 수 없는 칸이거나 맵 밖이면 호출자가 미리보기만 지운다.
 func _facing_at(actor: CombatUnit, local_point: Vector2) -> Vector2i:
 	var candidates: Array[CombatUnit] = _units_at_point(local_point)
@@ -1233,9 +1588,9 @@ func _facing_at(actor: CombatUnit, local_point: Vector2) -> Vector2i:
 	return facing
 
 
-## 칸 조준 동작이 가리키는 칸. 유닛의 몸이나 사물을 가리켜도 그 칸이다. 기름병은 바닥에 까는 것이라 바닥 칸만 본다.
+## 칸 조준 동작이 가리키는 칸. 유닛의 몸이나 사물을 가리켜도 그 칸이다. 병은 바닥에 까는 것이라 바닥 칸만 본다.
 func _aimed_cell_at(local_point: Vector2) -> Vector2i:
-	if selection.selected_action not in CombatActionRules.OIL_ACTIONS:
+	if selection.selected_action not in CombatActionRules.OIL_ACTIONS + CombatActionRules.THROWN_BOTTLES:
 		var candidates: Array[CombatUnit] = _units_at_point(local_point)
 		if not candidates.is_empty():
 			return candidates[0].cell
@@ -1347,10 +1702,16 @@ func _run_or_preview(actor: CombatUnit, command: CombatSelection.Command) -> voi
 
 func _execute_command(actor: CombatUnit, command: CombatSelection.Command) -> void:
 	var generation: int = map.revision
+	var moves: bool = command.kind in [CombatSelection.Command.Kind.MOVE, CombatSelection.Command.Kind.JUMP, CombatSelection.Command.Kind.MOVING_SHOT]
+	if moves:
+		move_undo.begin()
 	hud.prop_tag.clear()
+	map.clear_aim()
 	var executed: bool = await actions.execute_command(actor, command)
 	if generation != map.revision:
 		return
+	if moves and executed:
+		move_undo.finish(actor)
 	match command.kind:
 		CombatSelection.Command.Kind.MOVE, CombatSelection.Command.Kind.JUMP, CombatSelection.Command.Kind.MOVING_SHOT:
 			if executed:
@@ -1358,7 +1719,7 @@ func _execute_command(actor: CombatUnit, command: CombatSelection.Command) -> vo
 		CombatSelection.Command.Kind.SELF, CombatSelection.Command.Kind.AIM, CombatSelection.Command.Kind.FACING, CombatSelection.Command.Kind.PROP, CombatSelection.Command.Kind.TARGET:
 			selection.finish_execution()
 			selection.offer_moving_shot(actor, turns.current_unit)
-		CombatSelection.Command.Kind.STAND_UP:
+		CombatSelection.Command.Kind.STAND_UP, CombatSelection.Command.Kind.END_CONCENTRATION, CombatSelection.Command.Kind.EXTEND_CONCENTRATION:
 			pass
 	if executed and actor.is_ally:
 		tutorial.command_done(actor, command)
@@ -1386,14 +1747,21 @@ func _on_actions_changed() -> void:
 				monster_count += 1
 		# 전투 주사위로 굴려 이어하기가 마지막 공격을 다시 해도 드랍이 바뀌지 않는다.
 		progress.record_victory(loot, monster_count, actions.dice, actions.floor_loot.picked, party)
-		_sync_party_level()
 	_update_turn_ui()
 
 
-## 파티 레벨을 아군 모두에 맞춘다. 몬스터는 늘 레벨 0이다 (#477).
-func _sync_party_level() -> void:
-	for unit: CombatUnit in party:
-		unit.dice_level = progress.level
+## 승리 창에 이번 전투로 얻은 것을 보인다.
+func _show_gains() -> void:
+	var items: Array[Texture2D] = []
+	if not actions.is_victory() or progress.graduated:
+		hud.show_gains(0, items)
+		return
+	for item: Dictionary in progress.rewards:
+		items.append(ItemCell.icon(loot, item))
+	var grown: Array[CombatUnit] = []
+	if not progress.is_final_stage():
+		grown = party
+	hud.show_gains(progress.stage_gold(), items, grown)
 
 
 ## 마지막 적 처치 시 슬로우모션(#799)과 사라짐 애니메이션·짧은 여운(#728)을 기다린 뒤 승리 화면과 승리곡을 연다.
@@ -1438,20 +1806,28 @@ func _victory_hop() -> void:
 ## 보스가 있는 전투를 시작할 때 카메라가 보스를 비추고 지금 쓰는 표시 이름으로 이름표를 잠깐 띄운다(#1044).
 ## 아군 입력은 막지 않는다. 적이 먼저 행동하면 첫 행동 전 멈춤이 비추기가 끝날 때까지 기다린다. 이어하기 재실행에서는 하지 않는다.
 func _show_boss_intro() -> void:
-	if _replaying():
+	var boss: CombatUnit = _boss_to_introduce()
+	if boss == null:
 		return
-	for unit: CombatUnit in units:
-		if unit.is_boss() and unit.hit_points > 0:
-			# 화면 흔들림을 끈 설정에서는 카메라를 옮기지 않고 이름표만 띄운다.
-			if GameSettings.shake_enabled:
-				camera.glance_at(unit, BOSS_INTRO_HOLD)
-			presentation.show_nameplate(unit, unit.get_display_name(), BOSS_INTRO_HOLD)
-			return
+	# 화면 흔들림을 끈 설정에서는 카메라를 옮기지 않고 이름표와 소리만 낸다.
+	if GameSettings.shake_enabled:
+		camera.glance_at(boss, BOSS_INTRO_HOLD)
+	presentation.show_nameplate(boss, boss.get_display_name(), BOSS_INTRO_HOLD)
+	sounds.play_boss_intro(turns.current_unit)
+
+
+func _boss_to_introduce() -> CombatUnit:
+	if not _replaying():
+		for unit: CombatUnit in units:
+			if unit.is_boss() and unit.hit_points > 0:
+				return unit
+	return null
 
 
 func _cancel_victory_wait() -> void:
 	_victory_revision += 1
 	_victory_waiting = false
+	_victory_held = false
 	_last_kill_slowmo = false
 	_last_kill_slowmo_left = 0.0
 	_sync_time_scale()
@@ -1475,7 +1851,7 @@ func _on_turn_changed() -> void:
 
 ## 발밑 칸 표시와 카메라가 따라가는 행동 유닛. 전투 시작 전·전투 끝·전투 불능이면 null이다.
 func _acting_unit() -> CombatUnit:
-	var unit: CombatUnit = turns.current_unit
+	var unit: CombatUnit = _skip_shown if _skip_shown != null else turns.current_unit
 	if unit == null or unit.hit_points <= 0 or waiting_for_start or actions.is_over():
 		return null
 	return unit
@@ -1496,6 +1872,12 @@ func _refresh_turn_tile() -> void:
 func _refresh_camera_follow() -> void:
 	camera.top_covered = tutorial.covered_top()
 	camera.follow_turn(_acting_unit(), turns.round_number, units)
+
+
+## 행동 유닛의 정보 창이 덮는 자리를 카메라에 알린다. 다른 유닛을 가리키는 동안에는 화면이 움직이지 않게 그대로 둔다.
+func _refresh_camera_card() -> void:
+	if hud.shows(_acting_unit()):
+		camera.card = hud.card_rect()
 
 
 ## 팝업 자리를 정하기 전에 남은 턴 이동을 잰다. 턴 시작 화상·독 팝업은 화면 갱신보다 먼저 떠서 여기서 먼저 따라가기를 알린다.
@@ -1520,20 +1902,33 @@ func _batch_turn_ui(work: Callable) -> void:
 		_update_turn_ui()
 
 
+## 연출하는 동안에는 지금 모습 그대로 두고 누르지만 못하게 해, 이어 걸을 때 버튼이 깜빡이지 않게 한다.
+func _refresh_undo() -> void:
+	if actions.busy:
+		hud.undo_button.disabled = true
+	elif _ally_input_open():
+		hud.show_undo(move_undo.can_undo(turns.current_unit), move_undo.is_locked(turns.current_unit))
+	else:
+		hud.show_undo(false, false)
+
+
 func _update_turn_ui() -> void:
 	if _ui_batch > 0:
 		_ui_dirty = true
 		return
 	_ui_dirty = false
 	_threat_cache.clear()
+	if _facing_kept and selection.selected_action not in CombatActionRules.FREE_FACING_ACTIONS:
+		_facing_kept = false
+		selection.set_hover_cell(Vector2i(-1, -1), actions)
 	var preview: CombatSelection.Preview = selection.build_preview(
 		turns.current_unit, actions, units,
-		not waiting_for_start and not _is_screen_open() and not actions.is_over())
+		not waiting_for_start and not _is_screen_open() and not actions.is_over() and _skip_shown == null)
 	for unit: CombatUnit in units:
-		if not unit.is_moving:
+		if not unit.is_moving and not presentation.is_gliding(unit):
 			map.place_unit(unit, unit.cell)
 		unit.visible = unit.hit_points > 0
-		unit.is_selected = unit == turns.current_unit
+		unit.is_selected = unit == (_skip_shown if _skip_shown != null else turns.current_unit)
 		unit.is_previewed = unit in preview.previewed_units
 		unit.queue_redraw()
 	# 마지막 아군은 파티 유닛이다. 소환수는 사라질 수 있어 적 턴의 스킬 칸 표시에 쓰지 않는다.
@@ -1555,7 +1950,10 @@ func _update_turn_ui() -> void:
 		if ghost == null:
 			ghost = turns.current_unit
 	map.show_movement(preview.movement_cells, preview.attack_reach_cells, preview.path, preview.origin,
-		preview.warning_cells, preview.action_range_cells, ghost, preview.aim_line)
+		preview.warning_cells, preview.action_range_cells, ghost)
+	_reach_stand = preview.stand_reach.stand
+	map.show_stand_reach(preview.stand_reach.cells, preview.stand_reach.target_cells(),
+		_reach_stand if selection.preview_path.is_empty() else Vector2i(-1, -1))
 	map.show_grounds(actions.get_grounds())
 	map.show_trees(actions.grid.trees)
 	map.show_floor_loot(actions.floor_loot.drops, loot)
@@ -1584,21 +1982,30 @@ func _update_turn_ui() -> void:
 		unit.is_occluded = map.body_occluded(unit)
 		unit.is_cover_blocked = unit in preview.blocked_units
 	_refresh_cover_hover()
-	_hover_antlion()
+	_hover_place()
 	if preview.preview_target != null:
 		hud.show_attack_preview(preview.preview_target, preview.attack_preview)
+	elif not preview.wave_pushes.is_empty():
+		map.show_wave_pushes(preview.wave_pushes)
 	elif preview.rock_roll != null:
 		map.show_rock_roll(preview.preview_prop.cell, preview.rock_roll)
 	elif preview.inspected_unit != null:
 		hud.show_unit(preview.inspected_unit)
 	hud.refresh_actions(actions, "" if selection.is_default_mode() else preview.selected_action, _last_ally)
 	hud.set_staging(waiting_for_start)
+	_refresh_undo()
+	hud.set_aiming(_is_aiming())
+	_note_danger(preview)
 	hud.show_move_mode(preview.show_move_mode)
 	if not preview.target_note.is_empty():
 		hud.show_target_note(preview.note)
+	hud.show_chances(preview.chances)
+	hud.show_push_results(preview.unit_notes, preview.stun_chances)
 	if actions.is_over() and not _victory_waiting:
 		hud.show_outcome(actions.is_victory())
 		if not _is_screen_open():
+			_show_gains()
+			dice_view.dismiss()
 			hud.show_result(actions.is_victory(), progress.graduated, _enemy_turn_running or actions.busy, _fallen_party(),
 				_gave_up_round if _gave_up else actions.resolution.fallen_round)
 			# 졸업처럼 결과 화면이 뜨는 순간 지운다. 여기서 끄고 다시 켜도 끝난 런을 되돌릴 수 없다 (#1164).

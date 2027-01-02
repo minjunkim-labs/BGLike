@@ -12,15 +12,14 @@ const JACKPOT_STAKE: int = 4
 ## 조개의 상한. 저장도 이 값까지만 받아들이므로 딸 때 넘기지 않는다.
 const SHELL_LIMIT: int = CombatLoot.CURRENCY_LIMIT
 
-## 칸은 4×4이고 눈 2~17을 행 순서로 놓는다.
+## 칸은 4칸 6줄이다. 눈 1~23을 행 순서로 놓고 남는 마지막 칸이 절대성공 칸이다.
 const COLUMNS: int = 4
-const LOWEST_FACE: int = 2
-## 칸에 올린 조개 1개가 그 눈에서 바뀌는 수. 눈 2부터 17까지다.
-const PAYOUTS: Array[int] = [1, 1, 2, 2, 3, 4, 5, 6, 7, 9, 11, 13, 16, 18, 20, 22]
+const ROWS: int = 6
+## 칸에 올린 조개 1개가 그 눈에서 바뀌는 수. 눈 1부터 23까지다.
+const PAYOUTS: Array[int] = [1, 1, 2, 2, 3, 3, 4, 5, 5, 6, 6, 7, 8, 8, 9, 11, 12, 14, 16, 17, 19, 20, 22]
 ## 조개를 올리는 자리는 반 칸 좌표다. 두 좌표가 모두 짝수면 칸 하나, 하나만 홀수면 두 칸 사이의 선, 모두 홀수면 네 칸의 모서리다.
-const SPOT_LAST: int = 2 * (COLUMNS - 1)
-## 격자 밖의 절대성공 칸.
-const JACKPOT: Vector2i = Vector2i(-1, -1)
+## 마지막 자리가 절대성공 칸이다.
+const JACKPOT: Vector2i = Vector2i(2 * (COLUMNS - 1), 2 * (ROWS - 1))
 
 ## 상품의 값(조개). 순서는 화면 순서이고 저장의 순서다.
 enum Prize { POTION, TWO_POTIONS, WEAPON, ARMOR, WEAPON_AND_ARMOR, UNIQUE }
@@ -29,7 +28,7 @@ const PRICES: Array[int] = [1, 3, 5, 8, 12, 25]
 const PRIZE_KINDS: Array[Array] = [["potion"], ["potion", "potion"], ["weapon"], ["armor"], ["weapon", "armor"], []]
 
 
-## 주사위 하나의 결과. rolled는 나온 면이고 value는 레벨을 더하지 않은 그 면의 숫자다.
+## 주사위 하나의 결과. rolled는 나온 면이고 value는 그 면의 숫자다.
 class Throw extends RefCounted:
 	var unit: CombatUnit
 	var rolled: int
@@ -46,6 +45,31 @@ class RoundResult extends RefCounted:
 	var returned: Dictionary[Vector2i, int] = {}
 	## 절대성공 칸으로 받은 유니크. 없으면 비어 있다.
 	var unique: Dictionary = {}
+
+	## 이 주사위가 맞힌 자리마다 돌아온 조개. 하나도 못 맞혔으면 비어 있다. 절대성공 칸은 올린 만큼이다.
+	func returned_by(thrown: Throw) -> Dictionary[Vector2i, int]:
+		var won: Dictionary[Vector2i, int] = {}
+		for spot: Vector2i in stakes:
+			var count: int = 0
+			if spot == JACKPOT:
+				count = stakes[spot] if thrown.face == CombatChecks.Face.ABSOLUTE_SUCCESS else 0
+			elif thrown.face == CombatChecks.Face.NORMAL:
+				count = stakes[spot] * ShellClubRules.payout(spot, thrown.value)
+			if count > 0:
+				won[spot] = count
+		return won
+
+	## 앞에서부터 dice_count개의 주사위까지 자리마다 돌아온 조개. 절대성공 칸은 주사위가 몇 개 맞혀도 올린 만큼만이다.
+	func returned_after(dice_count: int) -> Dictionary[Vector2i, int]:
+		var won: Dictionary[Vector2i, int] = {}
+		for thrown: Throw in throws.slice(0, dice_count):
+			var by_die: Dictionary[Vector2i, int] = returned_by(thrown)
+			for spot: Vector2i in by_die:
+				won[spot] = by_die[spot] if spot == JACKPOT else won.get(spot, 0) + by_die[spot]
+		return won
+
+	func total_staked() -> int:
+		return stakes.values().reduce(func(sum: int, count: int) -> int: return sum + count, 0)
 
 	func total_returned() -> int:
 		return returned.values().reduce(func(sum: int, count: int) -> int: return sum + count, 0)
@@ -80,9 +104,15 @@ func begin() -> void:
 	jackpot = draw_unique(candidates)
 
 
-## 판의 자리인지. 절대성공 칸도 자리다.
+## 판의 자리인지. 절대성공 칸도 자리지만, 그 칸과 맞닿은 선과 모서리는 자리가 아니다.
 static func is_spot(spot: Vector2i) -> bool:
-	return spot == JACKPOT or Rect2i(0, 0, SPOT_LAST + 1, SPOT_LAST + 1).has_point(spot)
+	var touches_jackpot: bool = JACKPOT.x - spot.x <= 1 and JACKPOT.y - spot.y <= 1
+	return Rect2i(Vector2i.ZERO, JACKPOT + Vector2i.ONE).has_point(spot) and (spot == JACKPOT or not touches_jackpot)
+
+
+## 눈 하나의 칸.
+static func cell_of(face: int) -> Vector2i:
+	return Vector2i((face - 1) % COLUMNS, (face - 1) / COLUMNS) * 2
 
 
 ## 자리가 닿은 눈. 칸은 하나, 선은 둘, 모서리는 넷이다. 절대성공 칸은 비어 있다.
@@ -92,7 +122,7 @@ static func faces_at(spot: Vector2i) -> Array[int]:
 		return faces
 	for y: int in range(spot.y / 2, (spot.y + 1) / 2 + 1):
 		for x: int in range(spot.x / 2, (spot.x + 1) / 2 + 1):
-			faces.append(LOWEST_FACE + y * COLUMNS + x)
+			faces.append(1 + y * COLUMNS + x)
 	return faces
 
 
@@ -101,7 +131,7 @@ static func payout(spot: Vector2i, value: int) -> int:
 	var faces: Array[int] = faces_at(spot)
 	if value not in faces:
 		return 0
-	return floori(PAYOUTS[value - LOWEST_FACE] / float(faces.size()) + 0.5)
+	return floori(PAYOUTS[value - 1] / float(faces.size()) + 0.5)
 
 
 ## 살아 있는 아군. 저마다 솜씨 주사위를 하나씩 굴린다.
@@ -109,7 +139,7 @@ func players() -> Array[CombatUnit]:
 	return party.filter(func(unit: CombatUnit) -> bool: return unit.hit_points > 0)
 
 
-## 이 유닛의 솜씨 주사위에서 자리를 맞히는 면의 수. 판에 없는 눈은 맞히지 못한다.
+## 이 유닛의 솜씨 주사위에서 자리를 맞히는 면의 수.
 static func _count_faces(unit: CombatUnit, spot: Vector2i) -> int:
 	var sides: int = unit.get_ability_sides(CombatUnit.Ability.FINESSE)
 	var absolutes: int = unit.get_absolute_faces(CombatUnit.Ability.FINESSE)
@@ -127,27 +157,39 @@ func hit_chance(spot: Vector2i) -> float:
 	return 1.0 - miss
 
 
+## 살아 있는 아군의 주사위로 나올 수 있는 판의 눈. 낮은 것부터다.
+func reachable_faces() -> Array[int]:
+	var faces: Array[int] = []
+	faces.assign(range(1, PAYOUTS.size() + 1).filter(func(face: int) -> bool: return hit_chance(cell_of(face)) > 0.0))
+	return faces
+
+
 func staked() -> int:
 	return stakes.values().reduce(func(sum: int, count: int) -> int: return sum + count, 0)
+
+
+## 절대성공 칸을 보일지. 절대성공 면은 주사위 강화로만 생기므로(#1223), 그 면이 있는 아군이 없으면 칸을 비워 둔다.
+func offers_jackpot() -> bool:
+	return stakes.has(JACKPOT) or party.any(func(unit: CombatUnit) -> bool: return unit.get_absolute_faces(CombatUnit.Ability.FINESSE) > 0)
 
 
 ## 절대성공 칸을 이번 방문에 쓸 수 없는 이유. 쓸 수 있으면 빈 문자열이다.
 func jackpot_blocker() -> String:
 	if jackpot_taken:
-		return TranslationServer.tr("유니크를 이미 받음")
+		return TranslationServer.tr("획득함")
 	if jackpot.is_empty():
-		return TranslationServer.tr("걸린 유니크 없음")
+		return TranslationServer.tr("유니크 없음")
 	if hit_chance(JACKPOT) <= 0.0:
 		return TranslationServer.tr("절대성공 면이 있는 주사위 없음")
 	if loot.bag.size() >= loot.bag_limit():
-		return TranslationServer.tr("공용 가방에 빈 칸 없음")
+		return TranslationServer.tr("가방에 빈 칸 없음")
 	return ""
 
 
 ## 자리에 조개를 올릴 수 없는 이유. 올릴 수 있으면 빈 문자열이다.
 func stake_blocker(spot: Vector2i) -> String:
 	if rounds_left <= 0:
-		return TranslationServer.tr("라운드를 모두 씀")
+		return TranslationServer.tr("남은 굴림 0")
 	if spot == JACKPOT and not jackpot_blocker().is_empty():
 		return jackpot_blocker()
 	if shells < _smallest_stake(spot):
@@ -194,21 +236,14 @@ func take_back_all() -> void:
 	committed.emit()
 
 
-## 굴릴 수 없는 이유. 굴릴 수 있으면 빈 문자열이다.
-func roll_blocker() -> String:
-	if rounds_left <= 0:
-		return TranslationServer.tr("라운드를 모두 씀")
-	if stakes.is_empty():
-		return TranslationServer.tr("판에 올린 조개 없음")
-	# 올린 뒤 상품을 바꾸면 가방이 찰 수 있다.
-	if stakes.has(JACKPOT) and not jackpot_blocker().is_empty():
-		return jackpot_blocker()
-	return ""
+## 남은 굴림과 올린 조개는 화면이 수로 보이므로 이유를 따로 주지 않는다. 올린 뒤 상품을 바꾸면 가방이 차서 절대성공 칸이 막힐 수 있다.
+func ready_to_roll() -> bool:
+	return rounds_left > 0 and not stakes.is_empty() and not (stakes.has(JACKPOT) and not jackpot_blocker().is_empty())
 
 
 ## 살아 있는 아군이 솜씨 주사위를 하나씩 굴리고 판을 정산한다. 굴릴 수 없으면 null이다.
 func roll() -> RoundResult:
-	if not roll_blocker().is_empty():
+	if not ready_to_roll():
 		return null
 	var result: RoundResult = RoundResult.new()
 	result.stakes = stakes.duplicate()
@@ -221,15 +256,7 @@ func roll() -> RoundResult:
 		thrown.value = CombatChecks.face_value(sides, thrown.rolled, absolutes)
 		thrown.face = CombatChecks.face_kind(sides, thrown.rolled, absolutes)
 		result.throws.append(thrown)
-	for spot: Vector2i in stakes:
-		var won: int = 0
-		for thrown: Throw in result.throws:
-			if spot == JACKPOT:
-				won = maxi(won, stakes[spot] if thrown.face == CombatChecks.Face.ABSOLUTE_SUCCESS else 0)
-			elif thrown.face == CombatChecks.Face.NORMAL:
-				won += stakes[spot] * payout(spot, thrown.value)
-		if won > 0:
-			result.returned[spot] = won
+	result.returned = result.returned_after(result.throws.size())
 	if result.returned.has(JACKPOT):
 		result.unique = jackpot
 		loot.earn_item(jackpot)
@@ -244,13 +271,13 @@ func roll() -> RoundResult:
 ## 상품을 바꿀 수 없는 이유. 바꿀 수 있으면 빈 문자열이다.
 func exchange_blocker(prize: Prize) -> String:
 	if prizes_taken[prize]:
-		return TranslationServer.tr("이미 바꿈")
+		return TranslationServer.tr("교환함")
 	if prizes[prize].is_empty():
-		return TranslationServer.tr("걸린 유니크 없음")
+		return TranslationServer.tr("유니크 없음")
 	if shells < PRICES[prize]:
 		return TranslationServer.tr("조개 부족")
 	if loot.bag.size() + prizes[prize].size() > loot.bag_limit():
-		return TranslationServer.tr("공용 가방에 빈 칸 없음") if prizes[prize].size() == 1 else TranslationServer.tr("공용 가방에 빈 칸 2개 필요")
+		return TranslationServer.tr("가방에 빈 칸 없음") if prizes[prize].size() == 1 else TranslationServer.tr("가방에 빈 칸 2개 필요")
 	return ""
 
 
@@ -268,7 +295,7 @@ func exchange(prize: Prize) -> bool:
 ## 조개를 살 수 없는 이유. 살 수 있으면 빈 문자열이다.
 func buy_blocker() -> String:
 	if shells_bought >= SHELLS_FOR_SALE:
-		return TranslationServer.tr("모두 삼")
+		return TranslationServer.tr("품절")
 	if loot.gold < SHELL_PRICE:
 		return TranslationServer.tr("골드 부족")
 	return ""
