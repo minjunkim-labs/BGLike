@@ -20,7 +20,7 @@ var _fixtures: Array[Fixture] = []
 
 func _initialize() -> void:
 	MonsterBaseline.apply()
-	create_timer(60.0).timeout.connect(func() -> void:
+	create_timer(90.0).timeout.connect(func() -> void:
 		push_error("Combat dice roll: test timeout")
 		quit(1)
 	)
@@ -965,13 +965,13 @@ func _test_grades() -> void:
 	_check(CombatDiceRollView.hold_time(hit_absolute) == CombatDiceRollView.ABSOLUTE_HIT_HOLD_TIME
 		and CombatDiceRollView.hold_time(CombatDiceRoll.hit(null, 20, normal_result, 3, 12)) == CombatDiceRollView.HOLD_TIME
 		and CombatDiceRollView.hold_time(save_absolute) == CombatDiceRollView.HOLD_TIME
-		and is_equal_approx(CombatDiceRollView.HOLD_TIME, 0.8)
-		and is_equal_approx(CombatDiceRollView.ABSOLUTE_HIT_HOLD_TIME, 1.1)
-		and is_equal_approx(CombatDiceRollView.release_time(hit_absolute), 0.45)
-		and is_equal_approx(CombatDiceRollView.release_time(save_absolute), 0.3)
-		and is_equal_approx(CombatDiceRollView.linger_time(hit_absolute), 1.9)
-		and is_equal_approx(CombatDiceRollView.linger_time(save_absolute), 1.6),
-		"때리기까지 0.3초(명중 절대면 0.45초), 다음 굴림이 와도 0.8초(1.1초), 없으면 1.6초(1.9초) 남는다. 명중굴림의 절대면만 늘어난다(#727)")
+		and is_equal_approx(CombatDiceRollView.HOLD_TIME, 1.0)
+		and is_equal_approx(CombatDiceRollView.ABSOLUTE_HIT_HOLD_TIME, 1.3)
+		and is_equal_approx(CombatDiceRollView.release_time(hit_absolute), 0.85)
+		and is_equal_approx(CombatDiceRollView.release_time(save_absolute), 0.6)
+		and is_equal_approx(CombatDiceRollView.linger_time(hit_absolute), 2.3)
+		and is_equal_approx(CombatDiceRollView.linger_time(save_absolute), 2.0),
+		"때리기까지 0.6초(명중 절대면 0.85초), 다음 굴림이 와도 1초(1.3초), 없으면 2초(2.3초) 남는다. 명중굴림의 절대면만 늘어난다(#727)")
 	var absolute_failure: CombatChecks.RollResult = _result([6], 6, 9, false, CombatChecks.Face.ABSOLUTE_FAILURE)
 	_check(CombatDiceRollView.ducks_music(hit_absolute)
 		and CombatDiceRollView.ducks_music(CombatDiceRoll.hit(null, 20, absolute_failure, 3, 2))

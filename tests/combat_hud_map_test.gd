@@ -908,7 +908,7 @@ func _rim_image(rim: AnimatedSprite2D) -> Image:
 	return rim.sprite_frames.get_frame_texture(&"default", 0).get_image()
 
 
-## 기름이나 위험한 칸을 앞의 사물이 가리면 비쳐 보이고, 상태가 사라지면 되돌아온다.
+## 빈 칸을 앞의 사물이 가리면 조금 비치고, 기름이나 위험한 칸이나 가리킨 칸이면 더 비친다. 상태가 사라지면 되돌아온다.
 func _test_cells_behind_props() -> void:
 	var grid: CombatGrid = CombatGrid.new()
 	grid.map_size = Vector2i(4, 4)
@@ -919,13 +919,22 @@ func _test_cells_behind_props() -> void:
 	map.show_props([crate])
 	var marker: Node2D = map.prop_marker(crate)
 	map.reveal_units([])
-	_check(is_equal_approx(marker.modulate.a, 1.0), "가린 것이 없으면 상자는 그대로")
+	_check(is_equal_approx(marker.modulate.a, CombatMap.EMPTY_OCCLUDER_ALPHA), "뒤가 빈 칸이면 조금 비침")
+	map.point_at(Vector2i(1, 1))
+	_check(is_equal_approx(marker.modulate.a, CombatMap.OCCLUDER_ALPHA), "가린 칸을 가리키면 더 비침")
+	map.point_at(Vector2i(3, 3))
+	_check(is_equal_approx(marker.modulate.a, CombatMap.EMPTY_OCCLUDER_ALPHA), "다른 칸을 가리키면 되돌아옴")
+	grid.blocked_cells = [Vector2i(1, 1)]
+	map.reveal_units([])
+	_check(is_equal_approx(marker.modulate.a, 1.0), "뒤가 벽이면 보일 빈 칸이 없어 그대로")
+	grid.blocked_cells = []
+	map.reveal_units([])
 	map.show_grounds([CombatGrounds.Ground.new(null, Vector2i(1, 1), "oil")])
 	map.reveal_units([])
 	_check(is_equal_approx(marker.modulate.a, CombatMap.OCCLUDER_ALPHA), "뒤 칸의 기름을 가린 상자는 비침")
 	map.show_grounds([])
 	map.reveal_units([])
-	_check(is_equal_approx(marker.modulate.a, 1.0), "기름이 사라지면 되돌아옴")
+	_check(is_equal_approx(marker.modulate.a, CombatMap.EMPTY_OCCLUDER_ALPHA), "기름이 사라지면 되돌아옴")
 	var caster: CombatUnit = CombatUnit.new()
 	for sand: String in CombatGrounds.SAND_KINDS:
 		map.show_grounds([CombatGrounds.Ground.new(caster, Vector2i(1, 1), sand)])
@@ -937,7 +946,7 @@ func _test_cells_behind_props() -> void:
 	map.show_threat_counts({Vector2i(1, 1): 2})
 	_check(is_equal_approx(marker.modulate.a, CombatMap.OCCLUDER_ALPHA) and map.threat_counts.get_child_count() == 1, "붉은 칸을 가린 상자도 비침")
 	map.show_threat_counts({})
-	_check(is_equal_approx(marker.modulate.a, 1.0) and map.threat_counts.get_child_count() == 0, "붉은 칸을 끄면 되돌아옴")
+	_check(is_equal_approx(marker.modulate.a, CombatMap.EMPTY_OCCLUDER_ALPHA) and map.threat_counts.get_child_count() == 0, "붉은 칸을 끄면 되돌아옴")
 	# 튜토리얼이 같은 장식을 비추는 동안 붉은 칸을 꺼도 비친 채로 있고, 튜토리얼이 끝나면 되돌아온다.
 	map.show_threat_counts({Vector2i(1, 1): 2})
 	map.fade_in_front_of(Vector2i(1, 1))
@@ -947,7 +956,7 @@ func _test_cells_behind_props() -> void:
 	map.restore_faded()
 	_check(is_equal_approx(marker.modulate.a, CombatMap.OCCLUDER_ALPHA), "튜토리얼이 끝나도 붉은 칸을 가린 상자는 비친 채로 남음")
 	map.show_threat_counts({})
-	_check(is_equal_approx(marker.modulate.a, 1.0), "둘 다 끝나면 되돌아옴")
+	_check(is_equal_approx(marker.modulate.a, CombatMap.EMPTY_OCCLUDER_ALPHA), "둘 다 끝나면 되돌아옴")
 	map.free()
 
 

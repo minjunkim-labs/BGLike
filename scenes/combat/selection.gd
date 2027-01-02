@@ -87,7 +87,7 @@ var _preview_path: Array[Vector2i] = []
 var _sled_destination: Vector2i = Vector2i(-1, -1)
 var _inspected_unit: CombatUnit
 var _hover_cell: Vector2i = Vector2i(-1, -1)
-## 고른 칸으로 갈 수 없는 까닭(집중, 벽 모서리). 그런 칸을 누르지 않았으면 비어 있다.
+## 고른 칸으로 갈 수 없는 까닭(벽 모서리). 그런 칸을 누르지 않았으면 비어 있다.
 var _blocked_reason: String = ""
 
 var selected_action: String:
@@ -333,8 +333,6 @@ func _preview_landing(actor: CombatUnit, actions: CombatActions, path: Array[Vec
 		_preview_path = path.duplicate()
 	elif actor == null or not actor.is_ally or cell == actor.cell:
 		return
-	elif not actor.concentrations().is_empty():
-		_blocked_reason = tr("집중 중에는 이동할 수 없음")
 	elif actions.grid.is_corner_blocked(actor.cell, cell):
 		_blocked_reason = tr("벽 모서리가 막힘")
 
@@ -1053,7 +1051,7 @@ func _sand_note(actor: CombatUnit, actions: CombatActions, cell: Vector2i) -> Co
 	var storm: bool = _selected_action == "sandstorm"
 	if storm:
 		var damage: Vector2i = CombatActionRules.sandstorm_damage_range(actor)
-		note.fact(tr("턴 시작 시 피해 %d~%d") % [damage.x, damage.y])
+		note.fact(tr("각자 턴 시작 시 피해 %d~%d") % [damage.x, damage.y])
 	if caught.any(func(unit: CombatUnit) -> bool: return unit.is_ally):
 		note.warn(tr("아군도 맞음") if storm else tr("아군도 걸림"))
 	return note.confirm(tr("설치"))

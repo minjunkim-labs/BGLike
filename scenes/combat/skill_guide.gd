@@ -89,7 +89,7 @@ static var _intros: LocalizedValue = LocalizedValue.new(func() -> Dictionary[Str
 	"keystone": TranslationServer.tr("엄폐를 넘는 돌로 공격합니다."),
 	"rock_wall": TranslationServer.tr("길과 시야를 막는 벽을 세웁니다. 이미 내 바위벽이 있는 칸에 쓰면 바위벽을 해제합니다."),
 	"antlion": TranslationServer.tr("빠져나오기 힘든 모래 함정을 만듭니다."),
-	"sandstorm": TranslationServer.tr("안에서 턴을 시작하면 피해를 주는 모래바람을 부릅니다."),
+	"sandstorm": TranslationServer.tr("안에서 자기 턴을 시작한 유닛에게 피해를 줍니다."),
 	"crust_wave": TranslationServer.tr("한 줄 3칸을 공격하고 2칸 밀칩니다."),
 	"rock_sled": TranslationServer.tr("아군 1명을 빈 칸으로 옮깁니다."),
 	"stone_armor": TranslationServer.tr("아군 1명의 AC를 올립니다."),
@@ -155,7 +155,7 @@ static var TERMS: Dictionary[String, String]:
 		return _terms.value()
 static var _terms: LocalizedValue = LocalizedValue.new(func() -> Dictionary[String, String]:
 	return {
-	TranslationServer.tr("집중"): TranslationServer.tr("유지하는 동안 이동 불가. 두 우물이 없거나 2개를 유지하면 행동도 불가. 기절하면 종료, 피해를 받아도 유지"),
+	TranslationServer.tr("집중"): TranslationServer.tr("스킬 효과를 유지하는 상태. 이동, 행동, 기절 시 종료. 피해를 받아도 유지"),
 	TranslationServer.tr("산만함"): TranslationServer.tr("명중굴림과 내성굴림 불리"),
 	TranslationServer.tr("곡사"): TranslationServer.tr("엄폐와 막힌 길을 넘어감"),
 	TranslationServer.tr("가려진"): TranslationServer.tr("지형, 오브젝트, 적이 사이에 있음"),
@@ -169,11 +169,11 @@ static var _terms: LocalizedValue = LocalizedValue.new(func() -> Dictionary[Stri
 
 
 ## 집중으로 유지하는 스킬을 고르기 전에 대가를 알린다. 짧은 설명에 보이고, 펼친 설명은 `집중`의 용어 풀이가 말한다.
-## 전투에서 다른 집중을 유지하는 중이면 행동도 막힌다는 것과 더 쓰는 마법 슬롯을 알린다. 이긴 뒤의 정비에는 전투의 집중이 남아 있을 수 있어 보지 않는다.
+## 전투에서 다른 집중을 유지하는 중이면 행동해도 끝난다는 것과 더 쓰는 마법 슬롯을 알린다. 이긴 뒤의 정비에는 전투의 집중이 남아 있을 수 있어 보지 않는다.
 static func concentration_warning(actor: CombatUnit, skill: String, in_battle: bool = true) -> String:
 	var second: bool = in_battle and actor.concentrations().any(func(held: String) -> bool: return held != skill)
-	var warning: String = (TranslationServer.tr("집중: 유지하는 동안 이동 불가") if CombatActionRules.belongs_to(actor, "two_wells") and not second
-		else TranslationServer.tr("집중: 유지하는 동안 이동, 행동 불가"))
+	var warning: String = (TranslationServer.tr("집중: 이동하면 종료") if CombatActionRules.belongs_to(actor, "two_wells") and not second
+		else TranslationServer.tr("집중: 이동, 행동하면 종료"))
 	if in_battle and CombatActionRules.second_concentration_slots(actor, skill) > 0:
 		warning += "\n" + TranslationServer.tr("두 번째 집중: 마법 슬롯 1")
 	return warning
