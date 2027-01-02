@@ -157,6 +157,11 @@ func hit_chance(spot: Vector2i) -> float:
 	return 1.0 - miss
 
 
+## 주사위의 일반 면에 적힌 가장 낮은 숫자(x)와 가장 높은 숫자(y). 절대성공 면은 가장 높은 숫자부터 차지한다.
+static func value_range(sides: int, absolutes: int) -> Vector2i:
+	return Vector2i(CombatChecks.step(sides), CombatChecks.highest_value(sides) - absolutes)
+
+
 ## 살아 있는 아군의 주사위로 나올 수 있는 판의 눈. 낮은 것부터다.
 func reachable_faces() -> Array[int]:
 	var faces: Array[int] = []

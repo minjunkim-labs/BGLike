@@ -24,6 +24,7 @@ func _check(condition: bool, message: String) -> void:
 func _run() -> void:
 	_test_board()
 	_test_jackpot_edges()
+	_test_value_range()
 	_test_expected_values()
 	_test_opening()
 	_test_uniques()
@@ -132,6 +133,12 @@ func _test_jackpot_edges() -> void:
 		state.stakes = [[spot, 1]]
 		_check(not _is_valid(state), "맞닿은 자리 %s에 올린 저장은 거부" % spot)
 	_check(club.stake(Vector2i(5, 8)) and club.stake(Vector2i(4, 9)) and club.stake(Vector2i(3, 10)), "한 칸 떨어진 선에는 올림")
+
+
+## 주사위 칸에 적는 숫자의 범위. 종류마다 가장 낮은 숫자가 다르고, 절대성공 면이 늘면 높은 숫자부터 빠진다(기획서의 주사위 면).
+func _test_value_range() -> void:
+	for row: Array in [[4, 0, 1, 3], [6, 0, 2, 6], [8, 0, 3, 9], [10, 0, 4, 12], [12, 0, 5, 15], [20, 0, 6, 24], [20, 1, 6, 23], [20, 3, 6, 21]]:
+		_check(ShellClubRules.value_range(row[0], row[1]) == Vector2i(row[2], row[3]), "d%d, 절대성공 %d면: %d~%d" % row)
 
 
 ## 기획서의 기대값. 칸 하나에 걸었을 때이고, 선과 모서리는 손으로 셌다.

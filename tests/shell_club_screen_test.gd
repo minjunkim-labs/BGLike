@@ -144,6 +144,14 @@ func _test_spots() -> void:
 func _test_input() -> void:
 	_check(screen.board.has_focus() and not screen.board.is_pointing(), "열면 판에 포커스가 있고 설명은 방법 안내")
 	_check(screen.roll_button.disabled, "올린 조개가 없으면 굴리지 못함")
+	# 안내는 건 조개 1개가 몇 개로 돌아오는지를 판의 배당과 같은 수로 보인다.
+	var highest: int = club.reachable_faces()[-1]
+	_check(_detail_texts() == [str(highest), "×%d" % ShellClubRules.PAYOUTS[highest - 1], "1", "주사위 %d" % highest, "1",
+		str(ShellClubRules.PAYOUTS[highest - 1]), "다른 숫자", "1", "0"], "처음 안내: %s" % [_detail_texts()])
+	for index: int in range(club.party.size()):
+		var values: String = ["2~6", "6~21"][index]
+		_check(_button("Die%d" % index).find_children("*", "Label", true, false).any(func(label: Label) -> bool:
+			return label.text == values), "주사위 칸에 나오는 숫자의 범위 %s" % values)
 	for prize: int in range(club.prizes.size()):
 		var shown: String = ItemCell.format_tooltip(screen.find_child("Prize%d" % prize, true, false))
 		_check(club.prizes[prize].all(func(item: Dictionary) -> bool: return loot.name_of(item) in shown), "상품 칸의 설명에 아이템 이름이 모두 있음: " + shown)
@@ -177,6 +185,17 @@ func _test_input() -> void:
 		var warned: bool = screen.detail.find_child("Blocker", true, false) != null
 		told[int(warned)] = true
 		_check(warned == (club.hit_chance(spot) <= 0.0), "숫자 %d: 나올 수 없을 때만 까닭을 보임" % face)
+		_check("주사위 %d" % face in _detail_texts() and "×%d" % ShellClubRules.PAYOUTS[face - 1] in _detail_texts(), "숫자 %d: 나올 수 없어도 배당은 읽을 수 있음" % face)
+		screen.board.update()
+		_check(screen.board._payouts[face - 1].visible != warned, "숫자 %d: 판의 배당은 나올 수 있는 칸에만" % face)
+	# 나오는 숫자여도 모서리 배당이 0이면 나오지 않는 숫자라고 하지 않는다. d4만 남은 때다.
+	for child: Node in screen.detail.get_children():
+		child.free()
+	MonsterBaseline.use_starting_dice()
+	screen.call("_fill_spot", Vector2i(1, 1))
+	_check(club.hit_chance(Vector2i(1, 1)) == 0.0 and "0%" in _detail_texts() and screen.detail.find_child("Blocker", true, false) == null,
+		"1·2·5·6 모서리는 1과 2가 나와도 배당이 0: %s" % [_detail_texts()])
+	MonsterBaseline.use_grown_dice()
 	party[1].hit_points = archer_hit_points
 	_check(told == ([true, true] as Array[bool]), "나올 수 있는 숫자와 없는 숫자를 모두 봄")
 	screen.refresh()
@@ -527,6 +546,14 @@ func _test_fit(locale: String) -> void:
 	await _show()
 	var bottom: float = screen.leave_button.get_global_rect().end.y
 	_check(bottom <= root.get_visible_rect().size.y, "%s: 버튼이 화면 안" % locale)
+	# 판의 제목과 버튼 둘이 판보다 넓으면 설명 칸이 그만큼 좁아진다.
+	var heading: Control = screen._step_button.get_parent() as Control
+	for step: int in range(ShellClubScreen.STEPS.size()):
+		screen._step = step
+		screen.refresh()
+		_check((screen._step_button.visible or step == 0) and heading.get_combined_minimum_size().x <= ShellBoard.SIZE.x, "%s: 판의 제목 줄 %s (%s)" % [
+			locale, heading.get_combined_minimum_size().x, screen._step_button.text])
+	screen._step = 0
 	var cases: Array[Callable] = []
 	for prize: int in range(ShellClubRules.PRICES.size()):
 		cases.append(screen.choose.bind(ShellClubScreen.PRIZE % prize))

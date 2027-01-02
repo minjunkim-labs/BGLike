@@ -5042,7 +5042,7 @@ msgid "떠나면 조개 모두 소멸"
 msgstr ""
 
 #: scenes/hub/shell_club_screen.gd
-msgid "베팅"
+msgid "나올 숫자 베팅"
 msgstr ""
 
 #: scenes/hub/shell_club_screen.gd
@@ -5078,7 +5078,11 @@ msgid "모두 굴리기"
 msgstr ""
 
 #: scenes/hub/shell_club_screen.gd
-msgid "적중"
+msgid "주사위 %d"
+msgstr ""
+
+#: scenes/hub/shell_club_screen.gd
+msgid "다른 숫자"
 msgstr ""
 
 #: scenes/hub/shell_club_screen.gd
@@ -5111,15 +5115,19 @@ msgid "베팅 최소 %d개"
 msgstr ""
 
 #: scenes/hub/shell_club_screen.gd
+msgid "베팅"
+msgstr ""
+
+#: scenes/hub/shell_club_screen.gd
 msgid "적중률"
 msgstr ""
 
 #: scenes/hub/shell_club_screen.gd
-msgid "조개 %d개 받기"
+msgid "적중"
 msgstr ""
 
 #: scenes/hub/shell_club_screen.gd
-msgid "주사위 %d"
+msgid "조개 %d개 받기"
 msgstr ""
 
 #: scenes/hub/shell_club_screen.gd
