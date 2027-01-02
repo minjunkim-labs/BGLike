@@ -515,7 +515,7 @@ func _test_first_turn_enemy_pressure() -> void:
 	var actions: CombatActions = battle.get("actions") as CombatActions
 	var party: Array[CombatUnit] = battle.get("party")
 	var units: Array[CombatUnit] = battle.get("units")
-	# MonsterBaseline의 새끼 거미 이동력 8은 옛 거리 기준이라 대각 이동 문서 4장의 비율(0.7배)로 6을 쓴다(실제 이동력 8은
+	# MonsterBaseline의 새끼 거미 이동력 8은 옛 거리 기준이라 대각 이동 문서 4장의 비율(0.7배)로 6을 쓴다(실제 이동력 5는
 	# combat_monster_stats_test가 검사한다). 옛 거리로는 0마리였지만 대각선으로 걸으면 위아래 끝의 두 마리가 닿는다.
 	var pressing: Array[Vector2i] = []
 	for unit: CombatUnit in units:
