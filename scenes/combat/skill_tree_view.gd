@@ -99,14 +99,13 @@ func _add_skill(index: int, tooltip: HoverTooltip, group: ButtonGroup) -> void:
 		add_child(mark)
 
 
-## 높이 아래에 걸친 스킬을 칸, 이름, 표시, 잇는 줄까지 함께 감춘다.
+## 높이 아래에 이름까지 걸친 스킬을 칸, 이름, 표시, 잇는 줄까지 함께 감춘다. 이름 없는 그림만 남지 않는다.
 func hide_below(bottom: float) -> void:
 	_bottom = bottom
 	for index: int in range(cells.size()):
 		var covered: bool = _is_covered(index)
 		cover(cells[index], covered)
-		var label: Label = get_node("SkillName%d" % index)
-		cover(label, label.position.y + label.get_combined_minimum_size().y > bottom)
+		cover(get_node("SkillName%d" % index) as Label, covered)
 		var mark: Control = get_node_or_null("Spend%d" % index)
 		if mark != null:
 			cover(mark, covered)
@@ -116,12 +115,13 @@ func hide_below(bottom: float) -> void:
 ## 자리와 초점은 그대로 두고 보이지 않고 눌리지 않게만 한다.
 static func cover(part: Control, covered: bool) -> void:
 	part.modulate.a = 0.0 if covered else 1.0
-	if part is Button:
-		part.mouse_filter = Control.MOUSE_FILTER_IGNORE if covered else Control.MOUSE_FILTER_STOP
+	for button: Node in ([part] if part is Button else part.find_children("*", "Button", true, false)):
+		(button as Button).mouse_filter = Control.MOUSE_FILTER_IGNORE if covered else Control.MOUSE_FILTER_STOP
 
 
 func _is_covered(index: int) -> bool:
-	return ROWS[index] + SLOT_SIDE > _bottom
+	var label: Label = get_node("SkillName%d" % index)
+	return label.position.y + label.get_combined_minimum_size().y > _bottom
 
 
 ## 배우지 않은 길을 먼저 그려, 갈라지는 곳에서 배운 길이 위에 오게 한다.

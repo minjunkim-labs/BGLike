@@ -18,7 +18,7 @@ const BOLD_FONT: Font = preload("res://scenes/ui/fonts/value_font.tres")
 const NOTE_FONT: Font = preload("res://scenes/ui/fonts/Galmuri9.ttf")
 const NOTE_SIZE: int = 10
 ## compact의 접힌 설명이 스크롤 없이 들어가는 높이. 영어처럼 길어 넘치면 수치 줄을 보조 글로 낮춘다.
-const COMPACT_HEIGHT: float = 110.0
+const COMPACT_HEIGHT: float = 98.0
 ## 수치와 규칙의 크기. 이름은 테마의 HeadingLabel(15), 용어 풀이와 안내는 NoteLabel(10)이다(DESIGN.md 「글자의 위계」).
 const FONT_SIZE: int = 12
 const KEYCAP_SIZE: int = 8

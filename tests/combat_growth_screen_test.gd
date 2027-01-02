@@ -309,7 +309,7 @@ func _test_click_to_show() -> void:
 		await process_frame
 		_check(_words(prep.detail) == before, "%s: 올리거나 포커스를 두기만 하면 설명이 그대로" % node_name)
 		await _press(node_name)
-		_check(_words(prep.detail) != before, "%s: 누르면 설명이 바뀜" % node_name)
+		_check(_words(prep.detail) != before and _button(node_name).has_focus(), "%s: 누르면 설명이 바뀌고 포커스는 그 칸에 남음" % node_name)
 	await _press("Item1")
 	_check(not "방어" in _words(prep.detail.find_child("Stats", true, false)), "물약의 수치에 낀 방어구의 수치가 섞이지 않음")
 	await _press("SkillTab")
@@ -383,11 +383,39 @@ func _test_opened_skill() -> void:
 				_check(prep.detail.size.y <= scroll.size.y and prep.detail.size.x <= scroll.size.x, "%s: 펼친 설명이 스크롤 없이 다 보임: %s / %s" % [skill, prep.detail.size, scroll.size])
 				_check(_places() == still and prep.detail_panel.get_global_rect().end == folded.end, "%s: 펼쳐도 위의 칸과 진행 버튼이 그대로" % skill)
 				_check_covered(skill)
+				await _press_f()
+				# 키보드로 고른 칸이 덮이면 포커스가 보이는 곳으로 간다.
+				_button("Skill%d" % index).grab_focus()
+				await _press_f()
+				var focused: Control = root.gui_get_focus_owner()
+				_check(focused != null and not prep._is_hidden(focused), "%s: 펼쳐도 포커스가 보임: %s" % [skill, focused])
 			# 덮인 칸으로 옮기거나 다른 캐릭터를 고르면 접혀 다시 다 보인다.
 			_button("Skill0").grab_focus()
 			await process_frame
 			await process_frame
 			_check(prep.detail_panel.get_global_rect() == folded and _button("Skill7").modulate.a == 1.0, "%s %d: 다른 칸으로 옮기면 접힘" % [locale, kind])
+	# 펼친 채 아직 보이는 칸을 마우스로 한 번 누르면 접히면서 그 칸을 바로 고른다.
+	await _press("Skill2")
+	await _press_f()
+	for pressed: bool in [true, false]:
+		var click: InputEventMouseButton = InputEventMouseButton.new()
+		click.button_index = MOUSE_BUTTON_LEFT
+		click.pressed = pressed
+		click.position = _button("Skill1").get_global_rect().get_center()
+		root.push_input(click, true)
+		await process_frame
+		await process_frame
+	_check(prep.state.selected_index == 1 and _button("Skill1").has_focus() and not prep._is_hidden(_button("Skill7")), "펼친 채 다른 칸을 눌러도 한 번에 골라짐: %d" % prep.state.selected_index)
+	await _press_f()
+	# 펼친 채 창의 폭이 바뀌면 그 폭에 맞춰 다시 그린다.
+	var full: Vector2 = prep.size
+	for width: float in [853.0, 640.0]:
+		prep.size.x = width
+		for frame: int in range(4):
+			await process_frame
+		_check(prep.continue_button.get_global_rect().end.x <= width and prep.detail.size.y <= (prep.detail.get_parent() as Control).size.y,
+			"펼친 채 창의 폭이 %d이 되어도 진행 버튼과 설명이 화면 안" % width)
+	prep.size = full
 	_close()
 	TranslationServer.set_locale(kept)
 
@@ -395,9 +423,18 @@ func _test_opened_skill() -> void:
 ## 펼친 설명에 걸친 능력치와 스킬은 반만 남지 않고, 안 걸친 것은 그대로 보인다.
 func _check_covered(context: String) -> void:
 	var top: float = prep.detail_panel.global_position.y
-	var wrong: Array = (prep.find_children("Ability_*", "Button", true, false) + prep.find_children("Skill?", "Button", true, false)).filter(
-		func(cell: Control) -> bool: return (cell.get_global_rect().end.y > top) != (cell.modulate.a == 0.0 and cell.mouse_filter == Control.MOUSE_FILTER_IGNORE))
-	_check(wrong.is_empty(), "%s: 걸친 칸만 통째로 감춤: %s" % [context, wrong])
+	var cells: Array[Node] = []
+	for pattern: String in ["Ability_*", "Skill?", "PotionSlot*", "Weapon?", "Armor?"]:
+		cells.append_array(prep.find_children(pattern, "Button", true, false))
+	var wrong: Array = cells.filter(func(cell: Control) -> bool:
+		var bottom: float = cell.get_global_rect().end.y
+		if cell.name.begins_with("Skill"):
+			var label: Label = prep.find_child("SkillName" + cell.name.trim_prefix("Skill"), true, false) as Label
+			bottom = label.global_position.y + label.get_combined_minimum_size().y
+			if prep._is_hidden(label) != prep._is_hidden(cell):
+				return true
+		return (bottom > top) != (prep._is_hidden(cell) and cell.mouse_filter == Control.MOUSE_FILTER_IGNORE))
+	_check(cells.size() >= 15 and wrong.is_empty(), "%s: 걸친 칸만 이름과 함께 통째로 감추고 눌리지 않음: %s" % [context, wrong])
 
 
 func _places() -> Array:
@@ -461,13 +498,20 @@ func _test_layout() -> void:
 		TranslationServer.set_locale(locale)
 		for kind: CombatUnit.Kind in [WARRIOR, ARCHER, MAGE]:
 			_open([kind, MAGE], 8)
-			while party[0].get_ability_sides(CombatUnit.Ability.STRENGTH) < 12:
-				party[0].upgrade_die(CombatUnit.Ability.STRENGTH)
+			party[0].growth.earn(20)
+			# 값이 가장 많은 d12에서 강화가 남아 있을 때가 가장 길다.
+			for ability: int in range(CombatUnit.ABILITY_IDS.size()):
+				while party[0].get_ability_sides(ability) < 12:
+					party[0].upgrade_die(ability)
 			prep.refresh()
+			await process_frame
+			var slot: Rect2 = prep.detail_slot.get_global_rect()
 			var screen: Rect2 = Rect2(Vector2.ZERO, prep.get_viewport_rect().size)
 			for id: String in CombatUnit.ABILITY_IDS:
 				await _press("Ability_" + id)
 				_check_fits("%s %d %s" % [locale, kind, id], screen)
+				_check(party[0].growth.die_upgrades > 0 and prep.detail_panel.get_global_rect() == slot and not prep._is_hidden(_button("Ability_" + id)),
+					"%s %d %s: d12의 값도 제자리에 다 들고 능력치 칸이 보임: %s" % [locale, kind, id, prep.detail_panel.get_global_rect()])
 			await _press("SkillTab")
 			for index: int in range(party[0].growth.tree().skills.size()):
 				await _press("Skill%d" % index)

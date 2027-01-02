@@ -2186,6 +2186,10 @@ msgid "착용 조건"
 msgstr ""
 
 #: scenes/combat/preparation_detail.gd
+msgid "지금"
+msgstr ""
+
+#: scenes/combat/preparation_detail.gd
 msgid "되돌릴 수 없음"
 msgstr ""
 

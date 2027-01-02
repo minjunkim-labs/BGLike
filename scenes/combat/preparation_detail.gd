@@ -4,6 +4,9 @@ extends RefCounted
 ## 버튼은 모두 첫 줄에, 바뀔 것의 바로 옆에 둔다. 아래에 따로 두면 무엇의 버튼인지 떨어져 보인다(2027-01-02). actions에는 방향키 순서대로 모은다.
 
 const ROW_HEIGHT: float = 17.0
+## 주사위의 값이 네 줄이면(d12의 민첩과 건강) 줄을 좁혀 접은 설명이 자리를 넘지 않게 한다.
+const TIGHT_ROW_HEIGHT: float = 15.0
+const LOOSE_FACTS: int = 3
 const ICON_WIDTH: float = 24.0
 ## 첫 칸(이름과 수치)과 캐릭터·주사위 칸의 폭.
 const FACT_WIDTH: float = 150.0
@@ -132,7 +135,9 @@ func _die_need(ability: CombatUnit.Ability, sides: int, short: bool, with_name: 
 		parts.append(_line_label(UiType.value("!"), color))
 	parts.append(UiType.icon(CombatUnit.ability_icon(ability), 12))
 	if with_name:
-		parts.append(_line_label(UiType.body(CombatUnit.ability_name(ability)), UiType.BAD_COLOR if short else CombatUnit.ability_text_color(ability)))
+		var name_label: Label = _line_label(UiType.body(CombatUnit.ability_name(ability)), UiType.BAD_COLOR if short else CombatUnit.ability_text_color(ability))
+		name_label.name = "Ability"
+		parts.append(name_label)
 	parts.append(_line_label(UiType.value("d%d" % sides), color))
 	return UiType.row(parts, 2)
 
@@ -185,11 +190,12 @@ func _receiver(item: Dictionary, rows: Array[ItemComparison.Row], ally: int, ind
 			# 왼쪽의 착용 조건과 같은 줄에서 지금 주사위를 견준다.
 			var own_die: HBoxContainer = _die_need(check.ability, check.current_sides, check.lacks_die(), true)
 			own_die.name = "OwnDie"
-			if own_die.get_combined_minimum_size().x > CHOICE_WIDTH:
-				own_die.free()
-				own_die = _die_need(check.ability, check.current_sides, check.lacks_die(), false)
-				own_die.name = "OwnDie"
+			own_die.add_child(_line_label(UiType.body(tr("지금")), UiType.DIM_COLOR))
+			own_die.move_child(own_die.get_child(-1), 0)
 			column.add_child(own_die)
+			# 영어의 긴 능력치 이름은 작은 글자로 적어 이름을 빼지 않는다.
+			if own_die.get_combined_minimum_size().x > CHOICE_WIDTH:
+				(own_die.find_child("Ability", true, false) as Label).theme_type_variation = &"NoteLabel"
 	return column
 
 
@@ -259,8 +265,8 @@ func show_ability(ability: CombatUnit.Ability) -> void:
 	grid.add_theme_constant_override("v_separation", 0)
 	# 지금 값은 이름까지 밝게, 강화한 뒤의 값은 흐리게 두어 어느 쪽이 지금인지 헷갈리지 않게 한다.
 	for fact: DieFact in now:
-		grid.add_child(_line_label(_fact_name(fact, now), UiType.VALUE_COLOR))
-		grid.add_child(_line_label(UiType.value(fact.text), UiType.VALUE_COLOR))
+		grid.add_child(_line_label(_fact_name(fact, now), UiType.VALUE_COLOR, _fact_height(now)))
+		grid.add_child(_line_label(UiType.value(fact.text), UiType.VALUE_COLOR, _fact_height(now)))
 	var facts: VBoxContainer = UiType.column([title, grid], 1)
 	facts.custom_minimum_size.x = DIE_FACT_WIDTH
 	root.add_child(facts)
@@ -322,15 +328,15 @@ func _die_choice(unit: CombatUnit, ability: CombatUnit.Ability, choice: CombatGr
 	values.add_theme_constant_override("v_separation", 0)
 	var tones: Dictionary[Label, Color] = {}
 	for line: int in range(facts.size()):
-		values.add_child(_line_label(_fact_name(facts[line], now), UiType.DIM_COLOR))
-		var value: Label = _line_label(UiType.value(facts[line].text), UiType.DIM_COLOR)
+		values.add_child(_line_label(_fact_name(facts[line], now), UiType.DIM_COLOR, _fact_height(now)))
+		var value: Label = _line_label(UiType.value(facts[line].text), UiType.DIM_COLOR, _fact_height(now))
 		tones[value] = ItemComparison.BETTER_COLOR if facts[line].rank > now[line].rank else UiType.TEXT_COLOR
 		values.add_child(value)
 	var column: VBoxContainer = UiType.column([top, values], 1)
 	column.name = "Choice%d" % index
 	column.custom_minimum_size.x = CHOICE_WIDTH
 	if unit.growth.die_upgrades > 0:
-		column.add_child(_line_label(UiType.note(tr("강화 1 사용 (보유 %d)") % unit.growth.die_upgrades), UiType.DIM_COLOR))
+		column.add_child(_line_label(UiType.note(tr("강화 1 사용 (보유 %d)") % unit.growth.die_upgrades), UiType.DIM_COLOR, 0.0))
 	var grows: bool = choice.sides != unit.get_ability_sides(ability)
 	var button: Button = _go(top, _upgrade_name(choice.sides) if grows else tr("절대성공 추가"), "UpgradeDie%d" % index)
 	button.tooltip_text = tr("남은 주사위 강화 없음") if unit.growth.die_upgrades <= 0 else ""
@@ -351,6 +357,10 @@ func _die_choice(unit: CombatUnit, ability: CombatUnit.Ability, choice: CombatGr
 func _fact_name(fact: DieFact, facts: Array[DieFact]) -> Label:
 	var long: bool = facts.any(func(other: DieFact) -> bool: return _width(other.label) > FACT_NAME_ROOM)
 	return UiType.note(fact.label) if long else UiType.body(fact.label)
+
+
+func _fact_height(facts: Array[DieFact]) -> float:
+	return ROW_HEIGHT if facts.size() <= LOOSE_FACTS else TIGHT_ROW_HEIGHT
 
 
 ## 숫자마다 뒤에 오는 조사가 달라 통째로 적는다.
@@ -575,8 +585,8 @@ func _title(text: String, color: Color = UiType.HEADING_BAR_COLOR) -> Label:
 	return label
 
 
-func _line_label(label: Label, color: Color) -> Label:
-	label.custom_minimum_size.y = ROW_HEIGHT
+func _line_label(label: Label, color: Color, height: float = ROW_HEIGHT) -> Label:
+	label.custom_minimum_size.y = height
 	label.add_theme_color_override("font_color", color)
 	return label
 

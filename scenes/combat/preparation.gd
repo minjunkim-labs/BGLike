@@ -668,7 +668,6 @@ func _shelf_gold(heading: HBoxContainer, title: String, node_name: String) -> Go
 
 func _render_skills() -> void:
 	var tree: CombatSkillTreeView = CombatSkillTreeView.new(shown_unit().growth, _tooltip, _cells)
-	tree.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	content.add_child(tree)
 	for index: int in range(tree.cells.size()):
 		var cell: Button = tree.cells[index]
@@ -925,6 +924,8 @@ func _input(event: InputEvent) -> void:
 	_fold = ItemComparison.Detail.OPEN if _fold == ItemComparison.Detail.FOLDED else ItemComparison.Detail.FOLDED
 	_redraw_detail()
 	get_viewport().set_input_as_handled()
+	if _fold == ItemComparison.Detail.OPEN:
+		_reveal_focus()
 
 
 ## 설명이 자리보다 길면 모자란 만큼 위로 키운다. 캐릭터와 가방의 탭까지는 덮지 않는다.
@@ -944,6 +945,24 @@ func _hide_covered() -> void:
 		for part: Node in parent.get_children():
 			if part is Control:
 				CombatSkillTreeView.cover(part as Control, (part as Control).get_global_rect().end.y > top)
+
+
+## 키보드로 고른 칸이 덮이면 포커스를 보이는 곳으로 옮긴다. 펼친 설명의 첫 버튼이고, 버튼이 없으면 열린 탭이다.
+func _reveal_focus() -> void:
+	# 줄바꿈까지 끝나 패널의 높이가 정해진 뒤에 본다.
+	await get_tree().process_frame
+	if not is_inside_tree() or _fold != ItemComparison.Detail.OPEN or not _is_hidden(get_viewport().gui_get_focus_owner()):
+		return
+	var buttons: Array[Node] = detail.find_children("*", "Button", true, false)
+	(buttons[0] as Button if not buttons.is_empty() else find_child("SkillTab" if _skills_open else "BagTab", true, false) as Button).grab_focus()
+
+
+func _is_hidden(control: Control) -> bool:
+	while control != null and is_ancestor_of(control):
+		if control.modulate.a == 0.0:
+			return true
+		control = control.get_parent() as Control
+	return false
 
 
 ## 펼친 설명이 덮은 칸으로 옮겨 가거나 아이템을 끌면 접는다.
@@ -1170,7 +1189,7 @@ func _watch_pointer(control: Button, kind: String, index: int, slot: int = -1) -
 	var unhover: Callable = func() -> void: _left.call_deferred(control.get_instance_id(), true)
 	control.mouse_entered.connect(_point_at.bind(control))
 	control.focus_entered.connect(func() -> void:
-		if _slot_of(control) != [state.selected_kind, state.selected_index, state.selected_slot]:
+		if _is_hidden(control) or _slot_of(control) != [state.selected_kind, state.selected_index, state.selected_slot]:
 			_fold_detail()
 		_point_at(control))
 	control.mouse_exited.connect(unhover)
