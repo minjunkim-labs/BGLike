@@ -88,7 +88,7 @@ func _test_warrior_swing() -> void:
 	var seconds: float = 0.0
 	for frame: int in range(6):
 		seconds += frames.get_frame_duration("attack_right", frame) / frames.get_animation_speed("attack_right")
-	_check(absf(seconds - 0.41) < 0.001, "전사 공격 전체 길이 0.41초: %s" % seconds)
+	_check(absf(seconds - 0.736) < 0.001, "전사 공격 전체 길이 0.74초: %s" % seconds)
 	var strikes: Array[Array] = []
 	var on_struck: Callable = func(_attacker: CombatUnit, _target: CombatUnit, _cell: Vector2i, hit: bool) -> void:
 		strikes.append([String(sprite.animation), sprite.frame, hit])

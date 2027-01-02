@@ -23,20 +23,20 @@ const ABSOLUTE_FAILURE_SOUND: AudioStream = preload("res://scenes/combat/audio/a
 ## 굴림 하나의 시간. 매우 빠르게 끝나야 하며 정확한 값은 직접 플레이로 정한다.
 const TUMBLE_TIME: float = 0.45
 ## 결과가 나온 뒤 때리거나 쏘기까지 읽는 시간. 넘기면 SKIPPED_RELEASE_TIME으로 줄인다. 명중굴림의 절대면은 조금 더 멈춘다.
-const RELEASE_TIME: float = 0.3
-const ABSOLUTE_HIT_RELEASE_TIME: float = 0.45
+const RELEASE_TIME: float = 0.6
+const ABSOLUTE_HIT_RELEASE_TIME: float = 0.85
 const SKIPPED_RELEASE_TIME: float = 0.08
 ## 다음 굴림이 와도 결과를 지키는 최소 시간. 명중굴림의 절대성공·절대실패면은 더 길다(#488, #727).
 ## 내성굴림의 절대면은 강조만 두고 시간은 늘리지 않는다.
-const HOLD_TIME: float = 0.8
-const ABSOLUTE_HIT_HOLD_TIME: float = 1.1
+const HOLD_TIME: float = 1.0
+const ABSOLUTE_HIT_HOLD_TIME: float = 1.3
 ## 다음 굴림이 없을 때 결과가 남는 시간. 맞는 순간과 피해 숫자가 창과 함께 보인다.
-const LINGER_TIME: float = 1.6
-const ABSOLUTE_HIT_LINGER_TIME: float = 1.9
+const LINGER_TIME: float = 2.0
+const ABSOLUTE_HIT_LINGER_TIME: float = 2.3
 ## 여럿이 함께 굴리면 읽을 결과가 많아 더 오래 보인다. 차례로 때리기까지, 다음 굴림이 와도 지키는 시간, 남는 시간이다.
-const GROUP_RELEASE_TIME: float = 0.8
-const GROUP_HOLD_TIME: float = 1.4
-const GROUP_LINGER_TIME: float = 2.6
+const GROUP_RELEASE_TIME: float = 1.0
+const GROUP_HOLD_TIME: float = 1.6
+const GROUP_LINGER_TIME: float = 2.8
 ## 결과 표시가 끝난 뒤 사라지는 시간(#514). 임시값이며 플레이 후 정한다. 다음 굴림이 오면 페이드를 끊는다.
 const FADE_TIME: float = 0.3
 const FACE_CHANGES: int = 8
