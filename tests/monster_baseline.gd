@@ -97,6 +97,7 @@ static func _fog_spider() -> Dictionary:
 ## 아군의 실제 시작 주사위. 착용 조건처럼 직업의 시작 주사위를 보는 규칙은 use_starting_dice()로 되돌리고 검사한다.
 static var _starting_base_hit_points: int = 0
 static var _starting_dice: Dictionary[CombatUnit.Kind, Array] = {}
+static var _starting_armor_classes: Dictionary[CombatUnit.Kind, int] = {}
 static var _starting_skills: Dictionary[CombatUnit.Kind, Array] = {}
 
 
@@ -116,7 +117,7 @@ static func use_starting_skills() -> void:
 		CombatUnitDefinitions.ALLY_DEFINITIONS[kind]["starting_skills"] = _starting_skills[kind]
 
 
-## 아군의 주사위와 기본 최대 HP만 실제 시작 값으로 되돌린다. apply()가 바꾼 몬스터와 DC 보정은 그대로다.
+## 아군의 주사위와 기본 최대 HP, 직업 기본 AC만 실제 시작 값으로 되돌린다. apply()가 바꾼 몬스터와 DC 보정은 그대로다.
 ## 이어지는 검사가 큰 주사위를 쓰면 use_grown_dice()를 다시 부른다.
 static func use_starting_dice() -> void:
 	if _starting_dice.is_empty():
@@ -124,6 +125,7 @@ static func use_starting_dice() -> void:
 	CombatUnitDefinitions.ally_base_hit_points = _starting_base_hit_points
 	for kind: CombatUnit.Kind in _starting_dice:
 		CombatUnitDefinitions.ALLY_DEFINITIONS[kind]["abilities"] = _starting_dice[kind]
+		CombatUnitDefinitions.ALLY_DEFINITIONS[kind]["base_armor_class"] = _starting_armor_classes[kind]
 
 
 static func apply() -> void:
@@ -156,9 +158,13 @@ static func use_grown_dice() -> void:
 		_starting_base_hit_points = CombatUnitDefinitions.ally_base_hit_points
 		for kind: CombatUnit.Kind in CombatUnitDefinitions.ALLY_DEFINITIONS:
 			_starting_dice[kind] = CombatUnitDefinitions.ALLY_DEFINITIONS[kind]["abilities"]
+			_starting_armor_classes[kind] = CombatUnitDefinitions.ALLY_DEFINITIONS[kind].get("base_armor_class", 0)
 	# 순서는 CombatUnit.Ability와 같다.
 	CombatUnitDefinitions.ALLY_WARRIOR["abilities"] = [20, 8, 6, 4, 8, 12]
 	CombatUnitDefinitions.ALLY_ARCHER["abilities"] = [6, 12, 20, 6, 4, 10]
 	CombatUnitDefinitions.ALLY_MAGE["abilities"] = [4, 8, 10, 20, 8, 6]
 	# 최대 HP를 기존 검사가 가정하는 전사 11, 궁수 9로 맞춘다(건강 면 수 - 1).
 	CombatUnitDefinitions.ally_base_hit_points = -1
+	# AC는 민첩 단계만으로 계산하던 기존 검사의 값에 맞춘다.
+	for kind: CombatUnit.Kind in CombatUnitDefinitions.ALLY_DEFINITIONS:
+		CombatUnitDefinitions.ALLY_DEFINITIONS[kind]["base_armor_class"] = 0
