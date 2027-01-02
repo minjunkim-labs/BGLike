@@ -49,6 +49,7 @@ func _run() -> void:
 	await _test_aiming_keeps_undo()
 	await _test_switching_units()
 	await _test_jumps()
+	await _test_concentration()
 	await _test_input()
 	await _test_layout()
 	await _test_save()
@@ -112,7 +113,7 @@ func _command(kind: CombatSelection.Command.Kind, cell: Vector2i, action: String
 
 
 func _walk(cell: Vector2i) -> void:
-	await _command(CombatSelection.Command.Kind.MOVE, cell)
+	await _command(CombatSelection.Command.Kind.MOVE, cell, "move")
 
 
 func _press(key: Key, ctrl: bool = false) -> void:
@@ -124,6 +125,46 @@ func _press(key: Key, ctrl: bool = false) -> void:
 		event.pressed = pressed
 		root.push_input(event)
 	await process_frame
+
+
+## 집중하는 마법사가 걸으면 한 번 묻는다. 취소하면 그대로이고, 확인하면 집중을 끝내고 걷는다. 이동을 취소하면 집중도 돌아온다.
+## 둘을 유지하면 어느 것을 끝낼지 고르고, 끝내기 단추는 묻지 않는다.
+func _test_concentration() -> void:
+	await _open(MAGE, WARRIOR)
+	var mage: CombatUnit = _units[0]
+	mage.begin_stage(false)
+	mage.action_left = 2
+	_check(_actions.cast_sand(mage, "antlion", mage.cell), "개미지옥으로 집중")
+	_battle.call("_update_turn_ui")
+	var before: Dictionary = _state()
+	var goal: Vector2i = _calm_cell(1)
+	await _walk(goal)
+	var dialog: ConfirmationDialog = _hud.concentration_dialog
+	_check(dialog.visible and not (_hud.get("_second_choice") as Button).visible and dialog.get_ok_button().text == "끝내고 이동" and _state() == before,
+		"집중이 끝나는 이동은 실행하기 전에 물음")
+	dialog.get_cancel_button().pressed.emit()
+	await process_frame
+	_check(not dialog.visible and _state() == before, "취소하면 집중도 자리도 그대로")
+	await _walk(goal)
+	dialog.get_ok_button().pressed.emit()
+	await process_frame
+	_check(not dialog.visible and mage.cell == goal and mage.concentrations().is_empty() and _actions.grounds.sand_cells(mage, "antlion").is_empty(),
+		"한 번 확인하면 집중을 끝내고 걸음")
+	_battle.call("_undo_move")
+	_check(_state() == before and mage.antlion_turns == 1 and _actions.grounds.sand_cells(mage, "antlion").size() > 0, "이동을 취소하면 집중과 개미지옥이 돌아옴")
+	await _command(CombatSelection.Command.Kind.AIM, mage.cell, "stone_armor")
+	_check(not dialog.visible and mage.stone_armor_bonus > 0 and mage.antlion_turns == 1, "두 우물이 있으면 하나를 유지한 채 묻지 않고 씀")
+	_actions.cast_sand(mage, "sandstorm", _actions.aim_cells(mage, "sandstorm")[0])
+	mage.bonus_action_left = 1
+	await _command(CombatSelection.Command.Kind.AIM, _units[1].cell, "stone_armor")
+	_check(dialog.visible and (_hud.get("_second_choice") as Button).visible and dialog.get_ok_button().text == "개미지옥 끝내기", "둘을 유지하면 어느 것을 끝낼지 고름")
+	(_hud.get("_second_choice") as Button).pressed.emit()
+	await process_frame
+	_check(mage.concentrations() == ["antlion"] and _units[1].stone_armor_bonus > 0, "고른 모래폭풍만 끝내고 씀")
+	(_hud.concentration_panel.find_child("end_antlion", true, false) as Button).pressed.emit()
+	await process_frame
+	_check(not dialog.visible and mage.concentrations().is_empty(), "끝내기 단추는 한 번에 끝냄")
+	await _close()
 
 
 ## 걸어서 cost만큼 떨어진 칸 가운데 굴림도 적의 반응도 없이 갈 수 있는 첫 칸.

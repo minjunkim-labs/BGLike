@@ -141,6 +141,7 @@ func attack(actor: CombatUnit, prop: CombatGrid.Prop, animation: Callable = Call
 	var origin: Vector2i = prop.cell
 	actor.moving_shot_ready = false
 	_status_clock.break_stealth(actor)
+	_status_clock.break_concentration(actor, action)
 	CombatActionRules.pay(actor, action)
 	_resolution.last_damage_rolls.clear()
 	# 나무 상자·바위 공격도 기본 공격이라 애기살 1발을 쓴다. 바위는 피해 굴림이 없다.

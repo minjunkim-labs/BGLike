@@ -34,6 +34,8 @@ var _tick_persistent_grounds: Callable
 var _has_persistent_grounds: Callable
 ## 집중이 끝날 때 그 집중으로 유지하던 장판을 지운다. 시전자와 스킬을 받는다.
 var _end_concentration_effects: Callable
+## 지금 실행하는 명령에서 플레이어가 끝내기로 고른 집중(CombatActions.execute_command).
+var chosen_break: Array = []
 
 
 func bind(resolution: CombatResolution, clear_ground_entered: Callable = Callable(),
@@ -434,7 +436,7 @@ func apply_fog_poison(source: CombatUnit, target: CombatUnit, dc: int, turns: in
 	_resolution.changed.emit()
 
 
-## 집중을 시작한다(마법사 문서 「집중」). 집중 중에 못 하는 것은 CombatActionRules.concentration_block이 정한다.
+## 집중을 시작한다(마법사 문서 「집중」). 무엇을 하면 끝나는지는 CombatActionRules.concentration_breaks가 정한다.
 func start_concentration(unit: CombatUnit, skill: String) -> void:
 	unit.set(CombatActionRules.CONCENTRATION_COUNTERS[skill], CombatActionRules.CONCENTRATION_TURNS[skill])
 
@@ -454,6 +456,15 @@ func end_concentration(unit: CombatUnit, skill: String, reason: String = "") -> 
 	if _end_concentration_effects.is_valid():
 		_end_concentration_effects.call(unit, skill)
 	_resolution.changed.emit()
+
+
+## action을 시작하며 유지할 수 없는 집중을 끝낸다. 끝내는 방법이 둘이면 플레이어가 고른 것(chosen_break), 고르지 않았으면 첫 번째다.
+func break_concentration(unit: CombatUnit, action: String) -> void:
+	var choices: Array[Array] = CombatActionRules.concentration_breaks(unit, action)
+	if choices.is_empty():
+		return
+	for skill: String in (chosen_break if chosen_break in choices else choices[0]):
+		end_concentration(unit, skill)
 
 
 ## 전투 불능과 기절에서 유지하던 집중을 모두 끝낸다.
@@ -715,8 +726,8 @@ static func concentration_entry(unit: CombatUnit) -> Dictionary:
 	var lines: PackedStringArray = [TranslationServer.tr("집중")]
 	for skill: String in held:
 		lines.append("%s · %s" % [CombatActionRules.NAMES[skill], TranslationServer.tr("%d턴 남음") % unit.concentration_left(skill)])
-	lines.append(TranslationServer.tr("이동 불가") if CombatActionRules.can_act_while_concentrating(unit)
-		else TranslationServer.tr("이동, 행동 불가"))
+	lines.append(TranslationServer.tr("이동하면 종료") if CombatActionRules.can_act_while_concentrating(unit)
+		else TranslationServer.tr("이동, 행동하면 종료"))
 	var soonest: int = held.map(unit.concentration_left).min()
 	var entry: Dictionary = _entry("concentration", Group.HARMFUL, TranslationServer.tr("집중 %d턴") % soonest, TranslationServer.tr("집중"),
 		HoverTooltip.layered("\n".join(lines), TranslationServer.tr("기절, 전투 불능 시 모두 종료\n피해나 강제 이동으로는 끝나지 않음")), soonest)

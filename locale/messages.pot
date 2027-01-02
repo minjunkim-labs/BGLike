@@ -614,8 +614,9 @@ msgstr ""
 
 #: scenes/combat/action_rules.gd
 msgid ""
-"집중 1개: 이동 말고 모두 가능\n"
-"집중 2개: 이동, 행동 불가\n"
+"집중 1개: 행동해도 유지\n"
+"집중 2개: 행동하면 1개 종료\n"
+"이동하면: 모두 종료\n"
 "같은 스킬: 2개 불가"
 msgstr ""
 
@@ -664,20 +665,11 @@ msgid "거리 2배, 17칸 공격"
 msgstr ""
 
 #: scenes/combat/action_rules.gd
-#: scenes/combat/selection.gd
-msgid "집중 중에는 이동할 수 없음"
-msgstr ""
-
-#: scenes/combat/action_rules.gd
-msgid "집중 중에는 쓸 수 없음"
-msgstr ""
-
-#: scenes/combat/action_rules.gd
 msgid "집중을 2개 유지하는 동안 쓸 수 없음"
 msgstr ""
 
 #: scenes/combat/action_rules.gd
-msgid "이미 유지하고 있음"
+msgid "집중 중에는 쓸 수 없음"
 msgstr ""
 
 #: scenes/combat/action_rules.gd
@@ -1432,8 +1424,6 @@ msgid "내구도 %s"
 msgstr ""
 
 #: scenes/combat/battle.gd
-#: scenes/combat/concentration_panel.gd
-#: scenes/combat/status_clock.gd
 msgid "이동 불가"
 msgstr ""
 
@@ -1474,7 +1464,12 @@ msgstr ""
 
 #: scenes/combat/concentration_panel.gd
 #: scenes/combat/status_clock.gd
-msgid "이동, 행동 불가"
+msgid "이동하면 종료"
+msgstr ""
+
+#: scenes/combat/concentration_panel.gd
+#: scenes/combat/status_clock.gd
+msgid "이동, 행동하면 종료"
 msgstr ""
 
 #: scenes/combat/concentration_panel.gd
@@ -1515,10 +1510,6 @@ msgstr ""
 #: scenes/combat/skill_card.gd
 #: scenes/combat/turn_hud.gd
 msgid "지금 사용 불가: %s"
-msgstr ""
-
-#: scenes/combat/concentration_panel.gd
-msgid "한 번 더"
 msgstr ""
 
 #: scenes/combat/cover.gd
@@ -2989,7 +2980,7 @@ msgid "아군도 맞고 밀립니다."
 msgstr ""
 
 #: scenes/combat/skill_guide.gd
-msgid "유지하는 동안 이동 불가. 두 우물이 없거나 2개를 유지하면 행동도 불가. 기절하면 종료, 피해를 받아도 유지"
+msgid "스킬 효과를 유지하는 상태. 이동, 행동, 기절 시 종료. 피해를 받아도 유지"
 msgstr ""
 
 #: scenes/combat/skill_guide.gd
@@ -3045,11 +3036,11 @@ msgid "대상이 피하려고 굴림"
 msgstr ""
 
 #: scenes/combat/skill_guide.gd
-msgid "집중: 유지하는 동안 이동 불가"
+msgid "집중: 이동하면 종료"
 msgstr ""
 
 #: scenes/combat/skill_guide.gd
-msgid "집중: 유지하는 동안 이동, 행동 불가"
+msgid "집중: 이동, 행동하면 종료"
 msgstr ""
 
 #: scenes/combat/skill_guide.gd
@@ -3667,6 +3658,7 @@ msgid ""
 msgstr ""
 
 #: scenes/combat/status_clock.gd
+#: scenes/combat/turn_hud.gd
 msgid "%d턴 남음"
 msgstr ""
 
@@ -3940,16 +3932,36 @@ msgid "마법"
 msgstr ""
 
 #: scenes/combat/turn_hud.gd
-#: scenes/settings.tscn
-msgid "턴 종료 확인"
-msgstr ""
-
-#: scenes/combat/turn_hud.gd
 #: scenes/hub/shell_club_screen.gd
 #: scenes/party_select.gd
 #: scenes/pause_menu.gd
 #: scenes/title.gd
 msgid "취소"
+msgstr ""
+
+#: scenes/combat/turn_hud.gd
+msgid "끝낼 집중 선택"
+msgstr ""
+
+#: scenes/combat/turn_hud.gd
+msgid "집중이 끝납니다"
+msgstr ""
+
+#: scenes/combat/turn_hud.gd
+msgid "%s 끝내기"
+msgstr ""
+
+#: scenes/combat/turn_hud.gd
+msgid "끝내고 이동"
+msgstr ""
+
+#: scenes/combat/turn_hud.gd
+msgid "끝내고 사용"
+msgstr ""
+
+#: scenes/combat/turn_hud.gd
+#: scenes/settings.tscn
+msgid "턴 종료 확인"
 msgstr ""
 
 #: scenes/combat/turn_hud.gd
