@@ -604,14 +604,15 @@ func get_defense_bonus() -> int:
 	return _equipment_stat("defense_bonus")
 
 
-## 아군의 AC = max(1, 민첩 단계 + 방어 가산). 몬스터와 소환수는 정의의 고정 수치다. 모래갑옷 보너스는 그 뒤에 더한다 (4-3, 7장).
+## 아군의 AC = max(1, 민첩 단계 + 직업의 기본 AC + 방어 가산). 몬스터와 소환수는 정의의 고정 수치다. 모래갑옷 보너스는 그 뒤에 더한다 (4-3, 7장).
 ## 팔랑크스 보너스는 CombatGrid.armor_class에서 별도로 더한다.
 func get_armor_class() -> int:
 	var armor_class: int
 	if has_fixed_stats():
 		armor_class = int(CombatUnitDefinitions.for_unit(kind, is_ally)["armor_class"])
 	else:
-		armor_class = maxi(1, CombatChecks.step(get_ability_sides(Ability.AGILITY)) + get_defense_bonus())
+		armor_class = maxi(1, CombatChecks.step(get_ability_sides(Ability.AGILITY))
+			+ int(CombatUnitDefinitions.for_unit(kind, is_ally).get("base_armor_class", 0)) + get_defense_bonus())
 	return armor_class + stone_armor_bonus
 
 

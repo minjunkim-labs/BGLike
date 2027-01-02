@@ -305,7 +305,7 @@ func _test_spiderling_placement_and_turns() -> void:
 		main.queue_free()
 		await process_frame
 		return
-	var cells: Array[Vector2i] = [Vector2i(10, 3), Vector2i(11, 5), Vector2i(10, 8), Vector2i(11, 11), Vector2i(9, 6), Vector2i(9, 10)]
+	var cells: Array[Vector2i] = [Vector2i(10, 3), Vector2i(11, 5), Vector2i(11, 8), Vector2i(11, 11), Vector2i(12, 6), Vector2i(11, 10)]
 	for index: int in range(6):
 		_check(units[index + 2].kind == CombatUnit.Kind.SPIDERLING
 			and units[index + 2].cell == cells[index] and units[index + 2].hit_points == 1,
@@ -326,7 +326,7 @@ func _test_spiderling_placement_and_turns() -> void:
 	for index: int in range(2, 8):
 		_check(turns.current_unit == units[index] and units[index].action_left == 1,
 			"새끼 거미는 각자 이니셔티브 순서의 자기 턴으로 진입")
-		var destination: Vector2i = cells[index - 2] + Vector2i.UP
+		var destination: Vector2i = cells[index - 2] + Vector2i.LEFT
 		_check(actions.grid.is_floor(destination) and not actions.grid.is_blocked(destination),
 			"새끼 이동 fixture의 목적지는 장애물이 없는 바닥")
 		_check(await actions.move_to(units[index], destination)

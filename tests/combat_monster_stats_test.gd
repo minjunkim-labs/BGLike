@@ -38,7 +38,7 @@ func _run() -> void:
 	await _test_boss_oil_immunity()
 	await _test_poison_tick_damage()
 	await _test_poison_tooltip()
-	await _test_act2_stage1_spiderling_movement()
+	await _test_first_turn_reach()
 	var dice_problems: Array[String] = ScriptedDice.finish()
 	for problem: String in dice_problems:
 		_check(false, "주사위 기대와 다름: " + problem)
@@ -87,14 +87,14 @@ func _sides(unit: CombatUnit) -> Array[int]:
 ## 몬스터마다 [종류, HP, AC, 공격 가산, 피해 보정, 이동력, 능력치 주사위(힘·민첩·솜씨·지능·의지·건강)].
 func _test_stat_table() -> void:
 	var table: Array = [
-		[CombatUnit.Kind.SPIDERLING, 1, 4, 3, 2, 8, [4, 4, 8, 4, 4, 4]],
-		[CombatUnit.Kind.WARRIOR, 36, 7, 1, 4, 6, [10, 6, 8, 4, 4, 4]],
-		[CombatUnit.Kind.ARCHER, 20, 7, 0, 3, 6, [4, 10, 8, 4, 4, 4]],
-		[CombatUnit.Kind.MOTHER_SPIDER, 40, 6, 1, 7, 4, [8, 6, 8, 4, 6, 8]],
-		[CombatUnit.Kind.FOG_SPIDER, 24, 5, 1, 6, 4, [6, 6, 8, 4, 4, 8]],
-		[CombatUnit.Kind.SCRAP_ROBOT_1000, 50, 6, 1, 5, 4, [12, 4, 8, 4, 12, 4]],
-		[CombatUnit.Kind.SCRAP_ROBOT_2000, 130, 7, 4, 8, 4, [12, 4, 8, 4, 12, 4]],
-		[CombatUnit.Kind.SCRAP_ROBOT_3000, 200, 8, 8, 8, 4, [12, 4, 8, 4, 12, 4]],
+		[CombatUnit.Kind.SPIDERLING, 1, 4, 3, 2, 5, [4, 4, 8, 4, 4, 4]],
+		[CombatUnit.Kind.WARRIOR, 20, 5, 0, 1, 4, [8, 6, 8, 4, 4, 4]],
+		[CombatUnit.Kind.ARCHER, 12, 5, 0, 0, 6, [4, 8, 8, 4, 4, 4]],
+		[CombatUnit.Kind.MOTHER_SPIDER, 24, 6, 1, 2, 4, [8, 6, 8, 4, 6, 8]],
+		[CombatUnit.Kind.FOG_SPIDER, 16, 5, 1, 2, 4, [6, 6, 8, 4, 4, 8]],
+		[CombatUnit.Kind.SCRAP_ROBOT_1000, 30, 5, 0, 0, 3, [10, 4, 8, 4, 12, 4]],
+		[CombatUnit.Kind.SCRAP_ROBOT_2000, 55, 6, 1, 1, 3, [12, 4, 8, 4, 12, 4]],
+		[CombatUnit.Kind.SCRAP_ROBOT_3000, 90, 7, 2, 2, 3, [12, 4, 8, 4, 12, 4]],
 	]
 	for row: Array in table:
 		var unit: CombatUnit = _enemy(row[0])
@@ -107,10 +107,10 @@ func _test_stat_table() -> void:
 		_check(_sides(unit) == Array(row[6], TYPE_INT, "", null), "%s 능력치 주사위 %s (실제 %s)" % [label, row[6], _sides(unit)])
 
 
-## 아군의 시작 주사위와, 장비가 없을 때의 최대 HP(건강 면 수 + 10)와 AC(민첩 단계)(#1222).
+## 아군의 시작 주사위와, 장비가 없을 때의 최대 HP(건강 면 수 + 14)와 AC(민첩 단계 + 직업 기본 AC)(#1222).
 func _test_ally_stats() -> void:
-	for row: Array in [[CombatUnit.Kind.WARRIOR, [8, 4, 4, 4, 6, 8], 18, 1], [CombatUnit.Kind.ARCHER, [4, 8, 8, 4, 4, 6], 16, 3],
-			[CombatUnit.Kind.MAGE, [4, 4, 6, 8, 6, 6], 16, 1]]:
+	for row: Array in [[CombatUnit.Kind.WARRIOR, [8, 4, 4, 4, 6, 8], 22, 3], [CombatUnit.Kind.ARCHER, [4, 8, 8, 4, 4, 6], 20, 2],
+			[CombatUnit.Kind.MAGE, [4, 4, 6, 8, 6, 6], 20, 1]]:
 		var unit: CombatUnit = _enemy(row[0])
 		unit.is_ally = true
 		var label: String = unit.get_display_name()
@@ -121,31 +121,31 @@ func _test_ally_stats() -> void:
 		_check(unit.get_max_hit_points() == row[2] + 4 and unit.get_armor_class() == row[3] + 2, "%s 방어구는 최대 HP와 방어 가산만 더함" % label)
 
 
-## 주사위를 키울 때의 최대 HP와 AC. 건강과 민첩은 저마다 자기 수치만 정한다.
+## 주사위를 키울 때의 최대 HP와 AC. 건강과 민첩은 저마다 자기 수치만 정한다. 전사는 직업 기본 AC 2가 늘 붙는다.
 func _test_grown_ally_stats() -> void:
 	var definition: Dictionary = CombatUnitDefinitions.ALLY_WARRIOR
 	var starting: Array = definition["abilities"]
 	var unit: CombatUnit = _enemy(CombatUnit.Kind.WARRIOR)
 	unit.is_ally = true
-	for row: Array in [[4, 14, 1], [6, 16, 2], [8, 18, 3], [10, 20, 4], [12, 22, 5], [20, 30, 6]]:
+	for row: Array in [[4, 18, 3], [6, 20, 4], [8, 22, 5], [10, 24, 6], [12, 26, 7], [20, 34, 8]]:
 		definition["abilities"] = [8, row[0], 4, 4, 6, row[0]]
 		_check(unit.get_max_hit_points() == row[1] and unit.get_armor_class() == row[2],
 			"건강·민첩 d%d: 최대 HP %d, AC %d (실제 %d, %d)" % (row + [unit.get_max_hit_points(), unit.get_armor_class()]))
 	definition["abilities"] = starting
 
 
-## 명중 가산을 낮췄어도 몬스터 스킬의 DC는 그대로다(#1222).
+## 몬스터 스킬의 DC는 지금 능력치와 명중 가산을 따른다.
 func _test_monster_skill_dcs() -> void:
-	for row: Array in [[CombatUnit.Kind.SCRAP_ROBOT_2000, "pull", 16], [CombatUnit.Kind.SCRAP_ROBOT_3000, "pull", 20],
-			[CombatUnit.Kind.SCRAP_ROBOT_3000, "spin", 20], [CombatUnit.Kind.FOG_SPIDER, "fog", 9]]:
+	for row: Array in [[CombatUnit.Kind.SCRAP_ROBOT_2000, "pull", 13], [CombatUnit.Kind.SCRAP_ROBOT_3000, "pull", 14],
+			[CombatUnit.Kind.SCRAP_ROBOT_3000, "spin", 14], [CombatUnit.Kind.FOG_SPIDER, "fog", 9]]:
 		var dc: int = CombatActionRules.save_dc(_enemy(row[0]), row[1])
 		_check(dc == row[2], "%s %s DC %d (실제 %d)" % [_enemy(row[0]).get_display_name(), row[1], row[2], dc])
 
 
-## 과부하는 최대 HP의 절반 이하에서 켜진다. 값 25·65·100.
+## 과부하는 최대 HP의 절반 이하에서 켜진다. 값 15·27·45.
 func _test_overload_thresholds() -> void:
-	for pair: Array in [[CombatUnit.Kind.SCRAP_ROBOT_1000, 25], [CombatUnit.Kind.SCRAP_ROBOT_2000, 65],
-			[CombatUnit.Kind.SCRAP_ROBOT_3000, 100]]:
+	for pair: Array in [[CombatUnit.Kind.SCRAP_ROBOT_1000, 15], [CombatUnit.Kind.SCRAP_ROBOT_2000, 27],
+			[CombatUnit.Kind.SCRAP_ROBOT_3000, 45]]:
 		var boss: CombatUnit = _enemy(pair[0])
 		_check(boss.is_boss() and boss.overload_threshold() == pair[1], "%s 과부하 기준 HP %d" % [boss.get_display_name(), pair[1]])
 
@@ -288,35 +288,30 @@ func _test_poison_tooltip() -> void:
 	await process_frame
 
 
-## 실제 2-1에서 새끼 거미 이동력 12와 새 배치가 아군 첫 턴 위협을 만들고, 엄마 거미는 첫 턴에 닿지 않음을 확인한다.
-func _test_act2_stage1_spiderling_movement() -> void:
+## 1-1과 2-1에서는 적이 먼저 움직여도 시작 칸에 선 아군을 첫 턴에 때리는 거미가 없다.
+func _test_first_turn_reach() -> void:
 	var main: Node = (load("res://scenes/game.tscn") as PackedScene).instantiate()
 	root.add_child(main)
 	var battle: Node2D = main.get_node("Battle") as Node2D
 	battle.set_process(false)
 	battle.call("start_battle")
-	(battle.get("progress") as CombatActProgress).stage_index = 3
-	battle.call("_start_stage", true)
-	battle.call("start_battle")
-	var actions: CombatActions = battle.get("actions") as CombatActions
-	var party: Array[CombatUnit] = battle.get("party")
-	var units: Array[CombatUnit] = battle.get("units")
-	var spiderling_reach_count: int = 0
-	var mother_reaches: bool = false
-	for unit: CombatUnit in units:
-		if unit.is_ally:
-			continue
-		var reach: Dictionary[Vector2i, int] = actions.grid.reachable_cells(unit)
-		var cells: Array[Vector2i] = [unit.cell]
-		cells.append_array(reach.keys())
-		var hits_ally: bool = cells.any(func(cell: Vector2i) -> bool:
-			return party.any(func(ally: CombatUnit) -> bool:
-				return actions.grid.can_target(unit, ally, "attack", cell)))
-		if unit.kind == CombatUnit.Kind.SPIDERLING and hits_ally:
-			spiderling_reach_count += 1
-		elif unit.kind == CombatUnit.Kind.MOTHER_SPIDER:
-			mother_reaches = hits_ally
-	_check(spiderling_reach_count > 0 and not mother_reaches,
-		"2-1 실수치(새끼 이동력 12)에서 새끼 거미는 첫 턴 위협에 닿고 엄마 거미는 닿지 않음 (%d마리 도달)" % spiderling_reach_count)
+	for stage: Array in [[0, "1-1"], [3, "2-1"]]:
+		(battle.get("progress") as CombatActProgress).stage_index = stage[0]
+		battle.call("_start_stage", true)
+		battle.call("start_battle")
+		var actions: CombatActions = battle.get("actions") as CombatActions
+		var party: Array[CombatUnit] = battle.get("party")
+		var spiders: int = 0
+		for unit: CombatUnit in battle.get("units") as Array[CombatUnit]:
+			if unit.kind not in [CombatUnit.Kind.SPIDERLING, CombatUnit.Kind.MOTHER_SPIDER]:
+				continue
+			spiders += 1
+			var cells: Array[Vector2i] = [unit.cell]
+			cells.append_array(actions.grid.reachable_cells(unit).keys())
+			_check(not cells.any(func(cell: Vector2i) -> bool:
+				return party.any(func(ally: CombatUnit) -> bool:
+					return actions.grid.can_target(unit, ally, "attack", cell))),
+				"%s: %s %s는 첫 턴에 시작 칸의 아군에게 닿지 않음" % [stage[1], unit.get_display_name(), unit.cell])
+		_check(spiders >= 4, "%s의 거미를 확인함 (%d마리)" % [stage[1], spiders])
 	main.queue_free()
 	await process_frame

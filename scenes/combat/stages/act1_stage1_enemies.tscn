@@ -17,7 +17,7 @@ start_cell = Vector2i(11, 5)
 [node name="Spiderling3" parent="." unique_id=642357988 instance=ExtResource("1_unit")]
 kind = 2
 is_ally = false
-start_cell = Vector2i(10, 8)
+start_cell = Vector2i(11, 8)
 
 [node name="Spiderling4" parent="." unique_id=1223210715 instance=ExtResource("1_unit")]
 kind = 2
@@ -27,9 +27,9 @@ start_cell = Vector2i(11, 11)
 [node name="Spiderling5" parent="." unique_id=1734057481 instance=ExtResource("1_unit")]
 kind = 2
 is_ally = false
-start_cell = Vector2i(9, 6)
+start_cell = Vector2i(12, 6)
 
 [node name="Spiderling6" parent="." unique_id=2140387079 instance=ExtResource("1_unit")]
 kind = 2
 is_ally = false
-start_cell = Vector2i(9, 10)
+start_cell = Vector2i(11, 10)
