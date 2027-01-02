@@ -10,6 +10,8 @@ const LOGICAL: Dictionary[Vector2i, Vector2] = {Vector2i(1280, 720): Vector2(640
 ## ADR 0002의 레이아웃 자동 검사 창: 16:10 4배, 넓은 비율, 비정수 배율.
 const EXTRA_WINDOWS: Array[Vector2i] = [Vector2i(2560, 1600), Vector2i(2560, 1080), Vector2i(1366, 768)]
 const UNREADABLE: String = "저장 파일을 읽을 수 없어\n게임을 이어서 할 수 없습니다."
+const OUTDATED: String = "이전 버전의 저장이라\n이어할 수 없습니다."
+const FROM_NEWER: String = "더 최신 버전의 저장이라\n이어할 수 없습니다."
 const ScriptedDice = preload("res://tests/scripted_dice.gd")
 const WARRIOR: CombatUnit.Kind = CombatUnit.Kind.WARRIOR
 const ARCHER: CombatUnit.Kind = CombatUnit.Kind.ARCHER
@@ -200,25 +202,50 @@ func _test_overwrite() -> void:
 		and not save.sections.has("preparation"), "새 게임의 시작 상태로 저장")
 
 
-## 읽을 수 없는 저장은 없는 것처럼 이어하기를 숨기고 이유를 보인다. 새 게임은 그래도 덮어쓰기를 묻는다.
+## 읽을 수 없는 저장은 없는 것처럼 이어하기를 숨기고 이유를 보인다. 이전 버전의 저장은 이어할 길이 없어 새 게임이 바로 선택 화면을 열고,
+## 더 최신 버전의 저장과 깨진 저장은 덮어쓰기를 묻는다. 어느 쪽도 선택 화면에서 그만두면 파일을 그대로 둔다.
 func _test_unreadable() -> void:
 	var title: TitleScreen
+	var broken: PackedByteArray = "XXXX".to_ascii_buffer()
+	broken.resize(GameSave.HEADER_SIZE + 4)
+	var cases: Array[Array] = [[broken, UNREADABLE, "저장을 읽을 수 없음"]]
 	for version: int in range(1, GameSave.FORMAT_VERSION) + [GameSave.FORMAT_VERSION + 1]:
 		var data: PackedByteArray = "BGLS".to_ascii_buffer()
 		data.resize(GameSave.HEADER_SIZE)
 		data.encode_u32(4, version)
 		data.append_array(var_to_bytes({"act": 1, "stage": 1, "sections": {}}))
+		cases.append([data, OUTDATED, ""] if version < GameSave.FORMAT_VERSION else [data, FROM_NEWER, "더 최신 버전의 저장"])
+	for case: Array in cases:
+		var data: PackedByteArray = case[0]
+		var version: int = data.decode_u32(4)
 		GameSave.write_atomic(GameSave.path, data)
 		title = await _open_title()
-		_check(not title.continue_button.visible and title.notice.visible and title.notice.text == UNREADABLE,
-			"형식 버전 %d의 저장: 이어하기 대신 안내" % version)
+		_check(not title.continue_button.visible and title.notice.visible and title.notice.text == case[1],
+			"형식 버전 %d의 저장: 이어하기 대신 안내: %s" % [version, title.notice.text])
 		_check(not GameSave.autosave and FileAccess.get_file_as_bytes(GameSave.path) == data,
 			"형식 버전 %d의 저장은 안내 뒤에도 그대로 보존" % version)
 		title.new_game_button.pressed.emit()
-		_check(title.overwrite.visible and "저장을 읽을 수 없음" in title.overwrite.dialog_text,
-			"읽을 수 없는 형식 버전 %d도 덮어쓰기를 물음" % version)
-		title.overwrite.get_cancel_button().pressed.emit()
-		_check(FileAccess.get_file_as_bytes(GameSave.path) == data, "새 게임 취소 뒤 형식 버전 %d도 보존" % version)
+		if case[2].is_empty():
+			_check(not title.overwrite.visible and title.party_select.visible, "이전 형식 버전 %d은 묻지 않고 선택 화면" % version)
+			title.party_select.canceled.emit()
+		else:
+			_check(title.overwrite.visible and case[2] in title.overwrite.dialog_text and not title.party_select.visible,
+				"형식 버전 %d은 덮어쓰기를 물음: %s" % [version, title.overwrite.dialog_text])
+			title.overwrite.get_cancel_button().pressed.emit()
+		_check(FileAccess.get_file_as_bytes(GameSave.path) == data, "새 게임을 그만두면 형식 버전 %d도 보존" % version)
+	# 선택 화면에서 게임을 껐다 켜도 오류처럼 묻지 않고, 시작하면 지우고 새 저장을 쓴다.
+	GameSave.write_atomic(GameSave.path, cases[1][0])
+	title = await _open_title()
+	title.new_game_button.pressed.emit()
+	title = await _open_title()
+	_check(title.notice.visible and title.notice.text == OUTDATED, "선택 화면에서 끄고 다시 켜면 같은 안내")
+	await _select_party(title, [0, 1])
+	await process_frame
+	_check(not GameSave.read().is_empty(), "이전 버전의 저장을 두고 시작하면 새 저장을 씀")
+	title = await _open_title()
+	_check(title.continue_button.visible and not title.notice.visible, "그 뒤에는 이어하기를 보임")
+	GameSave.write_atomic(GameSave.path, cases[1][0])
+	title = await _open_title()
 	await _check_menu_layout(title)
 	# 머리는 맞지만 전투 칸이 맞지 않는 저장은 이어하기를 누른 순간 거르고 타이틀에 남는다.
 	GameSave.write(2, 1, {"combat": {"stage": 99}})
